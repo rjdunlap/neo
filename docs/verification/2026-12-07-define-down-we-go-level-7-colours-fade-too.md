@@ -1,0 +1,6 @@
+# 2026-12-07 — Define Down We Go level 7, Colours fade too (PR #2930)
+
+**Changed:** Docs only. [A school level 7 definition](../definitions/down-we-go-colours-fade.md): level 2's measure-first dive with a five-petal colour dial (red to blue) and red, middle-colour and blue paper fish hung as deep as their colour still shows. Replaced READY 2619 (the Define line) with its build line, and pointed the parent's *What comes next*, the game page and the docs map at the new definition.
+**Probed:** a scratch enumeration (not committed) of the pretend ropes (16, each knot taking none, one or two colours from the red end) and the fair rope and middle-colour pairs (30: yellow 16, orange 7, green 7), and the authored round's answers (knots 0, 1 and 3). Sources read through a quoting fetch: University of Hawai‘i *Light in the Ocean* (red absorbed first, longer wavelengths faster, blue deepest, red fish nearly black at 20 m) NOAA *Why is the ocean blue?* and NASA Science *Visible Light* (red longest and violet shortest; neither page lists the middle colours in order, recorded as a gap for the build); NOAA's DeepScope colour page (404) and the UW *Absorption* chapter (403) could not be read.
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** app typecheck, unit tests, build, browser or offline checks for this docs-only slice.

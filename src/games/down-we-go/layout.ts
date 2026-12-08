@@ -9,9 +9,10 @@ export interface DownLayout {
   seaTop: number;
   ropeX: number;
   knots: Spot[];
-  /** Each knot's sun dial (display, 96 across) and its radius. */
+  /** Each knot's sun dial (display, 96 across) and its radius; level 6 draws 16-petal dials at `dialR6`. */
   dials: Spot[];
   dialR: number;
+  dialR6: number;
   /** Ledges are targets: `w` × `h` boxes centered on each spot. */
   ledges: Spot[];
   ledge: { w: number; h: number };
@@ -28,6 +29,14 @@ export interface DownLayout {
   /** Level 3's logbook: the first cove's dials as small displays down the left edge. */
   logbook: Spot[];
   logR: number;
+  /** Level 5's hood (a target, `hoodSize` square) where the need card sits in the other levels. */
+  hood: Spot;
+  hoodSize: number;
+  /** Level 5's friends (targets, `friend` square): two side by side per knot between the rope and the right edge. */
+  friendSlots: [Spot, Spot][];
+  friend: number;
+  /** Where found friends wait beside the boat, waving (display only). */
+  waiting: Spot[];
 }
 
 /**
@@ -51,6 +60,7 @@ export function downLayout(v: { w: number; h: number }, knots: number): DownLayo
     knots: ys.map((y) => ({ x: ropeX, y })),
     dials: ys.map((y) => ({ x: ropeX - 135, y })),
     dialR: 48,
+    dialR6: Math.min(60, Math.floor(band / 2) - 4),
     ledges: ys.map((y) => ({ x: v.w - 110, y })),
     ledge: { w: 170, h: 110 },
     wallX: v.w - 215,
@@ -63,5 +73,17 @@ export function downLayout(v: { w: number; h: number }, knots: number): DownLayo
     card: { w: 150, h: 150 },
     logbook: ys.slice(0, 4).map((y) => ({ x: 118, y })),
     logR: 22,
+    hood: { x: v.w - 90, y: 80 },
+    hoodSize: 130,
+    friendSlots: ys.map((y) => {
+      const a = ropeX + 75;
+      const span = v.w - 20 - a;
+      return [
+        { x: Math.round(a + span / 4), y },
+        { x: Math.round(a + (span * 3) / 4), y },
+      ] as [Spot, Spot];
+    }),
+    friend: 110,
+    waiting: [0, 1].map((i) => ({ x: ropeX + 125 + i * 80, y: 88 })),
   };
 }

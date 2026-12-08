@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch, wood } from '../../art/palette';
 import { prop } from '../../art/props';
-import { blendColor, MASH, type Bowl, type Ingredient, type Topper } from './logic';
+import { blendColor, MASH, type Bowl, type Ingredient, type Picture, type Topper } from './logic';
 
 /** Code-drawn workshop pieces: each centred on (0, 0) and sized for its box in the layout. */
 
@@ -134,7 +134,13 @@ export function drawBowl(g: Graphics, b: Bowl, w: number, h: number) {
   const blend = blendColor(b),
     mixedN = Object.values(b.mixed).reduce((n, x) => n + (x ?? 0), 0);
   g.ellipse(0, rim, w / 2 - 6, 18).fill(0x5e9fc2);
-  if (blend !== null) {
+  // A one-portion blend looks like that pot's own layer (level 5 judges it so), so it is drawn as one.
+  const flat = mixedN === 1 && b.folded.length === 0;
+  if (blend !== null && flat) {
+    const y = top - band;
+    layer(g, blend, inner * 0.94, y, band);
+    top = y;
+  } else if (blend !== null) {
     const hh = band * mixedN,
       y = top - hh;
     g.roundRect(-inner / 2, y, inner, hh + 10, 16)
@@ -155,15 +161,8 @@ export function drawBowl(g: Graphics, b: Bowl, w: number, h: number) {
     top = y;
   }
   b.loose.forEach((ing, i) => {
-    const wv = inner * (0.94 - 0.06 * i),
-      y = top - band;
-    const col = MASH[ing],
-      line = ing === 'base' ? 0xa5a5b8 : shade(col);
-    g.roundRect(-wv / 2, y + 2, wv, band + 6, 10)
-      .fill(col)
-      .stroke({ width: 3, color: line });
-    // Bumps along the top: a dollop, not a stirred band.
-    for (let k = 0; k < 4; k++) g.circle(-wv / 2 + wv * (0.14 + 0.24 * k), y + 4, band * 0.38).fill(col);
+    const y = top - band;
+    layer(g, MASH[ing], inner * (0.94 - 0.06 * (i + (flat ? 1 : 0))), y, band);
     top = y;
   });
   if (b.top === 'star') drawStar(g, 0, top - 22, 26);
@@ -182,6 +181,61 @@ export function drawBowl(g: Graphics, b: Bowl, w: number, h: number) {
     .circle(0, rim + h * 0.32, 6)
     .circle(w * 0.25, rim + h * 0.25, 6)
     .fill(BOWL.rim);
+}
+
+/** One unstirred layer: a band with dollop bumps along its top. */
+function layer(g: Graphics, col: number, wv: number, y: number, band: number) {
+  const line = col === MASH.base ? 0xa5a5b8 : shade(col);
+  g.roundRect(-wv / 2, y + 2, wv, band + 6, 10)
+    .fill(col)
+    .stroke({ width: 3, color: line });
+  // Bumps along the top: a dollop, not a stirred band.
+  for (let k = 0; k < 4; k++) g.circle(-wv / 2 + wv * (0.14 + 0.24 * k), y + 4, band * 0.38).fill(col);
+}
+
+/** The bowl a level-5 picture shows: its stirred bottom band mixed, its layers loose on top in order. */
+export function pictureBowl(p: Picture): Bowl {
+  const [bottom, ...rest] = p.bands;
+  const stirred = bottom.length > 1;
+  const mixed: Bowl['mixed'] = {};
+  if (stirred) for (const i of bottom) mixed[i] = 1;
+  return { mixed, loose: [...(stirred ? [] : bottom), ...rest.flat()], top: null, folded: [] };
+}
+
+/**
+ * A level-5 picture card, centred on (0, 0): the finished bowl on the left and, beside each of its bands (bottom to top),
+ * the pictures of its pots, so colour is never the only cue; a stirred band's pots sit on a swirl mark.
+ */
+export function pictureCard(p: Picture, w: number, h: number): Container {
+  const c = new Container(),
+    g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 24)
+    .fill(0xffffff)
+    .stroke({ width: 5, color: swatch.teal.line });
+  c.addChild(g);
+  const bowl = new Graphics();
+  drawBowl(bowl, pictureBowl(p), w * 0.5, h * 0.62);
+  bowl.position.set(-w / 2 + w * 0.29, h * 0.06);
+  c.addChild(bowl);
+  const zoom = w / 220,
+    colX = w * 0.25,
+    rowH = Math.min(40 * zoom, (h - 20) / p.bands.length);
+  p.bands.forEach((band, k) => {
+    const y = (rowH * (p.bands.length - 1)) / 2 - k * rowH;
+    const step = Math.min(30 * zoom, (w * 0.42) / band.length);
+    if (band.length > 1) {
+      // The swirl: these were stirred together.
+      g.moveTo(colX - (step * band.length) / 2, y + 14 * zoom)
+        .quadraticCurveTo(colX, y + 24 * zoom, colX + (step * band.length) / 2, y + 14 * zoom)
+        .stroke({ width: 4, color: swatch.pink.line, cap: 'round' });
+    }
+    band.forEach((ing, j) => {
+      const pic = picture(ing, (ing === 'base' ? 0.32 : 0.22) * zoom);
+      pic.position.set(colX + (j - (band.length - 1) / 2) * step, y);
+      c.addChild(pic);
+    });
+  });
+  return c;
 }
 
 function shade(c: number): number {

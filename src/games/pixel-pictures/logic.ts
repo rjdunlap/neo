@@ -24,6 +24,8 @@ export type PixelMode =
   | 'bitsRow'
   /** Level 12, ones and zeros: the same four cards write a 4 by 4 picture one row at a time, top to bottom. */
   | 'bitsPicture'
+  /** Level 14, Two keys: level 11's cards read through one of two shown keys (`bits.ts` plays it). */
+  | 'bitsKeys'
   /** Level 13, Window Mosaic: color a second window so the same amount is colored, then pick the matching window (`mosaic.ts`). */
   | 'mosaic';
 
@@ -116,6 +118,13 @@ export const PLANS: PixelPlan[] = [
     pictures: 1,
     name: 'Same amount, new shape: color a second window so half of it is colored',
   },
+  {
+    mode: 'bitsKeys',
+    size: 4,
+    colors: 2,
+    pictures: 3,
+    name: 'Two keys: the same ones and zeros make a different row with each key',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -124,8 +133,9 @@ export const LEVELS: BandLevels = {
   prek: { min: 1, max: 10, order: [1, 9, 2, 3, 10] },
   // Levels 11 and 12 (ones and zeros) sit after 8, away from 4–6, so digits as a key and digits as counts are never
   // neighbours.
-  // Level 13 (Window Mosaic, the same amount in a new shape) follows the ones-and-zeros pictures; 10 stays last as the free level.
-  school: { min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 11, 12, 13, 10] },
+  // Level 14 (two keys) follows the ones-and-zeros levels it builds on; level 13 (Window Mosaic, the same amount in a
+  // new shape) comes after it; 10 stays last as the free level.
+  school: { min: 3, max: 14, order: [3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -667,6 +677,8 @@ export const BIT_COLORS = ['r', 'g', 'y', 'b', 'u'] as const;
 export interface BitRow {
   bits: boolean[];
   color: string;
+  /** Level 14: the key this row is made through ('A' fills or leaves empty, 'B' gives two colors). */
+  lit?: 'A' | 'B';
 }
 
 /** Level 11's round: three different rows of the 15 that fill at least one square (the cards already say 0000). */
@@ -767,7 +779,7 @@ const BOARD_SHIFT = 40;
  * digits at its right) and the picture to write where the shelf was.
  */
 export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayout | null {
-  if (level !== 11 && level !== 12) return null;
+  if (level !== 11 && level !== 12 && level !== 14) return null;
   const picture = level === 12;
   /** Level 12: the board and its digits, in the block of `blockH` units starting at `y`. */
   const boardAt = (x0: number, y: number, cell: number) => {
@@ -843,6 +855,84 @@ export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayo
     key: { x: asideX, y: 20 + asideH / 2, w: ASIDE_W, h: asideH },
     shelf: { x: asideX, y: 20 + asideH + 24 + asideH / 2, w: ASIDE_W, h: asideH },
     ...(picture ? boardAt(x0, top, cell) : {}),
+  };
+}
+
+// ── Level 14, Two keys (docs/definitions/pixel-pictures-two-keys.md) ─────────────────────────────────────────────────
+// The same four cards, two keys always on screen: key A is level 11's (1 a square in one color, 0 an empty square), key
+// B gives every card a square (1 one color, 0 another). The lit key says what the cards make.
+
+export type BitKey = { kind: 'fill'; color: string } | { kind: 'two'; one: string; zero: string };
+
+/** The row the cards make through a key, left to right: a color letter per square, '.' for an empty one (key A only). */
+export const decodeWith = (bits: readonly boolean[], key: BitKey): string =>
+  bits.map((b) => (key.kind === 'fill' ? (b ? key.color : '.') : b ? key.one : key.zero)).join('');
+
+/** The cards that make `row` through a key, or null for a row that key cannot make. */
+export function encodeWith(row: string, key: BitKey): boolean[] | null {
+  const one = key.kind === 'fill' ? key.color : key.one;
+  const zero = key.kind === 'fill' ? '.' : key.zero;
+  const out: boolean[] = [];
+  for (const c of row) {
+    if (c === one) out.push(true);
+    else if (c === zero) out.push(false);
+    else return null;
+  }
+  return out;
+}
+
+/** Key B's authored color pairs, each with a measured contrast of at least 1.8 between the two fills. */
+export const KEY_PAIRS: readonly (readonly [string, string])[] = [
+  ['u', 'y'],
+  ['r', 'y'],
+  ['b', 'y'],
+  ['u', 'p'],
+];
+
+export interface KeyRound {
+  keyA: Extract<BitKey, { kind: 'fill' }>;
+  keyB: Extract<BitKey, { kind: 'two' }>;
+  /** Three rows, lit B, A, B; `color` is the color of a 1 under the lit key. */
+  rows: BitRow[];
+}
+
+/** The lit key of each of level 14's rows: the new key first, then the familiar one, then the new one again. */
+export const KEY_ORDER: readonly ('A' | 'B')[] = ['B', 'A', 'B'];
+
+/**
+ * Level 14's round: a key B pair (the seed picks which color is 1), a key A color that is neither of them, and three
+ * rows with different cards. Key B rows have both a 0 and a 1, so both halves of the key are needed; the key A row is
+ * never 0000, which the cards already say.
+ */
+export function makeKeyRound(rng: Rng): KeyRound {
+  const pair = rng.pick([...KEY_PAIRS]);
+  const [one, zero] = rng.chance(0.5) ? [pair[0], pair[1]] : [pair[1], pair[0]];
+  const keyB = { kind: 'two' as const, one, zero };
+  const keyA = { kind: 'fill' as const, color: rng.pick(BIT_COLORS.filter((c) => c !== one && c !== zero)) };
+  const all = Array.from({ length: 2 ** BIT_COUNT }, (_, k) =>
+    Array.from({ length: BIT_COUNT }, (_, i) => ((k >> (BIT_COUNT - 1 - i)) & 1) === 1),
+  );
+  const mixed = all.filter((b) => b.some(Boolean) && !b.every(Boolean));
+  const [b1, b2] = rng.shuffle(mixed);
+  const a = rng.pick(all.filter((b) => b.some(Boolean) && b.join() !== b1.join() && b.join() !== b2.join()));
+  const rows = [b1, a, b2].map((bits, i) => {
+    const lit = KEY_ORDER[i];
+    return { bits, lit, color: lit === 'A' ? keyA.color : keyB.one };
+  });
+  return { keyA, keyB, rows };
+}
+
+/**
+ * Level 14: where the two keys sit in the key box, one above the other (key A on top), and the size of their little
+ * squares (never below 28 units). A key is drawn, never touched.
+ */
+export function keyHalves(key: BitBox): { A: BitBox; B: BitBox; square: number } {
+  const h = key.h / 2;
+  const square = Math.max(28, Math.min(40, Math.floor(h - 22)));
+  return {
+    A: { x: key.x, y: key.y - h / 2, w: key.w, h },
+    B: { x: key.x, y: key.y + h / 2, w: key.w, h },
+    square,
   };
 }
 

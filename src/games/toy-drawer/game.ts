@@ -71,7 +71,7 @@ class ToyDrawer implements Game {
     this.puzzle = makePuzzle(ctx.level, ctx.rng);
     this.state = startState(this.puzzle);
     this.layout = drawerLayout(ctx.view, this.puzzle.rows, this.puzzle.cols);
-    this.drawer = drawerArt(this.puzzle.rows, this.puzzle.cols, CELL);
+    this.drawer = drawerArt(this.puzzle.rows, this.puzzle.cols, CELL, this.puzzle.blocked);
     ctx.stage.addChild(this.bg, this.tray, this.drawer);
     for (const toy of this.puzzle.toys) {
       const node = new Container();
@@ -440,7 +440,13 @@ class ToyDrawer implements Game {
 
   start() {
     void this.ctx.instruct(
-      this.puzzle.start ? 'toy-drawer.make-room' : this.puzzle.canTurn ? 'toy-drawer.turn' : 'toy-drawer.fit',
+      this.puzzle.blocked
+        ? 'toy-drawer.odd-shape'
+        : this.puzzle.start
+          ? 'toy-drawer.make-room'
+          : this.puzzle.canTurn
+            ? 'toy-drawer.turn'
+            : 'toy-drawer.fit',
     );
   }
 

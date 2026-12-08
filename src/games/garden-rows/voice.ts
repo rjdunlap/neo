@@ -24,6 +24,10 @@ export const VOICE = {
     'To see all three, the heights go up in order. Plant the {flower} flower in the glowing spot.',
   ],
   'rows.bee-one': ['To see just one, put the tall flower closest to this gate.'],
+  'rows.bee-four': [
+    'To see all four, the heights go up in order. Plant the {flower} flower in the glowing spot.',
+  ],
+  'rows.bee-one-giant': ['To see just one, put the {flower} flower closest to this gate.'],
   'rows.bee-missing': ['The {line} still needs a {flower} flower.'],
   'rows.bee-line': ['Use the numbers at both ends. Put the {flower} flower in the glowing spot.'],
   'rows.bee-cross': ['Look along both glowing lines. Put the {flower} flower in the glowing spot.'],

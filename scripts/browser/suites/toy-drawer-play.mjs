@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-/** Toy Drawer levels 1 and 3: a toy dropped nowhere floats home, Close drawer early is a nudge, one hint, the drawer packed with real drags and taps, 0 misses, one hint. */
+/** Toy Drawer levels 1, 3, 4 and 5 (a toy dropped on the built-in box bounces): a toy dropped nowhere floats home, Close drawer early is a nudge, one hint, the drawer packed with real drags and taps, 0 misses, one hint. */
 export function createSuite({ page, launch, finished, screenshot, log }) {
   async function toyDrawerPlay() {
     const settle = () => page.waitForTimeout(350);
@@ -130,14 +130,86 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await finished('toy-drawer');
     assert.deepEqual(await score(), [0, 1], 'level 4: no misses, one hint');
 
-    // The same level held upright.
+    // Level 5: a drawer with a built-in box. A toy dropped on the box bounces (its cells flash), one hint never ghosts
+    // over it, and the drawer packs around it.
+    await launch('toy-drawer', 5, 'Mia', 'school');
+    await settle();
+    assert.ok(
+      await page.evaluate(() => neo.scene.game.puzzle.blocked?.length > 0),
+      'the drawer has a fixture',
+    );
+    // A toy and a spot over the fixture where it has no place within one cell (checked with the drag preview).
+    const target = await page.evaluate(() => {
+      const g = neo.scene.game;
+      const d = g.layout.drawer;
+      for (const p of [...g.pieces].reverse())
+        for (const [r, c] of g.puzzle.blocked)
+          for (const [dr, dc] of [
+            [0.5, 0.5],
+            [0, 0],
+            [1, 1],
+            [0, 1],
+            [1, 0],
+          ]) {
+            const x = d.x + (c + dc) * 120;
+            const y = d.y + (r + dr) * 120;
+            g.moveOver(p, x, y);
+            const none = g.preview === null;
+            g.preview = null;
+            if (none) return { id: p.id, x, y };
+          }
+      return null;
+    });
+    assert.ok(target, 'some toy has no place on the fixture');
+    await page.evaluate(async ({ id, x, y }) => {
+      const g = neo.scene.game;
+      const p = g.pieces.find((q) => q.id === id).node.getGlobalPosition();
+      const o = g.bg.getGlobalPosition();
+      const k = neo.view.scale;
+      await kit.drag(kit.line([p.x, p.y], [o.x + x * k, o.y + (y + 40) * k], 12));
+    }, target);
+    await settle();
+    s = await state();
+    assert.equal(s.at[target.id], undefined, 'a toy dropped on the fixture is not placed');
+    assert.ok(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return (
+          !!g.flash && g.flash.cells.some(([r, c]) => g.puzzle.blocked.some(([a, b]) => a === r && b === c))
+        );
+      }),
+      'the fixture cells flash with the full ones',
+    );
+    await page.evaluate(() => kit.tapOn(neo.scene.game.hint));
+    await settle();
+    assert.ok(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return (
+          (!!g.ghost || !!g.pulse) &&
+          !(g.ghost ?? []).some(([r, c]) => g.puzzle.blocked.some(([a, b]) => a === r && b === c))
+        );
+      }),
+      'the hand helps and never ghosts over the fixture',
+    );
+    guard = 0;
+    while (!(await state()).done && guard++ < 30) {
+      if (!(await act())) break;
+    }
+    await finished('toy-drawer');
+    assert.deepEqual(await score(), [0, 1], 'level 5: no misses, one hint');
+
+    // Level 3 and level 5 held upright.
     await launch('toy-drawer', 3, 'Mia', 'prek');
     await page.setViewportSize({ width: 768, height: 1024 });
     await settle();
     await screenshot('toy-drawer-3-portrait');
+    await launch('toy-drawer', 5, 'Mia', 'school');
+    await settle();
+    await screenshot('toy-drawer-5-portrait');
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Toy Drawer 1, 3 and 4: a drop on nothing floats home, one hand hint, Close drawer early nudges, the drawer packed by real drags and taps (level 1 0/1, level 3 turned a toy 0/0, level 4 hint, take-out, Start over to the opening three, 0/1), a portrait screenshot, passed',
+      'Toy Drawer 1, 3, 4 and 5: a drop on nothing floats home, one hand hint, Close drawer early nudges, the drawer packed by real drags and taps (level 1 0/1, level 3 turned a toy 0/0, level 4 hint, take-out, Start over to the opening three, 0/1; level 5 a drop on the built-in box bounces and flashes it, the hint avoids it, 0/1), portrait screenshots at 3 and 5, passed',
     );
   }
   return { toyDrawerPlay };

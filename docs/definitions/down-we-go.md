@@ -1,6 +1,6 @@
 # Down We Go, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PRs #1909, #1918). Level 5 is defined separately ([Who glows](down-we-go-who-glows.md)); later levels are in “What comes next”.
+**Built:** levels 1–4 (PRs #1909, #1918), level 5 ([Who glows](down-we-go-who-glows.md)), and level 6 ([Sixteen petals](down-we-go-sixteen-petals.md), PR #2926); later levels are in “What comes next”.
 
 Defined 2026-11-18 as slice 5 of the [oceans study](../deep-dives/subjects/oceans.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/oceans.md#candidates-and-recommended-order) and the [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#oceans-recommendations). The slice's condition, Tide Line's shore art, is built. Docs only: no game, ID registration, voice line, art or save field exists yet.
 
@@ -197,7 +197,7 @@ What a phone playtest could answer later, without holding the build: whether the
 
 ## What comes next
 
-**Who glows** is [level 5](down-we-go-who-glows.md) (defined 2026-12-04, pre-K and school): hood the lantern where the dial is shut and find the friends who make their own light; no seaweed in that level. Later levels, each needing its own definition and sources: **red, green and brown** (different seaweeds at different depths, only with a source for each), **colours fade too** (red light goes first; the Hawai‘i page mentions blue reaching deepest), a **sixteen-petal dial** so level 4 has a larger pool and the cloudy rule, and a **grown-up Lantern Lake case** that plans the fewest measurements. Zone names (sunlight, twilight, midnight) may be spoken once a single source is chosen for them; they are not used here.
+**Who glows** is [level 5](down-we-go-who-glows.md) (defined 2026-12-04, pre-K and school): hood the lantern where the dial is shut and find the friends who make their own light; no seaweed in that level. Later levels, each needing its own definition and sources: **red, green and brown** (different seaweeds at different depths, only with a source for each), **colours fade too** (defined and built 2026-12-07 as [level 7, Colours fade too](down-we-go-colours-fade.md): a colour dial and paper fish, red light first and blue deepest), a **sixteen-petal dial** so level 4 has a larger pool and the cloudy rule (defined 2026-12-07 as [level 6, Sixteen petals](down-we-go-sixteen-petals.md)), and a **grown-up Lantern Lake case** that plans the fewest measurements. Zone names (sunlight, twilight, midnight) may be spoken once a single source is chosen for them; they are not used here.
 
 ## Open decisions
 

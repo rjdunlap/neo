@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { swatch } from '../../art/palette';
 import { computeView } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
 import {
@@ -12,8 +13,15 @@ import {
   decodeRow,
   encodePicture,
   encodeRow,
+  decodeWith,
+  encodeWith,
+  KEY_PAIRS,
+  KEY_ORDER,
+  makeKeyRound,
+  keyHalves,
   firstDiffer,
   LEVELS,
+  LETTERS,
   MOSAIC_AMOUNT,
   MOSAIC_MODELS,
   MOSAIC_PANES,
@@ -379,7 +387,7 @@ describe('Pixel Pictures', () => {
     const orders = {
       preschool: [1, 9, 2],
       prek: [1, 9, 2, 3, 10],
-      school: [3, 4, 5, 6, 7, 8, 11, 12, 13, 10],
+      school: [3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10],
     };
     for (const [band, order] of Object.entries(orders) as [keyof typeof orders, number[]][]) {
       const range = pixelPictures.levels(band);
@@ -426,7 +434,8 @@ describe('Pixel Pictures', () => {
     expect(stepLevel(10, 1, pixelPictures.levels('school'))).toBe(10);
     expect(stepLevel(8, 1, pixelPictures.levels('school'))).toBe(11);
     expect(stepLevel(11, 1, pixelPictures.levels('school'))).toBe(12);
-    expect(stepLevel(12, 1, pixelPictures.levels('school'))).toBe(13);
+    expect(stepLevel(12, 1, pixelPictures.levels('school'))).toBe(14);
+    expect(stepLevel(14, 1, pixelPictures.levels('school'))).toBe(13);
     expect(stepLevel(13, 1, pixelPictures.levels('school'))).toBe(10);
   });
 
@@ -586,7 +595,7 @@ describe('Pixel Pictures level 11, ones and zeros', () => {
   it('levels 11 and 12 join school after 8 and before the free level; the other levels and bands are as they were', async () => {
     const { pixelPictures } = await import('./index');
     const { landing, levelsInOrder } = await import('../../progress/difficulty');
-    expect(levelsInOrder(pixelPictures.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 13, 10]);
+    expect(levelsInOrder(pixelPictures.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
     expect(LEVELS.preschool).toEqual({ min: 1, max: 9, order: [1, 9, 2] });
     expect(LEVELS.prek).toEqual({ min: 1, max: 10, order: [1, 9, 2, 3, 10] });
     expect(planFor(11)).toMatchObject({ mode: 'bitsRow', size: 4, colors: 1, pictures: 3 });
@@ -830,9 +839,159 @@ describe('level 13, Window Mosaic: the same amount in a different shape', () => 
 
   it('puts level 13 in the school order after 12 and before the free level, in no other band', async () => {
     const { levelsInOrder } = await import('../../progress/difficulty');
-    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 13, 10]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
     expect(levelsInOrder(LEVELS.prek!)).not.toContain(13);
     expect(levelsInOrder(LEVELS.preschool!)).not.toContain(13);
     expect(planFor(13)).toMatchObject({ mode: 'mosaic', size: 4, colors: 1, pictures: 1 });
+  });
+});
+
+describe('level 14, two keys: the same cards make a different row with each key', () => {
+  const states = Array.from({ length: 16 }, (_, k) =>
+    Array.from({ length: 4 }, (_, i) => ((k >> (3 - i)) & 1) === 1),
+  );
+  const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
+  const key = (b: boolean[]) => b.map((x) => (x ? 1 : 0)).join('');
+  const lum = (hex: number) => {
+    const f = (v: number) => {
+      const c = v / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f((hex >> 16) & 255) + 0.7152 * f((hex >> 8) & 255) + 0.0722 * f(hex & 255);
+  };
+  const ratio = (a: string, b: string) => {
+    const [x, y] = [lum(swatch[LETTERS[a]].fill), lum(swatch[LETTERS[b]].fill)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+
+  it('round-trips every card state under each key and agrees with decodeRow for key A', () => {
+    for (const [one, zero] of KEY_PAIRS) {
+      const keyB = { kind: 'two' as const, one, zero };
+      const keyA = { kind: 'fill' as const, color: 'g' };
+      for (const bits of states) {
+        expect(encodeWith(decodeWith(bits, keyA), keyA)).toEqual(bits);
+        expect(encodeWith(decodeWith(bits, keyB), keyB)).toEqual(bits);
+        expect(decodeWith(bits, keyA)).toBe(decodeRow(bits, 'g'));
+        expect(decodeWith(bits, keyB)).not.toContain('.');
+      }
+    }
+    expect(encodeWith('rrrr', { kind: 'fill', color: 'g' })).toBeNull();
+    expect(encodeWith('.ry.', { kind: 'two', one: 'r', zero: 'y' })).toBeNull();
+  });
+
+  it('every seed makes the two keys read every card state as two different rows', () => {
+    for (const seed of seeds) {
+      const { keyA, keyB } = makeKeyRound(new Rng(seed));
+      for (const bits of states)
+        expect(decodeWith(bits, keyA), `${seed} ${key(bits)}`).not.toBe(decodeWith(bits, keyB));
+    }
+  });
+
+  it('key B pairs have contrasting colors, key A never reuses one, and either color can be the 1', () => {
+    for (const [a, b] of KEY_PAIRS) {
+      expect(a).not.toBe(b);
+      expect(ratio(a, b), `${a}${b}`).toBeGreaterThanOrEqual(1.8);
+    }
+    const orders = new Set<string>();
+    for (const seed of seeds) {
+      const { keyA, keyB } = makeKeyRound(new Rng(seed));
+      expect(keyB.one).not.toBe(keyB.zero);
+      expect([keyB.one, keyB.zero]).not.toContain(keyA.color);
+      expect(ratio(keyB.one, keyB.zero)).toBeGreaterThanOrEqual(1.8);
+      expect(KEY_PAIRS.some(([x, y]) => [x, y].sort().join() === [keyB.one, keyB.zero].sort().join())).toBe(
+        true,
+      );
+      orders.add(`${keyB.one}${keyB.zero}`);
+    }
+    for (const [a, b] of KEY_PAIRS) {
+      expect(orders.has(`${a}${b}`), `${a}${b}`).toBe(true);
+      expect(orders.has(`${b}${a}`), `${b}${a}`).toBe(true);
+    }
+  });
+
+  it("a round is three different rows, lit B, A, B, in the lit key's color, the same for the same seed", () => {
+    expect(KEY_ORDER).toEqual(['B', 'A', 'B']);
+    for (const seed of seeds) {
+      const round = makeKeyRound(new Rng(seed));
+      expect(round.rows.map((r) => r.lit)).toEqual(['B', 'A', 'B']);
+      expect(new Set(round.rows.map((r) => key(r.bits))).size).toBe(3);
+      for (const r of round.rows) {
+        expect(r.bits).toHaveLength(BIT_COUNT);
+        expect(r.color).toBe(r.lit === 'A' ? round.keyA.color : round.keyB.one);
+        if (r.lit === 'B') {
+          expect(r.bits.some(Boolean)).toBe(true);
+          expect(r.bits.some((b) => !b)).toBe(true);
+        } else expect(r.bits.some(Boolean)).toBe(true);
+      }
+      expect(makeKeyRound(new Rng(seed))).toEqual(round);
+    }
+  });
+
+  it('help from every state reaches each target in at most four flips and never flips an agreeing card', () => {
+    for (const target of states)
+      for (const start of states) {
+        let bits = [...start];
+        let flips = 0;
+        for (;;) {
+          const c = bitCheck(bits, target, 0, null);
+          if (c.ok) break;
+          expect(bits[c.card]).not.toBe(target[c.card]);
+          bits[c.card] = !bits[c.card];
+          expect(++flips).toBeLessThanOrEqual(4);
+        }
+        expect(flips).toBe(start.filter((b, i) => b !== target[i]).length);
+        expect(bits).toEqual(target);
+      }
+  });
+
+  it('the ghost finger from 0000 flips the differing cards left to right, then the arrow, then the check', () => {
+    for (const target of states) {
+      let bits = [false, false, false, false];
+      const wanted = target.map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+      for (const i of wanted) {
+        expect(bitTouch(bits, target, false)).toEqual({ card: i });
+        bits[i] = true;
+      }
+      expect(bitTouch(bits, target, false)).toBe('arrow');
+      expect(bitTouch(bits, target, true)).toBe('check');
+    }
+  });
+
+  it('puts level 14 in the school order after 12 and before 13, with the other bands and plans unchanged', async () => {
+    const { pixelPictures } = await import('./index');
+    const { landing, levelsInOrder } = await import('../../progress/difficulty');
+    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
+    expect(LEVELS.preschool).toEqual({ min: 1, max: 9, order: [1, 9, 2] });
+    expect(LEVELS.prek).toEqual({ min: 1, max: 10, order: [1, 9, 2, 3, 10] });
+    expect(levelsInOrder(LEVELS.prek!)).not.toContain(14);
+    expect(levelsInOrder(LEVELS.preschool!)).not.toContain(14);
+    expect(planFor(14)).toMatchObject({ mode: 'bitsKeys', size: 4, colors: 2, pictures: 3 });
+    expect(PLANS).toHaveLength(14);
+    expect(PLANS[10].name).toMatch(/^Ones and zeros/);
+    expect(PLANS[11].name).toMatch(/^Ones and zeros, a whole picture/);
+    expect(PLANS[12].mode).toBe('mosaic');
+    expect(pixelPictures.describeLevel!(14)).toMatch(/^Two keys/);
+    expect(pixelPictures.describeLevel!(14)).toBe(PLANS[13].name);
+    expect(landing(9, pixelPictures.levels('school'), pixelPictures.entryLevels)).toBe(3);
+  });
+
+  it('lays out level 14 like level 11 at every view and gives the keys squares of at least 28', () => {
+    const views = {
+      landscape: computeView(1024, 768),
+      portrait: computeView(768, 1024),
+      phone: computeView(844, 390),
+      notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+      ...UPRIGHT_VIEWS,
+    };
+    for (const [name, v] of Object.entries(views)) {
+      const l = bitsLayout(14, v);
+      expect(l, name).not.toBeNull();
+      expect(l, name).toEqual(bitsLayout(11, v));
+      const { A, B, square } = keyHalves(l!.key);
+      expect(square, name).toBeGreaterThanOrEqual(28);
+      expect(A.y).toBeLessThan(B.y);
+    }
+    expect(bitsLayout(14, { w: 600, h: 500 })).toBeNull();
+    expect(bitsLayout(14, { w: 600, h: 1000 })).toBeNull();
   });
 });

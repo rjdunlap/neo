@@ -35,4 +35,10 @@ export const VOICE = {
   'recipe.hint.bowl': ['Try the glowing bowl.'],
   'recipe.served': ['Here it is!'],
   'recipe.all': ['A bowl for everyone!'],
+  // Level 5, Same ingredients, different result.
+  'recipe.instruct.5': ['Same pots, two different bowls. Make each one look like its picture.'],
+  'recipe.stirred': ['That got stirred in, so the stripes are gone. Undo steps back.'],
+  'recipe.mixfirst': ['The bottom gets stirred before the top goes on. Undo steps back.'],
+  'recipe.order': ['The stripes are in a different order. Undo steps back.'],
+  'recipe.compare': ['Same pots, different bowls! Stirring made one new color. Leaving them made stripes.'],
 } satisfies Record<string, string[]>;

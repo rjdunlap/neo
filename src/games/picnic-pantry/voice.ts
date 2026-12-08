@@ -17,4 +17,15 @@ export const VOICE = {
   'pantry.another': ['The dishes are back. Is there another menu that works?'],
   'pantry.compare': ['Another menu that works. This time {now} left; last time, {before}.'],
   'pantry.same': ['That is the menu you laid before. It still works.'],
+  // Level 2, Batches for six (docs/definitions/picnic-pantry-batches.md): three dish places, and a dish may be made more than once.
+  'pantry.batch.instruct': [
+    'Six friends are coming. Pick three dishes the pantry can make. You can make a dish more than once.',
+  ],
+  'pantry.batch.need': ['Six friends need three dishes.'],
+  'pantry.batch.full': ['The blanket holds three dishes. Tap one to put it back.'],
+  'pantry.batch.times': ['{dish} {times} takes {cost}.'],
+  'pantry.batch.short': ['{menu} need {sum} {ingredient} together. The pantry has {n}.'],
+  'pantry.batch.short-two': [
+    '{menu} need {sum} {ingredient} and {sum2} {ingredient2} together. The pantry has {n} and {n2}.',
+  ],
 } satisfies Record<string, string[]>;

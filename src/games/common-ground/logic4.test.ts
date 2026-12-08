@@ -53,8 +53,8 @@ const STATES: Room4[] = (() => {
 
 describe('Common Ground level 4, three residents', () => {
   it('keeps level 4 as grown-up only, with its own description', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 5, order: [1, 2, 3, 5] });
-    expect(LEVELS.grownup).toEqual({ min: 3, max: 5 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 6, order: [1, 2, 3, 5, 6] });
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 6 });
     expect(describeLevel(4)).toMatch(/three residents/i);
     expect(describeLevel(3)).not.toBe(describeLevel(4));
   });

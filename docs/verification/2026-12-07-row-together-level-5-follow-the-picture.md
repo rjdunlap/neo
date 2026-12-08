@@ -1,0 +1,5 @@
+# 2026-12-07 — Row Together level 5, Follow the picture (PR #2931)
+
+**Changed:** Pre-K level 5 (`prek: {4,5}`): the river splits round a sandy island, a picture board says which jetty's sign gets the basket, four authored trips with a seeded mirror, wrong-channel drift, help after two misses, dock arrows, how-to card and ghost finger. New `ROW_LEVELS` filter for the `rowtogether` browser suite. Screenshots in `docs/screenshots/row-together-5/`.
+**Ran:** `npm run typecheck`; `npx vitest run src/games/row-together` (81 passed, 13 new level-5 rule tests and a level-5 board and sign layout test); full `npx vitest run` (two content tests failed on how-to wording and stale generated docs, both fixed and rerun green); `BROWSER_SUITE=rowtogether ROW_LEVELS=5` PASS (two wrong channels = 2 misses, two helped clean trips on both sides = 2 hints, one sticker); `BROWSER_SUITE=fingerdemo FINGER_ONLY=row-together FINGER_LEVELS=5 FINGER_BAND=prek` PASS in 45.1 s.
+**Not run:** `npm run build` (no shared files or assets changed), the other browser suites.

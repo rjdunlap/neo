@@ -8,13 +8,14 @@ import type { View } from '../../engine/view';
 import { hinted, missOnRequest, newRequestTally, nextRequest, tally } from '../../progress/coach';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
+  badgeArt,
   bellArt,
   cardArt,
   controlArt,
   cushionArt,
   dishArt,
   jarArt,
-  JAR_SLOTS,
+  jarSlots,
   outlineArt,
   picnicBlanket,
   placeArt,
@@ -29,11 +30,14 @@ import {
   ingredientWord,
   jarName,
   makeRound,
+  menuPhrase,
   numberWord,
   pantryLayout,
   remaining,
   repair,
   sameMenu,
+  times,
+  timesWord,
   type Box,
   type PantryLayout,
   type Picnic,
@@ -43,7 +47,8 @@ import {
 
 /** Quiet seconds before the next useful control glows by itself (once per picnic; shown, it is a hint). */
 const IDLE_GLOW = 8;
-const GUESTS: CritterName[] = ['cat', 'duck', 'bear', 'bunny'];
+/** Two friends per dish place: the first four at level 1, all six at level 2. */
+const GUESTS: CritterName[] = ['cat', 'duck', 'bear', 'bunny', 'dog', 'pig'];
 const TOKEN = 44;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -57,10 +62,10 @@ class PicnicPantry implements Game {
   readonly round: [Picnic, Picnic];
   /** Which picnic of the round: 0 or 1. */
   at = 0;
-  /** Placed dishes in the order she placed them. */
+  /** Dish places on the blanket: two at level 1, three at level 2 (docs/definitions/picnic-pantry-batches.md). */
+  readonly n: 2 | 3;
+  /** Placed batches in the order she placed them; places fill left to right and close up, so entry `k` is place `k`. */
   selection: number[] = [];
-  /** The dish on each of the blanket's two places. */
-  slots: (number | null)[] = [null, null];
   phase: 'plan' | 'laid' = 'plan';
   /** The optional, unjudged Another way? pass of this picnic. */
   again = false;
@@ -75,6 +80,8 @@ class PicnicPantry implements Game {
   readonly jars: Container[] = [];
   /** The three cards in screen order; `cards[i]` shows dish `picnic.order[i]`. */
   readonly cards: Container[] = [];
+  /** The ×2 and ×3 badges on the cards at level 2, in screen order. */
+  private readonly badges: ReturnType<typeof badgeArt>[] = [];
   readonly places: Container[] = [];
   readonly bell = new Container();
   readonly nextButton = new Container();
@@ -89,7 +96,7 @@ class PicnicPantry implements Game {
   private readonly glow = new Graphics();
   private readonly jarTokens: Container[] = [];
   private readonly placeArtAt: Container[] = [];
-  private slotArt: SlotArt[][] = [[], []];
+  private slotArt: SlotArt[][] = [];
   private layout: PantryLayout;
   /** Bumped by every redraw, so a token still flying from an older picture lands nowhere. */
   private gen = 0;
@@ -100,25 +107,24 @@ class PicnicPantry implements Game {
   private talk = 0;
 
   constructor(private readonly ctx: GameContext) {
-    this.round = makeRound(ctx.rng);
-    this.layout = pantryLayout(ctx.view.w, ctx.view.h, !!ctx.view.upright);
+    this.n = ctx.level >= 2 ? 3 : 2;
+    this.round = makeRound(ctx.rng, ctx.level);
+    this.layout = pantryLayout(ctx.view.w, ctx.view.h, !!ctx.view.upright, this.n);
     this.shelf.eventMode = 'none';
     this.root.addChild(this.shelf);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2 * this.n; i++) {
       const cushion = cushionArt(84, i % 2 ? 'teal' : 'pink');
       cushion.eventMode = 'none';
       this.cushions.push(cushion);
     }
     for (let j = 0; j < 3; j++) {
       const jar = new Container();
-      jar.hitArea = new Rectangle(-85, -90, 170, 180);
       onTap(jar, () => this.tapJar(j));
       this.jars.push(jar);
       this.root.addChild(jar);
     }
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < this.n; k++) {
       const place = new Container();
-      place.hitArea = new Rectangle(-110, -115, 220, 230);
       onTap(place, () => this.tapPlace(k));
       this.places.push(place);
     }
@@ -133,7 +139,7 @@ class PicnicPantry implements Game {
     onTap(this.bell, () => this.ring());
     onTap(this.nextButton, () => this.next());
     onTap(this.anotherButton, () => this.anotherWay());
-    for (const name of GUESTS) {
+    for (const name of GUESTS.slice(0, 2 * this.n)) {
       const friend = ctx.track(new Critter(CRITTERS[name]));
       friend.eventMode = 'none';
       friend.visible = false;
@@ -153,8 +159,15 @@ class PicnicPantry implements Game {
     return this.cards[this.picnic.order.indexOf(dish)];
   }
 
+  get slots(): (number | null)[] {
+    return Array.from({ length: this.n }, (_, k) => this.selection[k] ?? null);
+  }
+  private get batches() {
+    return this.n === 3;
+  }
+
   start() {
-    void this.ctx.instruct('pantry.instruct');
+    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
   }
 
   // --- input ---
@@ -188,17 +201,18 @@ class PicnicPantry implements Game {
     if (this.finished) return;
     if (this.phase !== 'plan') return this.notNow(this.cards[i]);
     const dish = this.picnic.order[i];
-    if (this.selection.includes(dish)) {
-      this.putBack(dish);
+    // Level 1: a placed dish's card puts it back. Level 2: a card tap always makes one more batch.
+    if (!this.batches && this.selection.includes(dish)) {
+      this.putBack(this.selection.indexOf(dish));
       return;
     }
-    if (this.selection.length === 2) {
+    if (this.selection.length === this.n) {
       // The blanket is full: a wobble and a reminder, never a miss.
       this.idle = 0;
       sfx.tick();
       this.wobble(this.cards[i]);
       this.places.forEach((p) => this.bounce(p));
-      void this.ctx.say('pantry.full');
+      void this.ctx.say(this.batches ? 'pantry.batch.full' : 'pantry.full');
       return;
     }
     this.place(dish);
@@ -207,16 +221,14 @@ class PicnicPantry implements Game {
   private tapPlace(k: number) {
     if (this.finished) return;
     if (this.phase !== 'plan') return this.notNow(this.places[k]);
-    const dish = this.slots[k];
-    if (dish !== null) this.putBack(dish);
+    if (k < this.selection.length) this.putBack(k);
   }
 
   private place(dish: number) {
     this.touched();
     const c = this.picnic.case;
     const before = remaining(c, this.selection);
-    const k = this.slots.indexOf(null);
-    this.slots[k] = dish;
+    const k = this.selection.length;
     this.selection.push(dish);
     this.draw();
     // Each token the jars could give hops from its jar to the dish, one by one, with a rising note.
@@ -225,7 +237,8 @@ class PicnicPantry implements Game {
     const left = before.map((v) => Math.max(0, v));
     for (const slot of this.slotArt[k]) {
       if (!slot.filled) continue;
-      const from = JAR_SLOTS[Math.min(3, Math.max(0, left[slot.jar] - 1))];
+      const slots = jarSlots(c);
+      const from = slots[Math.min(slots.length - 1, Math.max(0, left[slot.jar] - 1))];
       left[slot.jar]--;
       const jar = this.jars[slot.jar];
       this.fly(
@@ -239,22 +252,30 @@ class PicnicPantry implements Game {
       );
       n++;
     }
-    void this.ctx.say('pantry.dish', {
-      dish: c.dishes[dish].name,
-      cost: countPhrase(c, c.dishes[dish].cost),
-    });
+    const made = this.selection.filter((d) => d === dish).length;
+    if (made > 1)
+      // A second or third batch says the multiplied need: the moment a dish made twice takes twice its tokens.
+      void this.ctx.say('pantry.batch.times', {
+        dish: c.dishes[dish].name,
+        times: timesWord(made),
+        cost: countPhrase(c, times(c.dishes[dish].cost, made)),
+      });
+    else
+      void this.ctx.say('pantry.dish', {
+        dish: c.dishes[dish].name,
+        cost: countPhrase(c, c.dishes[dish].cost),
+      });
   }
 
-  private putBack(dish: number) {
+  /** Takes the batch on place `k` off; the later places close up. */
+  private putBack(k: number) {
     this.touched();
     const c = this.picnic.case;
     const before = remaining(c, this.selection).map((v) => Math.max(0, v));
-    const k = this.slots.indexOf(dish);
     const from = { x: this.places[k].x, y: this.places[k].y + 55 };
-    this.slots[k] = null;
-    this.selection = this.selection.filter((d) => d !== dish);
+    this.selection.splice(k, 1);
     this.draw();
-    // Its tokens go home; the other dish's outlines fill from the refilled jar (the redraw shows them filled).
+    // Its tokens go home; the other batches' outlines fill from the refilled jar (the redraw shows them filled).
     const gen = this.gen;
     const after = remaining(c, this.selection).map((v) => Math.max(0, v));
     let n = 0;
@@ -282,10 +303,10 @@ class PicnicPantry implements Game {
     if (this.phase !== 'plan') return this.notNow(this.bell);
     const c = this.picnic.case;
     this.bounce(this.bell);
-    if (this.selection.length < 2) {
+    if (this.selection.length < this.n) {
       this.touched();
       sfx.tick();
-      void this.ctx.say('pantry.need-two');
+      void this.ctx.say(this.batches ? 'pantry.batch.need' : 'pantry.need-two');
       return;
     }
     if (fits(c, this.selection)) {
@@ -297,25 +318,40 @@ class PicnicPantry implements Game {
     // A hint already glowing stays (the plan has not changed), so the same step is never counted twice.
     this.idle = 0;
     const talk = ++this.talk;
-    const [why] = explain(c, this.selection);
+    const whys = explain(c, this.selection);
+    const [why, why2] = whys;
     const due = !this.again && missOnRequest(this.t);
     if (this.again) sfx.tick();
     else sfx.boing();
-    this.bounce(this.jars[why.jar]);
-    for (const slots of this.slotArt) for (const s of slots) if (s.jar === why.jar) this.bounce(s.node);
+    for (const w of whys) {
+      this.bounce(this.jars[w.jar]);
+      for (const slots of this.slotArt) for (const s of slots) if (s.jar === w.jar) this.bounce(s.node);
+    }
     // Her second miss on this picnic shows the hint at once; its words wait for the reason, and are dropped if she moves on.
     if (due) this.showHint(false);
-    void this.ctx
-      .say('pantry.short', {
-        first: c.dishes[this.selection[0]].name,
-        second: c.dishes[this.selection[1]].name,
-        sum: numberWord(why.sum),
-        ingredient: ingredientWord(c.ingredients[why.jar], why.sum),
-        n: numberWord(why.pantry),
-      })
-      .then(() => {
-        if (due && this.ctx.alive && !this.finished && talk === this.talk) this.sayHint();
-      });
+    const short = (w: typeof why) => ({
+      sum: numberWord(w.sum),
+      ingredient: ingredientWord(c.ingredients[w.jar], w.sum),
+      n: numberWord(w.pantry),
+    });
+    const reason = !this.batches
+      ? this.ctx.say('pantry.short', {
+          first: c.dishes[this.selection[0]].name,
+          second: c.dishes[this.selection[1]].name,
+          ...short(why),
+        })
+      : why2
+        ? this.ctx.say('pantry.batch.short-two', {
+            menu: menuPhrase(c, this.selection),
+            ...short(why),
+            sum2: short(why2).sum,
+            ingredient2: short(why2).ingredient,
+            n2: short(why2).n,
+          })
+        : this.ctx.say('pantry.batch.short', { menu: menuPhrase(c, this.selection), ...short(why) });
+    void reason.then(() => {
+      if (due && this.ctx.alive && !this.finished && talk === this.talk) this.sayHint();
+    });
   }
 
   private lay() {
@@ -358,7 +394,6 @@ class PicnicPantry implements Game {
     this.again = true;
     this.phase = 'plan';
     this.selection = [];
-    this.slots = [null, null];
     sfx.pop(5);
     this.draw();
     void this.ctx.instruct('pantry.another');
@@ -379,11 +414,10 @@ class PicnicPantry implements Game {
     this.again = false;
     this.phase = 'plan';
     this.selection = [];
-    this.slots = [null, null];
     this.laid = [];
     this.idleShown = false;
     this.build();
-    void this.ctx.instruct('pantry.instruct');
+    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
   }
 
   // --- help ---
@@ -436,7 +470,8 @@ class PicnicPantry implements Game {
     if (step === 'next') return l.next;
     if (step === 'lay') return l.bell;
     if ('add' in step) return l.cards[this.picnic.order.indexOf(step.add)];
-    const k = this.slots.indexOf(step.putBack);
+    // A repeated dish glows its most recently placed batch: the one a hint puts back.
+    const k = this.selection.lastIndexOf(step.putBack);
     return k < 0 ? null : l.places[k];
   }
 
@@ -511,7 +546,10 @@ class PicnicPantry implements Game {
     });
     this.cards.forEach((card, i) => {
       card.removeChildren().forEach((ch) => ch.destroy({ children: true }));
-      card.addChild(cardArt(c, c.dishes[order[i]]));
+      const badge = badgeArt();
+      badge.position.set(96, -56);
+      this.badges[i] = badge;
+      card.addChild(cardArt(c, c.dishes[order[i]]), badge);
     });
     this.draw();
   }
@@ -524,9 +562,10 @@ class PicnicPantry implements Game {
     const left = remaining(c, this.selection);
     this.jarTokens.forEach((tokens, j) => {
       tokens.removeChildren().forEach((ch) => ch.destroy({ children: true }));
+      const slots = jarSlots(c);
       for (let s = 0; s < Math.max(0, left[j]); s++) {
         const t = tokenArt(c.ingredients[j], TOKEN);
-        t.position.set(JAR_SLOTS[s].x, JAR_SLOTS[s].y);
+        t.position.set(slots[s].x, slots[s].y);
         tokens.addChild(t);
       }
     });
@@ -538,8 +577,8 @@ class PicnicPantry implements Game {
       this.placeArtAt[k] = art;
       place.addChild(art);
       this.slotArt[k] = [];
-      const dish = this.slots[k];
-      if (dish === null) {
+      const dish = this.selection[k];
+      if (dish === undefined) {
         art.addChild(placeArt());
         return;
       }
@@ -547,7 +586,7 @@ class PicnicPantry implements Game {
       picture.position.set(0, -40);
       art.addChild(picture);
       const cost = c.dishes[dish].cost;
-      const mine = got[this.selection.indexOf(dish)];
+      const mine = got[k];
       const total = cost[0] + cost[1] + cost[2];
       let i = 0;
       for (let j = 0; j < 3; j++) {
@@ -561,7 +600,12 @@ class PicnicPantry implements Game {
         }
       }
     });
-    this.cards.forEach((card, i) => (card.alpha = this.selection.includes(order[i]) ? 0.45 : 1));
+    this.cards.forEach((card, i) => {
+      const made = this.selection.filter((d) => d === order[i]).length;
+      // Level 1 dims a placed dish's card; level 2's cards never dim and count batches past one.
+      card.alpha = !this.batches && made ? 0.45 : 1;
+      this.badges[i]?.setCount(this.batches ? made : 0);
+    });
     const laid = this.phase === 'laid';
     this.bell.alpha = laid || this.finished ? 0.4 : 1;
     this.nextButton.visible = laid || this.again;
@@ -571,7 +615,10 @@ class PicnicPantry implements Game {
   }
 
   resize(v: View) {
-    const l = (this.layout = pantryLayout(v.w, v.h, !!v.upright));
+    const l = (this.layout = pantryLayout(v.w, v.h, !!v.upright, this.n));
+    const hit = (node: Container, b: Box) => (node.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h));
+    this.jars.forEach((jar, j) => hit(jar, l.jars[j]));
+    this.places.forEach((p, k) => hit(p, l.places[k]));
     const at = (node: Container, b: { x: number; y: number }) => node.position.set(b.x, b.y);
     const first = l.jars[0],
       last = l.jars[2];
@@ -628,7 +675,7 @@ class PicnicPantry implements Game {
     const step = this.nextStep();
     if (step === 'lay') return { tap: { on: this.bell }, pause: 1.8 };
     if ('add' in step) return { tap: { on: this.cardOf(step.add) }, pause: 1.1 };
-    return { tap: { on: this.places[this.slots.indexOf(step.putBack)] }, pause: 0.9 };
+    return { tap: { on: this.places[this.selection.lastIndexOf(step.putBack)] }, pause: 0.9 };
   }
 
   update(dt: number) {

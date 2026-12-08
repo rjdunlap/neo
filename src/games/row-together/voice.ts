@@ -7,6 +7,12 @@ export const VOICE = {
   'row-together.instruct-lily': ['See the lily pad? Row through the open water.'],
   'row-together.lily-miss': ['Open water is on the {open}. Try your {oar} oar next time.'],
   'row-together.lily-glow': ['Try this oar to go around.'],
+  'row-together.fork-intro': ['The river splits! Here’s a {picture}. Which sign has a {picture}?'],
+  'row-together.fork-instruct': ['Take the {picture} to the {picture} sign!'],
+  'row-together.fork-wrong': [
+    'That way goes to the {other} sign. The {picture} sign is on the {side}. To go {side}, row on the {oar}.',
+  ],
+  'row-together.fork-glow': ['Find the {picture} sign. Try this oar!'],
   'row-together.pet-joins': ['I’ll row with you!'],
   'row-together.together': ['Together!'],
   'row-together.nearly': ['Row on the {other} to go {side}.'],

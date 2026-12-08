@@ -72,6 +72,26 @@ Refilled 2026-12-06 after Define `life-story-lab` school rung: queued `life-stor
 
 Weekly reconciliation 2026-12-06: checked `docs/ready/next/` against `origin/main` (all nine present lines are still unlanded, with four claimed by open PRs and two blocked/overlapping, leaving fewer than five routine-eligible lines), and added five unclaimed study-backed `Define` lines (`2409`–`2449`: `crossword` 5×5, `two-tablets` level 4, `market-days` level 4, `common-ground` level 6, `recipe-workshop` levels 4–5), each checked against `LEVELS`, open PRs, worktrees and commits (>24h).
 
+Refilled 2026-12-07 after Define `island-bridges` level 8 *Molecule seas*: queued `island-bridges` level 8 (`2519`), plus three unclaimed study-backed `Define` lines (`2529`–`2549`: `pixel-pictures` *Two keys*, `picnic-pantry` level 2, `garden-rows` 4×4 tall flowers), each checked against `LEVELS`, open PRs, worktrees and commits (>48h).
+
+Refilled 2026-12-07 after Define `picnic-pantry` level 2: queued its build, `picnic-pantry` level 2 *Batches for six* (`2579`).
+
+Refilled 2026-12-07 after Define `garden-rows` level 13: queued its build, `garden-rows` level 13 *Four tall flowers* (`2589`).
+
+Refilled 2026-12-07 after Define `down-we-go` level 6: queued its build, `down-we-go` level 6 *Sixteen petals* (`2599`).
+
+Refilled 2026-12-07 after `down-we-go` level 5's voice clips: Define `down-we-go` *Colours fade too*, from its definition's *What comes next*, after level 6 lands (checked against `LEVELS` on `origin/main` and the open pull requests).
+
+Refilled 2026-12-07 (evening) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `toy-drawer` level 5 *An odd-shaped drawer*, `row-together` level 5 *A fork with a picture clue*, `outcrop-detective` level 5 *Two hidden contacts* and `forecast-detective` level 8 *The wind turns overnight* (Next ten 2629–2659).
+
+Refilled 2026-12-07 after Define `forecast-detective` level 8: queued its build, `forecast-detective` level 8 *The wind turns overnight*.
+
+Refilled 2026-12-07 after Define `down-we-go` level 7: queued its build, `down-we-go` level 7 *Colours fade too* (`2619`).
+
+Refilled 2026-12-07 after `forecast-detective` level 8 was built, with four routine-eligible lines left: Define `observatory-files` seeded cluster and dust-cloud files, from its definition's Later note (checked against `LEVELS` on `origin/main` and the open pull requests).
+
+Refilled 2026-12-07 after Define `observatory-files` seeded cluster and dust-cloud files: queued `observatory-files` levels 8–9 (after level 7 lands), plus three unclaimed study-backed `Define` lines (`stir-see` level 6, `deep-time` Earth-history zoom, `water-commissioner` more cases), each checked against `LEVELS` on `origin/main`, open PRs, worktrees and commits (>48h).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

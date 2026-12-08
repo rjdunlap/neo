@@ -3,9 +3,13 @@ import {
   LAKE3_ISLANDS,
   LAKE_CLUES,
   LAKE_ISLANDS,
+  TURN_CLUES,
   type Lake3Clue,
   type Lake3Island,
 } from './lake';
+
+/** Every flap a Lantern Lake board can have: level 8 adds tomorrow night's vane, `turn`. */
+export type LakeBoardClue = Lake3Clue | 'turn';
 import { CHECK, UPRIGHT_FLOOR, type Box } from './logic';
 
 export const LAKE_FLAP = 110;
@@ -24,8 +28,8 @@ const ROW_W = DAY_MARKER + 4 * LAKE_CARD_W + 3 * CARD_GAP;
 
 export interface LakeLayout {
   scene: Box;
-  /** The level's flaps only: six at level 6, eight at level 7. */
-  flaps: Record<Lake3Clue, Box>;
+  /** The level's flaps only: six at level 6, eight at level 7, seven at level 8. */
+  flaps: Record<LakeBoardClue, Box>;
   rule: Box;
   cards: Box[];
   check: Box;
@@ -36,7 +40,12 @@ export interface LakeLayout {
   town: { x: number; y: number };
 }
 
-export function lakeLayout({ w, h }: { w: number; h: number }, days: LakeDays = 2): LakeLayout {
+/** `turning` (level 8, two days only): a second wind vane for tomorrow night. */
+export function lakeLayout(
+  { w, h }: { w: number; h: number },
+  days: LakeDays = 2,
+  turning = false,
+): LakeLayout {
   const upright = w < h;
   const FLAP = lakeFlap(days);
   const CARD_H = lakeCardH(days);
@@ -68,9 +77,9 @@ export function lakeLayout({ w, h }: { w: number; h: number }, days: LakeDays = 
     h: CHECK,
   };
   const flap = (x: number, y: number): Box => ({ x, y, w: FLAP, h: FLAP });
-  const flaps = {} as Record<Lake3Clue, Box>;
+  const flaps = {} as Record<LakeBoardClue, Box>;
   const islandIds = days === 3 ? LAKE3_ISLANDS : LAKE_ISLANDS;
-  const clues = days === 3 ? LAKE3_CLUES : LAKE_CLUES;
+  const clues: readonly LakeBoardClue[] = days === 3 ? LAKE3_CLUES : turning ? TURN_CLUES : LAKE_CLUES;
   let rule: Box;
   const sceneBottom = cardTop - 12;
   let sceneTop: number;
@@ -92,11 +101,20 @@ export function lakeLayout({ w, h }: { w: number; h: number }, days: LakeDays = 
         flaps[island] = flap(w / 2 + (i - 1.5) * (FLAP + GAP), topY);
       });
     }
-    flaps.wind = flap(w / 2 - FLAP - GAP, secondY);
-    rule = flap(w / 2, secondY);
-    flaps.temp = flap(w / 2 + FLAP + GAP, secondY);
+    if (turning) {
+      // Tonight's vane, tomorrow night's vane, the rule card and the thermometer, as wide as the postcard row.
+      const row = (i: number) => w / 2 + (i - 1.5) * (FLAP + GAP);
+      flaps.wind = flap(row(0), secondY);
+      flaps.turn = flap(row(1), secondY);
+      rule = flap(row(2), secondY);
+      flaps.temp = flap(row(3), secondY);
+    } else {
+      flaps.wind = flap(w / 2 - FLAP - GAP, secondY);
+      rule = flap(w / 2, secondY);
+      flaps.temp = flap(w / 2 + FLAP + GAP, secondY);
+    }
   } else {
-    const gap = days === 3 ? 14 : GAP;
+    const gap = days === 3 ? 14 : turning ? 12 : GAP;
     const x0 = (135 + w - 20 - clues.length * FLAP - (clues.length - 1) * gap) / 2 + FLAP / 2;
     clues.forEach((clue, i) => {
       flaps[clue] = flap(x0 + i * (FLAP + gap), 72);

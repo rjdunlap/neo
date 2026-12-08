@@ -27,4 +27,42 @@ export const VOICE = {
   'down.hint': ['Count the petals here.'],
   'down.why': ['Seaweed needs sunlight to make its food, so it lives where the light reaches.'],
   'down.glow': ['Some animals in the dark sea make their own light.'],
+  'down.instruct.5': [
+    'Some friends make their own light. Hood the lantern where the daylight is gone, and tap the friends who glow.',
+  ],
+  'down.hooded': ['Lantern off. Who is still shining?'],
+  'down.own': ['It makes its own light!'],
+  'down.lit': ['It was only shining in our lantern light. Now we know.'],
+  'down.daylit': ["Daylight shines on everyone here, so we can't tell. Look where the dial is shut."],
+  'down.wrongGlow': ["In the dark it didn't shine. Find one that glows."],
+  'down.hint.5': ['Hood the lantern down here.'],
+  'down.blue': ['Their light is blue. Blue light travels best through water.'],
+  'down.why.5': [
+    'Their light may help them find food, find a partner or stay safe. Scientists are still finding out.',
+  ],
+  'downsixteen.instruct.clear': [
+    'This sun dial has sixteen petals. Each knot leaves half the light. Which dial is hiding?',
+  ],
+  'downsixteen.instruct.cloudy': [
+    'Now the water is cloudy. Each knot leaves only a quarter of the light. Which dial is hiding?',
+  ],
+  'downsixteen.right.cloudy': ['That is the one. In cloudy water each knot leaves a quarter.'],
+  'down.hint.6': ['A quarter of {n} is {quarter}.'],
+  'downsixteen.share': [
+    'In the real sea too, each step down leaves only part of the light, and cloudy water leaves less.',
+  ],
+  'downcolour.instruct': [
+    'Sunlight has colours. Going down, the sea takes them away, red first. Hang each fish as deep as its colour still shows.',
+  ],
+  'down.colour.fish': ['Here comes the {colour} fish.'],
+  'down.colour.right': ['Yes! That is the deepest knot where {colour} light still reaches.'],
+  'down.colour.shallow': ['The {colour} fish shows here. Can it show deeper still?'],
+  'down.colour.gone': ['No {colour} light reaches this knot, so the {colour} fish looks grey.'],
+  'down.colour.unmeasured': ['No {colour} light there. Now we know.'],
+  'down.colour.hint': ['Find the {colour} petal on each dial.'],
+  'downcolour.guess': ['Will the blue fish show deeper than the red fish, or not as deep?'],
+  'downcolour.blue': ['Blue light reaches deepest of all.'],
+  'downcolour.share': [
+    'In the real sea too, red light goes first and blue light reaches deepest. That is why deep water looks blue.',
+  ],
 };

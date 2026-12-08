@@ -124,7 +124,7 @@ Device and person checks stay open: whether a school-age child reads the nubs as
 
 ## What comes next
 
-**Levels 5–8** are defined below ([levels 5–8](#levels-58-definition), 2026-11-06), with the session's own source check in place of a chemistry educator ([decided 2026-10-23](#open-decisions)). Island Bridges molecule seas follow from the same molecule list ([study slice 5](../deep-dives/subjects/chemistry.md#build-slices-in-order)).
+**Levels 5–8** are defined below ([levels 5–8](#levels-58-definition), 2026-11-06), with the session's own source check in place of a chemistry educator ([decided 2026-10-23](#open-decisions)). Island Bridges molecule seas are [defined](island-bridges-molecule-seas.md) (2026-12-07, [study slice 5](../deep-dives/subjects/chemistry.md#build-slices-in-order)).
 
 ## Levels 5–8 (definition)
 

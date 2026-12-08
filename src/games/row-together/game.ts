@@ -10,12 +10,15 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   arrowArt,
   basketArt,
+  drawChannel,
   drawJetty,
   drawOpening,
+  islandArt,
   lilyArt,
   markerArt,
   oarArt,
   padArt,
+  pictureSign,
   raftArt,
   rippleArt,
   riverArt,
@@ -28,14 +31,19 @@ import {
   SCENE_W,
   STEP,
   farSide,
+  forkMiss,
+  forkTrip,
   initialState,
   needsGlow,
   newTrip,
   openSide,
+  opposite,
   outcome,
   planFor,
   riverLayout,
   step,
+  BOARD,
+  SIGN,
   type Side,
   type Stroke,
   type StrokeResult,
@@ -73,6 +81,20 @@ class RowTogether implements Game {
   private readonly opening = new Graphics();
   private readonly marker = markerArt();
   private readonly arrow = new Container();
+  /** Level 5: the island, the second jetty, the dock's picture board, the two jetty signs and the basket's tag. */
+  private readonly island = islandArt();
+  private readonly otherJetty = new Graphics();
+  private readonly board = pictureSign(BOARD.size, 26, swatch.blue);
+  private readonly signs = { left: pictureSign(SIGN.size, 24), right: pictureSign(SIGN.size, 24) };
+  private readonly tag = pictureSign(46, 0, swatch.blue);
+  private readonly channel = new Graphics();
+  private readonly pointer = drawHand();
+  private pointAt: Container | null = null;
+  private shake = 0;
+  private shakeSide: Side | null = null;
+  private readonly mirror: boolean;
+  /** Level 4 and up wait at the dock for the arrow. */
+  private readonly waitsAtDock: boolean;
   private fold = 0;
   private showOpening = false;
   private fingerTaps = 0;
@@ -95,6 +117,8 @@ class RowTogether implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
+    this.waitsAtDock = this.plan.level >= 4;
+    this.mirror = this.plan.level === 5 && ctx.rng.chance(0.5);
     this.pet = ctx.track(ctx.companion());
     this.pet.scale.set(0.39);
     this.pet.position.set(5, 13);
@@ -104,14 +128,31 @@ class RowTogether implements Game {
     if (this.plan.level === 4) {
       this.scene.addChild(this.opening, this.lily.lily);
       this.raft.addChild(this.marker);
+    }
+    if (this.plan.level === 5) {
+      this.scene.addChild(this.island, this.channel, this.otherJetty);
+      this.tag.root.position.set(-39, -52);
+      // The picture board stands on the island, where the river splits, facing the raft.
+      this.board.root.position.set(BOARD.x, BOARD.y);
+      this.raft.addChild(this.tag.root);
+    }
+    if (this.waitsAtDock) {
       this.arrow.addChild(arrowArt());
       this.arrow.hitArea = new Rectangle(-ARROW_HIT / 2, -ARROW_HIT / 2, ARROW_HIT, ARROW_HIT);
       this.arrow.visible = false;
       onTap(this.arrow, () => this.tapArrow());
     }
-    this.scene.addChild(this.jetty, this.raft, ...Object.values(this.friends), this.delivered);
+    this.scene.addChild(this.jetty, this.raft);
+    if (this.plan.level === 5)
+      this.scene.addChild(this.signs.left.root, this.signs.right.root, this.board.root);
+    this.scene.addChild(...Object.values(this.friends), this.delivered);
     this.root.addChild(this.background, this.scene);
-    if (this.plan.level === 4) this.root.addChild(this.arrow);
+    if (this.waitsAtDock) this.root.addChild(this.arrow);
+    if (this.plan.level === 5) {
+      this.scene.addChild(this.pointer);
+      this.pointer.visible = false;
+      this.pointer.scale.set(0.9);
+    }
     this.scene.eventMode = 'none';
     this.background.eventMode = 'none';
     for (const friend of Object.values(this.friends)) {
@@ -141,10 +182,56 @@ class RowTogether implements Game {
     if (this.plan.level === 2) void this.ctx.instruct('row-together.instruct-each');
     if (this.plan.level === 4) void this.ctx.instruct('row-together.instruct-lily');
     this.startTrip();
+    if (this.plan.level === 5) void this.introduceFork();
+  }
+
+  /** Level 5, trip 1: the pet points to the board, then to each sign, then gives the trip's instruction. */
+  private async introduceFork() {
+    const picture = this.trip.picture!;
+    this.gap = Infinity;
+    this.pointAt = this.board.root;
+    const intro = this.ctx.say('row-together.fork-intro', { picture });
+    const point = async () => {
+      for (const target of [this.board.root, this.signs.left.root, this.signs.right.root]) {
+        if (!this.ctx.alive || this.tripIndex !== 0) return;
+        this.pointAt = target;
+        await new Promise((done) => setTimeout(done, 1100));
+      }
+    };
+    await Promise.all([intro, point()]);
+    if (!this.ctx.alive || this.tripIndex !== 0) return;
+    this.pointAt = null;
+    await this.instructFork();
+  }
+
+  /** Level 5: name the picture (never the side), then let the raft set off. */
+  private async instructFork() {
+    const index = this.tripIndex;
+    // A stroke during the trip-1 introduction has already set the raft off: never stop it again.
+    const waiting = this.state.frame === 0 && !this.state.rowed && this.queued.length === 0;
+    if (waiting) this.gap = Infinity;
+    if (this.glowSide) await this.ctx.say('row-together.fork-glow', { picture: this.trip.picture! });
+    if (!this.ctx.alive || this.tripIndex !== index) return;
+    await this.ctx.instruct('row-together.fork-instruct', { picture: this.trip.picture! });
+    if (this.ctx.alive && this.tripIndex === index && this.gap === Infinity) this.gap = 0.3;
+  }
+
+  /** Level 5: show a trip's board, signs, friends, tag and both jetties. */
+  private showFork(trip: Trip) {
+    this.board.setPicture(trip.picture!);
+    for (const side of SIDES) {
+      const sign = trip.signs![side];
+      const x = SCENE_W / 2 + (side === 'left' ? -BERTH_X : BERTH_X);
+      const outward = side === 'left' ? -1 : 1;
+      this.signs[side].setPicture(sign.picture);
+      this.signs[side].root.position.set(x + outward * SIGN.dx, SIGN.y);
+      this.friends[sign.friend].visible = true;
+      this.friends[sign.friend].position.set(x - outward * 50, 92);
+    }
   }
 
   private startTrip() {
-    this.trip = newTrip(this.plan, this.ctx.rng, this.tripIndex, this.previous);
+    this.trip = newTrip(this.plan, this.ctx.rng, this.tripIndex, this.previous, this.mirror);
     this.state = initialState();
     this.elapsed = 0;
     this.gap = this.tripIndex === 0 ? (this.trip.pad ? 2.4 : 1.05) : 0.65;
@@ -153,10 +240,13 @@ class RowTogether implements Game {
     this.queued.length = 0;
     this.splash.left = this.splash.right = 0;
     this.basket.visible = true;
+    this.tag.root.visible = true;
     this.delivered.visible = false;
     const side = this.trip.berth;
     this.glowSide = needsGlow(this.plan, this.score) ? farSide(this.trip) : null;
-    if (side) {
+    if (this.trip.picture) {
+      this.startFork(this.trip);
+    } else if (side) {
       this.previous.push(side);
       const friend = this.trip.friend === 'bunny' ? 'Bunny' : 'Duck';
       void this.ctx.instruct('row-together.instruct-jetty', { friend, side, other: farSide(this.trip)! });
@@ -169,7 +259,25 @@ class RowTogether implements Game {
     for (const [name, friend] of Object.entries(this.friends)) friend.visible = name === this.trip.friend;
     this.friends[this.trip.friend].position.set(this.jetty.x, 90);
     this.delivered.position.set(this.jetty.x + (side === 'right' ? -45 : 45), 92);
+    if (this.trip.picture) {
+      this.showFork(this.trip);
+      const other = SCENE_W / 2 + (side === 'left' ? BERTH_X : -BERTH_X);
+      this.otherJetty.x = other;
+      drawJetty(this.otherJetty, false);
+      this.delivered.position.set(this.jetty.x + (side === 'right' ? 40 : -40), 92);
+    }
     this.drawMotion();
+  }
+
+  /** Level 5: this trip's help, and its instruction after the first trip's introduction. */
+  private startFork(trip: Trip) {
+    this.shake = 0;
+    this.shakeSide = null;
+    this.pointAt = null;
+    drawChannel(this.channel, trip.berth!);
+    this.tag.setPicture(trip.picture!);
+    if (this.glowSide) hinted(this.score);
+    if (this.tripIndex > 0) void this.instructFork();
   }
 
   /** Level 4: place this trip's lily pad, trace the open water on the first trip and on helped trips. */
@@ -181,6 +289,17 @@ class RowTogether implements Game {
     if (this.glowSide) {
       hinted(this.score);
       void this.ctx.say('row-together.lily-glow');
+    }
+  }
+
+  /** The dock arrow; level 5 already shows the next trip's board and signs while it waits. */
+  private showArrow() {
+    if (this.arrow.visible) return;
+    this.arrow.visible = true;
+    if (this.trip.picture && this.tripIndex + 1 < this.plan.trips) {
+      for (const friend of Object.values(this.friends)) friend.visible = false;
+      this.delivered.visible = false;
+      this.showFork(forkTrip(this.tripIndex + 1, this.mirror));
     }
   }
 
@@ -206,6 +325,7 @@ class RowTogether implements Game {
 
   private row(side: Stroke) {
     if (this.phase !== 'rowing' || this.state.phase !== 'rowing') return;
+    this.pointAt = null;
     this.gap = 0;
     this.queued.push(side);
     this.flashStroke(side);
@@ -256,6 +376,14 @@ class RowTogether implements Game {
     for (const stroke of this.state.strokes) this.hearStroke(stroke);
     if (this.state.bump) sfx.squish();
     if (this.state.leafTouched) this.touchLeaf();
+    if (this.state.forked && forkMiss(this.state, this.trip)) this.missFork();
+    if (this.trip.picture && before === 'rowing' && this.state.phase === 'drifting') {
+      // The friend at the other jetty shakes its sign: two soft notes, no words.
+      this.shake = 0.8;
+      this.shakeSide = opposite(this.trip.berth!);
+      sfx.marimba(2, 0.25);
+      setTimeout(() => this.ctx.alive && sfx.marimba(4, 0.25), 220);
+    }
     if (this.plan.level === 3 && before === 'rowing' && outcome(this.state, this.plan) === 'miss') {
       missEvery(this.score);
       sfx.boing();
@@ -267,6 +395,24 @@ class RowTogether implements Game {
         });
     }
     if (this.state.phase === 'docked') this.dock();
+  }
+
+  /** Level 5: the raft took the other channel at the nose after she rowed: one miss, explained straight away. */
+  private missFork() {
+    missEvery(this.score);
+    sfx.boing();
+    this.explainingMiss = true;
+    const berth = this.trip.berth!;
+    void this.ctx
+      .say('row-together.fork-wrong', {
+        other: this.trip.signs![opposite(berth)].picture,
+        picture: this.trip.picture!,
+        side: berth,
+        oar: farSide(this.trip)!,
+      })
+      .then(() => {
+        if (this.ctx.alive) this.explainingMiss = false;
+      });
   }
 
   /** Level 4: the raft's marker reached the ripple. The leaf folds aside; after a stroke it is a miss. */
@@ -290,6 +436,7 @@ class RowTogether implements Game {
     this.friends[this.trip.friend].cheer();
     this.pet.setMood('happy', 1);
     this.basket.visible = false;
+    this.tag.root.visible = false;
     this.delivered.visible = true;
     sfx.knock();
     if (this.trip.friend === 'duck') sfx.animal('quack');
@@ -305,12 +452,13 @@ class RowTogether implements Game {
     if (this.phase === 'waiting' || this.phase === 'done') return;
     this.clock += dt;
     if (this.fold > 0) this.fold = Math.min(1, this.fold + dt * 2.4);
+    this.shake = Math.max(0, this.shake - dt);
     for (const side of SIDES) this.splash[side] = Math.max(0, this.splash[side] - dt);
     this.gap = Math.max(0, this.gap - dt);
     if (this.phase === 'delivered') {
       if (this.gap === 0 && !this.explainingMiss) {
-        // Level 4 waits at the dock until she taps the arrow.
-        if (this.trip.pad) this.arrow.visible = true;
+        // Levels 4 and 5 wait at the dock until she taps the arrow.
+        if (this.waitsAtDock) this.showArrow();
         else if (!this.nextTrip()) return;
       }
     } else if (this.gap === 0) {
@@ -339,8 +487,9 @@ class RowTogether implements Game {
       this.opening.visible =
         this.showOpening && this.phase === 'rowing' && (departing || this.glowSide !== null);
       this.opening.alpha = departing ? 0.55 + 0.45 * Math.abs(Math.sin(this.clock * 4)) : 0.8;
-      this.arrow.scale.set(this.scene.scale.x * (1 + 0.05 * Math.sin(this.clock * 5)));
     }
+    if (this.trip?.picture) this.drawFork();
+    if (this.waitsAtDock) this.arrow.scale.set(this.scene.scale.x * (1 + 0.05 * Math.sin(this.clock * 5)));
     this.raft.position.set(SCENE_W / 2 + this.state.x, START_Y - this.state.y + Math.sin(this.clock * 3) * 2);
     this.raft.angle = this.state.heading;
     for (const side of SIDES) {
@@ -364,6 +513,29 @@ class RowTogether implements Game {
     }
   }
 
+  /** Level 5: pointing, the helped trip's pulsing board and sign and dotted channel, and the other sign's shake. */
+  private drawFork() {
+    const pulse = (1 + Math.sin(this.clock * 5)) / 2;
+    const helped = this.glowSide !== null && this.phase === 'rowing' && this.state.phase === 'rowing';
+    const berth = this.trip.berth!;
+    this.board.face.scale.set(helped ? 1 + 0.08 * pulse : 1);
+    for (const side of SIDES) {
+      const face = this.signs[side].face;
+      face.scale.set(helped && side === berth ? 1 + 0.08 * pulse : 1);
+      face.rotation = side === this.shakeSide ? 0.16 * Math.sin(this.shake * 28) * this.shake : 0;
+    }
+    this.channel.visible = helped;
+    this.channel.alpha = 0.55 + 0.45 * pulse;
+    this.pointer.visible = this.pointAt !== null;
+    if (this.pointAt) {
+      const at = this.pointAt.position;
+      this.pointer.position.set(
+        at.x + 30 + 8 * pulse,
+        at.y + (this.pointAt === this.board.root ? 40 : 52) + 8 * pulse,
+      );
+    }
+  }
+
   resize(view: View) {
     const layout = riverLayout(view);
     this.scene.position.set(layout.x, layout.y);
@@ -382,6 +554,7 @@ class RowTogether implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.trip?.pad) return this.lilyTouch();
+    if (this.trip?.picture) return this.forkTouch();
     if (this.phase !== 'rowing' || this.state.phase !== 'rowing') return null;
     const side = farSide(this.trip) ?? 'right';
     return { tap: { on: this.plan.level === 1 ? this.anywhere : this.pads[side] }, pause: 0.05 };
@@ -397,6 +570,16 @@ class RowTogether implements Game {
     return { tap: { on: this.pads[farSide(this.trip)!] }, pause: 0.05 };
   }
 
+  /** Level 5's finger: the steering oar at 0.5, 1.3 and 2.1 s after departure, then the dock arrow. */
+  private forkTouch(): TouchIntent | null {
+    if (this.phase === 'delivered')
+      return this.arrow.visible ? { tap: { on: this.arrow }, pause: 0.6 } : null;
+    if (this.phase !== 'rowing' || this.gap > 0 || this.fingerTaps >= 3) return null;
+    if (this.state.frame < [30, 78, 126][this.fingerTaps]) return null;
+    this.fingerTaps++;
+    return { tap: { on: this.pads[farSide(this.trip)!] }, pause: 0.05 };
+  }
+
   destroy() {
     this.ctx.untrack(this.pet);
     for (const friend of Object.values(this.friends)) this.ctx.untrack(friend);
@@ -408,6 +591,14 @@ class RowTogether implements Game {
       this.lily.lily,
       this.opening,
       this.marker,
+      this.island,
+      this.channel,
+      this.otherJetty,
+      this.pointer,
+      this.board.root,
+      this.tag.root,
+      this.signs.left.root,
+      this.signs.right.root,
       ...Object.values(this.pads),
       ...Object.values(this.faces),
       this.glow,

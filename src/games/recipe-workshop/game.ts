@@ -12,6 +12,7 @@ import {
   drawWorkshop,
   panel,
   picture,
+  pictureCard,
   plus,
   potArt,
   serveArt,
@@ -29,6 +30,7 @@ import {
   grow,
   isFull,
   makeRound,
+  pairKey,
   planFor,
   restartState,
   roundState,
@@ -59,6 +61,8 @@ import {
 const authoredShown = new Set<LevelId>();
 /** Level 4's last friend's bowl this session, so the next round is a different case (kept in the scene, never saved). */
 let lastMend: MendCase | null = null;
+/** Level 5's last pair of pictures this session, so the next round is a different one (kept in the scene, never saved). */
+let lastPair: string | null = null;
 /** A pentatonic step per ingredient, so each dollop has its own plip. */
 const PLIP: Record<Ingredient, number> = { berries: 5, apple: 7, orange: 9, base: 11 };
 
@@ -70,7 +74,8 @@ type Target =
   | { kind: 'serve'; i: number }
   | { kind: 'bowl'; i: number }
   | { kind: 'card' }
-  | { kind: 'bubble'; i: number };
+  | { kind: 'bubble'; i: number }
+  | { kind: 'picture'; i: number };
 
 interface Press {
   id: number;
@@ -92,6 +97,10 @@ class RecipeWorkshop implements Game {
   private readonly stripLayer = new Container();
   private readonly cardBits: Container[] = [];
   private readonly bubbles: Container[] = [];
+  /** Level 5: each bowl's picture card. */
+  private readonly pictureCards: Container[] = [];
+  /** Level 5: the two history strips that play back once both bowls are served. */
+  private readonly replayLayer = new Container();
   private readonly pots: Container[] = [];
   private readonly toppers: Container[] = [];
   private readonly friends: Container[] = [];
@@ -123,9 +132,10 @@ class RecipeWorkshop implements Game {
     this.level = planFor(ctx.level).id;
     const authored = !!ctx.demo || !authoredShown.has(this.level);
     if (!ctx.demo) authoredShown.add(this.level);
-    const made = makeRound(this.level, ctx.rng, authored, lastMend);
+    const made = makeRound(this.level, ctx.rng, authored, lastMend, lastPair);
     this.round = made.round;
     if (this.round.mend && !ctx.demo) lastMend = this.round.mend;
+    if (this.level === 5 && !ctx.demo) lastPair = pairKey(made.requests.map((r) => r!.picture!));
     this.state = roundState(this.level, made.requests, this.round.history);
     this.L =
       workshopLayout(ctx.view, this.level) ??
@@ -159,7 +169,15 @@ class RecipeWorkshop implements Game {
     }
     this.spoon.addChild(spoonArt());
     this.undoBtn.addChild(undoArt());
-    ctx.stage.addChild(this.rings, this.spoon, this.undoBtn, this.glow, this.fx, this.tapLayer);
+    ctx.stage.addChild(
+      this.rings,
+      this.spoon,
+      this.undoBtn,
+      this.replayLayer,
+      this.glow,
+      this.fx,
+      this.tapLayer,
+    );
     for (const o of [
       this.bg,
       this.cardLayer,
@@ -171,6 +189,7 @@ class RecipeWorkshop implements Game {
       this.rings,
       this.spoon,
       this.undoBtn,
+      this.replayLayer,
       this.glow,
       this.fx,
     ])
@@ -187,8 +206,8 @@ class RecipeWorkshop implements Game {
 
   start() {
     const r = this.state.slots[0].request;
-    if (this.level === 1) {
-      void this.ctx.instruct('recipe.instruct.1');
+    if (this.level === 1 || this.level === 5) {
+      void this.ctx.instruct(this.level === 1 ? 'recipe.instruct.1' : 'recipe.instruct.5');
       return;
     }
     const first: LineId =
@@ -204,6 +223,15 @@ class RecipeWorkshop implements Game {
   private buildCard() {
     const r = this.state.slots[0].request;
     if (!r) return;
+    if (this.level === 5) {
+      this.state.slots.forEach((s, i) => {
+        const b = this.L.pictures[i],
+          c = pictureCard(s.request!.picture!, b.w, b.h);
+        this.pictureCards.push(c);
+        this.cardLayer.addChild(c);
+      });
+      return;
+    }
     for (const ing of [r.fruit, 'base'] as const) {
       const p = picture(ing, ing === 'base' ? 0.75 : 0.62);
       this.cardBits.push(p);
@@ -267,7 +295,11 @@ class RecipeWorkshop implements Game {
 
   private drawCard() {
     const c = this.L.card;
-    this.cardLayer.visible = !!c && !this.state.done;
+    this.cardLayer.visible = (!!c || this.pictureCards.length > 0) && !this.state.done;
+    this.pictureCards.forEach((p, i) => {
+      const b = this.L.pictures[i];
+      p.position.set(b.x + b.w / 2, b.y + b.h / 2);
+    });
     if (!c) return;
     const g =
       this.cardLayer.children[0] instanceof Graphics && this.cardLayer.children[0].label === 'card'
@@ -362,7 +394,7 @@ class RecipeWorkshop implements Game {
 
   private drawRings() {
     const g = this.rings.clear();
-    if (this.level !== 3 || this.state.done) return;
+    if ((this.level !== 3 && this.level !== 5) || this.state.done) return;
     const b = this.L.bowls[this.state.active];
     g.roundRect(b.x - 14, b.y - 14, b.w + 28, b.h + 28, 30).stroke({
       width: 7,
@@ -396,7 +428,17 @@ class RecipeWorkshop implements Game {
   /** For the pad pointer: the middle of everything `targetAt` hears (one layer hears every touch). */
   pointerSpots() {
     const L = this.L;
-    const boxes = [...L.pots, ...L.toppers, L.spoon, L.undo, ...L.serves, ...L.bowls, L.card, ...L.bubbles];
+    const boxes = [
+      ...L.pots,
+      ...L.toppers,
+      L.spoon,
+      L.undo,
+      ...L.serves,
+      ...L.bowls,
+      L.card,
+      ...L.bubbles,
+      ...L.pictures,
+    ];
     return boxes.filter((b): b is Box => !!b).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }));
   }
 
@@ -412,6 +454,7 @@ class RecipeWorkshop implements Game {
     for (let i = 0; i < L.bowls.length; i++) if (hit(L.bowls[i])) return { kind: 'bowl', i };
     if (L.card && hit(L.card)) return { kind: 'card' };
     for (let i = 0; i < L.bubbles.length; i++) if (hit(L.bubbles[i])) return { kind: 'bubble', i };
+    for (let i = 0; i < L.pictures.length; i++) if (hit(L.pictures[i])) return { kind: 'picture', i };
     return null;
   }
 
@@ -433,6 +476,8 @@ class RecipeWorkshop implements Game {
         return this.cardLayer;
       case 'bubble':
         return this.bubbles[t.i];
+      case 'picture':
+        return this.pictureCards[t.i];
     }
   }
 
@@ -538,6 +583,12 @@ class RecipeWorkshop implements Game {
       case 'bubble':
         sfx.pop(9);
         void this.ctx.say(`recipe.notopper.${this.state.slots[t.i].request!.topper}` as LineId);
+        break;
+      case 'picture':
+        // A picture card picks its bowl and says the instruction again.
+        sfx.pop(9);
+        this.select(t.i);
+        void this.ctx.instruct('recipe.instruct.5');
         break;
     }
   }
@@ -680,11 +731,12 @@ class RecipeWorkshop implements Game {
     const r = this.state.slots[i].request;
     if (!r) return;
     const node =
-      v.kind === 'extra' || v.kind === 'missing'
+      this.pictureCards[i] ??
+      (v.kind === 'extra' || v.kind === 'missing'
         ? this.cardBits[v.ing === 'base' ? 1 : 0]
         : v.kind === 'notMixed'
           ? this.cardBits[2]
-          : (this.bubbles[i] ?? this.cardBits[3]);
+          : (this.bubbles[i] ?? this.cardBits[3]));
     if (!node) return;
     this.ctx.tw.kill(node.scale);
     const s = node.scale.x;
@@ -696,6 +748,13 @@ class RecipeWorkshop implements Game {
     this.finished = true;
     this.glow.clear();
     this.drawCard();
+    if (this.level === 5) {
+      this.companion?.cheer();
+      this.critter?.cheer();
+      sfx.tada();
+      void this.playReplay();
+      return;
+    }
     this.companion?.cheer();
     this.critter?.cheer();
     sfx.tada();
@@ -706,6 +765,69 @@ class RecipeWorkshop implements Game {
     void this.ctx.say(this.level === 3 ? 'recipe.all' : 'recipe.served');
     void this.ctx.tw.wait(2.4).then(() => {
       if (!this.destroyed) this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
+    });
+  }
+
+  /**
+   * Level 5's replay: the pots fade, each bowl's history strip appears over it, and both bowls rebuild from empty one step
+   * at a time in step, the current picture lit, so the same pots go in and only the spoon makes the difference.
+   */
+  private async playReplay() {
+    const chains = this.state.slots.map((s) => [...s.stack, s.bowl]);
+    const steps = this.state.slots.map((s) => stepsOf(s));
+    const n = Math.max(...steps.map((x) => x.length));
+    for (const p of this.pots) void this.ctx.tw.to(p, { alpha: 0.15 }, { duration: 0.3 });
+    await this.ctx.tw.wait(0.6);
+    for (let k = 0; k <= n; k++) {
+      if (this.destroyed) return;
+      this.state.slots.forEach((_, i) => {
+        const chain = chains[i];
+        drawBowl(this.bowlArt[i], chain[Math.min(k, chain.length - 1)], this.L.bowls[i].w, this.L.bowls[i].h);
+      });
+      this.drawReplay(steps, k);
+      if (k > 0 && steps.some((x) => x[k - 1]?.kind === 'add')) sfx.marimba(PLIP.berries, 0.25);
+      if (k > 0 && steps.some((x) => x[k - 1]?.kind === 'mix')) sfx.whoosh();
+      await this.ctx.tw.wait(0.75);
+    }
+    if (this.destroyed) return;
+    await this.ctx.say('recipe.compare');
+    if (this.destroyed) return;
+    await this.ctx.tw.wait(1);
+    if (!this.destroyed) this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
+  }
+
+  /** Each bowl's strip in its replay box, the pictures up to step `shown` drawn and the newest one lit. */
+  private drawReplay(steps: Action[][], shown: number) {
+    for (const c of this.replayLayer.removeChildren()) c.destroy({ children: true });
+    steps.forEach((list, i) => {
+      const box = this.L.replay[i];
+      if (!box) return;
+      const fits = stripFits(box),
+        from = Math.max(0, list.length - fits),
+        visible = list.slice(from),
+        pitch = STRIP_STEP + STRIP_GAP;
+      let x = box.x + box.w / 2 - (visible.length * pitch - STRIP_GAP) / 2 + STRIP_STEP / 2;
+      const y = box.y + box.h / 2;
+      visible.forEach((a, j) => {
+        const k = from + j,
+          lit = k === shown - 1;
+        const tile = new Container(),
+          g = new Graphics();
+        g.roundRect(-STRIP_STEP / 2, -STRIP_STEP / 2, STRIP_STEP, STRIP_STEP, 14)
+          .fill(lit ? swatch.yellow.light : 0xffffff)
+          .stroke({ width: lit ? 5 : 3, color: lit ? swatch.yellow.line : 0xc9b8a0 });
+        tile.addChild(g);
+        if (a.kind === 'add') tile.addChild(picture(a.ing, a.ing === 'base' ? 0.42 : 0.3));
+        else {
+          const sp = spoonArt();
+          sp.scale.set(0.36);
+          tile.addChild(sp);
+        }
+        tile.alpha = k < shown ? 1 : 0.3;
+        tile.position.set(x, y);
+        this.replayLayer.addChild(tile);
+        x += pitch;
+      });
     });
   }
 
@@ -744,7 +866,7 @@ class RecipeWorkshop implements Game {
     if (this.state.done) return;
     const i = askHint(this.state);
     if (i < 0) return;
-    if (i !== this.state.active && this.level === 3) {
+    if (i !== this.state.active && (this.level === 3 || this.level === 5)) {
       void this.ctx.say('recipe.hint.bowl');
       return;
     }
@@ -771,7 +893,7 @@ class RecipeWorkshop implements Game {
     g.alpha = 0.65 + 0.35 * Math.sin(this.t * 4);
   }
 
-  /** The ghost finger: level 1 both pots, the spoon and Serve; level 2 the base first (the order is free); level 3 each bowl in turn. */
+  /** The ghost finger: level 1 both pots, the spoon and Serve; level 2 the base first (the order is free); level 3 each bowl in turn; level 5 the striped bowl first. */
   /** Guided first play: skips the demonstration's first look into an empty pot; the bot's step is put back. */
   showMove(): TouchIntent | null {
     const step = this.demoStep;
@@ -797,6 +919,11 @@ class RecipeWorkshop implements Game {
     }
     let i = s.active;
     if (s.slots[i].served) i = s.slots.findIndex((x) => !x.served);
+    // Level 5: the striped bowl first (only one order makes it), then half and half, then the stirred one.
+    if (this.level === 5) {
+      const rank = (k: number) => 'YHS'.indexOf(s.slots[k].request!.picture!.shape);
+      i = [...s.slots.keys()].filter((k) => !s.slots[k].served).sort((a, b) => rank(a) - rank(b))[0] ?? -1;
+    }
     if (i < 0) return null;
     if (i !== s.active) return tap(this.L.bowls[i]);
     const slot = s.slots[i],
@@ -842,6 +969,12 @@ function missLine(v: Verdict): LineId {
       return `recipe.missing.${v.ing}` as LineId;
     case 'notMixed':
       return 'recipe.notmixed';
+    case 'stirred':
+      return 'recipe.stirred';
+    case 'mixFirst':
+      return 'recipe.mixfirst';
+    case 'order':
+      return 'recipe.order';
     case 'noTopper':
     case 'wrongTopper':
       return `recipe.notopper.${v.topper}` as LineId;

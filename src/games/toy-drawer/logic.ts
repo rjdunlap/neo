@@ -34,6 +34,8 @@ export interface Puzzle {
   canTurn: boolean;
   /** Toys already in the drawer, unturned, when the round opens (level 4); Start over returns here. */
   start?: Record<string, Cell>;
+  /** Level 5: the drawer's fixture (a built-in cubby, divider or post), cells no toy may cover; it never moves. */
+  blocked?: Cell[];
 }
 
 /** Where each toy is: quarter-turns clockwise (0–3) and, once in the drawer, its top-left cell. */
@@ -102,9 +104,9 @@ export const copyState = (s: State): State => ({ turns: { ...s.turns }, at: { ..
 
 const key = (r: number, c: number) => r * 16 + c;
 
-/** The cells covered by every placed toy except `skip`. */
+/** The cells covered by the drawer's fixture and by every placed toy except `skip`. */
 function covered(puzzle: Puzzle, state: State, skip?: string): Set<number> {
-  const out = new Set<number>();
+  const out = new Set<number>((puzzle.blocked ?? []).map(([r, c]) => key(r, c)));
   for (const t of puzzle.toys) {
     const a = state.at[t.id];
     if (!a || t.id === skip) continue;
@@ -118,7 +120,7 @@ export function cellsAt(kind: ToyKind, turns: number, anchor: Cell): Cell[] {
   return footprint(kind, turns).map(([r, c]) => [anchor[0] + r, anchor[1] + c] as Cell);
 }
 
-/** True when every cell of the toy is inside the drawer and not covered by another placed toy. */
+/** True when every cell of the toy is inside the drawer and not covered by the fixture or another placed toy. */
 export function legal(puzzle: Puzzle, state: State, id: string, turns: number, anchor: Cell): boolean {
   const used = covered(puzzle, state, id);
   return cellsAt(toyOf(puzzle, id).kind, turns, anchor).every(
@@ -126,7 +128,7 @@ export function legal(puzzle: Puzzle, state: State, id: string, turns: number, a
   );
 }
 
-/** The cells the toy would cover at `anchor` that are off the drawer or already full (what to flash when a drop fails). */
+/** The cells the toy would cover at `anchor` that are inside the drawer but already full, fixture cells included (what to flash when a drop fails). */
 export function blockedCells(puzzle: Puzzle, state: State, id: string, turns: number, anchor: Cell): Cell[] {
   const used = covered(puzzle, state, id);
   return cellsAt(toyOf(puzzle, id).kind, turns, anchor).filter(
@@ -179,9 +181,11 @@ export function turnToy(puzzle: Puzzle, state: State, id: string): State | null 
 /** Every toy legally placed. */
 export const complete = (puzzle: Puzzle, state: State): boolean => puzzle.toys.every((t) => state.at[t.id]);
 
-/** The empty cells left when every toy is in. */
+/** The empty cells left when every toy is in (the fixture's cells are not spare). */
 export const spareCells = (puzzle: Puzzle): number =>
-  puzzle.rows * puzzle.cols - puzzle.toys.reduce((n, t) => n + TOY_SIZE[t.kind].w * TOY_SIZE[t.kind].h, 0);
+  puzzle.rows * puzzle.cols -
+  (puzzle.blocked?.length ?? 0) -
+  puzzle.toys.reduce((n, t) => n + TOY_SIZE[t.kind].w * TOY_SIZE[t.kind].h, 0);
 
 /** Each distinct footprint a toy can take: one turn for a square, two for a rectangle, four otherwise. */
 function turnChoices(kind: ToyKind, canTurn: boolean): number[] {
@@ -296,6 +300,8 @@ export interface Case {
   toys: ToyKind[];
   /** Level 4: where some toys already sit (by toy id, unturned); the toy left over arrives in the tray with no place. */
   start?: Record<string, Cell>;
+  /** Level 5: the fixture's cells, one rectangular piece of furniture (docs/definitions/toy-drawer.md#level-5-an-odd-shaped-drawer-school). */
+  blocked?: Cell[];
 }
 
 export interface LevelPlan {
@@ -374,12 +380,70 @@ export const PLANS: LevelPlan[] = [
       },
     ],
   },
+  {
+    name: 'An odd-shaped drawer: fit around the built-in part',
+    canTurn: true,
+    cases: [
+      // A cubby in the back corner.
+      {
+        rows: 3,
+        cols: 4,
+        toys: ['train', 'bear', 'car'],
+        blocked: [
+          [0, 3],
+          [1, 3],
+        ],
+      },
+      // The sock box: an L-shaped drawer; its ladder or train must turn.
+      {
+        rows: 4,
+        cols: 4,
+        toys: ['train', 'bear', 'ladder', 'ball'],
+        blocked: [
+          [0, 2],
+          [0, 3],
+          [1, 2],
+          [1, 3],
+        ],
+      },
+      // A divider from the back.
+      {
+        rows: 3,
+        cols: 5,
+        toys: ['bear', 'blocks', 'train', 'ball'],
+        blocked: [
+          [0, 2],
+          [1, 2],
+        ],
+      },
+      // A post in the middle.
+      {
+        rows: 4,
+        cols: 4,
+        toys: ['train', 'ladder', 'bear', 'car'],
+        blocked: [
+          [1, 2],
+          [2, 2],
+        ],
+      },
+      // A box at the front.
+      {
+        rows: 4,
+        cols: 4,
+        toys: ['train', 'train', 'bear', 'car'],
+        blocked: [
+          [3, 0],
+          [3, 1],
+        ],
+      },
+    ],
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
-  school: { min: 2, max: 4 },
+  school: { min: 2, max: 5 },
 };
 
 export const planFor = (level: number): LevelPlan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
@@ -389,6 +453,7 @@ const DESCRIPTIONS = [
   'A snug drawer, four or five toys: moving one makes room for another',
   'The Turn button: a toy has to be turned to fit',
   'Toys already in the drawer, one waiting: take one out and move it to make room',
+  'An odd-shaped drawer: a built-in box or wall, fit the toys around it',
 ];
 export const describeLevel = (level: number): string =>
   DESCRIPTIONS[Math.min(Math.max(level, 1), DESCRIPTIONS.length) - 1];
@@ -405,5 +470,12 @@ export function puzzleOf(c: Case, canTurn: boolean): Puzzle {
     seen[kind] = (seen[kind] ?? 0) + 1;
     return { id: seen[kind] > 1 ? `${kind}${seen[kind]}` : kind, kind } as Toy;
   });
-  return { rows: c.rows, cols: c.cols, toys, canTurn, ...(c.start ? { start: c.start } : {}) };
+  return {
+    rows: c.rows,
+    cols: c.cols,
+    toys,
+    canTurn,
+    ...(c.start ? { start: c.start } : {}),
+    ...(c.blocked ? { blocked: c.blocked } : {}),
+  };
 }

@@ -9,8 +9,10 @@ export const HOW_TO: GameHowTo = {
     { from: 3, text: 'To turn a toy, tap it and then tap the round arrow. Tall toys can lie down.' },
     {
       from: 4,
+      to: 4,
       text: 'Some toys start in the drawer and one waits in the tray. Drag a toy out, move it, then fit the newcomer. Start over brings back the first arrangement.',
     },
+    { from: 5, text: 'Some drawers have a box or a wall built in. Fit the toys around it; it never moves.' },
   ],
   finish: 'When every toy is in, tap the green check to close the drawer.',
   note: 'Nothing here is ever wrong: a toy that will not fit just slides back. The yellow hand shows a spot that fits, or which toy to move.',

@@ -14,14 +14,19 @@ import {
   bitRowsOf,
   bitsLayout,
   bitTouch,
+  decodeWith,
+  keyHalves,
   LETTERS,
   makeBitRows,
+  makeKeyRound,
   makePictures,
   pixelsOf,
   planFor,
   toGrid,
   type BitBox,
+  type BitKey,
   type BitRow,
+  type KeyRound,
   type BitsLayout,
   type Picture,
   type PixelPlan,
@@ -60,6 +65,16 @@ export class BitsRound implements Game {
   readonly plan: PixelPlan;
   /** Level 12: the pictures to write; empty on level 11. */
   readonly pictures: Picture[];
+  /** Level 14: the two keys, always on screen; null on levels 11 and 12. */
+  readonly keys: KeyRound | null;
+  /**
+   * Level 14: after a right row, the same cards are read again through the other key into her strip. A demonstration,
+   * never a tap target: a card flip ends it and moves straight to the next row.
+   */
+  demo: { token: number } | null = null;
+  /** Level 14: her strip and the key pointer show the other key while the demonstration runs. */
+  private other = false;
+  private demoToken = 0;
   /** Every row of the round in order (level 12: four for each picture, top row first). */
   readonly rows: BitRow[];
   /** Level 12: rows of the picture in hand that are finished and stay on the board. */
@@ -101,9 +116,12 @@ export class BitsRound implements Game {
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
     this.pictures = this.plan.mode === 'bitsPicture' ? makePictures(this.plan, ctx.rng) : [];
-    this.rows = this.pictures.length
-      ? this.pictures.flatMap(bitRowsOf)
-      : makeBitRows(ctx.rng, this.plan.pictures);
+    this.keys = this.plan.mode === 'bitsKeys' ? makeKeyRound(ctx.rng) : null;
+    this.rows = this.keys
+      ? this.keys.rows
+      : this.pictures.length
+        ? this.pictures.flatMap(bitRowsOf)
+        : makeBitRows(ctx.rng, this.plan.pictures);
     this.layout = this.layoutFor(ctx.view);
     for (const g of [this.strips, this.aside, this.glow, this.flash]) g.eventMode = 'none';
     ctx.stage.addChild(this.strips, this.aside);
@@ -128,7 +146,30 @@ export class BitsRound implements Game {
   }
 
   private get color() {
-    return this.rows[Math.min(Math.max(this.index, 0), this.rows.length - 1)].color;
+    return this.row.color;
+  }
+
+  private get row(): BitRow {
+    return this.rows[Math.min(Math.max(this.index, 0), this.rows.length - 1)];
+  }
+
+  /** The key a row is made through: level 14's lit key, otherwise level 11's one key in the row's color. */
+  private keyOf(row: BitRow): BitKey {
+    if (this.keys && row.lit) return row.lit === 'A' ? this.keys.keyA : this.keys.keyB;
+    return { kind: 'fill', color: row.color };
+  }
+
+  /** Level 14: which key is lit now (the other one while the demonstration runs). */
+  get litKey(): 'A' | 'B' | null {
+    const lit = this.row.lit;
+    if (!lit) return null;
+    return this.other ? (lit === 'A' ? 'B' : 'A') : lit;
+  }
+
+  /** The key her strip reads the cards through now. */
+  private get stripKey(): BitKey {
+    const lit = this.litKey;
+    return this.keys && lit ? (lit === 'A' ? this.keys.keyA : this.keys.keyB) : this.keyOf(this.row);
   }
 
   /** Level 12: whether the round writes whole pictures. */
@@ -154,6 +195,11 @@ export class BitsRound implements Game {
   /** Whether her strip shows what the cards say now. */
   get decoded() {
     return !this.run && this.shown === BIT_COUNT;
+  }
+
+  /** Level 14's lines carry her name, which keeps them on device speech (no rendered clip); older lines ignore it. */
+  private get vars() {
+    return { name: this.ctx.childName };
   }
 
   start() {
@@ -231,7 +277,7 @@ export class BitsRound implements Game {
 
   /** The ghost finger: the cards the row needs, left to right, then the arrow, then the check. */
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.run) return null;
+    if (this.busy || this.finished || this.run || this.demo) return null;
     const move = bitTouch(this.bits, this.target, this.decoded);
     if (move === 'arrow') return { tap: { on: this.arrow } };
     if (move === 'check') return { tap: { on: this.check } };
@@ -248,15 +294,24 @@ export class BitsRound implements Game {
     this.run = null;
     this.fails = 0;
     this.glowing = null;
+    this.demo = null;
+    this.other = false;
     if (this.rowInHand === 0) this.kept = 0;
     this.buildAside();
     this.draw();
     this.busy = false;
-    if (this.index === 0) void this.ctx.instruct(this.whole ? 'pixel.bits.picture' : 'pixel.bits.row');
+    if (this.index === 0)
+      void this.ctx.instruct(
+        this.keys ? 'pixel.keys.row' : this.whole ? 'pixel.bits.picture' : 'pixel.bits.row',
+        this.vars,
+      );
+    else if (this.keys && this.rows[this.index].lit !== this.rows[this.index - 1].lit)
+      void this.ctx.say('pixel.keys.switch', this.vars);
   }
 
   /** A tap on a card: it flips, and her strip clears, so the screen never shows a row the cards no longer say. */
   private flip(i: number) {
+    if (this.demo) return void this.endDemo(i);
     if (this.busy || this.finished) return;
     this.said++;
     this.setCard(i, !this.bits[i]);
@@ -274,7 +329,7 @@ export class BitsRound implements Game {
 
   /** The arrow, and the check before it compares: read the cards left to right into her strip. */
   private read(check: boolean) {
-    if (this.busy || this.finished) return;
+    if (this.busy || this.finished || this.demo) return;
     this.said++;
     this.shown = 0;
     this.run = { i: 0, t: STEP, check };
@@ -290,7 +345,14 @@ export class BitsRound implements Game {
     sfx.boing();
     this.wobble = { card: result.card, t: 0 };
     const token = ++this.said;
-    const differ = result.wants ? 'pixel.bits.differ.fill' : 'pixel.bits.differ.empty';
+    const differ =
+      this.keyOf(this.row).kind === 'two'
+        ? result.wants
+          ? 'pixel.keys.differ.one'
+          : 'pixel.keys.differ.zero'
+        : result.wants
+          ? 'pixel.bits.differ.fill'
+          : 'pixel.bits.differ.empty';
     if (result.hint === 'set') {
       // The glowing card was left alone: flip it for her. The check is still hers to press.
       this.hints++;
@@ -302,7 +364,7 @@ export class BitsRound implements Game {
       this.hints++;
       this.glowing = result.card;
     }
-    void this.ctx.say(differ).then(() => {
+    void this.ctx.say(differ, this.vars).then(() => {
       if (result.hint === 'glow' && token === this.said && !this.finished)
         void this.ctx.say('pixel.bits.hint');
     });
@@ -317,6 +379,52 @@ export class BitsRound implements Game {
     if (this.whole) return void this.rowKept(row);
     sfx.bell(3 + this.index * 2, 0.25);
     this.ctx.pet.cheer();
+    if (this.keys) return void this.otherKey(row);
+    await this.shelve(row);
+  }
+
+  /**
+   * Level 14: the right row stays a moment, then the pointer moves to the other key and the same cards are read again,
+   * card by card, into her strip, which now shows a different row. Then the row (as she made it) goes to the shelf.
+   */
+  private async otherKey(row: BitRow) {
+    this.sparkle(row);
+    const token = ++this.demoToken;
+    this.demo = { token };
+    this.busy = false;
+    await this.ctx.tw.wait(0.7);
+    if (this.demo?.token !== token) return;
+    this.other = true;
+    this.shown = 0;
+    this.run = { i: 0, t: 0, check: false };
+    this.buildAside();
+    this.draw();
+    void this.ctx.say('pixel.keys.same', this.vars);
+    await this.ctx.tw.wait(STEP * BIT_COUNT + 1.2);
+    if (this.demo?.token !== token) return;
+    this.demo = null;
+    this.busy = true;
+    this.other = false;
+    this.buildAside();
+    await this.shelve(row, false);
+  }
+
+  /** Level 14: a card flip during the other-key run ends it at once: the row goes to the shelf and the flip counts on the next row. */
+  private endDemo(card: number) {
+    const row = this.rows[this.index];
+    this.demo = null;
+    this.demoToken++;
+    this.run = null;
+    this.other = false;
+    this.finishedRows.push(row);
+    this.next();
+    if (!this.finished && !this.busy) {
+      this.said++;
+      this.setCard(card, true);
+    }
+  }
+
+  private sparkle(row: BitRow) {
     const from = this.layout.own;
     this.ctx.particles.burst(from.x, from.y, {
       kind: 'star',
@@ -326,6 +434,15 @@ export class BitsRound implements Game {
       gravity: 0,
       life: [0.5, 0.9],
     });
+  }
+
+  /**
+   * The finished row slides to the shelf, and the next row waits with the cards back at 0000. Level 14 (`burst` false)
+   * has already sparkled and spoken over the other-key run.
+   */
+  private async shelve(row: BitRow, burst = true) {
+    const from = this.layout.own;
+    if (burst) this.sparkle(row);
     const fly = this.miniStrip(row, this.layout.pitch, this.layout.cell);
     fly.position.set(from.x, from.y);
     fly.eventMode = 'none';
@@ -335,7 +452,7 @@ export class BitsRound implements Game {
     const slot = this.shelfSlot(this.finishedRows.length);
     const k = SHELF_PITCH / this.layout.pitch;
     // The last row's line is the finale's.
-    if (this.index < this.rows.length - 1) void this.ctx.say('pixel.bits.rowdone');
+    if (burst && this.index < this.rows.length - 1) void this.ctx.say('pixel.bits.rowdone');
     await Promise.all([
       this.ctx.tw.to(fly, { x: slot.x, y: slot.y }, { duration: 0.45 }),
       this.ctx.tw.to(fly.scale, { x: k, y: k }, { duration: 0.45 }),
@@ -388,7 +505,10 @@ export class BitsRound implements Game {
     this.buildAside();
     this.draw();
     sfx.tada();
-    await this.ctx.say(this.whole ? 'pixel.done' : 'pixel.bits.done');
+    await this.ctx.say(
+      this.keys ? 'pixel.keys.done' : this.whole ? 'pixel.done' : 'pixel.bits.done',
+      this.vars,
+    );
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints, creation: this.lastCreation ?? undefined });
   }
@@ -437,12 +557,14 @@ export class BitsRound implements Game {
   /** Four squares in a row, centered on the origin. */
   private miniStrip(row: BitRow, pitch: number, cell: number): Graphics {
     const g = new Graphics();
-    const sw = swatch[colorOf(row.color)];
-    row.bits.forEach((b, i) => {
+    const letters = decodeWith(row.bits, this.keyOf(row));
+    row.bits.forEach((_, i) => {
       const x = (i - (BIT_COUNT - 1) / 2) * pitch;
+      const c = letters[i];
+      const sw = c === '.' ? null : swatch[colorOf(c)];
       g.roundRect(x - cell / 2, -cell / 2, cell, cell, cell * 0.13)
-        .fill(b ? sw.fill : EMPTY)
-        .stroke({ width: Math.max(2, cell * 0.03), color: b ? sw.line : LINE });
+        .fill(sw ? sw.fill : EMPTY)
+        .stroke({ width: Math.max(2, cell * 0.03), color: sw ? sw.line : LINE });
     });
     return g;
   }
@@ -459,26 +581,28 @@ export class BitsRound implements Game {
         .stroke({ width: 5, color: wood.line });
     const k = panel(key);
     this.aside.addChild(k);
-    [true, false].forEach((one, n) => {
-      const y = key.y + (n ? 1 : -1) * Math.min(42, key.h / 4);
-      const size = Math.min(60, key.h / 2 - 24);
-      // A little card, an arrow, the square it makes.
-      k.roundRect(key.x - 96, y - size / 2, size * 0.8, size, 8)
-        .fill(one ? sw.light : EMPTY)
-        .stroke({ width: 3, color: one ? sw.line : LINE });
-      k.moveTo(key.x - 22, y)
-        .lineTo(key.x + 22, y)
-        .moveTo(key.x + 12, y - 10)
-        .lineTo(key.x + 22, y)
-        .lineTo(key.x + 12, y + 10)
-        .stroke({ width: 5, color: ink, cap: 'round', join: 'round' });
-      k.roundRect(key.x + 96 - size, y - size / 2, size, size, 8)
-        .fill(one ? sw.fill : EMPTY)
-        .stroke({ width: 3, color: one ? sw.line : LINE });
-      const digit = label(one ? '1' : '0', size * 0.7, ink);
-      digit.position.set(key.x - 96 + size * 0.4, y);
-      this.aside.addChild(digit);
-    });
+    if (this.keys) this.drawKeys(key);
+    else
+      [true, false].forEach((one, n) => {
+        const y = key.y + (n ? 1 : -1) * Math.min(42, key.h / 4);
+        const size = Math.min(60, key.h / 2 - 24);
+        // A little card, an arrow, the square it makes.
+        k.roundRect(key.x - 96, y - size / 2, size * 0.8, size, 8)
+          .fill(one ? sw.light : EMPTY)
+          .stroke({ width: 3, color: one ? sw.line : LINE });
+        k.moveTo(key.x - 22, y)
+          .lineTo(key.x + 22, y)
+          .moveTo(key.x + 12, y - 10)
+          .lineTo(key.x + 22, y)
+          .lineTo(key.x + 12, y + 10)
+          .stroke({ width: 5, color: ink, cap: 'round', join: 'round' });
+        k.roundRect(key.x + 96 - size, y - size / 2, size, size, 8)
+          .fill(one ? sw.fill : EMPTY)
+          .stroke({ width: 3, color: one ? sw.line : LINE });
+        const digit = label(one ? '1' : '0', size * 0.7, ink);
+        digit.position.set(key.x - 96 + size * 0.4, y);
+        this.aside.addChild(digit);
+      });
     const side = panel(shelf);
     this.aside.addChild(side);
     if (this.whole) return void this.buildModel(side);
@@ -489,6 +613,60 @@ export class BitsRound implements Game {
       const digits = label(row.bits.map((b) => (b ? '1' : '0')).join(''), 28, ink);
       digits.position.set(shelf.x + 86, slot.y);
       this.aside.addChild(strip, digits);
+    });
+  }
+
+  /**
+   * Level 14: the two keys, one above the other, each `1 → square` and `0 → square`. The lit key is at full strength with
+   * a thick outline and a pointer at its left; the other is paler with a thin outline.
+   */
+  private drawKeys(box: BitBox) {
+    const keys = this.keys!;
+    const halves = keyHalves(box);
+    const s = halves.square;
+    const lit = this.litKey;
+    (['A', 'B'] as const).forEach((name) => {
+      const half = halves[name];
+      const key = name === 'A' ? keys.keyA : keys.keyB;
+      const on = lit === name;
+      const g = new Graphics();
+      const c = new Container();
+      c.addChild(g);
+      c.alpha = on ? 1 : 0.55;
+      g.roundRect(half.x - half.w / 2 + 8, half.y - half.h / 2 + 5, half.w - 16, half.h - 10, 14).stroke({
+        width: on ? 6 : 2,
+        color: on ? ink : LINE,
+      });
+      if (on)
+        g.moveTo(half.x - half.w / 2 + 18, half.y - 14)
+          .lineTo(half.x - half.w / 2 + 38, half.y)
+          .lineTo(half.x - half.w / 2 + 18, half.y + 14)
+          .closePath()
+          .fill(ink);
+      [true, false].forEach((one, n) => {
+        // A little card, an arrow, the square it makes; the 1 on the left, the 0 on the right.
+        const gx = half.x - 36 + n * 106;
+        const letter = decodeWith([one], key);
+        const sw = letter === '.' ? null : swatch[colorOf(letter)];
+        const cw = s * 0.8;
+        g.roundRect(gx - 50, half.y - s / 2, cw, s, 6)
+          .fill(one ? 0xffffff : EMPTY)
+          .stroke({ width: 2, color: 0xb9bcc8 });
+        g.moveTo(gx - 50 + cw + 4, half.y)
+          .lineTo(gx - 50 + cw + 20, half.y)
+          .moveTo(gx - 50 + cw + 13, half.y - 7)
+          .lineTo(gx - 50 + cw + 20, half.y)
+          .lineTo(gx - 50 + cw + 13, half.y + 7)
+          .stroke({ width: 4, color: ink, cap: 'round', join: 'round' });
+        const sx = gx - 50 + cw + 24;
+        g.roundRect(sx, half.y - s / 2, s, s, 6)
+          .fill(sw ? sw.fill : EMPTY)
+          .stroke({ width: 2, color: sw ? sw.line : LINE });
+        const digit = label(one ? '1' : '0', s * 0.7, ink);
+        digit.position.set(gx - 50 + cw / 2, half.y);
+        c.addChild(digit);
+      });
+      this.aside.addChild(c);
     });
   }
 
@@ -577,24 +755,27 @@ export class BitsRound implements Game {
   /** Level 11: the row to make and her own row. */
   private drawStrips(g: Graphics) {
     const l = this.layout;
-    const sw = swatch[colorOf(this.color)];
     const half = (BIT_COUNT * l.pitch - (l.pitch - l.cell)) / 2 + 12;
+    const want = decodeWith(this.target, this.keyOf(this.row));
+    const mine = decodeWith(this.bits, this.stripKey);
+    const look = (c: string) => (c === '.' ? null : swatch[colorOf(c)]);
     for (const strip of [l.ref, l.own])
       g.roundRect(strip.x - half, strip.y - l.cell / 2 - 12, half * 2, l.cell + 24, 20)
         .fill(cream)
         .stroke({ width: 6, color: wood.line });
     for (let i = 0; i < BIT_COUNT; i++) {
       const r = this.squareAt(l.ref, i);
-      const want = !this.finished && this.target[i];
+      const ws = this.finished ? null : look(want[i]);
       g.roundRect(r.x - r.w / 2 + 4, r.y - r.h / 2 + 4, r.w - 8, r.h - 8, 12)
-        .fill(want ? sw.fill : EMPTY)
-        .stroke({ width: 2, color: want ? sw.line : LINE });
+        .fill(ws ? ws.fill : EMPTY)
+        .stroke({ width: 2, color: ws ? ws.line : LINE });
       const o = this.squareAt(l.own, i);
       const seen = i < this.shown;
-      const on = seen && this.bits[i];
+      const os = seen ? look(mine[i]) : null;
+      const on = !!os;
       g.roundRect(o.x - o.w / 2 + 4, o.y - o.h / 2 + 4, o.w - 8, o.h - 8, 12)
-        .fill(on ? sw.fill : 0xffffff)
-        .stroke({ width: 2, color: on ? sw.line : LINE });
+        .fill(os ? os.fill : 0xffffff)
+        .stroke({ width: 2, color: os ? os.line : LINE });
       // A zero does something too: its square gets a hollow outline.
       if (seen && !on)
         g.roundRect(o.x - o.w / 2 + 16, o.y - o.h / 2 + 16, o.w - 32, o.h - 32, 8).stroke({

@@ -34,7 +34,7 @@ export async function createFixture(browser, suite) {
     (suite === 'batch' && ['19', '20'].some((l) => process.env.SAFARI_LEVELS?.split(',').includes(l))) ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||
-    (suite === 'gardenrows' && process.env.GARDEN_ROWS_ONLY === 'bee') ||
+    (suite === 'gardenrows' && ['bee', 'bee4'].includes(process.env.GARDEN_ROWS_ONLY)) ||
     (suite === 'boltboards' && process.env.BOLT_BOARDS_CASE === 'lap') ||
     (suite === 'logicgrid' && process.env.LOGICGRID_PHONE === '1') ||
     (suite === 'comeback' && process.env.COMEBACK_PHONE === '1') ||
@@ -97,8 +97,8 @@ export async function createFixture(browser, suite) {
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
     // Lift Rounds plays upright on a 390 × 844 touch phone.
     suite === 'liftrounds' ||
-    // FROM_LEVEL=4 plays Recipe Workshop's Mend the bowl upright on a 390 × 844 touch phone.
-    (suite === 'recipeworkshop' && process.env.FROM_LEVEL === '4') ||
+    // FROM_LEVEL=4 or 5 plays Recipe Workshop's school levels upright on a 390 × 844 touch phone.
+    (suite === 'recipeworkshop' && ['4', '5'].includes(process.env.FROM_LEVEL)) ||
     // MARKET_PHONE=1 plays Market Days level 4 upright on a 390 × 844 touch phone.
     (suite === 'marketdays' && process.env.MARKET_PHONE === '1') ||
     // Bubble Cannon plays upright on a 390 × 844 touch phone.
@@ -107,6 +107,8 @@ export async function createFixture(browser, suite) {
     (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
     // Filtered Drop's Journey plays in a touch-phone context.
     (suite === 'dropsjourney' && ['4', '5', '6'].includes(process.env.DROPS_LEVELS)) ||
+    // Island Bridges level 8 (Molecule seas) is played upright on a 390 × 844 touch phone.
+    (suite === 'bridgestouch' && process.env.BRIDGES_ONLY === '8') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

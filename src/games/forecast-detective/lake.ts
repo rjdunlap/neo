@@ -313,3 +313,149 @@ export function makeLake3Case(rng: Rng, authored: boolean, h: History): { c: Lak
   const c = { ...(authored ? LAKE3_AUTHORED : rng.pick(h.sinceMatch >= 2 ? fourFlapWorlds : LAKE3_WORLDS)) };
   return { c, next: { ...h, sinceMatch: hasFourFlapAnswer(c) ? 0 : h.sinceMatch + 1 } };
 }
+
+// ---- level 8: the wind turns overnight ----
+
+export type LakeSide = LakeWorld['wind'];
+/** Level 6's world plus tomorrow night's wind (`wind` stays tonight's). */
+export interface TurnWorld extends LakeWorld {
+  turn: LakeSide;
+}
+/** The two vanes first, then the four postcards in map order and the thermometer. */
+export const TURN_CLUES = ['wind', 'turn', ...LAKE_ISLANDS, 'temp'] as const;
+export type TurnClue = (typeof TURN_CLUES)[number];
+export const TURN_BUDGET = 5;
+
+/** Tonight from the west, tomorrow night from the east: Reed Isle's cloud, then Owl Isle's cloud as rain. */
+export const TURN_AUTHORED: TurnWorld = {
+  wind: 'west',
+  turn: 'east',
+  farWest: 'sun',
+  nearWest: 'cloud',
+  nearEast: 'rain',
+  farEast: 'cloud',
+  temp: 'warm',
+};
+
+export const TURN_WORLDS: readonly TurnWorld[] = LAKE_WORLDS.flatMap((w) =>
+  (['west', 'east'] as const).map((turn) => ({ ...w, turn })),
+);
+
+const nearOf = (side: LakeSide): LakeIsland => (side === 'west' ? 'nearWest' : 'nearEast');
+const farOf = (side: LakeSide): LakeIsland => (side === 'west' ? 'farWest' : 'farEast');
+
+/** The island each day reads: tonight's near island, then tomorrow night's far island. */
+export function turnIslands(w: Pick<TurnWorld, 'wind' | 'turn'>): readonly [LakeIsland, LakeIsland] {
+  return [nearOf(w.wind), farOf(w.turn)];
+}
+
+export function forecastTurn(w: TurnWorld): WeatherPair {
+  const [near, far] = turnIslands(w);
+  return [weatherOf(w[near], w.temp), weatherOf(wetter(w[far]), w.temp)];
+}
+
+const outcomesTurn = TURN_WORLDS.map((world) => ({ world, pair: pairKey(forecastTurn(world)) }));
+
+export function possibleTurn(c: TurnWorld, open: readonly TurnClue[]): Set<PairKey> {
+  const pairs = new Set<PairKey>();
+  for (const { world, pair } of outcomesTurn) {
+    if (open.every((clue) => c[clue] === world[clue])) pairs.add(pair);
+  }
+  return pairs;
+}
+
+/** Both vanes, the two postcards they name, the thermometer, then the other two postcards in map order. */
+export function turnOrder(c: Pick<TurnWorld, 'wind' | 'turn'>): TurnClue[] {
+  const [near, far] = turnIslands(c);
+  const rest = LAKE_ISLANDS.filter((k) => k !== near && k !== far);
+  return ['wind', 'turn', near, far, 'temp', ...rest];
+}
+
+const turnFiveSets = subsets(TURN_BUDGET, TURN_CLUES);
+const turnFives = new Map<string, TurnClue[][]>();
+/** Every five-flap set that decides both days in this world. */
+export function decidingTurnFives(c: TurnWorld): TurnClue[][] {
+  const id = TURN_CLUES.map((k) => c[k]).join();
+  let sets = turnFives.get(id);
+  if (!sets) {
+    sets = turnFiveSets.filter((flaps) => possibleTurn(c, flaps).size === 1);
+    turnFives.set(id, sets);
+  }
+  return sets;
+}
+
+export function turnClue(c: TurnWorld, open: readonly TurnClue[]) {
+  return budgetStep(
+    turnOrder(c),
+    () => decidingTurnFives(c),
+    () => possibleTurn(c, open).size === 1,
+    open,
+    TURN_BUDGET,
+  );
+}
+
+/** `shared` here is only ever the one thermometer: rainy one day and snowy the other. */
+export type TurnReason = { kind: 'clue'; day: Day; by: TurnClue } | { kind: 'lake' } | { kind: 'shared' };
+export type TurnVerdict =
+  { kind: 'right' } | { kind: 'not-yet'; settled: Day | null } | { kind: 'ruled-out'; reason: TurnReason };
+
+function exclusionTurn(
+  c: TurnWorld,
+  open: readonly TurnClue[],
+  pair: WeatherPair,
+  left: ReadonlySet<PairKey>,
+): TurnReason {
+  const first = day1Of(left);
+  const second = day2Of(left);
+  if (first.has(pair[0]) && second.has(pair[1])) return { kind: 'shared' };
+  const day = first.has(pair[0]) ? 1 : 0;
+  if (day === 1 && pair[1] === 'sunny') return { kind: 'lake' };
+  const seen: TurnClue[] = [];
+  for (const by of turnOrder(c)) {
+    if (!open.includes(by)) continue;
+    seen.push(by);
+    if (!dayOf(possibleTurn(c, seen), day).has(pair[day])) return { kind: 'clue', day, by };
+  }
+  throw new Error('An excluded weather must be ruled out by a flap or the lake rule');
+}
+
+export function ruledOutTurn(c: TurnWorld, open: readonly TurnClue[], pair: WeatherPair): TurnReason | null {
+  const left = possibleTurn(c, open);
+  return left.has(pairKey(pair)) ? null : exclusionTurn(c, open, pair, left);
+}
+
+export function checkTurn(c: TurnWorld, open: readonly TurnClue[], pair: WeatherPair): TurnVerdict {
+  const left = possibleTurn(c, open);
+  if (!left.has(pairKey(pair))) return { kind: 'ruled-out', reason: exclusionTurn(c, open, pair, left) };
+  if (left.size === 1) return { kind: 'right' };
+  const first = day1Of(left);
+  const second = day2Of(left);
+  return { kind: 'not-yet', settled: first.size === 1 ? 0 : second.size === 1 ? 1 : null };
+}
+
+/** Four flaps (both vanes and the two postcards they name) decide when tomorrow can't rain and the day after can't. */
+export function hasTurnFourFlaps(c: TurnWorld): boolean {
+  const [near, far] = turnIslands(c);
+  return c[near] !== 'rain' && c[far] === 'sun';
+}
+export const turned = (c: TurnWorld): boolean => c.turn !== c.wind;
+
+const turnFourWorlds = TURN_WORLDS.filter(hasTurnFourFlaps);
+const turnedWorlds = TURN_WORLDS.filter(turned);
+const turnedFourWorlds = turnFourWorlds.filter(turned);
+
+/** A four-flap world at least one round in three, and a turned wind at least one round in two. */
+export function makeTurnCase(rng: Rng, authored: boolean, h: History): { c: TurnWorld; next: History } {
+  const four = h.sinceMatch >= 2;
+  const turn = h.sinceTurn >= 1;
+  const pool = four ? (turn ? turnedFourWorlds : turnFourWorlds) : turn ? turnedWorlds : TURN_WORLDS;
+  const c = { ...(authored ? TURN_AUTHORED : rng.pick(pool)) };
+  return {
+    c,
+    next: {
+      ...h,
+      sinceMatch: hasTurnFourFlaps(c) ? 0 : h.sinceMatch + 1,
+      sinceTurn: turned(c) ? 0 : h.sinceTurn + 1,
+    },
+  };
+}

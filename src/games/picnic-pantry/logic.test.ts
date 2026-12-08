@@ -5,12 +5,15 @@ import { hinted, missOnRequest, newRequestTally, nextRequest, tally } from '../.
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
   allocation,
+  BATCH_CASES,
   CASES,
   countPhrase,
   demand,
   explain,
   fits,
+  fullMenus,
   makeRound,
+  menuPhrase,
   menusThatFit,
   PAIRS,
   pantryLayout,
@@ -18,6 +21,7 @@ import {
   repair,
   sameMenu,
   shortages,
+  TRIPLES,
   type Case,
   type Selection,
 } from './logic';
@@ -300,6 +304,276 @@ describe('Picnic Pantry: layout', () => {
         expect(p.x + p.w / 2).toBeLessThanOrEqual(l.blanket.x + l.blanket.w / 2);
       }
       expect(l.seats).toHaveLength(4);
+    }
+  });
+});
+
+describe('Picnic Pantry level 2: Batches for six', () => {
+  const batch = (id: Case['id']) => BATCH_CASES.find((c) => c.id === id)!;
+  /** Every selection of up to three batches, in every placement order (40 lists, 20 as multisets). */
+  const ALL: number[][] = [[]];
+  for (let n = 0; n < 3; n++)
+    for (const s of ALL.filter((x) => x.length === n)) for (const d of [0, 1, 2]) ALL.push([...s, d]);
+  const word = (c: Case, menu: number[]) => menuPhrase(c, menu);
+  const rows = [
+    {
+      id: 'A',
+      fit: [
+        [
+          ['Crunch', 'Crunch', 'Apple Bowl'],
+          [1, 0, 0],
+        ],
+        [
+          ['Crunch', 'Apple Bowl', 'Apple Bowl'],
+          [0, 1, 0],
+        ],
+      ],
+      oneJar: 0,
+      two: [
+        ['Swirl', 'Swirl', 'Swirl'],
+        ['Swirl', 'Swirl', 'Crunch'],
+      ],
+    },
+    {
+      id: 'B',
+      fit: [
+        [
+          ['Pear Boats', 'Plum Cup', 'Plum Cup'],
+          [0, 3, 0],
+        ],
+        [
+          ['Pear Crumble', 'Plum Cup', 'Plum Cup'],
+          [0, 2, 0],
+        ],
+      ],
+      oneJar: 0,
+      two: [
+        ['Pear Boats', 'Pear Crumble', 'Pear Crumble'],
+        ['Pear Crumble', 'Pear Crumble', 'Pear Crumble'],
+      ],
+    },
+    {
+      id: 'C',
+      fit: [
+        [
+          ['Banana Bites', 'Banana Bites', 'Orange Cups'],
+          [1, 0, 0],
+        ],
+        [
+          ['Banana Bites', 'Orange Cups', 'Orange Cups'],
+          [0, 1, 1],
+        ],
+      ],
+      oneJar: 1,
+      two: [
+        ['Sunny Squares', 'Sunny Squares', 'Sunny Squares'],
+        ['Sunny Squares', 'Sunny Squares', 'Orange Cups'],
+        ['Banana Bites', 'Banana Bites', 'Banana Bites'],
+      ],
+    },
+    {
+      id: 'D',
+      fit: [
+        [
+          ['Berry Stack', 'Berry Stack', 'Lemon Twists'],
+          [0, 1, 0],
+        ],
+        [
+          ['Berry Stack', 'Berry Stack', 'Zesty Oats'],
+          [1, 0, 0],
+        ],
+      ],
+      oneJar: 2,
+      two: [],
+    },
+  ] as const;
+
+  it.each(rows)('case $id matches its table row', (row) => {
+    const c = batch(row.id);
+    const menus = menusThatFit(c);
+    expect(menus).toHaveLength(2);
+    for (const [names, left] of row.fit) {
+      const sel = named(c, ...names);
+      expect(fits(c, sel)).toBe(true);
+      expect(remaining(c, sel)).toEqual(left);
+      expect(menus.some((m) => sameMenu(m, sel))).toBe(true);
+    }
+    const each = [0, 1, 2];
+    expect(fits(c, each)).toBe(false);
+    expect(shortages(c, each).map((s) => s.jar)).toEqual([row.oneJar]);
+    const shortTwo = fullMenus(c).filter((m) => shortages(c, m).length === 2);
+    expect(shortTwo.map((m) => word(c, [...m])).sort()).toEqual(
+      row.two.map((names) => word(c, named(c, ...names))).sort(),
+    );
+  });
+
+  it('every case shares the level 2 properties, in two kinds of two', () => {
+    expect(TRIPLES).toHaveLength(10);
+    const kinds: string[] = [];
+    BATCH_CASES.forEach((c, i) => {
+      // Level 1's dishes and costs, new pantries.
+      expect(c.dishes).toEqual(CASES[i].dishes);
+      expect(c.batches).toBe(3);
+      for (const n of c.pantry) expect(n >= 2 && n <= 6).toBe(true);
+      c.dishes.forEach((_, d) => expect(shortages(c, [d])).toEqual([]));
+      const good = menusThatFit(c);
+      expect(good).toHaveLength(2);
+      expect(shortages(c, [0, 1, 2])).toHaveLength(1);
+      for (const m of good) {
+        // One dish twice and another once.
+        const counts = [0, 1, 2].map((d) => m.filter((x) => x === d).length).sort();
+        expect(counts).toEqual([0, 1, 2]);
+      }
+      expect(remaining(c, good[0])).not.toEqual(remaining(c, good[1]));
+      for (const m of fullMenus(c)) for (const v of demand(c, m)) expect(v).toBeLessThanOrEqual(6);
+      const doubled = (m: readonly number[]) => m.find((d) => m.filter((x) => x === d).length === 2);
+      const set = (m: readonly number[]) => [...new Set(m)].sort().join();
+      kinds.push(
+        doubled(good[0]) === doubled(good[1]) ? 'partner' : set(good[0]) === set(good[1]) ? 'double' : '?',
+      );
+    });
+    expect(kinds).toEqual(['double', 'partner', 'double', 'partner']);
+    // The one-of-each shortage moves: first jar in A and B, second in C, third in D.
+    expect(BATCH_CASES.map((c) => shortages(c, [0, 1, 2])[0].jar)).toEqual([0, 0, 1, 2]);
+  });
+
+  it('demand, remaining, shortages and allocation agree; earlier batches get their tokens first', () => {
+    for (const c of BATCH_CASES)
+      for (const sel of ALL) {
+        const need = demand(c, sel),
+          left = remaining(c, sel),
+          got = allocation(c, sel);
+        expect(fits(c, sel)).toBe(sel.length === 3 && left.every((v) => v >= 0));
+        for (let j = 0; j < 3; j++) {
+          const given = got.reduce((sum, g) => sum + g[j], 0);
+          expect(given + Math.max(0, left[j])).toBe(c.pantry[j]);
+          expect(need[j] - given).toBe(Math.max(0, -left[j]));
+          // A batch only has outlines on a jar once every earlier batch got all of that jar.
+          got.forEach((g, k) => {
+            if (g[j] < c.dishes[sel[k]].cost[j])
+              for (let e = k + 1; e < sel.length; e++) expect(got[e][j]).toBe(0);
+          });
+        }
+        if (sel.length) expect(got[0]).toEqual(c.dishes[sel[0]].cost);
+      }
+  });
+
+  it('repair reaches a menu that fits in at most six edits, and only adds batches of its target', () => {
+    for (const c of BATCH_CASES)
+      for (const order of ORDERS)
+        for (const start of ALL) {
+          let sel = [...start];
+          let adding = false;
+          for (let step = 0; ; step++) {
+            expect(step).toBeLessThanOrEqual(6);
+            const r = repair(c, sel, { order });
+            if (r === 'lay') break;
+            if ('putBack' in r) {
+              expect(adding, 'never puts back after adding').toBe(false);
+              const k = sel.lastIndexOf(r.putBack);
+              expect(k).toBeGreaterThanOrEqual(0);
+              sel.splice(k, 1);
+            } else {
+              adding = true;
+              expect(sel.length).toBeLessThan(3);
+              sel = [...sel, r.add];
+            }
+          }
+          expect(fits(c, sel)).toBe(true);
+        }
+  });
+
+  it('puts back one of two batches as a single edit, the one placed last', () => {
+    const c = batch('A');
+    const [swirl, crunch, apple] = [0, 1, 2];
+    // Crunch, Swirl, Crunch: the target keeps both Crunches and needs an Apple Bowl; Swirl goes back.
+    expect(repair(c, [crunch, swirl, crunch])).toEqual({ putBack: swirl });
+    // Swirl twice and Crunch: two Swirls go back, the later one first.
+    expect(repair(c, [swirl, crunch, swirl])).toEqual({ putBack: swirl });
+    expect(repair(c, [crunch, crunch])).toEqual({ add: apple });
+  });
+
+  it('explain lists one or two jars with every batch need; menuPhrase groups repeats', () => {
+    for (const c of BATCH_CASES)
+      for (const sel of ALL.filter((s) => s.length === 3 && !fits(c, s))) {
+        const why = explain(c, sel);
+        expect(why.length === 1 || why.length === 2).toBe(true);
+        const need = demand(c, sel);
+        for (const w of why) {
+          expect(w.needs).toEqual(sel.map((d) => c.dishes[d].cost[w.jar]));
+          expect(w.sum).toBe(need[w.jar]);
+          expect(w.pantry).toBe(c.pantry[w.jar]);
+        }
+      }
+    const a = batch('A');
+    expect(menuPhrase(a, [0, 0, 1])).toBe('Swirl twice and Crunch');
+    expect(menuPhrase(a, [0, 1, 0])).toBe('Swirl twice and Crunch');
+    expect(menuPhrase(a, [1, 0, 0])).toBe('Crunch and Swirl twice');
+    expect(menuPhrase(a, [1, 2, 0])).toBe('Crunch, Apple Bowl and Swirl');
+    expect(menuPhrase(batch('B'), [2, 2, 2])).toBe('Plum Cup three times');
+    expect(explain(a, [0, 1])).toEqual([]);
+  });
+
+  it('compares menus as multisets, and leads to the other menu once one is laid', () => {
+    expect(sameMenu([1, 1, 2], [1, 2, 1])).toBe(true);
+    expect(sameMenu([0, 0, 1], [0, 1, 1])).toBe(false);
+    for (const c of BATCH_CASES) {
+      const [m1, m2] = menusThatFit(c);
+      for (const [laid, other] of [
+        [m1, m2],
+        [m2, m1],
+      ]) {
+        let sel: number[] = [];
+        for (let i = 0; i < 4; i++) {
+          const r = repair(c, sel, { laid: [laid] });
+          if (r === 'lay') break;
+          if ('add' in r) sel = [...sel, r.add];
+        }
+        expect(sameMenu(sel, other)).toBe(true);
+      }
+    }
+  });
+
+  it('draws two different level 2 cases a round', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const [a, b] = makeRound(new Rng(seed), 2);
+      expect(a.case.batches).toBe(3);
+      expect(b.case.batches).toBe(3);
+      expect(a.case.id).not.toBe(b.case.id);
+    }
+  });
+});
+
+describe('Picnic Pantry level 2: layout', () => {
+  const targets = (l: ReturnType<typeof pantryLayout>): Target[] => [
+    ...l.jars.map((b, i) => ({ what: `jar ${i}`, ...b })),
+    ...l.places.map((b, i) => ({ what: `place ${i}`, ...b })),
+    ...l.cards.map((b, i) => ({ what: `card ${i}`, ...b })),
+    square('bell', l.bell, l.bell.w),
+    { what: 'next', ...l.next },
+    { what: 'another', ...l.another },
+  ];
+
+  it('fits every target upright and sideways with three places', () => {
+    for (const [name, v] of Object.entries(UPRIGHT_VIEWS))
+      expect(uprightProblems(v, targets(pantryLayout(v.w, v.h, true, 3))), name).toEqual([]);
+    for (const [w, h] of [
+      [DESIGN_W, DESIGN_H],
+      [1366, 768],
+      [1024, 900],
+    ])
+      expect(uprightProblems({ w, h }, targets(pantryLayout(w, h, false, 3))), `${w}x${h}`).toEqual([]);
+  });
+
+  it('keeps three places on the blanket with six seats', () => {
+    for (const upright of [true, false]) {
+      const l = upright ? pantryLayout(768, 1024, true, 3) : pantryLayout(1024, 768, false, 3);
+      expect(l.places).toHaveLength(3);
+      for (const p of l.places) {
+        expect(p.x - p.w / 2).toBeGreaterThanOrEqual(l.blanket.x - l.blanket.w / 2);
+        expect(p.x + p.w / 2).toBeLessThanOrEqual(l.blanket.x + l.blanket.w / 2);
+      }
+      expect(l.seats).toHaveLength(6);
     }
   });
 });

@@ -13,6 +13,9 @@ export const HOW_TO: GameHowTo = {
       text: 'Find the open water beside the lily pad. Tap the oar on the lily pad’s side to row around it.',
     },
     { from: 4, to: 4, text: 'At the jetty, tap the arrow for the next trip.' },
+    { from: 5, to: 5, text: 'Look at the picture on the dock.' },
+    { from: 5, to: 5, text: 'Find the sign with the same picture.' },
+    { from: 5, to: 5, text: 'Row on the other side to turn toward it.' },
   ],
   finish: 'The basket reaches the friend on the jetty.',
   note: [
@@ -22,6 +25,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: 'Touching the lily pad after rowing counts as a miss. After two, each new trip shows the open water and lights the oar to use.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Four trips. Taking the other channel after rowing counts as a miss, and the raft still drifts round to the right jetty. After two, each new trip starts with the sign and oar glowing, which counts as a hint.',
     },
     {
       from: 3,

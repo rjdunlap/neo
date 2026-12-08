@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { rangeFor } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
   AUTHORED,
   DIAL_POOL,
+  DIAL_POOL_16,
   LEVELS,
+  aboveKnot,
   canGrow,
   compare,
   covesFor,
   deepest,
   fade,
+  fadeFrom,
   hintKnot,
+  isFreeDialQuestion,
   plantResult,
   questionsFor,
   roundFor,
+  shareOf,
+  sixteenQuestions,
 } from './logic';
 
 describe('Down We Go rules', () => {
@@ -30,8 +36,8 @@ describe('Down We Go rules', () => {
   });
 
   it('keeps the bands as defined', () => {
-    expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 1, max: 2 });
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 4 });
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([1, 2, 5]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 7, 4, 6]);
   });
 
   it.each([1, 2])('level %i: every seeded dive is fair', (level) => {
@@ -125,5 +131,63 @@ describe('Down We Go rules', () => {
       expect(new Set(r.map((q) => q.shown.join())).size).toBe(3);
       for (const q of r) expect(q.options).toContain(q.answer);
     }
+  });
+
+  it('level 6: fadeFrom generalizes fade and produces the 16-petal clear and cloudy ropes', () => {
+    expect(fadeFrom(16, 'clear')).toEqual([16, 8, 4, 2, 1]);
+    expect(fadeFrom(16, 'cloudy')).toEqual([16, 4, 1, 0, 0]);
+    expect(fadeFrom(8, 'clear')).toEqual(fade('clear'));
+    expect(fadeFrom(8, 'cloudy')).toEqual(fade('cloudy'));
+  });
+
+  it('level 6: the ten-question pool is verbatim, fair and always offers the other cove rule', () => {
+    expect(DIAL_POOL_16.map((q) => [q.water, q.shown, q.answer, q.options, q.next])).toEqual([
+      ['clear', [16, 8, null], 4, [4, 2, 0], true],
+      ['clear', [undefined, 8, 4, null], 2, [2, 1, 0], true],
+      ['clear', [undefined, undefined, 4, 2, null], 1, [1, 0, 2], true],
+      ['clear', [16, null, 4], 8, [8, 4, 10], false],
+      ['clear', [undefined, 8, null, 2], 4, [4, 2, 5], false],
+      ['clear', [undefined, undefined, 4, null, 1], 2, [2, 1, 3], false],
+      ['cloudy', [16, null], 4, [4, 8, 12], true],
+      ['cloudy', [16, 4, null], 1, [1, 2, 4], true],
+      ['cloudy', [16, null, 1], 4, [4, 8, 1], false],
+      ['cloudy', [undefined, 4, null, 0], 1, [1, 2, 0], false],
+    ]);
+    for (const q of DIAL_POOL_16) {
+      const rope = fadeFrom(16, q.water);
+      expect(q.answer).toBe(rope[q.at]);
+      expect(q.answer).toBeGreaterThanOrEqual(1);
+      expect(new Set(q.options).size).toBe(3);
+      expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
+      for (const o of q.options) {
+        expect(o).toBeGreaterThanOrEqual(0);
+        expect(o).toBeLessThanOrEqual(16);
+      }
+      // Every shown reading matches the rope.
+      q.shown.forEach((v, k) => {
+        if (typeof v === 'number') expect(v).toBe(rope[k]);
+      });
+      // The other cove's rule applied to the dial above is one of the two wrong options.
+      const above = q.shown[aboveKnot(q)] as number;
+      const otherWater = q.water === 'clear' ? 'cloudy' : 'clear';
+      const otherShare = Math.floor(above / shareOf(otherWater));
+      expect(q.options.filter((o) => o !== q.answer)).toContain(otherShare);
+      // Hints lead directly to the answer from the knot above.
+      expect(Math.floor(above / shareOf(q.water))).toBe(q.answer);
+    }
+  });
+
+  it('level 6: rounds are two clear then two cloudy, next-reading first, repeatable and free on cove openings', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = sixteenQuestions(new Rng(seed));
+      expect(r).toHaveLength(4);
+      expect(r.map((q) => q.water)).toEqual(['clear', 'clear', 'cloudy', 'cloudy']);
+      expect(r[0].next).toBe(true);
+      expect(r[2].next).toBe(true);
+      expect(new Set(r.map((q) => `${q.water}:${q.shown.join()}`)).size).toBe(4);
+      for (const q of r) expect(q.options).toContain(q.answer);
+    }
+    expect(sixteenQuestions(new Rng(42))).toEqual(sixteenQuestions(new Rng(42)));
+    expect([0, 1, 2, 3].map((qi) => isFreeDialQuestion(6, qi))).toEqual([true, false, true, false]);
   });
 });

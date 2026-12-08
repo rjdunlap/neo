@@ -44,6 +44,15 @@ export const VOICE = {
   'rt.tens.longer': ["That's right! {n} baskets."],
   'rt.tens.shorter-way': ['Ten small marks can be one big mark.'],
   'rt.tens.wrong': ['Your tablet says {says}. The cart brought {n}.'],
+  // The pet's lesson at level 4 (a ten is one big mark): device speech until `rtlesson` is rendered.
+  'rtlesson.think': [
+    'This cart brought {n} baskets. Let me mark the first crate the slow way, one small mark for each basket.',
+  ],
+  'rtlesson.slow': ['{n} small marks for one crate. That takes so long!'],
+  'rtlesson.big': ['So one big mark means {n}. One crate, one big mark: the same ten, much faster.'],
+  'rtlesson.you': [
+    'That big mark is for the first crate. Your turn: mark the others, so the tablet says {n}. Then hand it in.',
+  ],
   'rt.tens.help': ['Follow the glow until your tablet says what the cart brought.'],
   'rt.next-cart': ['Here comes another cart.'],
   'rt.verdict.short': ['Short.'],

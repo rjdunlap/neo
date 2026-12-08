@@ -200,8 +200,8 @@ class NumberTrails implements Game {
   }
 
   /** A counting tap: the next number, said aloud and written small above the thing. Never wrong; a second tap only bounces. */
-  private countThing(t: Container) {
-    if (this.phase !== 'count' || this.busy) return;
+  private countThing(t: Container, byPet = false) {
+    if (this.phase !== 'count' || (this.busy && !byPet)) return;
     void this.ctx.tw
       .to(t.scale, { x: 1.15, y: 1.15 }, { duration: 0.15, ease: ease.outBack })
       .then(() => this.ctx.tw.to(t.scale, { x: 1, y: 1 }, { duration: 0.15 }));
@@ -308,7 +308,8 @@ class NumberTrails implements Game {
         await this.ctx.say('nt.count', { n: i + 1 });
       }
       if (!this.recounting) return;
-      await this.ctx.say('nt.made', { n: this.n, things: thingWord(this.thing, this.n) });
+      // See why (level 5's lesson idea): the last number said is how many.
+      await this.ctx.say('ntlesson5.seewhy', { n: this.n, things: thingWord(this.thing, this.n) });
     }
     if (!this.recounting || this.phase !== 'cards') return;
     this.recounting = false;
@@ -601,9 +602,43 @@ class NumberTrails implements Game {
    * only before her first stroke, so it never wipes her ink.
    */
   showLesson() {
+    if (this.asking) {
+      if (this.phase === 'count' && !this.busy && this.n > 0 && this.counted.size === 0)
+        void this.teachCount();
+      return;
+    }
     if (!this.teens || this.phase !== 'trace' || this.busy) return;
     if (this.digit > 0 || this.stroke > 0 || this.progress > 0 || this.attempt > 0) return;
     void this.teachTeens();
+  }
+
+  /**
+   * Level 5's lesson (docs/definitions/pet-lessons.md): the last number counted tells how many. Guided (pre-K): the pet says
+   * how it counts (touch each one, one number each, never one twice) and counts the first two of her own group, which get
+   * their count marks as her taps would, and hands over: she counts on, and the last number she says tells how many. After a
+   * wrong card the recount ends on the same rule (see why). A group under three is only explained. Played again from "Show
+   * me how" only before her first count. Nothing in it is a miss or a hint.
+   */
+  private async teachCount() {
+    const alive = () => this.phase === 'count' && !this.destroyed;
+    const things = this.thing.plural;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!alive()) return;
+    await this.ctx.say('ntlesson5.think', { things });
+    if (!alive()) return;
+    if (this.n >= 3) {
+      for (const t of this.things.slice(0, 2)) {
+        this.countThing(t, true);
+        await this.ctx.tw.wait(1);
+        if (!alive()) return;
+      }
+    }
+    await this.ctx.say(this.n >= 3 ? 'ntlesson5.you' : 'ntlesson5.you.all', { things });
+    if (!alive()) return;
+    await this.ctx.teach?.(false);
+    if (!alive()) return;
+    this.busy = false;
   }
 
   private async teachTeens() {
@@ -848,6 +883,10 @@ class NumberTrails implements Game {
   async start() {
     if (this.teens && this.ctx.lesson && !this.ctx.demo) {
       void this.teachTeens();
+      return;
+    }
+    if (this.asking && this.n > 0 && this.ctx.lesson && !this.ctx.demo) {
+      void this.teachCount();
       return;
     }
     if (this.teens) {
