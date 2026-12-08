@@ -1492,7 +1492,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
       this.teaching = false;
       this.lessonCell = -1;
       if (this.alive && !this.finished && epoch === this.epoch) {
-        this.lineUpTokens(epoch, false, true);
+        void this.lineUpTokens(epoch, false, true);
         this.opened = false;
         this.busy = false;
         this.redrawBall();
