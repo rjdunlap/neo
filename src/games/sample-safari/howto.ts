@@ -13,5 +13,16 @@ export const HOW_TO: GameHowTo = {
     { from: 1, to: 2, text: 'The last claim stamped right finishes the round.' },
     { from: 3, to: 4, text: 'Choosing a true note for Pip finishes the round.' },
   ],
-  note: "Most means more than half. Looking, tapping a card and a right Can't tell yet never count; a wrong stamp or a false note is a miss, and two misses light the answer. Hidden cards could be either mark, so a look only reaches as far as where you looked. At level 4 a wrong card is a miss, since the card is the answer.",
+  note: [
+    {
+      from: 1,
+      to: 3,
+      text: "Most means more than half. Looking, tapping a card and a right Can't tell yet never count; a wrong stamp or a false note is a miss, and two misses light the answer. Hidden cards could be either mark, so a look only reaches as far as where you looked.",
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'Most means more than half. Pip counted one critter twice, so once the claim is stamped the card you tap is the answer: a wrong stamp, a wrong card or a false note is a miss, and two misses light the answer. Count each critter once.',
+    },
+  ],
 };
