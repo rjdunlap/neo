@@ -1,0 +1,1 @@
+**Define `water-commissioner` two springs** (docs only; grown-up; from [The Water Commissioner](../../definitions/water-commissioner.md#open-decisions)'s *More cases* note): a level 4 with two springs feeding the hillside town so a commissioner splits or joins channels while keeping public fountains ahead of baths and houses.

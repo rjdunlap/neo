@@ -1,1 +1,0 @@
-**Define `truth-bridge` islanders who sometimes lie** (docs only; grown-up; from [Truth Bridge](../../definitions/truth-bridge.md#build-batches)’s later proposals): islanders who sometimes speak straight and sometimes do not (Smullyan's normals), with three islanders and its own one-answer check.
