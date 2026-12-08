@@ -10,6 +10,11 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'Water only runs down, so the fountains go highest to lowest. A basin can bridge a gap.',
       from: 2,
+      to: 2,
+    },
+    {
+      text: 'A fountain above the spring can’t run. Hang its dry sign, then lay the fewest channels.',
+      from: 3,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
     'Open the spring to watch a dry day, then a full day.',

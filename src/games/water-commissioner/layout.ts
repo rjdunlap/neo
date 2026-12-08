@@ -1,5 +1,5 @@
 import type { View } from '../../engine/view';
-import type { Case } from './logic';
+import { fountains, hasSigns, type Case } from './logic';
 
 export interface Spot {
   x: number;
@@ -16,6 +16,10 @@ export interface CommissionerLayout {
   marks: Spot[];
   /** A mark's target edge: as large as fits without overlap, 100 at most and never under 64. */
   mark: number;
+  /** Each fountain's dry-sign tag center (in `fountains(c)` order; used when `hasSigns(c)`). */
+  tags: Spot[];
+  /** A tag's target edge: 64. */
+  tag: number;
   /** Open the spring, Show me, Clear. */
   buttons: Spot[];
   button: number;
@@ -25,6 +29,7 @@ export interface CommissionerLayout {
 
 const POINT = 100;
 const BUTTON = 100;
+const TAG = 64;
 const GRID_W = 6;
 /** The grown-up band's smallest target. */
 export const MIN_MARK = 64;
@@ -33,6 +38,15 @@ const HOME = { x: 115, y: 210 };
 const GUIDE = { x: 150, y: 170 };
 /** How far a mark may slide across its channel, tried in this order. */
 const SLIDES = [0, 24, -24, 48, -48, 72, -72];
+/** Offsets tried for a fountain's hanging dry-sign tag, preferring straight below the stone. */
+const TAG_OFFSETS: Spot[] = [
+  { x: 0, y: 84 },
+  { x: 48, y: 72 },
+  { x: -48, y: 72 },
+  { x: 76, y: 38 },
+  { x: -76, y: 38 },
+  { x: 0, y: -84 },
+];
 
 /** Targets are round (`onTap`'s radius): two overlap when their centers are closer than the sum of their radii. */
 export const overlaps = (a: Spot, sa: number, b: Spot, sb: number) =>
@@ -88,6 +102,20 @@ export function commissionerLayout(
     m.y + size / 2 <= v.h &&
     !(m.x - size / 2 < HOME.x && m.y - size / 2 < HOME.y) &&
     !(m.x - size / 2 < GUIDE.x && m.y + size / 2 > v.h - GUIDE.y);
+  const tags: Spot[] = [];
+  if (hasSigns(c)) {
+    for (const fi of fountains(c)) {
+      const p = points[fi];
+      const spot = TAG_OFFSETS.map((d) => ({ x: p.x + d.x, y: p.y + d.y })).find(
+        (t) =>
+          inside(t, TAG) &&
+          !points.some((q) => overlaps(t, TAG, q, POINT)) &&
+          !buttons.some((q) => overlaps(t, TAG, q, BUTTON)) &&
+          !tags.some((q) => overlaps(t, TAG, q, TAG)),
+      ) ?? { x: p.x, y: p.y + 84 };
+      tags.push(spot);
+    }
+  }
   // Each mark sits at its channel's midpoint, or slides a little across the channel when the midpoint is too near a
   // stone; all marks share one size, the largest (up to 100, never under 64) at which every mark finds a place.
   const place = (size: number): Spot[] | null => {
@@ -103,6 +131,7 @@ export function commissionerLayout(
         (m) =>
           inside(m, size) &&
           !points.some((p) => overlaps(m, size, p, POINT)) &&
+          !tags.some((t) => overlaps(m, size, t, TAG)) &&
           !buttons.some((q) => overlaps(m, size, q, BUTTON)) &&
           !placed.some((q) => overlaps(m, size, q, size)),
       );
@@ -119,5 +148,5 @@ export function commissionerLayout(
       x: (points[a].x + points[b].x) / 2,
       y: (points[a].y + points[b].y) / 2,
     }));
-  return { upright, points, point: POINT, marks, mark, buttons, button: BUTTON, counter };
+  return { upright, points, point: POINT, marks, mark, tags, tag: TAG, buttons, button: BUTTON, counter };
 }
