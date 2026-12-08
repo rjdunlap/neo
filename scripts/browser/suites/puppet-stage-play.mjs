@@ -345,8 +345,86 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     assert.deepEqual(await score(), [1, 0], 'level 6 saved 1 miss, 0 hints');
+
+    // Level 7 (school, portrait): the voice scene bobbed in another voice twice (two misses; the second glows the card's
+    // bubble, one hint), then in the card's voice; the prop scene bobbed with no toy (the pick line, uncounted), then with a
+    // toy; one early The end after the first scene (a miss); then to Bow: 3/1.
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(600);
+    await launch('puppet-stage', 7, 'Mia', 'school');
+    await settle();
+    const seven = await scenes();
+    s = await state();
+    assert.deepEqual(
+      [s.level, s.scenes, seven.map((x) => x.ask?.kind ?? 'plain').sort()],
+      [7, 3, ['plain', 'prop', 'voice']],
+      'three cards: one voice, one prop, one plain',
+    );
+    const tapBubble = async (way) => {
+      await page.evaluate((way) => kit.tapOn(neo.scene.game.bubbleNodes.get(way)), way);
+      await page.waitForTimeout(250);
+    };
+    const tapToy = async (toy) => {
+      await page.evaluate((toy) => kit.tapOn(neo.scene.game.toyNodes.get(toy)), toy);
+      await page.waitForTimeout(250);
+    };
+    for (const [i, sc7] of seven.entries()) {
+      s = await state();
+      assert.equal(s.tray, sc7.ask?.kind ?? null, `card ${i + 1}: the tray shows what the card asks for`);
+      if (sc7.ask?.kind === 'voice') {
+        const other = ['sleepy', 'tiny', 'big'].find((w) => w !== sc7.ask.way);
+        const before = s.misses;
+        await tapBubble(other);
+        await settle();
+        assert.equal((await state()).choice, other, 'the bubble lights');
+        await screenshot('puppet-stage-7-portrait');
+        await act(sc7);
+        s = await state();
+        assert.deepEqual([s.misses - before, s.done], [1, i], 'another voice is one miss');
+        assert.equal(s.spoken.at(-1).id, sc7.line, 'she hears the line in the voice she chose');
+        await tapPuppet(sc7.puppet);
+        await settle();
+        s = await state();
+        assert.deepEqual([s.misses - before, s.hints], [2, 1], 'the second wrong voice glows: one hint');
+        assert.equal(s.storyGlow.way, sc7.ask.way, "the card's bubble glows");
+        await tapBubble(sc7.ask.way);
+        await settle();
+        await tapPuppet(sc7.puppet);
+        await settle();
+      } else if (sc7.ask?.kind === 'prop') {
+        const before = (await state()).misses;
+        await act(sc7);
+        s = await state();
+        assert.deepEqual([s.misses - before, s.done], [0, i], 'no toy yet: uncounted, not acted');
+        assert.equal(
+          s.spoken.some((x) => x.id === `ps.pick.${sc7.ask.thing}`),
+          true,
+          'the puppet asks for something to be its thing',
+        );
+        await tapToy('sock');
+        await settle();
+        assert.equal((await state()).holding[sc7.puppet], 'sock', 'the toy hops into its paw');
+        await tapPuppet(sc7.puppet);
+        await settle();
+      } else await act(sc7);
+      s = await state();
+      assert.equal(s.done, i + 1, `card ${i + 1} acted`);
+      if (i === 0) {
+        await page.evaluate(() => kit.tapOn(neo.scene.game.endNode));
+        await settle();
+        s = await state();
+        assert.deepEqual([s.ended, s.bowShown], [true, true], 'an early end shows Bow');
+      }
+    }
+    s = await state();
+    assert.deepEqual([s.done, s.bowShown, s.tray], [3, true, null], 'the whole show: Bow, the tray empty');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.bowNode));
+    await finished('puppet-stage');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+    assert.deepEqual(await score(), [3, 1], 'level 7 saved 3 misses, 1 hint');
     log(
-      'Puppet Stage 4–6: three off-card bobs glow (0/1); card 2 first twice (2/1, glow); card 1, an early The end (1/0, Bow), the rest to the cheer; real drags from the peeks; passed',
+      'Puppet Stage 4–7: three off-card bobs glow (0/1); card 2 first twice (2/1, glow); card 1, an early The end (1/0, Bow), the rest to the cheer; level 7 two wrong voices (glow), a toyless bob, a toy, an early end (3/1); real drags from the peeks; passed',
     );
   }
   return { puppetStagePlay, puppetStoryPlay };
