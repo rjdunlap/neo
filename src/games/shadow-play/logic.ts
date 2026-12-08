@@ -5,7 +5,17 @@ import type { BandLevels } from '../../progress/difficulty';
  * a screen 12 marks away: a cut-out at mark d casts a shadow 12 ÷ d times its size. Everything here is exact and
  * Pixi-free; the pools are never stored, a board is sampled by rejection and the tests re-derive the pool counts.
  */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { school: { min: 6, max: 7 }, grownup: { min: 1, max: 5 } };
+
+/**
+ * The school levels play an earlier level's rules with the lamp lit (shadow-play-school.md): 6 is level 1's pool, 7 is
+ * level 2's, face-on only. Every rule that reads a level number reads it through here.
+ */
+export const rulesOf = (level: number) => (level === 6 ? 1 : level === 7 ? 2 : level);
+/** The lamp stays lit, so the shadow follows every slide and a board finishes by itself: levels 1, 6 and 7. */
+export const litAt = (level: number) => level === 1 || level >= 6;
+/** The school levels: a tap on the handle steps it one mark nearer the lamp. */
+export const steppingAt = (level: number) => level >= 6;
 
 const descriptions = [
   'Near and far: the lamp is lit; slide three cut-outs along their rails until the shadow fills the outline',
@@ -13,6 +23,8 @@ const descriptions = [
   'Turn it: use the height to find the mark and turn a cut-out to make its shadow half as wide',
   'Which goes where?: swap cut-outs between rails, then set their marks and turns to fill the outline',
   'A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline',
+  'Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps',
+  'Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1] ?? descriptions[0];
@@ -144,7 +156,7 @@ export const apart = (arr: Arrangement) => pairWidths(arr).every((sum) => sum < 
 /** Both neighbouring pairs touch or overlap. */
 export const joined = (arr: Arrangement) => pairWidths(arr).every((sum) => sum >= SCREEN_AT);
 
-const turns = (level: number) => (level >= 3 ? [false, true] : [false]);
+const turns = (level: number) => (rulesOf(level) >= 3 ? [false, true] : [false]);
 
 function settingsFor(level: number, cutout: Cutout): Placed[] {
   return MARKS.flatMap((mark) => turns(level).map((turned) => ({ cutout, mark, turned })));
@@ -160,7 +172,7 @@ const railOrders = [
 ];
 
 function cutoutOrders(level: number, cutouts: readonly Cutout[]) {
-  return level === 4 ? railOrders.map((order) => order.map((i) => cutouts[i])) : [cutouts];
+  return rulesOf(level) === 4 ? railOrders.map((order) => order.map((i) => cutouts[i])) : [cutouts];
 }
 
 /** Every setting of the board's cut-outs available at this level, including all six orders at level 4. */
@@ -224,7 +236,8 @@ function differentCutoutsWithSharedShape(cutouts: readonly Cutout[]) {
 }
 
 /** Pool geometry and allowed cut-outs, before checking the uniqueness of the shadow. */
-export function poolCandidate(level: number, solution: Arrangement): boolean {
+export function poolCandidate(at: number, solution: Arrangement): boolean {
+  const level = rulesOf(at);
   const turned = solution.some((p) => p.turned);
   if ((level < 3 && turned) || ((level === 3 || level === 5) && !turned) || !wholeSquares(solution))
     return false;
@@ -277,7 +290,7 @@ export function startFor(solution: Arrangement, rng: Picker, level = 2): Arrange
     const others = MARKS.filter((mark) => mark !== p.mark);
     return { ...p, turned: false, mark: others[rng.int(0, others.length - 1)] };
   });
-  if (level !== 4) return start;
+  if (rulesOf(level) !== 4) return start;
   return railOrders[rng.int(1, railOrders.length - 1)].map((i) => start[i]);
 }
 
@@ -287,7 +300,7 @@ export function boardFor(level: number, rng: Picker, avoid?: string): Board {
     const solution: Placed[] = RAILS.map(() => ({
       cutout: CUTOUTS[rng.int(0, CUTOUTS.length - 1)],
       mark: MARKS[rng.int(0, MARKS.length - 1)],
-      turned: level >= 3 && rng.int(0, 1) === 1,
+      turned: rulesOf(level) >= 3 && rng.int(0, 1) === 1,
     }));
     if (boardKey(solution) === avoid || !inPool(level, solution)) continue;
     return { level, solution, start: startFor(solution, rng, level) };
@@ -310,7 +323,8 @@ const board = (level: number, rows: [Cutout, Mark, Mark, boolean?][], swapStart 
  * The how-to card's boards. Level 1: only the tent is out of place, and sliding it from mark 6 to mark 3 doubles its
  * shadow. Level 2: a dome 2 wide and 1 tall, a tent and a block 2 by 2, whose outline parts are 4, 6 and 6 tall.
  */
-export function demoBoard(level: number): Board {
+export function demoBoard(at: number): Board {
+  const level = rulesOf(at);
   if (level === 3) {
     return board(3, [
       [cut('block', 2, 1), 3, 3, true],
@@ -349,8 +363,8 @@ export function demoBoard(level: number): Board {
       ]);
 }
 
-/** Boards a round: level 1 plays two, the dark levels one. */
-export const boardsPerRound = (level: number) => (level === 1 ? 2 : 1);
+/** Boards a round: the lit levels (1, 6 and 7) play two, the dark levels one. */
+export const boardsPerRound = (level: number) => (litAt(level) ? 2 : 1);
 
 /** An arrangement is accepted when its shadow is the outline, whichever arrangement made it. */
 export const accepted = (b: Board, arr: Arrangement) => sameShadow(b.solution, arr, b.level);
@@ -370,6 +384,19 @@ export const swap = (arr: Arrangement, a: number, b: number): Arrangement =>
 /** The mark nearest a distance from the lamp. */
 export const nearestMark = (distance: number): Mark =>
   MARKS.reduce((best, mark) => (Math.abs(mark - distance) < Math.abs(best - distance) ? mark : best));
+
+/** One mark nearer the lamp, and from mark 2 back to mark 6: four taps reach any mark. */
+export const stepNearer = (mark: number): Mark => {
+  const i = MARKS.indexOf(mark as Mark);
+  return i <= 0 ? MARKS[MARKS.length - 1] : MARKS[i - 1];
+};
+
+/**
+ * Where a tap on a handle sends its cut-out. At the school levels any tap inside the handle steps it, even one over a
+ * neighbouring mark; elsewhere it goes to the mark nearest the finger (the grown-up turn is decided before this).
+ */
+export const tappedMark = (level: number, current: number, distance: number): Mark =>
+  steppingAt(level) ? stepNearer(current) : nearestMark(distance);
 
 export type Fault = 'shape' | 'tall' | 'short' | 'wide' | 'narrow';
 
@@ -433,7 +460,10 @@ export function follow(arr: Arrangement, step: Step): Arrangement {
   }
 }
 
-export const valuesAt = (level: number) => 3 * (level === 4 ? 3 : level >= 3 ? 2 : 1);
+export const valuesAt = (at: number) => {
+  const level = rulesOf(at);
+  return 3 * (level === 4 ? 3 : level >= 3 ? 2 : 1);
+};
 
 /** One miss per distinct wrong arrangement lit in a round: true the first time this one is lit. */
 export function countsAsMiss(seen: Set<string>, boardAt: number, arr: Arrangement): boolean {
@@ -447,7 +477,7 @@ export function countsAsMiss(seen: Set<string>, boardAt: number, arr: Arrangemen
 export const sizeLine = (cutout: Cutout) => `shadow.size.${sizeCode(cutout)}`;
 /** A miss line: the rail, the fault, the cut-out's shape and height, its mark and the outline's height there. */
 export const missLine = ({ rail, fault, placed, want }: Wrong, level: number) =>
-  level >= 3
+  rulesOf(level) >= 3
     ? `shadow.check.${RAILS[rail]}.${fault}`
     : `shadow.miss.${RAILS[rail]}.${fault}.${placed.cutout.shape}${placed.cutout.h}.${placed.mark}.${want.h}`;
 /** A hint line: the rail, the step, the cut-out's shape and height, and the mark to slide to. */

@@ -16,11 +16,12 @@ import {
 } from './logic';
 import { VOICE } from './voice';
 
-it('covers the detailed size, miss and mark lines for levels 1–2', () => {
+it('covers the detailed size, miss and mark lines for levels 1–2 and the school levels 6–7 that reuse them', () => {
   const ids = new Set<string>([
     'game.shadow-play',
     'shadow.start.lit',
     'shadow.start.dark',
+    'shadow.start.school',
     'shadow.next',
     'shadow.hint.done',
     'shadow.done',

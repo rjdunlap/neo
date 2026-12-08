@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/shadow-play; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `shadow-play` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `shadow-play` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** how a point of light scales a shadow with distance, reading a joined outline back into its parts, how turning a cut-out changes its shadow’s width
 
 | Band | Levels, easiest first |
 | --- | --- |
+| school | 6–7 |
 | grown-up | 1–5 |
 
 | Level | Plays like |
@@ -17,6 +18,8 @@
 | 3 | Turn it: use the height to find the mark and turn a cut-out to make its shadow half as wide |
 | 4 | Which goes where?: swap cut-outs between rails, then set their marks and turns to fill the outline |
 | 5 | A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline |
+| 6 | Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps |
+| 7 | Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch |
 
 <!-- end generated -->
 

@@ -33,7 +33,11 @@ import {
   scaleAt,
   shadowHeight,
   slide,
+  stepNearer,
   swap,
+  tappedMark,
+  litAt,
+  rulesOf,
   turnCutout,
   valuesAt,
   wholeSquares,
@@ -92,7 +96,12 @@ describe('Shadow Play pools', () => {
     let near = 0;
     let joinedFaceOn = 0;
     let dark = 0;
+    // The school levels reuse levels 1 and 2's pools (shadow-play-school.md): 6 is level 1's, 7 is level 2's.
+    let school6 = 0;
+    let school7 = 0;
     for (const arr of faceOnArrangements()) {
+      if (inPool(6, arr)) school6++;
+      if (inPool(7, arr)) school7++;
       expect(wholeSquares(arr)).toBe(true);
       if (apart(arr)) {
         near++;
@@ -106,6 +115,7 @@ describe('Shadow Play pools', () => {
       } else if (inPool(2, arr)) throw new Error('a level 2 board that is not joined');
     }
     expect({ near, joinedFaceOn, dark }).toEqual({ near: 44496, joinedFaceOn: 30672, dark: 30516 });
+    expect({ school6, school7 }).toEqual({ school6: 44496, school7: 30516 });
   }, 60_000);
 
   it.each([
@@ -128,7 +138,7 @@ describe('Shadow Play pools', () => {
 
   it('samples pooled boards whose start has every cut-out off its solution mark, never repeating the last', () => {
     const rng = new Rng(7);
-    for (const level of [1, 2, 3, 4, 5]) {
+    for (const level of [1, 2, 3, 4, 5, 6, 7]) {
       let last: string | undefined;
       for (let i = 0; i < 300; i++) {
         const board = boardFor(level, rng, last);
@@ -146,12 +156,47 @@ describe('Shadow Play pools', () => {
         last = boardKey(board.solution);
       }
     }
-    expect(boardsPerRound(1)).toBe(2);
-    expect(boardsPerRound(2)).toBe(1);
+    expect([1, 2, 3, 4, 5, 6, 7].map(boardsPerRound)).toEqual([2, 1, 1, 1, 1, 2, 2]);
+  });
+
+  it('keeps the school levels face-on with the lamp lit: levels 1 and 2’s rules, nothing to turn', () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map(rulesOf)).toEqual([1, 2, 3, 4, 5, 1, 2]);
+    expect([1, 2, 3, 4, 5, 6, 7].map(litAt)).toEqual([true, false, false, false, false, true, true]);
+    const rng = new Rng(61);
+    for (const level of [6, 7]) {
+      for (let i = 0; i < 40; i++) {
+        const board = boardFor(level, rng);
+        expect(board.solution.every((p) => !p.turned)).toBe(true);
+        expect([
+          ...openArrangements(
+            board.solution.map((p) => p.cutout),
+            level,
+          ),
+        ]).toHaveLength(64);
+      }
+      expect([...candidateArrangements(level)].some((arr) => arr.some((p) => p.turned))).toBe(false);
+    }
+  });
+
+  it('steps a school handle one mark nearer the lamp, 6 → 4 → 3 → 2 → 6, even when the tap is over a neighbouring mark', () => {
+    expect([6, 4, 3, 2].map(stepNearer)).toEqual([4, 3, 2, 6]);
+    let mark: Mark = 6;
+    const seen: Mark[] = [];
+    for (let i = 0; i < 4; i++) seen.push((mark = tappedMark(6, mark, mark)));
+    expect(seen).toEqual([4, 3, 2, 6]);
+    // A 100-wide handle at mark 3 reaches over marks 2 and 4: a tap there still steps it, at both school levels.
+    expect(tappedMark(6, 3, 4.1)).toBe(2);
+    expect(tappedMark(7, 3, 2.1)).toBe(2);
+    expect(tappedMark(7, 2, 3.9)).toBe(6);
+    // The grown-up levels go to the mark nearest the finger, as built.
+    expect(tappedMark(1, 3, 4.1)).toBe(4);
+    expect(tappedMark(2, 3, 2.1)).toBe(2);
   });
 
   it('puts the how-to card’s boards in their pools', () => {
-    for (const level of [1, 2, 3, 4, 5]) expect(inPool(level, demoBoard(level).solution)).toBe(true);
+    for (const level of [1, 2, 3, 4, 5, 6, 7]) expect(inPool(level, demoBoard(level).solution)).toBe(true);
+    expect(demoBoard(6)).toEqual(demoBoard(1));
+    expect(demoBoard(7)).toEqual(demoBoard(2));
     const tent = demoBoard(1);
     expect(part(tent.start[1]).h * 2).toBe(part(tent.solution[1]).h);
     expect(demoBoard(2).solution.map((p) => part(p).h)).toEqual([4, 6, 6]);
@@ -159,15 +204,18 @@ describe('Shadow Play pools', () => {
 
   it('has a ladder and a description for each level', () => {
     expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
-    expect(new Set([1, 2, 3, 4, 5].map(describeLevel)).size).toBe(5);
+    expect(LEVELS.school).toEqual({ min: 6, max: 7 });
+    expect(new Set([1, 2, 3, 4, 5, 6, 7].map(describeLevel)).size).toBe(7);
     expect(describeLevel(5)).toMatch(/second lamp/i);
-    expect(valuesAt(5)).toBe(6);
+    expect(describeLevel(6)).toMatch(/school/i);
+    expect(describeLevel(7)).toMatch(/school/i);
+    expect([5, 6, 7].map(valuesAt)).toEqual([6, 3, 3]);
   });
 });
 
 describe('Shadow Play answers, misses and hints', () => {
   const rng = new Rng(11);
-  const sampled = [1, 2].flatMap((level) => Array.from({ length: 40 }, () => boardFor(level, rng)));
+  const sampled = [1, 2, 6, 7].flatMap((level) => Array.from({ length: 40 }, () => boardFor(level, rng)));
 
   it('accepts only the solution among a sampled board’s arrangements, and a wrong one always names a rail', () => {
     for (const board of sampled) {
@@ -217,8 +265,8 @@ describe('Shadow Play answers, misses and hints', () => {
     expect(countsAsMiss(seen, 1, board.start)).toBe(true);
   });
 
-  it('never opens a level 1 board already finished, so nothing at level 1 is checked or missed', () => {
-    for (const board of sampled.filter((b) => b.level === 1))
+  it('never opens a lit board already finished, so nothing at levels 1, 6 or 7 is checked or missed', () => {
+    for (const board of sampled.filter((b) => litAt(b.level)))
       expect(accepted(board, board.start)).toBe(false);
   });
 
