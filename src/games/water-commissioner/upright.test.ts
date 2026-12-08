@@ -37,7 +37,8 @@ describe.each([
   ...Object.entries(UPRIGHT_VIEWS).map(([n, v]) => [`upright ${n}`, v] as const),
   ...Object.entries(sideways).map(([n, v]) => [`sideways ${n}`, v] as const),
 ])('The Water Commissioner on %s', (_, v) => {
-  [1, 2, 3].forEach((level) =>
+  CASES.forEach((_c, k) => {
+    const level = k + 1;
     [false, true].forEach((mirror) => {
       it(`level ${level}${mirror ? ' mirrored' : ''}: points 100, marks at least 64, apart and clear of the corners`, () => {
         const all = targets(level, v, mirror);
@@ -81,9 +82,25 @@ describe.each([
             if (j > i) expect(seg(L.points[a], L.points[b], L.points[p], L.points[q])).toBe(false);
           }),
         );
+        // The quarters' wall (level 4) is drawing only: it stays on screen and clear of every stone and mark.
+        L.wall.slice(1).forEach((b, k) => {
+          const a = L.wall[k];
+          L.points.forEach((p, i) =>
+            expect(near(p, a, b), `wall near ${c.points[i].id}`).toBeGreaterThanOrEqual(L.point / 2 + 6),
+          );
+          L.marks.forEach((m, s) =>
+            expect(near(m, a, b), `wall near mark ${s}`).toBeGreaterThanOrEqual(L.mark / 2 + 6),
+          );
+          [a, b].forEach((e) => {
+            expect(e.x).toBeGreaterThan(0);
+            expect(e.x).toBeLessThan(v.w);
+            expect(e.y).toBeLessThan(v.h);
+          });
+        });
+        expect(L.wall.length > 0).toBe(level === 4);
       });
-    }),
-  );
+    });
+  });
 });
 
 describe('The Water Commissioner thumb sizes', () => {

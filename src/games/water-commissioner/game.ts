@@ -12,6 +12,7 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { CHANNEL, STONE, WATER, clearIcon, dryTagArt, openIcon, pointArt, showIcon } from './art';
 import { commissionerLayout, type CommissionerLayout } from './layout';
 import {
+  CASES,
   caseFor,
   channelHint,
   dress,
@@ -20,9 +21,11 @@ import {
   flowOf,
   fountains,
   fullDay,
+  hasQuarters,
   hasSigns,
   isEnd,
   slotNamed,
+  springs,
   verdict,
   type Case,
   type Dressing,
@@ -57,12 +60,15 @@ const BOT: Record<number, (string | 'open' | 'show' | 'follow')[]> = {
     'open',
   ],
   3: ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'open', 'sign:FX', 'open'],
+  // West water joins at D below the fountains and reaches the east house past F3; then the east spring serves it.
+  4: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S2-F3', 'open', 'D-H2', 'F3-H2', 'open'],
 };
 
 class WaterCommissioner implements Game {
   readonly c: Case;
   readonly dressing: Dressing;
   readonly hasSigns: boolean;
+  readonly hasQuarters: boolean;
   readonly fountainList: number[];
   L: CommissionerLayout;
   view: View;
@@ -108,6 +114,7 @@ class WaterCommissioner implements Game {
     this.c = caseFor(ctx.level);
     this.dressing = dress(this.c, () => ctx.rng.next());
     this.hasSigns = hasSigns(this.c);
+    this.hasQuarters = hasQuarters(this.c);
     this.fountainList = fountains(this.c);
     this.view = ctx.view;
     this.L = commissionerLayout(ctx.view, this.c, this.dressing.mirror);
@@ -150,7 +157,9 @@ class WaterCommissioner implements Game {
   start() {
     this.busy = false;
     if (!this.ctx.demo) this.ctx.listen(window, 'keydown', this.onKey);
-    void this.ctx.instruct('water-commissioner.start');
+    void this.ctx.instruct(
+      this.hasQuarters ? 'water-commissioner.start-springs' : 'water-commissioner.start',
+    );
   }
 
   resize(view: View) {
@@ -176,6 +185,15 @@ class WaterCommissioner implements Game {
     for (let k = 0; k <= bands; k++) {
       const y = top - 40 + ((bottom - top + 80) * k) / (bands + 1);
       g.rect(0, y, view.w, (bottom - top + 80) / (bands + 1) + 1).fill(k % 2 ? 0xdcebc4 : 0xe6f1d2);
+    }
+    // Level 4: a faint low wall between the quarters, drawing only (channels cross it).
+    if (L.wall.length > 1) {
+      g.moveTo(L.wall[0].x, L.wall[0].y);
+      L.wall.slice(1).forEach((p) => g.lineTo(p.x, p.y));
+      g.stroke({ width: 14, color: STONE.dark, cap: 'round', join: 'round', alpha: 0.7 });
+      g.moveTo(L.wall[0].x, L.wall[0].y);
+      L.wall.slice(1).forEach((p) => g.lineTo(p.x, p.y));
+      g.stroke({ width: 3, color: STONE.line, cap: 'round', join: 'round', alpha: 0.6 });
     }
     this.paint();
     this.drawWater();
@@ -228,7 +246,9 @@ class WaterCommissioner implements Game {
     this.c.points.forEach((p, i) => {
       const o = this.points[i];
       o.removeChildren().forEach((k) => k.destroy({ children: true }));
-      o.addChild(pointArt(p.kind, p.h, L.point, this.dressing.houseStyle[i], this.filled.has(i) ? 1 : 0));
+      o.addChild(
+        pointArt(p.kind, p.h, L.point, this.dressing.houseStyle[i], this.filled.has(i) ? 1 : 0, p.quarter),
+      );
     });
     this.tags.forEach((t, i) => {
       const fi = this.fountainList[i];
@@ -275,7 +295,13 @@ class WaterCommissioner implements Game {
   private tapPoint(i: number) {
     const p = this.c.points[i];
     sfx.pop(4);
-    void this.ctx.say('water-commissioner.point', { kind: KIND_NAME[p.kind], h: p.h });
+    if (p.quarter)
+      void this.ctx.say('water-commissioner.point-quarter', {
+        kind: KIND_NAME[p.kind],
+        h: p.h,
+        quarter: p.quarter,
+      });
+    else void this.ctx.say('water-commissioner.point', { kind: KIND_NAME[p.kind], h: p.h });
   }
 
   private clear() {
@@ -323,11 +349,19 @@ class WaterCommissioner implements Game {
     this.resetWater();
     this.paint();
     const dry = dryDay(this.c, this.laid, this.signs);
-    // The spring's drops sparkle in the seed's order before they set off.
-    const at = this.L.points[this.c.points.findIndex((p) => p.kind === 'spring')];
-    this.dressing.dropOrder.forEach((k) =>
-      this.ctx.particles.burst(at.x + (k - 1) * 18, at.y - 30, { colors: [WATER.light, 0xffffff], count: 3 }),
-    );
+    // The day's drops sparkle in the seed's order before they set off: above the spring, or in a row between two springs.
+    const sp = springs(this.c).map((i) => this.L.points[i]);
+    const a = sp[0];
+    const b = sp[sp.length - 1];
+    const n = this.dressing.dropOrder.length;
+    this.dressing.dropOrder.forEach((k) => {
+      const t = n > 1 ? k / (n - 1) : 0.5;
+      const at =
+        sp.length > 1
+          ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 30 }
+          : { x: a.x + (k - 1) * 18, y: a.y - 30 };
+      this.ctx.particles.burst(at.x, at.y, { colors: [WATER.light, 0xffffff], count: 3 });
+    });
     this.steps = [
       ...dry.map((d) => ({ kind: 'drop' as const, path: d.path, splash: d.splash })),
       { kind: 'full', slots: fullDay(this.c, this.laid).map((f) => f.slot) },
@@ -364,7 +398,13 @@ class WaterCommissioner implements Game {
             count: 10,
           });
       });
-      void this.ctx.say(this.hasSigns ? 'water-commissioner.done-signed' : 'water-commissioner.done');
+      void this.ctx.say(
+        this.hasQuarters
+          ? 'water-commissioner.done-quarters'
+          : this.hasSigns
+            ? 'water-commissioner.done-signed'
+            : 'water-commissioner.done',
+      );
       void this.ctx.tw.wait(1.6).then(() => {
         if (this.ctx.alive) this.ctx.finish({ misses: this.tally.misses, hints: this.tally.hints });
       });
@@ -378,7 +418,7 @@ class WaterCommissioner implements Game {
   /** The pet points at the fault, never at the answer. */
   private explain(f: Fault) {
     if (f.kind === 'unsaid') {
-      const spring = this.c.points.findIndex((p) => p.kind === 'spring');
+      const spring = springs(this.c)[0];
       const ti = this.fountainList.indexOf(f.fountain);
       const uphill = [...this.laid].find((s) => {
         const [a, b] = this.c.slots[s];
@@ -404,8 +444,13 @@ class WaterCommissioner implements Game {
         void this.ctx.say(`water-commissioner.${f.why}` as LineId);
       });
     } else {
-      this.pulse = { points: [f.fountain, ...f.outlets], slots: [], tags: [] };
-      void this.ctx.say('water-commissioner.first');
+      // At level 4 the spring the water came from pulses too.
+      this.pulse = {
+        points: this.hasQuarters ? [f.fountain, ...f.outlets, f.spring] : [f.fountain, ...f.outlets],
+        slots: [],
+        tags: [],
+      };
+      void this.ctx.say(this.hasQuarters ? 'water-commissioner.first-quarter' : 'water-commissioner.first');
     }
   }
 
@@ -580,14 +625,14 @@ class WaterCommissioner implements Game {
 
   /**
    * The ghost finger. On the how-to card it plays cleanly; elsewhere (scripted play) it follows the definition's script: one
-   * wrong opening, then the finish (level 2 also presses Show me and follows it; level 3 leaves FX unsigned first).
+   * wrong opening, then the finish (level 2 also presses Show me and follows it; level 3 leaves FX unsigned first; level
+   * 4 joins west water into the east house below F3).
    */
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     // The how-to card's demonstration plays cleanly, like every demo: sign first (at level 3), then least plan, then Open.
     if (this.ctx.demo) return this.showMove();
-    const level = this.c === caseFor(1) ? 1 : this.c === caseFor(2) ? 2 : 3;
-    const script = BOT[level];
+    const script = BOT[CASES.indexOf(this.c) + 1] ?? [];
     while (this.bot < script.length) {
       const move = script[this.bot++];
       if (move === 'open') return { tap: { on: this.buttons[0] }, pause: 0.8 };

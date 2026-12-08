@@ -15,6 +15,11 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'A fountain above the spring can’t run. Hang its dry sign, then lay the fewest channels.',
       from: 3,
+      to: 3,
+    },
+    {
+      text: 'Each quarter’s fountains run before its bath and houses: join above them, never below.',
+      from: 4,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
     'Open the spring to watch a dry day, then a full day.',

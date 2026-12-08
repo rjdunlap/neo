@@ -4,7 +4,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
   /**
    * The Water Commissioner: level 1 by touch with one wrong opening (the bath drinks before the second fountain), a
    * works-with-extras opening (neither a miss nor a finish), Show me (lift the spare), a portrait screenshot and the finish;
-   * level 2 by the ghost finger (one wrong opening, Show me, the finish).
+   * level 2 by the ghost finger (one wrong opening, Show me, the finish); level 3's dry sign; level 4's two springs.
    */
   async function waterCommissionerPlay() {
     const state = () =>
@@ -132,6 +132,52 @@ export function createSuite({ page, launch, finished, screenshot }) {
     const r3 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
     assert.equal(r3.misses, 1);
     assert.equal(r3.hints, 1);
+
+    // Level 4, Two springs: west water joins at D below the fountains and reaches the east house (a miss), then the east
+    // spring serves the east quarter with two spare channels (works, not the fewest), a portrait screenshot, Show me lifts
+    // a spare, and the finish.
+    await launch('water-commissioner', 4, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    const quarter = await page.evaluate(() => neo.scene.game.c.points.map((p) => p.quarter ?? '-').join(' '));
+    assert.equal(quarter, '- - - west - west east - west west east', 'every outlet belongs to a quarter');
+    await tap(['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S2-F3']);
+    s = await openAndWait();
+    assert.equal(s.misses, 1, 'west water reaching the east house past F3 is a miss');
+    assert.deepEqual(
+      s.pulse,
+      ['F3', 'H2', 'S1'],
+      'the skipped fountain, the house and the spring it came from pulse',
+    );
+    assert.equal(s.finished, false);
+    await tap(['D-H2', 'F3-H2', 'S2-E', 'E-F3']);
+    s = await openAndWait();
+    assert.equal(s.misses, 1, 'a working plan with spare channels is not a miss');
+    assert.equal(s.finished, false, 'nor a finish');
+    assert.equal(s.fewest, true, 'the counter now shows the fewest');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await screenshot('water-commissioner-4-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 2; i++) {
+      await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[1]));
+      await page.waitForTimeout(200);
+      s = await state();
+      assert.equal(
+        s.glow?.lay,
+        false,
+        `Show me lifts a spare channel (press ${i + 1}: ${JSON.stringify(s)})`,
+      );
+      await page.evaluate(() => kit.tapOn(neo.scene.game.marks[neo.scene.game.glow.slot]));
+      // Past the button's tap cooldown before the second press.
+      await page.waitForTimeout(700);
+    }
+    s = await openAndWait();
+    assert.equal(s.finished, true, 'the least plan with both springs finishes');
+    await finished('water-commissioner');
+    const r4 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+    assert.equal(r4.misses, 1);
+    assert.equal(r4.hints, 2);
   }
   return { waterCommissionerPlay };
 }
