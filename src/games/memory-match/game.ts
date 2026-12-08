@@ -591,6 +591,8 @@ class MemoryMatch implements Game {
     const base = this.cardSize / 140;
     this.views.forEach((v, i) => v.node.scale.set(i === this.first ? base * 1.08 : base));
     if (this.first === null) return;
+    // The chosen card and its ring sit above its neighbours, so the lift reads as picked up.
+    this.ctx.stage.addChild(this.views[this.first].node, this.lift);
     const c = this.views[this.first].node,
       s = this.cardSize * 1.08 + 14;
     this.lift.roundRect(c.x - s / 2, c.y - s / 2, s, s, 24).stroke({ width: 8, color: swatch.teal.line });
