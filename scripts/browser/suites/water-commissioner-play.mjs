@@ -17,7 +17,11 @@ export function createSuite({ page, launch, finished, screenshot }) {
           finished: g.finished,
           fewest: g.fewestKnown,
           laid: g.laid.size,
-          glow: g.glow && { slot: g.glow.slot, lay: g.glow.lay },
+          glow:
+            g.glow &&
+            (g.glow.kind === 'sign'
+              ? { kind: 'sign', fountain: g.c.points[g.glow.fountain].id, hang: g.glow.hang }
+              : { kind: 'slot', slot: g.glow.slot, lay: g.glow.lay }),
           pulse: g.pulse.points.map((i) => g.c.points[i].id),
         };
       });
@@ -94,6 +98,40 @@ export function createSuite({ page, launch, finished, screenshot }) {
     const r2 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
     assert.equal(r2.misses, 1, 'the ghost finger opens once wrongly');
     assert.equal(r2.hints, 1, 'and asks Show me once');
+
+    // Level 3: unsigned miss, sign hint, works-with-extras opening, portrait screenshot, finish.
+    await launch('water-commissioner', 3, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    await tap(['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2']);
+    s = await openAndWait();
+    assert.equal(s.misses, 1, 'opening with FX unsigned is a miss');
+    assert.deepEqual(s.pulse, ['FX', 'S'], 'FX and the spring pulse');
+    assert.equal(s.finished, false);
+    // Show me points at FX's dry sign tag first.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[1]));
+    await page.waitForTimeout(200);
+    s = await state();
+    assert.equal(s.hints, 1, 'one sign hint');
+    assert.deepEqual(s.glow, { kind: 'sign', fountain: 'FX', hang: true }, 'hint glows FX sign to hang');
+    // Hang FX's sign, plus one spare channel S-A: works, not the fewest.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.tags[0]));
+    await tap(['S-A']);
+    s = await openAndWait();
+    assert.equal(s.misses, 1, 'working with extras is not a miss');
+    assert.equal(s.finished, false, 'nor a finish');
+    assert.equal(s.fewest, true, 'fewest is now shown');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await screenshot('water-commissioner-3-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    await tap(['S-A']);
+    s = await openAndWait();
+    assert.equal(s.finished, true, 'least plan with FX signed finishes');
+    await finished('water-commissioner');
+    const r3 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+    assert.equal(r3.misses, 1);
+    assert.equal(r3.hints, 1);
   }
   return { waterCommissionerPlay };
 }

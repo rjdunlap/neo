@@ -29,13 +29,16 @@ export interface Case {
 
 /** A plan: which slots are laid. */
 export type Plan = ReadonlySet<number>;
+/** Fountains marked as *left dry*. */
+export type Signs = ReadonlySet<number>;
 
-export const TOP = 2;
+export const TOP = 3;
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 const DESCRIPTIONS = [
   'Fountains first: lay the fewest falling channels so two fountains run before the bath and house',
   'Three fountains in a row: bridge a gap with a basin and avoid the shortcuts that skip a fountain',
+  "One fountain too high: hang a dry sign on the fountain the spring can't reach, then lay the fewest channels",
 ];
 export const describeLevel = (level: number): string => DESCRIPTIONS[Math.min(TOP, Math.max(1, level)) - 1];
 
@@ -117,7 +120,44 @@ export const TERRACES = build(
   ['S-F1', 'F1-F2', 'F2-G', 'G-F3', 'F3-K', 'F3-B', 'K-H1', 'K-H2'],
 );
 
-export const CASES = [HILLSIDE, TERRACES];
+/** Level 3, *One fountain too high*. */
+export const KNOLL = build(
+  'knoll',
+  [
+    ['FX', 'fountain', 9, 5.5, 0],
+    ['S', 'spring', 8, 2.5, 0.8],
+    ['A', 'basin', 7, 0.5, 2],
+    ['F1', 'fountain', 6, 2.5, 3],
+    ['C', 'basin', 5, 5.5, 3.5],
+    ['F2', 'fountain', 4, 1.5, 5],
+    ['D', 'basin', 3, 4, 6.5],
+    ['B', 'bath', 2, 0, 7],
+    ['H1', 'house', 1, 1.5, 8.5],
+    ['H2', 'house', 1, 4.5, 9],
+  ],
+  [
+    'S-FX',
+    'FX-C',
+    'S-A',
+    'S-F1',
+    'S-C',
+    'A-F1',
+    'A-B',
+    'F1-F2',
+    'F1-C',
+    'C-F2',
+    'C-D',
+    'F2-B',
+    'F2-D',
+    'D-H1',
+    'D-H2',
+    'B-H1',
+    'H1-H2',
+  ],
+  ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2'],
+);
+
+export const CASES = [HILLSIDE, TERRACES, KNOLL];
 export const caseFor = (level: number): Case => CASES[Math.min(TOP, Math.max(1, level)) - 1];
 
 /** Slot index by its name ("F1-F2", either order). */
@@ -165,7 +205,19 @@ export function wet(c: Case, plan: Plan, without = -1): Set<number> {
   return seen;
 }
 
+/** Points some plan could water from the spring. */
+export const reachable = (c: Case): Set<number> => wet(c, new Set(c.slots.map((_, i) => i)));
+/** Fountains the spring can never reach, which must carry a dry sign. */
+export const expectedSigns = (c: Case): Set<number> => {
+  const reach = reachable(c);
+  return new Set(fountains(c).filter((f) => !reach.has(f)));
+};
+/** Whether this case has any unreachable fountain (so dry-sign tags appear in play). */
+export const hasSigns = (c: Case): boolean => expectedSigns(c).size > 0;
+
 export type Fault =
+  | { kind: 'signed'; fountain: number }
+  | { kind: 'unsaid'; fountain: number }
   | { kind: 'dry'; outlet: number; slot?: number; why?: 'flat' | 'uphill' | 'end' }
   | { kind: 'first'; fountain: number; outlet: number; outlets: number[] };
 
@@ -182,10 +234,17 @@ function blocked(c: Case, s: number, outlet: number): 'flat' | 'uphill' | 'end' 
 }
 
 /** The first problem with a plan, or null when it works (docs/definitions/water-commissioner.md, `fault`). */
-export function fault(c: Case, plan: Plan): Fault | null {
+export function fault(c: Case, plan: Plan, signs: Signs = new Set()): Fault | null {
+  const reach = reachable(c);
+  for (const f of fountains(c)) {
+    if (signs.has(f) && reach.has(f)) return { kind: 'signed', fountain: f };
+  }
+  for (const f of fountains(c)) {
+    if (!reach.has(f) && !signs.has(f)) return { kind: 'unsaid', fountain: f };
+  }
   const w = wet(c, plan);
   for (const o of outlets(c)) {
-    if (w.has(o)) continue;
+    if (!reach.has(o) || w.has(o)) continue;
     for (const s of [...plan].sort((x, y) => x - y)) {
       const why = blocked(c, s, o);
       if (why) return { kind: 'dry', outlet: o, slot: s, why };
@@ -193,6 +252,7 @@ export function fault(c: Case, plan: Plan): Fault | null {
     return { kind: 'dry', outlet: o };
   }
   for (const f of fountains(c)) {
+    if (!reach.has(f)) continue;
     const skipped = wet(c, plan, f);
     const ends = outlets(c).filter((o) => isEnd(c.points[o].kind) && skipped.has(o));
     if (ends.length) return { kind: 'first', fountain: f, outlet: ends[0], outlets: ends };
@@ -200,7 +260,8 @@ export function fault(c: Case, plan: Plan): Fault | null {
   return null;
 }
 
-export const works = (c: Case, plan: Plan): boolean => fault(c, plan) === null;
+export const works = (c: Case, plan: Plan, signs: Signs = expectedSigns(c)): boolean =>
+  fault(c, plan, signs) === null;
 
 /** Every subset of slots, as bit masks, turned into a plan. */
 export const planOf = (mask: number, n: number): Set<number> => {
@@ -209,14 +270,15 @@ export const planOf = (mask: number, n: number): Set<number> => {
   return out;
 };
 
-/** The working plans of smallest size, by exhaustive search. */
+/** The working plans of smallest size, by exhaustive search (with the right dry signs held fixed). */
 export function least(c: Case): number[][] {
   const n = c.slots.length;
+  const signs = expectedSigns(c);
   let best = Infinity;
   let found: number[][] = [];
   for (let m = 0; m < 1 << n; m++) {
     const plan = planOf(m, n);
-    if (plan.size > best || !works(c, plan)) continue;
+    if (plan.size > best || !works(c, plan, signs)) continue;
     if (plan.size < best) {
       best = plan.size;
       found = [];
@@ -229,33 +291,39 @@ export function least(c: Case): number[][] {
 /** What the pet says after a working opening: finished, or which of the two "it works" lines. */
 export type Verdict = 'finish' | 'extra' | 'other-way' | 'miss';
 
-export function verdict(c: Case, plan: Plan): Verdict {
-  if (!works(c, plan)) return 'miss';
+export function verdict(c: Case, plan: Plan, signs: Signs = expectedSigns(c)): Verdict {
+  if (!works(c, plan, signs)) return 'miss';
   if (plan.size <= c.least.length) return 'finish';
   for (const s of plan) {
     const fewer = new Set(plan);
     fewer.delete(s);
-    if (works(c, fewer)) return 'extra';
+    if (works(c, fewer, signs)) return 'extra';
   }
   return 'other-way';
 }
 
-export interface Hint {
-  slot: number;
-  lay: boolean;
-}
+export type Hint =
+  { kind: 'sign'; fountain: number; hang: boolean } | { kind: 'slot'; slot: number; lay: boolean };
 
 /**
- * The hint rule (`channelHint`): lay the first least-plan channel not laid, in water order from the spring; otherwise
- * lift a laid channel outside the least plan, first one that breaks *fountains first*, then the others in slot order.
- * Null when the plan is the least plan.
+ * The hint rule (`channelHint`): fix dry signs first (hang on an unreachable fountain, then take down a wrongly hung
+ * sign), then lay the first least-plan channel not laid in water order, or lift a spare channel (first one breaking
+ * *fountains first*). Null when signs and channels match the least plan.
  */
-export function channelHint(c: Case, plan: Plan): Hint | null {
-  for (const s of c.least) if (!plan.has(s)) return { slot: s, lay: true };
+export function channelHint(c: Case, plan: Plan, signs: Signs = expectedSigns(c)): Hint | null {
+  const reach = reachable(c);
+  for (const f of fountains(c)) {
+    if (!reach.has(f) && !signs.has(f)) return { kind: 'sign', fountain: f, hang: true };
+  }
+  for (const f of fountains(c)) {
+    if (reach.has(f) && signs.has(f)) return { kind: 'sign', fountain: f, hang: false };
+  }
+  for (const s of c.least) if (!plan.has(s)) return { kind: 'slot', slot: s, lay: true };
   const extra = [...plan].filter((s) => !c.least.includes(s)).sort((a, b) => a - b);
   if (!extra.length) return null;
-  const breaks = extra.find((s) => fault(c, new Set([...c.least, s]))?.kind === 'first');
-  return { slot: breaks ?? extra[0], lay: false };
+  const goodSigns = expectedSigns(c);
+  const breaks = extra.find((s) => fault(c, new Set([...c.least, s]), goodSigns)?.kind === 'first');
+  return { kind: 'slot', slot: breaks ?? extra[0], lay: false };
 }
 
 /** The seed's choices: mirror the slope, each house's style, and the order the spring's drops sparkle. Counts never change. */
@@ -266,7 +334,10 @@ export interface Dressing {
 }
 
 export function dress(c: Case, rng: () => number): Dressing {
-  const drops = fountains(c).map((_, i) => i);
+  const reach = reachable(c);
+  const drops = fountains(c)
+    .filter((f) => reach.has(f))
+    .map((_, i) => i);
   for (let i = drops.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [drops[i], drops[j]] = [drops[j], drops[i]];
@@ -279,15 +350,22 @@ export function dress(c: Case, rng: () => number): Dressing {
 }
 
 /**
- * The dry day's drops, routed so what she sees matches the verdict: each drop is a list of points it passes. When
- * *fountains first* fails, the first drop goes down a path that skips the named fountain to the named outlet; otherwise
- * drops fill the fountain chain in flow order and never enter a dead end. A drop stops at a flat or uphill end (`splash`).
+ * The dry day's drops, routed so what she sees matches the verdict: each drop is a list of points it passes. The spring
+ * carries one unit per reachable fountain. When *fountains first* fails, the first drop goes down a path that skips the
+ * named fountain to the named outlet; otherwise drops fill the reachable fountain chain in flow order and never enter a
+ * dead end. A drop stops at a flat or uphill end (`splash`).
  */
-export function dryDay(c: Case, plan: Plan): { path: number[]; splash: boolean }[] {
+export function dryDay(
+  c: Case,
+  plan: Plan,
+  signs: Signs = expectedSigns(c),
+): { path: number[]; splash: boolean }[] {
   const spring = c.points.findIndex((p) => p.kind === 'spring');
+  const reach = reachable(c);
+  const reachFountains = fountains(c).filter((fo) => reach.has(fo));
   const full = new Set<number>();
   const out: { path: number[]; splash: boolean }[] = [];
-  const f = fault(c, plan);
+  const f = fault(c, plan, signs);
   const routeTo = (target: number, without = -1): number[] | null => {
     // Breadth-first along falling laid channels, through passing points, avoiding `without`.
     const prev = new Map<number, number>([[spring, -1]]);
@@ -308,14 +386,14 @@ export function dryDay(c: Case, plan: Plan): { path: number[]; splash: boolean }
     for (let v = target; v !== -1; v = prev.get(v)!) path.unshift(v);
     return path;
   };
-  const drops = fountains(c).length;
+  const drops = reachFountains.length;
   for (let d = 0; d < drops; d++) {
     if (d === 0 && f?.kind === 'first') {
       out.push({ path: routeTo(f.outlet, f.fountain) ?? [spring], splash: false });
       continue;
     }
-    // The next fountain not yet full that the water reaches, through full fountains only.
-    const next = fountains(c).find((fo) => !full.has(fo) && routeTo(fo));
+    // The next reachable fountain not yet full that the water reaches, through full fountains only.
+    const next = reachFountains.find((fo) => !full.has(fo) && routeTo(fo));
     if (next === undefined) {
       out.push({ path: [spring], splash: true });
       continue;
