@@ -54,4 +54,13 @@ export const VOICE = {
   'sample.miss.half': ['Six leaves and six stars: exactly half.'],
   'sample.miss.seenall': ['We looked everywhere, so we can tell.'],
   'sample.done.right': ['Pip was right, and now our looks can tell.'],
+  'sample.instruct.6': ['Pip looked on the {side}. Is Pip right?'],
+  'sample.report.branch': [
+    'On the {side} I saw four critters, and all four had {marks}. Every {kind} critter has a {mark}!',
+  ],
+  'sample.miss.branch': ["Pip's look showed only four {kind} critters. The branch hid two."],
+  'sample.cant.branch': ["Right, the branch hid two. Pip's look can't tell yet."],
+  'sample.branch.gone': ['The wind moved the branch. Now the {side} window can show all six.'],
+  'sample.miss.hidtwo': ["We haven't seen the two the branch hid."],
+  'sample.done.window': ['A look only tells about the critters it showed.'],
 } satisfies Record<string, string[]>;

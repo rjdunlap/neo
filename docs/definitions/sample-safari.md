@@ -292,6 +292,8 @@ New levels on an existing interaction (stamps and windows are existing controls,
 
 ## Level 6, *A window that changes* (school; defined 2026-12-08)
 
+**Built 2026-12-08** ([PR #2982](https://github.com/rjdunlap/neo/pull/2982)) as written. The round keeps Pip's four cards face up in a `kept` list when the branch moves, since Pip's window leaves the spent looks so it can be offered again.
+
 From “Open decisions” item 4's last later case, a window whose coverage changes. Pip looked on one side while a fallen branch lay across two of its cards, saw four critters, all of Pip's mark, and says "Every sunny critter has a leaf!" The branch hid the one star. She stamps Pip's claim **Can't tell yet** from what Pip's look showed, the wind rolls the branch away, the same window opens again and now shows all six, and she stamps **No**. Levels 1–5 teach that a claim reaches only as far as where you looked; level 6 adds that **a look reaches only the critters it showed**: the same window can show fewer critters one time and all of them the next, so a stamp is judged from what the look showed, not from which window was opened.
 
 **Who owns what (rechecked 2026-12-08):** `grep -rliE 'branch hid|coverage changes|window that changes|hid two'` over `docs/definitions` and `docs/GAMES.md` finds only this game's own open decision; Photo Safari's *Outside the frame* (school 19) is about what one photo's frame leaves out of a scene, with no window opened twice. Level 3 here compares one whole side with a claim about the meadow; level 6 is about one side and one window whose reach grows between two looks, so it stays in Sample Safari.
