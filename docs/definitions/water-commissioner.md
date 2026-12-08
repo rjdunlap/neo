@@ -411,9 +411,178 @@ The traps give these results, pinned by test:
 
 A new level on the existing interaction, with no new control (the pennants and wall are drawing): typecheck; the game folder's unit tests with the level-4 enumeration, the brute-force dry day, the joint-reading count, the trap faults, hints from the empty, all-slots and trap plans, and the layout with the wall; levels 1–3 counts unchanged; one filtered scripted play of level 4 (`watercommissioner` suite) with one wrong opening and one works-with-extras opening; one upright phone screenshot (390 × 844); `fingerdemo` at level 4; `npm run game-docs`.
 
+## Level 5, *A new slope* (seeded slopes)
+
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2997](https://github.com/rjdunlap/neo/pull/2997), branch `claude/define-water-commissioner-seeded-slopes`). Docs only. It was not built when this was written.
+
+**What changes.** Every round is a new town. A seeded generator lays out a slope with **one spring** (like levels 1–2) or **two springs and two quarters** (like level 4): points, heights and channel marks. It keeps the slope only if exhaustive search proves the puzzle as good as an authored one. The rules, screen, accounting, hints and explanations are those of levels 1–4 unchanged. The new things are the generator, its rejection rule and a pinned bank of accepted seeds. The learning stays the same. What is new for the commissioner is reading an unfamiliar slope from the numerals alone, with no remembered answer.
+
+**Why a bank, not a scan at round start.** Most seeds are rejected: about 1 in 94 for one spring and 1 in 368 for two. Proving one seed means enumerating up to 2^16 plans, so scanning at round start would take seconds. Scanning the seed ranges below took 25 s and 82 s on this Mac. So `logic.ts` pins the accepted seeds, and the rule tests regenerate and **re-prove every bank entry** (re-proving one takes milliseconds: 91 ms and 26 ms for the two replay slopes below). A round only ever plays a proved case. The tests never re-scan the seed range.
+
+### The generator, `slope(seed, shape)`
+
+Deterministic in `seed` through `Rng` (`src/engine/random.ts`), drawn in exactly this order so a seed replays:
+
+1. **Counts.** One spring: `nf = int(2, 3)` fountains, `nh = int(1, 2)` houses, `nb = int(2, 4)` basins, and one bath. Two springs: `nfw = int(1, 2)` west fountains, then (after the placements in step 2) `nb = int(2, 3)` basins. There is always one east fountain, one west bath, one west house and one east house.
+2. **Placement.** `place(kind, rows, xs)` tries up to 60 times: `y = int(r0, r1)`, then `x = int(2·x0, 2·x1) / 2` (half-unit columns). It keeps the first spot at least 1.3 from every placed point. Height is `10 − y`, so a higher point is always drawn higher and points on one row are level. If a point cannot be placed, the seed is rejected (*crowded*; this never happened in the scans below). The order and ranges, as rows / columns:
+   - **One spring:** spring 0 / 1–5; each fountain 1–6 / 0–6; the bath 5–9 / 0–6; each house 6–9 / 0–6; each basin 1–8 / 0–6.
+   - **Two springs:** S1 0 / 0.5–3; S2 1–2 / 4–6.5; each west fountain 1–6 / 0–3; the east fountain 2–6 / 4–6.5; the bath (west) 5–9 / 0–3; the west house 6–9 / 0–3; the east house 6–9 / 4–6.5; then `nb` and each basin 1–8 / 0–6.5 (basins belong to no quarter).
+3. **Reading order and names.** Points are sorted by `y`, then `x`, and renamed in that order:
+   - fountains F1, F2, … (F1 the highest);
+   - houses H, or H1, H2;
+   - basins A, C, D, E, G;
+   - springs S, or S1, S2.
+
+   At two springs, F1 may stand in either quarter; the pennant says which.
+4. **Channel marks.** Take every pair of points at most 4.5 apart (pairs in sorted order), shuffle the list with `rng.shuffle`, and walk it, keeping a pair while fewer than 16 are kept and all of these hold:
+   - no other point lies within 0.6 of its segment;
+   - it crosses no kept slot it does not share an end with;
+   - its midpoint is at least 0.8 from every kept slot's midpoint and from every point.
+
+   The kept slots are then sorted by their two point indices. They pass the definition's *Layout* checks by construction, except the home corner, which step 6 checks.
+5. **The least plan.** Enumerate all 2^n plans with `works` (no dry signs: step 6 rejects any slope with an unreachable outlet). The single least plan is stored **in water order**: breadth first from the higher spring, then from the lower, ties by slot order, as level 4 orders it. This order matters because `channelHint` lays the first missing least-plan channel in this order.
+6. **The rejection rule.** Reject the seed, in this order, if:
+   - fewer than **12** slots were kept;
+   - any fountain, bath or house is **unreachable** (no dry signs at this level);
+   - laying **every** slot already works, so there is no shortcut to avoid;
+   - **no** plan works;
+   - the least plan is **not unique**;
+   - the least plan has fewer than **5** or more than **9** channels;
+   - more than **3** working plans above the least are **stuck**, meaning no single channel can be lifted (the authored levels have 1, 1, 3 and 5; the bound keeps "A shorter plan takes a different way" rare);
+   - fewer than **5** slots lie outside the least plan (too few traps);
+   - **no trap of the same size:** no plan of at most the least size waters every outlet yet fails *fountains first*. That is the authored levels' signature shortcut, like level 1's F1–B. Without one, the least plan is just the cheapest way to get water anywhere, and the rule costs nothing;
+   - the least plan uses **no basin**, so the puzzle is only the fountain chain;
+   - (two springs) the least plan does not use **both springs**;
+   - (two springs) there is **no wall**, as described below;
+   - the **layout** fails: the upright test's checks (points 100, marks at least 64, no overlaps, inside the view and clear of the corners, no stone on a channel it does not end) fail at any `UPRIGHT_VIEWS` or landscape view, mirrored or not.
+
+   A further rule was tried and dropped: requiring the fewest channels that water every outlet to be fewer than the least plan. It rejected nearly every slope, and the authored levels do not meet it either.
+7. **The wall** (two springs). The case carries its own wall polyline in grid units. Level 4's fixed `WALL` in `layout.ts` moves into `QUARTERS` as its `wall`, so one code path draws both. For a generated slope, try `wx` from 0.5 to 6.5 in steps of 0.25. Take the first vertical line `(wx, 5)–(wx, 9.8)` that meets all of these:
+   - every quartered point with `y ≥ 5` lies on its own quarter's side;
+   - every point with `y ≥ 4.4` is at least 0.6 from the line;
+   - every slot midpoint with `y ≥ 4.55` is at least 0.45 from it.
+
+   The scan checked these in grid units. The build's upright test checks the wall in pixels for every bank case. If an entry fails there, the build drops it and re-scans by the same rule.
+
+### The bank and the replay slopes
+
+The scan took the first 16 accepted one-spring seeds and the first 8 accepted two-spring seeds, from seed 1 up. Every count was enumerated while writing this. Each row is pinned by test: least size, working plans, stuck plans, the number of same-size traps, and for two springs the wall `wx`.
+
+**One spring** (seeds 1–1,499 scanned; 16 accepted). Rejections: 728 too few slots, 498 unreachable, 213 unsolvable, 18 tied least, 9 no basin, 6 layout, 5 no same-size trap, 4 least size, 2 stuck.
+
+| Seed | Points | Slots | Working | Least | Stuck | Same-size traps | Least plan (water order) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 379 | 8 | 15 | 156 | 5 | 0 | 1 | S–A, A–F1, F1–F2, F2–B, F2–H |
+| 569 | 10 | 16 | 42 | 6 | 0 | 19 | S–F1, F1–F2, F2–F3, F3–D, D–H, D–B |
+| 605 | 9 | 16 | 374 | 5 | 2 | 2 | S–F1, F1–F2, F2–D, D–H, D–B |
+| 829 | 9 | 15 | 28 | 7 | 0 | 3 | S–A, A–F1, F1–F2, F2–F3, F3–H1, F3–H2, F3–B |
+| 832 | 9 | 12 | 12 | 6 | 0 | 3 | S–F1, F1–F2, F2–F3, F3–C, F3–B, C–H |
+| 922 | 9 | 13 | 80 | 6 | 1 | 1 | S–F1, F1–F2, F2–F3, F3–B, F3–D, D–H |
+| 1002 | 9 | 12 | 16 | 6 | 0 | 3 | S–F1, F1–F2, F2–B, F2–H1, F2–D, D–H2 |
+| 1157 | 8 | 13 | 25 | 5 | 0 | 3 | S–C, C–F1, F1–F2, F2–B, F2–H |
+| 1172 | 9 | 15 | 364 | 5 | 1 | 1 | S–F1, F1–F2, F2–C, C–H, C–B |
+| 1182 | 8 | 12 | 9 | 6 | 1 | 3 | S–F1, F1–F2, F2–F3, F3–C, F3–H, C–B |
+| 1223 | 8 | 13 | 72 | 5 | 1 | 1 | S–F1, F1–F2, F2–C, C–B, C–H |
+| 1299 | 9 | 13 | 8 | 7 | 0 | 7 | S–A, A–D, D–F1, F1–F2, F2–F3, F3–B, F3–H |
+| 1303 | 9 | 14 | 20 | 6 | 0 | 7 | S–F1, F1–F2, F2–C, C–F3, F3–B, F3–H |
+| 1417 | 9 | 13 | 48 | 6 | 0 | 1 | S–F1, F1–F2, F2–B, F2–H1, F2–C, C–H2 |
+| 1436 | 8 | 12 | 20 | 5 | 0 | 3 | S–F1, F1–F2, F2–C, C–H, C–B |
+| 1499 | 11 | 16 | 176 | 7 | 1 | 1 | S–F1, F1–F2, F2–F3, F3–H1, F3–E, E–H2, E–B |
+
+**Two springs** (seeds 1–2,942 scanned; 8 accepted). Rejections: 1,577 unreachable, 685 too few slots, 346 unsolvable, 193 tied least, 30 stuck, 26 no wall, 24 one spring enough, 19 no basin, 17 every slot works, 13 no same-size trap, 3 layout, 1 too few traps.
+
+| Seed | Points | Slots | Working | Least | Stuck | Same-size traps | Wall `wx` | Least plan (water order) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 321 | 10 | 13 | 100 | 6 | 3 | 1 | 4.25 | S1–F1, F1–B, F1–H1, S2–F2, F2–D, D–H2 |
+| 848 | 10 | 14 | 8 | 8 | 0 | 5 | 3.75 | S1–F1, F1–F2, F2–B, F2–H1, S2–A, A–F3, F3–C, C–H2 |
+| 910 | 10 | 16 | 60 | 7 | 2 | 5 | 3.75 | S1–F1, F1–A, A–H1, A–B, S2–C, C–F2, F2–H2 |
+| 1737 | 10 | 13 | 4 | 7 | 0 | 11 | 3.25 | S1–C, C–F2, F2–F3, F3–H1, F3–B, S2–F1, F1–H2 |
+| 1959 | 10 | 13 | 80 | 6 | 1 | 10 | 3.75 | S1–F1, F1–B, F1–C, C–H1, S2–F2, F2–H2 |
+| 2068 | 11 | 16 | 440 | 7 | 3 | 1 | 3.25 | S1–F1, F1–F2, F2–H1, F2–B, S2–C, C–F3, F3–H2 |
+| 2246 | 9 | 13 | 16 | 6 | 0 | 5 | 3.75 | S1–F1, F1–A, A–H1, A–B, S2–F2, F2–H2 |
+| 2942 | 10 | 12 | 32 | 6 | 0 | 1 | 4.25 | S1–C, C–F2, F2–H1, F2–B, S2–F1, F1–H2 |
+
+"Working" counts every working plan. "Same-size traps" counts plans of at most the least size that water every outlet and fail *fountains first*.
+
+**Replay slopes.** Two seeds are pinned point for point, so the build can show its generator reproduces this one:
+
+*Seed 379, one spring:*
+
+| Point | Kind | Height | (x, y) |
+| --- | --- | --- | --- |
+| S | spring | 10 | (3, 0) |
+| A | basin | 8 | (3, 2) |
+| C | basin | 7 | (5, 3) |
+| F1 | fountain | 6 | (0, 4) |
+| D | basin | 6 | (2.5, 4) |
+| F2 | fountain | 4 | (3.5, 6) |
+| B | bath | 3 | (5.5, 7) |
+| H | house | 2 | (2, 8) |
+
+Fifteen slots: S–A, S–C, A–C, A–F1, A–D, C–D, C–F2, C–B, F1–D (flat), F1–F2, F1–H, D–F2, F2–B, F2–H, B–H. The least plan is S–A, A–F1, F1–F2, F2–B, F2–H. Its one same-size trap is **F1–H in place of F2–H** (`first` at F2, the house). Other traps: S–C, C–F2 skips F1; A–D, D–F2 skips F1; F1–D is flat; B–H asks a bath to pass water on.
+
+*Seed 1737, two springs* (wall `wx` 3.25):
+
+| Point | Kind | Quarter | Height | (x, y) |
+| --- | --- | --- | --- | --- |
+| S1 | spring | none | 10 | (1, 0) |
+| A | basin | none | 9 | (5.5, 1) |
+| C | basin | none | 8 | (0.5, 2) |
+| S2 | spring | none | 8 | (6.5, 2) |
+| F1 | fountain | east | 6 | (6.5, 4) |
+| F2 | fountain | west | 5 | (1, 5) |
+| F3 | fountain | west | 4 | (2.5, 6) |
+| H1 | house | west | 3 | (1, 7) |
+| H2 | house | east | 3 | (5.5, 7) |
+| B | bath | west | 1 | (2, 9) |
+
+Thirteen slots: S1–C, C–F2, C–F3, S2–F1, F1–F3, F1–H2, F2–F3, F2–H1, F3–H1, F3–H2, F3–B, H1–B, H2–B. Basin A has no slot; it is scenery the commissioner must see is useless. The least plan is S1–C, C–F2, F2–F3, F3–H1, F3–B, then S2–F1, F1–H2. There are eleven same-size traps, among them:
+- C–F3 in place of F2–F3 (`first` at F2, from S1);
+- F2–H1 in place of F3–H1 (`first` at F3, from S1);
+- F3–H2 in place of F1–H2 (`first` at F1, the east house, from S1);
+- F1–F3 in place of F2–F3 (`first` at F2, from S2: east water joining the west chain below its top fountain).
+
+The `seed`-ordered draws above are the contract. If the build's generator does not reproduce these two slopes, the draw order differs. The build then fixes its order, or re-scans and pins its own bank under every rule above, and records which it did.
+
+### Rounds, levels and voice
+
+- **Level 5,** `grownup` 1–5 (`TOP = 5`).
+  - Each round picks a shape and a bank seed with `ctx.rng`. A visit's first round is one spring, and the shapes then alternate. A round never repeats the previous round's slope.
+  - `dress` still mirrors the slope and picks house styles. Every count is invariant under mirroring, and the layout test runs both mirrors.
+  - A one-spring slope has no quarters and no wall. A two-spring slope draws its pennants and its wall as level 4 does.
+- **The slope's name.** The footer under the channel counter shows "Slope 379" or "Slope 1737 · two springs" in small type, never spoken. A playtest note can then name the slope, and a test can replay it with `slope(379, 'one')`.
+- **Accounting, hints and explanations** are unchanged: `fault`, `verdict` and `channelHint` take any case. The hint property is pinned for every bank case: from the empty plan, from all slots laid, and from the first same-size trap, the symmetric difference with the least plan shrinks by exactly one per followed hint. `dryDay`'s drop routing is pinned for every bank case on the least plan, where only fountains fill, and on the first same-size trap, where the named outlet drinks early.
+- **Voice lines** (new in `voice.ts`, unrendered like levels 3–4):
+  - the level 5 instruction the pet repeats for a one-spring slope: "A new slope. Fountains first, with the fewest channels.";
+  - for a two-spring slope, level 4's instruction;
+  - finish lines reuse level 1's for one spring and level 4's for two.
+- **How-to card** level 5: "Every round is a new slope, with one spring or two. Read the numbers: fountains first, then the fewest channels." The card's ghost plays replay seed 379's least plan in water order, then Open.
+- **`describeLevel(5)`**: `"A new slope: a seeded town with one spring or two, fountains first with the fewest channels"`.
+- **Ghost finger, level 5** (generic for any bank case):
+  1. Lay the round's first same-size trap: the first such plan in subset order, which the rejection rule guarantees exists.
+  2. Open the spring: a `first` miss.
+  3. Follow `channelHint` until it returns null.
+  4. Open again to finish.
+
+### Check tier (for the build)
+
+New levels on the existing interaction, plus a generator in `logic.ts`.
+- Typecheck.
+- The game folder's unit tests:
+  - the two replay slopes point for point;
+  - every bank entry re-proved: its row's counts and every rejection rule passing;
+  - the hint and dry-day properties above, per bank entry;
+  - the upright layout test extended to every bank case in both mirrors, with its wall;
+  - level 4's wall unchanged after moving into `QUARTERS`;
+  - level 1–4 counts unchanged.
+- One filtered scripted play of level 5 (`watercommissioner` suite): a one-spring round and a two-spring round, one wrong opening and one hint.
+- One upright phone screenshot (390 × 844) of a two-spring slope.
+- `fingerdemo` at level 5.
+- `npm run game-docs`.
+
 ## Open decisions
 
 - **School access.** The default is `grownup` only. If the lands test and a read-through suggest level 1 is within reach of an older school child, the build may add `school` level 1, a one-line change, and say so.
-- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll) and two springs as [level 4](#level-4-two-springs-case-quarters). A seeded generator stays later; it needs its own enumeration test proving one least plan and its stuck-plan count for every case it emits.
+- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll), two springs as [level 4](#level-4-two-springs-case-quarters) and a seeded generator as [level 5](#level-5-a-new-slope-seeded-slopes). The generator leaves dry signs out (it rejects unreachable outlets). Seeded knoll slopes with a sign to hang would be a later rule on the same generator.
 - **The two-springs reading.** Level 4 takes the per-quarter reading, for the reasons given in its section. It is reversible before the build: the joint reading would need a different slope (this one has no working plan under it), and the per-spring reading would need a rule against a spring that feeds a house without passing any fountain.
 - **The one historical line.** It is kept only if the build's source check supports it.
