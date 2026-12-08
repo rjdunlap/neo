@@ -400,7 +400,12 @@ export function lensLayout(v: View, level: number): LensLayout | null {
     if (r * 2 < MIN_LENS) return null;
     const lens = { x: area.x + area.w / 2, y: area.y + area.h / 2, r };
     const stage = stageRow
-      ? [lens.x - r, lens.x + r - STAGE_SIZE].map((sx) => ({ x: sx, y: stageY, w: STAGE_SIZE, h: STAGE_SIZE }))
+      ? [lens.x - r, lens.x + r - STAGE_SIZE].map((sx) => ({
+          x: sx,
+          y: stageY,
+          w: STAGE_SIZE,
+          h: STAGE_SIZE,
+        }))
       : [];
     // The paw rests just outside the lens, down and to the left, where there is room.
     const d = (r + 70) / Math.SQRT2;

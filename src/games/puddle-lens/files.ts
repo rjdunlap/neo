@@ -329,7 +329,8 @@ export const SCAN_STOP: Stop = 3;
 /** Show a hint at level 12: move toward the thing while it is not in view, then turn to the stop that closes the file. */
 export type StagedHelp = { do: 'move'; toward: Side } | { do: 'turn'; stop: Stop };
 export function stagedHelp(s: Staged, spot: Spot): StagedHelp {
-  if (spot !== s.at) return { do: 'move', toward: SPOTS.indexOf(s.at) < SPOTS.indexOf(spot) ? 'left' : 'right' };
+  if (spot !== s.at)
+    return { do: 'move', toward: SPOTS.indexOf(s.at) < SPOTS.indexOf(spot) ? 'left' : 'right' };
   return { do: 'turn', stop: closingStop(s.case) };
 }
 

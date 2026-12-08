@@ -305,7 +305,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         ],
         'the authored files (S2, S7, S1)',
       );
-      assert.equal(await page.evaluate(() => neo.scene.game.spot), 'middle', 'every file starts in the middle');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.spot),
+        'middle',
+        'every file starts in the middle',
+      );
       assert.equal(await page.evaluate(() => neo.scene.game.stageButtons.length), 2, 'two stage arrows');
       await turn(3);
       await card('bubble');
@@ -318,7 +322,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       await card('bubble');
       await page.waitForFunction(() => neo.scene.game.index === 1, null, { timeout: 8000 });
       await settle();
-      assert.equal(await page.evaluate(() => neo.scene.game.spot), 'middle', 'the next file starts in the middle');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.spot),
+        'middle',
+        'the next file starts in the middle',
+      );
       await turn(4);
       await card('cant-tell');
       assert.deepEqual(await tally(), [1, 0], 'not enough evidence on plain water at stop 4: a miss');
@@ -335,7 +343,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       await page.waitForFunction(() => neo.scene.game.stop === 3, null, { timeout: 5000 });
       await settle();
       assert.deepEqual(await tally(), [1, 1], 'Show a hint turns to stop 3 and counts one');
-      assert.equal(await page.evaluate(() => neo.scene.game.pointTo), 'right', 'and the arrow toward the thing glows');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.pointTo),
+        'right',
+        'and the arrow toward the thing glows',
+      );
       await auto();
       await finished('puddle-lens');
       assert.deepEqual(await score(), [1, 1], 'level 12 saved one miss and one hint');

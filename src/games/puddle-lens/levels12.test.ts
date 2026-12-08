@@ -82,14 +82,16 @@ describe('level 12 views', () => {
         }
   });
   it('the first microscope view (middle, stop 3 and 4) is always plain water', () => {
-    for (const s of allStaged) for (const stop of [3, 4] as Stop[]) expect(viewAt(s, stop, FIRST_SPOT)).toBe('clear');
+    for (const s of allStaged)
+      for (const stop of [3, 4] as Stop[]) expect(viewAt(s, stop, FIRST_SPOT)).toBe('clear');
   });
   it('an empty spot rules nothing out; on the thing’s spot survivorsAt is survivors', () => {
     for (const s of allStaged)
       for (const stop of STOPS)
         for (const spot of SPOTS) {
           const got = survivorsAt(s, stop, spot);
-          if (viewAt(s, stop, spot) === 'clear') expect([...got].sort()).toEqual([...s.case.candidates].sort());
+          if (viewAt(s, stop, spot) === 'clear')
+            expect([...got].sort()).toEqual([...s.case.candidates].sort());
           if (spot === s.at) expect(got).toEqual(survivors(s.case, stop));
         }
   });
@@ -209,7 +211,10 @@ describe('level 12 help', () => {
     const tally = new LensTally();
     const note = (v: { result: string }) => v.result === 'miss' && tally.miss();
     // Bubble: stop 3 in the middle is plain water, free; move right; the bubble card closes it at stop 3.
-    expect(judgeStaged(bubble, 3, 'middle', 'bubble')).toEqual({ result: 'free', line: 'lens.file.see.clear' });
+    expect(judgeStaged(bubble, 3, 'middle', 'bubble')).toEqual({
+      result: 'free',
+      line: 'lens.file.see.clear',
+    });
     expect(stepSpot('middle', 'right')).toBe('right');
     const close = judgeStaged(bubble, 3, 'right', 'bubble');
     expect(close.result).toBe('right');
