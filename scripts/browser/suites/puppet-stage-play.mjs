@@ -397,7 +397,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         s = await state();
         assert.deepEqual([s.misses - before, s.done], [0, i], 'no toy yet: uncounted, not acted');
         assert.equal(
-          s.spoken.some((x) => x.id === `ps.pick.${sc7.ask.thing}`),
+          s.spoken.some((x) => x.id === `psway.pick.${sc7.ask.thing}`),
           true,
           'the puppet asks for something to be its thing',
         );

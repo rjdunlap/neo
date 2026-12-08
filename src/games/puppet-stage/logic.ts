@@ -188,7 +188,7 @@ export function withAsks(s: Story): Story {
     const ask = ASKS7[s.id][i];
     const { voice, ...rest } = sc;
     void voice;
-    return ask ? { ...rest, ask, card7: `ps.card7.${s.id}${i + 1}` as LineId } : { ...rest };
+    return ask ? { ...rest, ask, card7: `psway.card.${s.id}${i + 1}` as LineId } : { ...rest };
   }) as Story['scenes'];
   return { ...s, cast: [s.cast[0], s.cast[1]], places: [s.places[0], s.places[1]], scenes };
 }

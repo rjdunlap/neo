@@ -692,7 +692,9 @@ class PuppetStage implements Game {
   private async storyOpening() {
     this.busy = true;
     if (this.plan.level >= 6) this.frontRow.critters.forEach((c, i) => this.hop(c, i * 0.15));
-    await this.ctx.instruct(`ps.instruct.${this.plan.level as 4 | 5 | 6 | 7}`);
+    await this.ctx.instruct(
+      this.plan.level >= 7 ? 'psway.instruct' : `ps.instruct.${this.plan.level as 4 | 5 | 6}`,
+    );
     if (this.finished) return;
     this.liftCard(0);
     this.showTray(true);
@@ -822,10 +824,10 @@ class PuppetStage implements Game {
     if (scene.ask?.kind === 'voice') {
       await this.speakAs(p, scene.line);
       if (this.finished) return;
-      await this.ctx.say('ps.pick.voice');
+      await this.ctx.say('psway.pick.voice');
     } else if (scene.ask?.kind === 'prop') {
       for (const t of this.toyNodes.values()) this.wiggle(t);
-      await this.speakAs(p, `ps.pick.${scene.ask.thing}`);
+      await this.speakAs(p, `psway.pick.${scene.ask.thing}`);
     }
     if (!this.finished) this.busy = false;
   }
@@ -840,7 +842,7 @@ class PuppetStage implements Game {
     sfx.boing();
     await this.speakAs(p, scene.line, WAY_VOICE[way]);
     if (this.finished) return;
-    await this.ctx.say(`ps.cue.${scene.ask.way}`);
+    await this.ctx.say(`psway.cue.${scene.ask.way}`);
     if (this.finished) return;
     if (this.sceneWays >= 2) this.storyHint();
     this.busy = false;
@@ -863,7 +865,7 @@ class PuppetStage implements Game {
     if (!scene || !this.choice) return;
     if (way === 'sleepy') sfx.yawn();
     this.critterOf(scene.puppet).setMood(WAY_LOOK[way].mood, 0.8);
-    void this.speakAs(scene.puppet, 'ps.like', WAY_VOICE[way]);
+    void this.speakAs(scene.puppet, 'psway.like', WAY_VOICE[way]);
   }
 
   /** The lit bubble stands out; the others sit back a little. */
@@ -888,7 +890,7 @@ class PuppetStage implements Game {
     held.scale.set(0.6);
     hold.addChild(held);
     sfx.pop(NOTE[p]);
-    void this.speakAs(p, `ps.prop.${scene.ask.thing}`);
+    void this.speakAs(p, `psway.prop.${scene.ask.thing}`);
   }
 
   private wiggle(c: Container) {

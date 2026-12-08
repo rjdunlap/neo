@@ -524,11 +524,11 @@ describe('level 7, Your way', () => {
   });
   it('every level 7 line exists in the script', () => {
     const ids = [
-      'ps.instruct.7',
-      'ps.pick.voice',
-      'ps.like',
-      ...WAYS.map((w) => `ps.cue.${w}`),
-      ...['horse', 'hat', 'pillow'].flatMap((t) => [`ps.prop.${t}`, `ps.pick.${t}`]),
+      'psway.instruct',
+      'psway.pick.voice',
+      'psway.like',
+      ...WAYS.map((w) => `psway.cue.${w}`),
+      ...['horse', 'hat', 'pillow'].flatMap((t) => [`psway.prop.${t}`, `psway.pick.${t}`]),
       ...variants7.flatMap((st) => st.scenes.flatMap((sc) => (sc.card7 ? [sc.card7] : []))),
     ];
     for (const id of ids) expect(SCRIPT[id as keyof typeof SCRIPT], id).toBeDefined();
