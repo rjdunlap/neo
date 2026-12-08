@@ -489,7 +489,9 @@ export function valid(b: Board): boolean {
 export function drawBoard(level: number, rng: Rng): Board | null {
   const plan = planFor(level);
   const count = plan.counts ? rng.pick([...plan.counts]) : rng.int(6, plan.top);
-  const pool = [...CLUES, ...EITHERS, ...PICTURES].filter((c) => plan.kinds.includes(c.kind) && c.test(count));
+  const pool = [...CLUES, ...EITHERS, ...PICTURES].filter(
+    (c) => plan.kinds.includes(c.kind) && c.test(count),
+  );
   const picture = plan.kinds.includes('picture');
   const chosen: Clue[] = [];
   let standing = numbersTo(plan.top);
@@ -659,7 +661,8 @@ export function hint(b: Board, shown: number, m: Marks): Hint | null {
     if (!ns.length) continue;
     if (c.kind === 'picture') {
       // "The jar is more than half full. In this row 21 to 29 are not more than 30."
-      const one = ns.length === 1 ? `${ns[0]} is not ${c.id === 'jar-more' ? 'more' : 'fewer'} than ${HALF}` : null;
+      const one =
+        ns.length === 1 ? `${ns[0]} is not ${c.id === 'jar-more' ? 'more' : 'fewer'} than ${HALF}` : null;
       said.push(`${readingOf(c)} In this row ${one ?? c.failsAll(runs(ns))}.`);
       continue;
     }

@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 5 |
-| grown-up | 1–4 |
+| grown-up | 1, 2, 3, 4, 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,6 +18,7 @@
 | 3 | Multiples and primes: four clues with no ten line on the jar, at least one about multiples, primes or squares |
 | 4 | One of two: five clues, one of them two statements of which exactly one is true |
 | 5 | Thirty pebbles: a board of 1 to 30, two clues about more or fewer, odd and even, counting by fives or tens and last digits, and a ten line on the jar |
+| 6 | Half full?: four clues, one of them read from the jar itself, more or less than half full, with no more-than or fewer-than clues |
 
 <!-- end generated -->
 
