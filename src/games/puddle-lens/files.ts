@@ -2,7 +2,7 @@ import type { Rng } from '../../engine/random';
 import { ART_R, STOP4_ZOOM, STOPS, SWIMMER_LENGTH, type Stop, type Swimmer } from './basics';
 import { CANDIDATES, pathFor, sameSet, type CandidateId, type Evidence, type Motion } from './cells';
 
-/** Puddle Lens levels 9–11: the slide files (name the slide, measure it, open cases). */
+/** Puddle Lens levels 9–12: the slide files (name the slide, measure it, open cases, move the slide). */
 
 // ----- levels 9 and 11: slide files (name the slide, open cases) -----
 
@@ -181,9 +181,9 @@ export function caseSeeLine(c: FileCase, stop: Stop): FileSeeLine {
 
 export type FileAnswer = FileCardId | 'cant-tell';
 export type FileVerdict =
-  | { result: 'free'; line: 'lens.could-be' | 'lens.right-for-now' }
+  | { result: 'free'; line: 'lens.could-be' | 'lens.right-for-now' | 'lens.file.see.clear' }
   | { result: 'right'; line: `lens.file.yes.${Exclude<FileUnknownId, 'tiny-dot'> | 'open'}` }
-  | { result: 'miss'; line: 'lens.file.can-tell-now' | FileSeeLine };
+  | { result: 'miss'; line: 'lens.file.can-tell-now' | 'lens.file.see.clear' | FileSeeLine };
 
 /**
  * A card the view has ruled out is a miss at any stop. While more than one card stands, below the closest stop, naming any of them
@@ -253,6 +253,108 @@ export function openRoundFor(rng: Rng, authored: boolean): SlideFile[] {
       if (open >= 1 && open <= 2) break;
     }
   return ids.map((id) => filed(rng, FILE_CASES[id]));
+}
+
+// ----- level 12: move the slide (the stage) -----
+
+/** The three spots of a slide in a row; every file starts with the middle under the microscope. */
+export type Spot = 'left' | 'middle' | 'right';
+export const SPOTS: readonly Spot[] = ['left', 'middle', 'right'];
+/** Where a staged unknown can lie: never the middle, so the first microscope view is always plain water. */
+export type Side = Exclude<Spot, 'middle'>;
+export const SIDES: readonly Side[] = ['left', 'right'];
+export const FIRST_SPOT: Spot = 'middle';
+
+/** The spot one press of an arrow leads to, or null at the end of the slide. */
+export const stepSpot = (spot: Spot, dir: Side): Spot | null => {
+  const i = SPOTS.indexOf(spot) + (dir === 'left' ? -1 : 1);
+  return i < 0 || i >= SPOTS.length ? null : SPOTS[i];
+};
+
+/**
+ * The staged cases: the nine level 9 and 11 cases whose drawings fit one spot. Cork and red onion skin (O3, O4) are sheets that
+ * fill the whole slide, so they are never staged.
+ */
+export type StagedCaseId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8' | 'S9';
+export const STAGED_CASES: Record<StagedCaseId, FileCaseId> = {
+  S1: 'N1',
+  S2: 'N2',
+  S3: 'N3',
+  S4: 'N4',
+  S5: 'N5',
+  S6: 'N6',
+  S7: 'O1',
+  S8: 'O2',
+  S9: 'O5',
+};
+export const STAGED_CASE_IDS = Object.keys(STAGED_CASES) as StagedCaseId[];
+
+/** A staged case: a case plus the spot its unknown lies in. The other two spots are plain water. */
+export interface Staged {
+  case: FileCase;
+  at: Side;
+}
+/** A level-12 file: a slide file whose unknown lies left or right of the middle. */
+export interface StagedFile extends SlideFile, Staged {}
+
+/**
+ * What the microscope view shows: at stops 1–2 the whole drop (the built evidence, none), at stops 3–4 the unknown's evidence on its
+ * own spot and `clear` (nothing in this part of the slide) anywhere else. `clear` is not "no evidence yet": it means the thing is not
+ * in view.
+ */
+export function viewAt(s: Staged, stop: Stop, spot: Spot): readonly Evidence[] | 'clear' {
+  if (stop >= 3 && spot !== s.at) return 'clear';
+  return unknownEvidenceAt(s.case.unknown, stop);
+}
+
+/** An empty part of the slide rules nothing out: on a `clear` view every card still stands. */
+export function survivorsAt(s: Staged, stop: Stop, spot: Spot): FileCardId[] {
+  return viewAt(s, stop, spot) === 'clear' ? [...s.case.candidates] : survivors(s.case, stop);
+}
+
+/**
+ * The built judge on the thing's spot (and at stops 1–2, which show the whole drop). On plain water the view holds no evidence, so
+ * every press is free and says to move the slide, except closing the file as not enough evidence at the closest stop: that is a
+ * miss, because "nothing here" is not "not enough evidence".
+ */
+export function judgeStaged(s: Staged, stop: Stop, spot: Spot, answer: FileAnswer): FileVerdict {
+  if (viewAt(s, stop, spot) !== 'clear') return judgeCase(s.case, stop, answer);
+  if (answer === 'cant-tell' && stop === 4) return { result: 'miss', line: 'lens.file.see.clear' };
+  return { result: 'free', line: 'lens.file.see.clear' };
+}
+
+/** The stop to scan the slide at: the first microscope stop, which sees the most of it. */
+export const SCAN_STOP: Stop = 3;
+
+/** Show a hint at level 12: move toward the thing while it is not in view, then turn to the stop that closes the file. */
+export type StagedHelp = { do: 'move'; toward: Side } | { do: 'turn'; stop: Stop };
+export function stagedHelp(s: Staged, spot: Spot): StagedHelp {
+  if (spot !== s.at) return { do: 'move', toward: SPOTS.indexOf(s.at) < SPOTS.indexOf(spot) ? 'left' : 'right' };
+  return { do: 'turn', stop: closingStop(s.case) };
+}
+
+/**
+ * Level 12, three files from S1–S9: no unknown twice, at most one open case, and at least one that closes only at the closest stop.
+ * Each unknown lies left or right by seed. The authored round is the bubble at the right, the drifting dot at the left, then the
+ * green ball at the right (S2, S7, S1).
+ */
+export function stagedRoundFor(rng: Rng, authored: boolean): StagedFile[] {
+  if (authored)
+    return (
+      [
+        ['S2', 'right'],
+        ['S7', 'left'],
+        ['S1', 'right'],
+      ] as const
+    ).map(([id, at]) => ({ ...filed(rng, FILE_CASES[STAGED_CASES[id]]), at }));
+  for (;;) {
+    const ids = rng.shuffle([...STAGED_CASE_IDS]).slice(0, 3);
+    const cases = ids.map((id) => FILE_CASES[STAGED_CASES[id]]);
+    if (new Set(cases.map((c) => c.unknown)).size < 3) continue;
+    if (cases.filter(isOpenCase).length > 1) continue;
+    if (!cases.some((c) => closingStop(c) === 4)) continue;
+    return cases.map((c) => ({ ...filed(rng, c), at: rng.pick(SIDES) }));
+  }
 }
 
 /** How far the jiggling dot strays from its drift path, in art units. */

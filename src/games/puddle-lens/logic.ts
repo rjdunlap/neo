@@ -13,7 +13,17 @@ import {
   type SortSampleId,
   type WallSlideId,
 } from './cells';
-import { closingStop, measuringStop, type FileCase, type MeasuredId } from './files';
+import {
+  closingStop,
+  FIRST_SPOT,
+  measuringStop,
+  stagedHelp,
+  type FileCase,
+  type MeasuredId,
+  type Side,
+  type Spot,
+  type Staged,
+} from './files';
 
 /**
  * Puddle Lens: a lens over one fixed slide (a leaf, a drop from the puddle, a pinch of sand). What you can see, and so what you can
@@ -21,7 +31,7 @@ import { closingStop, measuringStop, type FileCase, type MeasuredId } from './fi
  * sample is drawn whole inside its window of stops, not at all below it, and cropped past the view's edge above it.
  *
  * This file holds levels 1–4, help, layout, the tally and the plans. The stops, features and level 3's swimmers are in `basics.ts`,
- * levels 5–8 in `cells.ts` and levels 9–11 in `files.ts`; all three are re-exported here, so importers read everything from `logic`.
+ * levels 5–8 in `cells.ts` and levels 9–12 in `files.ts`; all three are re-exported here, so importers read everything from `logic`.
  */
 
 export * from './basics';
@@ -129,11 +139,15 @@ export function lapLensTouch(s: { swollen: boolean; moving: boolean }): LapTouch
   return s.moving ? 'sound' : 'swell';
 }
 
-export type Help = { do: 'tap-lens' } | { do: 'glide'; to: number } | { do: 'turn'; stop: Stop };
+export type Help =
+  | { do: 'tap-lens' }
+  | { do: 'glide'; to: number }
+  | { do: 'turn'; stop: Stop }
+  | { do: 'move'; toward: Side };
 
 /**
  * What Show a hint does: tap the lens (1), glide to the nearest thing not yet looked at (2), turn to the stop that decides (3 and 5–8)
- * or closes the file (9 and 11), the stop that shows both ends beside the bar (10), or the lowest that shows the asked thing (4).
+ * or closes the file (9 and 11; at 12 once the slide is moved to the thing), the stop that shows both ends beside the bar (10), or the lowest that shows the asked thing (4).
  */
 export function helpFor(
   level: number,
@@ -148,9 +162,12 @@ export function helpFor(
     green?: GreenDropId;
     file?: FileCase;
     measure?: MeasuredId;
+    staged?: Staged;
+    spot?: Spot;
   },
 ): Help | null {
   if (level === 1) return { do: 'tap-lens' };
+  if (level === 12) return s.staged ? stagedHelp(s.staged, s.spot ?? FIRST_SPOT) : null;
   if (level === 10) return s.measure ? { do: 'turn', stop: measuringStop(s.measure) } : null;
   if (level === 9 || level === 11) return s.file ? { do: 'turn', stop: closingStop(s.file) } : null;
   if (level === 7) return s.wall ? { do: 'turn', stop: wallDeciding(s.wall) } : null;
@@ -206,6 +223,8 @@ export const STOP_SIZE = 110;
 export const ANSWER_SIZE = 120;
 /** Level 9's three cards and can't tell yet where four full-size answers do not fit: four in the space of three (grown-up targets may be 64 or more). */
 export const CARD_SIZE = 87;
+/** Level 12's stage arrows. */
+export const STAGE_SIZE = 110;
 export const MIN_GROWNUP = 64;
 export const MIN_LENS = 360;
 export const MIN_LENS_1 = 300;
@@ -228,6 +247,8 @@ export interface LensLayout {
   table: Rect | null;
   /** The companion's paw, outside the lens view (levels 2–4), or null where there is no room. */
   paw: Ring | null;
+  /** Level 12: the stage's two arrows (left, then right), below the lens at its left and right edges. */
+  stage: Rect[];
 }
 
 export const corners = (v: View): Rect[] => [
@@ -252,7 +273,16 @@ export function ringHits(c: Ring, r: Rect): boolean {
  */
 export function lensLayout(v: View, level: number): LensLayout | null {
   const wide = v.w >= v.h;
-  const none = { stops: [], answer: null, choices: [], things: [], rest: null, table: null, paw: null };
+  const none = {
+    stops: [],
+    answer: null,
+    choices: [],
+    things: [],
+    rest: null,
+    table: null,
+    paw: null,
+    stage: [] as Rect[],
+  };
   const ok = (l: LensLayout) => {
     const rects = [
       ...l.stops,
@@ -260,6 +290,7 @@ export function lensLayout(v: View, level: number): LensLayout | null {
       ...l.choices,
       ...l.things.map(ringBox),
       ...(l.paw ? [ringBox(l.paw)] : []),
+      ...l.stage,
     ];
     if (!rects.every((r) => inside(r, v))) return null;
     if (rects.some((r) => corners(v).some((k) => overlaps(r, k)))) return null;
@@ -293,9 +324,11 @@ export function lensLayout(v: View, level: number): LensLayout | null {
     if (rest.y - GLASS_R < table.y) return null;
     return ok({ ...none, lens: { ...rest, r: GLASS_R }, things, rest, table, paw });
   }
-  // Levels 9 and 11 have four answers (three cards and can't tell yet): full-size where the row or column fits, otherwise four in the
-  // space of three, which a grown-up's targets allow.
-  const cards = level === 9 || level === 11;
+  // Levels 9, 11 and 12 have four answers (three cards and can't tell yet): full-size where the row or column fits, otherwise four in
+  // the space of three, which a grown-up's targets allow.
+  const cards = level === 9 || level >= 11;
+  // Level 12's stage takes a row from the bottom of the lens's room, never from a target: the lens shrinks first.
+  const stageRow = level === 12 ? STAGE_SIZE + GAP : 0;
   const place = (size: number): LensLayout | null => {
     let stops: Rect[];
     let answer: Rect | null = null;
@@ -361,14 +394,19 @@ export function lensLayout(v: View, level: number): LensLayout | null {
       const top = HOME_CORNER.h + 10;
       area = { x: M, y: top, w: v.w - 2 * M, h: bottom - ANSWER_SIZE - M - top };
     }
+    const stageY = area.y + area.h - STAGE_SIZE;
+    area = { ...area, h: area.h - stageRow };
     const r = Math.min(maxR, (Math.min(area.w, area.h) - 40) / 2);
     if (r * 2 < MIN_LENS) return null;
     const lens = { x: area.x + area.w / 2, y: area.y + area.h / 2, r };
+    const stage = stageRow
+      ? [lens.x - r, lens.x + r - STAGE_SIZE].map((sx) => ({ x: sx, y: stageY, w: STAGE_SIZE, h: STAGE_SIZE }))
+      : [];
     // The paw rests just outside the lens, down and to the left, where there is room.
     const d = (r + 70) / Math.SQRT2;
     const paw = { x: lens.x - d, y: lens.y + d, r: 45 };
-    const withPaw = ok({ ...none, lens, stops, answer, choices, paw });
-    return withPaw ?? ok({ ...none, lens, stops, answer, choices });
+    const withPaw = ok({ ...none, lens, stops, answer, choices, paw, stage });
+    return withPaw ?? ok({ ...none, lens, stops, answer, choices, stage });
   };
   if (!cards) return place(ANSWER_SIZE);
   return place(ANSWER_SIZE) ?? place(CARD_SIZE);
@@ -412,7 +450,7 @@ export class LensTally {
 }
 
 export interface PlanInfo {
-  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
   name: string;
 }
 export const PLANS: readonly PlanInfo[] = [
@@ -436,6 +474,7 @@ export const PLANS: readonly PlanInfo[] = [
   { level: 9, name: 'Name the slide: look closer, then tap the card the view leaves standing' },
   { level: 10, name: 'Measure it: look closer, then read its length from the scale bar' },
   { level: 11, name: 'Open cases: name the slide, or close the file as not enough evidence' },
+  { level: 12, name: 'Move the slide: find the thing on the slide, then name it or close the file' },
 ];
 
 export const LEVELS: BandLevels = {
@@ -444,7 +483,7 @@ export const LEVELS: BandLevels = {
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 4 },
   school: { min: 4, max: 8 },
-  grownup: { min: 9, max: 11 },
+  grownup: { min: 9, max: 12 },
 };
 export const planFor = (level: number): PlanInfo =>
   PLANS[Math.min(PLANS.length, Math.max(1, Math.round(level))) - 1];

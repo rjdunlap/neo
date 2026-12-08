@@ -51,6 +51,11 @@ export const HOW_TO: GameHowTo = {
       to: 11,
       text: 'Name the slide, or at the closest view close the file as not enough evidence.',
     },
+    {
+      from: 12,
+      to: 12,
+      text: 'Move the slide until the thing is in view, then look closer and choose a card.',
+    },
   ],
   finish: [
     { from: 1, to: 2, text: 'Three things looked at.' },
@@ -60,7 +65,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: 'All four slides sorted.' },
     { from: 7, to: 7, text: 'All three slides answered.' },
     { from: 8, to: 8, text: 'All three drops answered.' },
-    { from: 9, to: 11, text: 'All three files closed.' },
+    { from: 9, to: 12, text: 'All three files closed.' },
   ],
   note: [
     {
@@ -101,7 +106,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 9,
-      to: 11,
+      to: 12,
       text: 'Each card shows the thing at the two microscope stops. A card the view already contradicts is a miss; a card that still fits is free until only one is left.',
     },
     {
@@ -116,19 +121,29 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 11,
-      to: 11,
+      to: 12,
       text: 'Some things are too small for any view here to show an edge or an inside. Then nobody can say from this lens whether they are alive, and saying so is the right answer.',
     },
     {
       from: 11,
-      to: 11,
+      to: 12,
       text: 'At the closest view the fourth button becomes a closed folder: not enough evidence. It closes a file only when two cards still fit; when one card is left it is a miss, and so is naming either of two cards that both still fit.',
     },
-    { from: 11, to: 11, text: 'Colour and movement are drawn and never decide a file.' },
-    { from: 9, to: 11, text: 'Looking at more views never costs anything.' },
+    { from: 11, to: 12, text: 'Colour and movement are drawn and never decide a file.' },
+    {
+      from: 12,
+      to: 12,
+      text: 'A microscope sees a small part of the slide, and the closer stop sees less. Nothing in view means nothing in this part, so move the slide before you close the file.',
+    },
+    {
+      from: 12,
+      to: 12,
+      text: 'On plain water the folder at the closest view is a miss; every other press there is free. Show a hint moves the slide toward the thing first.',
+    },
+    { from: 9, to: 12, text: 'Looking at more views and moving the slide never cost anything.' },
     {
       from: 9,
-      to: 11,
+      to: 12,
       text: 'Show a hint turns the dial for you and says what the view shows; the first hint on each file counts as one hint.',
     },
     {
