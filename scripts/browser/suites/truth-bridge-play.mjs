@@ -42,7 +42,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     const help = () => tap('neo.scene.game.helpButton.node');
     /** Taps an islander until their mark is `kind`. */
     const mark = async (i, kind) => {
-      for (let n = 0; n < 3 && (await state()).marks[i] !== kind; n++) await seat(i);
+      for (let n = 0; n < 4 && (await state()).marks[i] !== kind; n++) await seat(i);
       assert.equal((await state()).marks[i], kind);
     };
     const flip = (kind) => (kind === 'straight' ? 'topsy' : 'straight');
@@ -98,6 +98,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
 
     if (process.env.TRUTH_BRIDGE_BATCH === '2') return advancedLevels();
     if (process.env.TRUTH_BRIDGE_BATCH === 'school') return schoolLevels();
+    if (process.env.TRUTH_BRIDGE_BATCH === 'either') return eitherLevel();
     const before = await stickers();
     const firstPage = await landOpen(1);
     // Cross on blank marks names the first islander, free.
@@ -268,6 +269,69 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       await back(fourthPage);
       log(
         'Truth Bridge: levels 3–4 from Lantern Lake, supposition and plank hints, one counted wrong plank, rotation and one sticker per round passed',
+      );
+    }
+
+    /** Level 5, Either way: one Straight, one Topsy and one Either. */
+    async function eitherLevel() {
+      const before = await stickers();
+      const fifthPage = await landOpen(5);
+      const { solution } = await state();
+      assert.deepEqual([...solution].sort(), ['either', 'straight', 'topsy']);
+      // Tapping cycles blank, Straight, Topsy, Either, blank.
+      for (const kind of ['straight', 'topsy', 'either', null]) {
+        await seat(0);
+        assert.equal((await state()).marks[0], kind);
+      }
+      // Three Either marks would fit every sentence, so Cross asks for one of each: one counted miss, free to repeat.
+      for (const i of [0, 1, 2]) await mark(i, 'either');
+      await cross();
+      let s = await state();
+      assert.equal(s.status, 'One speaks straight, one is Topsy, and one goes either way.');
+      assert.equal(s.wrong, null);
+      assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+      await cross();
+      assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+      // A wrong one-of-each marking names a Straight or Topsy speaker whose words do not fit.
+      const orders = [
+        ['straight', 'topsy', 'either'],
+        ['straight', 'either', 'topsy'],
+        ['topsy', 'straight', 'either'],
+        ['topsy', 'either', 'straight'],
+        ['either', 'straight', 'topsy'],
+        ['either', 'topsy', 'straight'],
+      ];
+      const wrongOrder = orders.find((o) => o.join() !== solution.join());
+      for (const [i, kind] of wrongOrder.entries()) await mark(i, kind);
+      await cross();
+      s = await state();
+      assert.equal(s.counts.misses, 2);
+      assert.ok(s.wrong !== null && wrongOrder[s.wrong] !== 'either');
+      assert.match(s.status, /is marked (Straight|Topsy), so these words/);
+      await help();
+      s = await state();
+      assert.ok(s.hint && 'seat' in s.hint && !s.hint.suppose);
+      await screenshot('truth-bridge-level-5-portrait');
+      await page.setViewportSize(landscape);
+      await page.waitForFunction(() => !neo.view.upright);
+      await screenshot('truth-bridge-level-5-sideways');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      for (let n = 0; n < 3; n++) {
+        await help();
+        const { hint } = await state();
+        if (!hint) break;
+        await mark(hint.seat, hint.kind);
+      }
+      assert.deepEqual((await state()).marks, solution);
+      await cross();
+      await finished(id);
+      assert.equal(await stickers(), before + 1);
+      assert.equal((await lastRound()).level, 5);
+      assert.equal((await lastRound()).misses, 2);
+      await back(fifthPage);
+      log(
+        'Truth Bridge level 5: cycle with Either, one-of-each miss, wrong marking, Help, rotate, one sticker passed',
       );
     }
   }

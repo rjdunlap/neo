@@ -5,10 +5,32 @@ import { PLANKS, type Plank } from './logic';
 
 // What both the listing (`index.ts`) and the gameplay (`game.ts`) draw or read, so neither imports the other.
 
-/** A lantern about 44 units tall at scale 1, centred on (x, y): upright for Straight, upside down for Topsy. */
-export function lantern(g: Graphics, x: number, y: number, s: number, upside = false, lit = true) {
-  const d = upside ? -1 : 1;
+/**
+ * A lantern about 44 units tall at scale 1, centred on (x, y): upright for Straight, upside down for Topsy, and on its
+ * side for Either (level 5), so each kind reads by its shape alone.
+ */
+export function lantern(
+  g: Graphics,
+  x: number,
+  y: number,
+  s: number,
+  upside: boolean | 'side' = false,
+  lit = true,
+) {
   const glass = lit ? swatch.yellow : swatch.white;
+  if (upside === 'side') {
+    g.moveTo(x - 16 * s, y - 7 * s)
+      .quadraticCurveTo(x - 30 * s, y, x - 16 * s, y + 7 * s)
+      .stroke({ color: wood.line, width: 3 * s, cap: 'round' });
+    g.roundRect(x - 21 * s, y - 11 * s, 6 * s, 22 * s, 2 * s).fill(wood.line);
+    g.roundRect(x - 14 * s, y - 13 * s, 28 * s, 26 * s, 7 * s)
+      .fill(glass.fill)
+      .stroke({ color: glass.line, width: 3 * s });
+    g.roundRect(x + 12 * s, y - 9 * s, 6 * s, 18 * s, 2 * s).fill(wood.line);
+    if (lit) g.ellipse(x + 2 * s, y, 6 * s, 4 * s).fill(swatch.orange.fill);
+    return;
+  }
+  const d = upside ? -1 : 1;
   g.moveTo(x - 7 * s, y - 16 * s * d)
     .quadraticCurveTo(x, y - 30 * s * d, x + 7 * s, y - 16 * s * d)
     .stroke({ color: wood.line, width: 3 * s, cap: 'round' });

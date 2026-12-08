@@ -10,8 +10,10 @@ import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { bridgeLayout, type Box } from './layout';
 import {
+  KINDS,
   NAMES,
   PLANKS,
+  TWO_KINDS,
   answerKey,
   boardFor,
   boardKey,
@@ -43,6 +45,9 @@ const line = (id: string) => id as LineId;
 
 const RULE = 'A Topsy islander says the opposite of what is so.';
 const PLANK_RULE = 'Which plank is sound? Read what the islanders say.';
+const EITHER_RULE = 'One speaks straight, one is Topsy, and one goes either way.';
+/** The plate's lantern: upright for Straight, upside down for Topsy, on its side for Either. */
+const tilt = (mark: Kind) => (mark === 'either' ? 'side' : mark === 'topsy');
 const plankWord = (plank: Plank) => plank[0].toUpperCase() + plank.slice(1);
 
 /** The board each pool showed last, so the next round never repeats it. */
@@ -147,7 +152,7 @@ class Round implements Game {
   }
 
   private get rule() {
-    return this.withPlanks ? PLANK_RULE : RULE;
+    return this.withPlanks ? PLANK_RULE : this.board.oneEach ? EITHER_RULE : RULE;
   }
 
   private get layout() {
@@ -163,7 +168,9 @@ class Round implements Game {
     const turn = this.turn;
     if (rule) await this.ctx.say('bridge.topsy');
     if (!this.ctx.alive || turn !== this.turn) return;
-    await this.ctx.instruct(this.withPlanks ? 'bridge.start.planks' : 'bridge.start');
+    await this.ctx.instruct(
+      this.withPlanks ? 'bridge.start.planks' : this.board.oneEach ? 'eitherway.start' : 'bridge.start',
+    );
     await this.readAll(turn);
   }
 
@@ -200,14 +207,17 @@ class Round implements Game {
     });
   }
 
-  /** Tapping an islander cycles blank, Straight, Topsy. Always free; nothing is refused. */
+  /** Tapping an islander cycles blank, Straight, Topsy (and Either at level 5). Always free; nothing is refused. */
   private mark(seat: number) {
     if (this.busy) return;
     this.touched();
-    this.marks = this.marks.map((m, i) => (i === seat ? cycle(m) : m));
+    this.marks = this.marks.map((m, i) =>
+      i === seat ? cycle(m, this.board.oneEach ? KINDS : TWO_KINDS) : m,
+    );
     this.clearFeedback();
     this.critters[this.board.seats[seat]].poke();
-    sfx.pop(this.marks[seat] === null ? 3 : this.marks[seat] === 'straight' ? 7 : 5);
+    const pitch = { straight: 7, topsy: 5, either: 6 } as const;
+    sfx.pop(this.marks[seat] === null ? 3 : pitch[this.marks[seat]!]);
     this.render();
   }
 
@@ -286,6 +296,21 @@ class Round implements Game {
     const first = countsAsMiss(this.rejected, this.at, this.marks, this.plank);
     const due = first && missEvery(this.counts);
     if (first) sfx.boing();
+    const turn = this.turn;
+    const helpIfDue = () => {
+      if (!due || !this.ctx.alive || turn !== this.turn) return;
+      const hint = this.showHint();
+      if (hint) void this.ctx.say(line(hintLine(this.board, hint)));
+    };
+    if (verdict.kind === 'need-one-each') {
+      // Level 5: two islanders share a kind. Every sentence could fit then, so the rule itself is the reason.
+      this.wrong = null;
+      this.hint = null;
+      this.status.text = EITHER_RULE;
+      this.render();
+      void this.ctx.say('eitherway.miss.one-each').then(helpIfDue);
+      return;
+    }
     const speaker = verdict.speaker;
     const marked = this.marks[speaker] as Kind;
     this.wrong = speaker;
@@ -293,12 +318,7 @@ class Round implements Game {
     this.status.text = `${title(seats[speaker])} is marked ${kindWord(marked)}, so these words ${marked === 'straight' ? 'should be so. They are not' : 'should not be so. They are'}.`;
     this.critters[seats[speaker]].setMood('surprised', 1.2);
     this.render();
-    const turn = this.turn;
-    void this.ctx.say(line(missLine(this.board, speaker, marked))).then(() => {
-      if (!due || !this.ctx.alive || turn !== this.turn) return;
-      const hint = this.showHint();
-      if (hint) void this.ctx.say(line(hintLine(this.board, hint)));
-    });
+    void this.ctx.say(line(missLine(this.board, speaker, marked))).then(helpIfDue);
   }
 
   /** An accepted answer: the islanders cross in seat order, a lantern lighting as each steps off. */
@@ -417,11 +437,11 @@ class Round implements Game {
         bubble.text.position.set(0, 10);
         control.word.text = mark ? kindWord(mark) : 'Tap';
         control.word.position.set(mark ? 14 : 0, plateY);
-        if (mark) lantern(control.panel, -plateW / 2 + 22, plateY, 0.7, mark === 'topsy');
+        if (mark) lantern(control.panel, -plateW / 2 + 22, plateY, 0.7, tilt(mark));
       } else {
         control.text.position.set(0, plateY - 22);
         control.word.position.set(mark ? 16 : 0, plateY + 18);
-        if (mark) lantern(control.panel, -plateW / 2 + 40, plateY + 16, 0.72, mark === 'topsy');
+        if (mark) lantern(control.panel, -plateW / 2 + 40, plateY + 16, 0.72, tilt(mark));
       }
     });
 
