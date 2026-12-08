@@ -1,6 +1,6 @@
 # Pollinator Post, levels 1–3 (definition)
 
-**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). Level 4, a patch where no flower can be helped (the honest answer is *none here*), is being defined on `claude/define-pollinator-post-none-here`; other later rungs need their own packet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). [Level 4, *Any flower to help?*](#level-4-any-flower-to-help-school-defined-2026-12-07), a patch where the honest answer can be *none here*, is defined and waits for its build; level 3's free prediction is settled in [open decision 3](#open-decisions). Other later rungs need their own packet.
 
 Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
@@ -146,12 +146,69 @@ The build is **new game / new interaction**: typecheck, unit tests (this game's 
 
 `src/games/pollinator-post/{index.ts, logic.ts, logic.test.ts, upright.test.ts, art.ts, voice.ts, howto.ts}`, the shared bee drawing (moved out of `src/app/scenes/meadow.ts`), `src/content/lands.ts`, the barrels (`node scripts/content-barrels.mjs`), `scripts/browser-check.mjs` or its suite file; at closeout `docs/games/pollinator-post.md` and `npm run game-docs`, this packet's status line, the ecosystems study, READY, VERIFICATION.
 
+## Level 4, *Any flower to help?* (school; defined 2026-12-07)
+
+From the later rung in [Levels](#levels) and open decision 3: the bee carries pollen into a patch where **the honest answer can be *none here***. Level 2 always had a partner; here she must look at every flower against the key before deciding, and saying *no flower here fits* is a real, scored answer. The lesson is level 2's (`c3`, `c4`) taken one step further: pollen helps only a flower of its own kind, so when no other flower of that kind is in the patch, it helps none of them, and that is true, not a failure. It is still a toy patch: no claim about how far real bees fly or what real patches hold.
+
+**Who owns what (rechecked 2026-12-07):** `grep -rliE 'none here|no match|nothing fits|none of these'` over `docs/definitions` and `docs/GAMES.md` finds one other absence answer, Not Always's "None of these…" about a set of cards, and otherwise only uses of the words in passing; none is about which flower a carried load can help. The decision still rests on Pollinator Post's one rule and load, so the round stays here.
+
+### The case
+
+- **Three flowers, two seeded cases, half each.** *Partner*: the start flower `S` (kind A), its partner `P` (kind A) and one flower of kind B or C. *None*: `S` (kind A), one of kind B and one of kind C. Kinds, slots and the case come from the seeded RNG; both cases have three flowers, so the count gives nothing away.
+- **The answer cannot change by exploring.** In *partner* the other kind has one flower, so after any visits `P` is the only flower that can be helped (as level 2). In *none* every kind appears once, so `visit` can never help any flower, whatever she taps. A four-flower *none* patch was rejected: with three kinds one would repeat, and a wrong visit there could ring the repeated flower and blur the question.
+- **The round opens** as level 2: the bee already sipping at `S`, dusted with A dots, the key card at the top, and the **hive button showing from the start** at its level 1 place, the answer for *none here*. "This bee has star pollen. Which flower can it help? If none, tap the hive." (`pollen.ask.none`).
+
+### Accounting, help and finishing
+
+- **Free:** tapping `S` ("That's where this pollen came from. Is another star flower here?", `pollen.own.ask`, honest in both cases, so level 2's `pollen.own` is not used here), the key, a second tap of the same wrong flower, the bee, Start again.
+- **A miss:** the first tap of each different-kind flower (the bee still flies and sips, the boing and `pollen.miss.kind`, its dots join the bee, as level 2); in *partner*, the first hive tap ("Look again. One flower here fits star pollen.", `pollen.miss.hive`; the bee stays, a second hive tap repeats the line for free). A *none* round can count at most two misses, a *partner* round at most two.
+- **Glow after two misses:** *partner* glows `P` and the bee's key row; *none* glows the hive and the bee's key row.
+- **Show a hint** (one hint each): the first glows the key row for the bee's kind and speaks `pollen.key`; the second glows `P` (*partner*) or the hive (*none*). Two hint requests always reach one glowing tap that finishes.
+- **Success.** *Partner*: as level 2, the ring on `P`, `pollen.helped`, the later picture, then `ctx.finish({ misses, hints })`. *None*: the bee flies to the hive with its dots, "No other star flower is here, so none here is the true answer." (`pollen.done.none`), and the round finishes **without** the later picture (no flower was helped, so there are no pods to show, and nothing wilts). One sticker either way, also with help.
+
+### Screen
+
+Level 2's screen with three flowers and the hive. `patchLayout(view, 4)`: landscape, a row at `center + {−230, 0, 230}`, `top + 45` (level 2's spacing); upright, two at `center ± 150`, `top` and one at `center`, `top + 220` (level 2's grid with its lower-right slot empty). Radius 90, the key, perch (`0.77h`), hive and Start again where level 2 and level 1 put them. Checked 2026-12-07 with a scratch run of `uprightProblems` over `UPRIGHT_VIEWS`, the short captioned view and both landscape views: no problems, flower centres at least 230 apart, the hive (142) clear of every flower and the perch.
+
+### Voice and how-to
+
+New lines in `src/games/pollinator-post/voice.ts` (device speech until a voice session renders them):
+
+| ID | Line |
+| --- | --- |
+| `pollen.ask.none` | This bee has {kind} pollen. Which flower can it help? If none, tap the hive. |
+| `pollen.own.ask` | That's where this pollen came from. Is another {kind} flower here? |
+| `pollen.miss.hive` | Look again. One flower here fits {kind} pollen. |
+| `pollen.done.none` | No other {kind} flower is here, so none here is the true answer. |
+
+How-to: level 3's two steps and its finish get `to: 3`; level 4 adds the steps "Look at the key. The dots fit flowers of the same shape." and "If no flower here matches the pollen, tap the hive.", and the finish "Tap the matching flower, or the hive when none matches." The note adds: "At level 4 the answer can be none here. A wrong flower, or the hive when a flower matches, counts a miss."
+
+### Placement and ladder
+
+`LEVELS.school` becomes `{ min: 2, max: 4 }` (no `order`); pre-K and preschool are unchanged. `describeLevel(4)`: "Any flower to help?". Same land, music and sticker. Ghost finger: *partner* taps `P`, *none* taps the hive. Co-play: one person sets out three paper flowers, sometimes with no twin; the other says which one the pollen fits, or *none here*.
+
+### Rule tests (added to `logic.test.ts`, `upright.test.ts`)
+
+1. Determinism and the deal: for seeds 0–199 a level 4 round has three flowers, the case is *partner* or *none*, both cases occur, `S` is kind A, and in *partner* exactly one other flower is kind A.
+2. In *none*, every sequence of up to six taps over the three flowers helps nothing; in *partner*, after any sequence of wrong taps `P` is still the only flower that can be helped.
+3. Accounting: a miss counts once per distinct wrong flower and, in *partner*, once for the hive; `S`, the key and repeats never count; the hive finishes *none* and never *partner*; the round cannot finish twice.
+4. Hints: from any reachable state, at most two hint requests leave one glowing tap that finishes, the key first and then `P` or the hive.
+5. The ghost finger (`autotouch()`) finishes level 4 in both cases (checked by the `fingerdemo` run; the rule test proves the hint path it follows).
+6. Layout: `upright.test.ts` adds level 4 (three flowers, the key, the hive and Start again) on every view, with flower centres at least 200 apart.
+7. Voice and ladder: the four lines exist, the level 4 how-to steps sit inside the school window, level 3's steps stop at 3, and `describeLevel(4)` is set.
+
+### Check tier
+
+New levels on an existing interaction (flowers, the key and the hive button all exist): typecheck, the game's rule and upright tests (with barrels, how-to and game-docs), one filtered browser play of level 4 (`BROWSER_SUITE=pollinator`: in a *none* seed one wrong flower then the hive; in a *partner* seed the hive once, then `P`), and `BROWSER_SUITE=fingerdemo FINGER_ONLY=pollinator-post` at level 4. No build (no shared files or assets change), no world, couch or offline suite.
+
+**Expected files:** `src/games/pollinator-post/{logic.ts, logic.test.ts, layout.ts, upright.test.ts, game.ts, voice.ts, howto.ts}`, the content barrels, `scripts/browser/suites/pollinator-post-play.mjs`; at closeout `docs/games/pollinator-post.md` (with `npm run game-docs`), this packet's Built line, the verification entry and coverage row.
+
 ## Open decisions
 
 Each has a default, and the build proceeds on the defaults.
 
 1. **Identity.** Default: a new game, per [overlap](#overlap). The alternative, a Seed Travelers level, is rejected because its one pairing table has no load or flower state; it becomes the fallback only if the build drops those decisions.
 2. **Wrong flower at level 2 is a miss.** Default: yes, once per distinct wrong flower, with the sip still shown so the bee is never refused food. Alternative: free, with the hint only; chosen if a playtest shows a pre-K player treats the key as a puzzle she cannot read.
-3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung, never a miss.
+3. **Level 3's question.** Default: "which helped more", answered after watching both. **Settled 2026-12-07:** a free prediction before the runs, if one is ever built, is a tap on a card's bee before either plan has run ("I think this bee"), never a miss, never a hint and never a gate: the runs and the scored choice stay exactly as they are, and after both runs the pet only says which bee she picked and which helped more, with no right or wrong sound. It is not part of level 4 and gets a READY line only if a playtest note asks for it.
 4. **The later picture.** Default: every round, skippable. Alternative: only on the first round of a session, if it slows repeated play.
 5. **Land.** Default Rainbow Meadow, per [registration](#art-ghost-finger-how-to-card-voice-and-registration).
