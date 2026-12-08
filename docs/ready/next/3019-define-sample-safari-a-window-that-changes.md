@@ -1,1 +1,0 @@
-**Define `sample-safari` *A window that changes*** (docs only; school; from [Sample Safari](../../definitions/sample-safari.md#open-decisions)'s Open decisions item 4, its last later case not yet defined): a look whose coverage changes between rounds or steps, with its own enumeration over the real `judge`, voice lines, how-to and rule tests, so a level 6 can be built.
