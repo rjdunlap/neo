@@ -4,8 +4,8 @@ import type { BandLevels } from '../../progress/difficulty';
 
 export const LEVELS: BandLevels = {
   school: { min: 5, max: 5 },
-  // Level 5 is the school form: grown-ups step from 4 to 6.
-  grownup: { min: 1, max: 6, order: [1, 2, 3, 4, 6] },
+  // Level 5 is the school form: grown-ups step 4 → 6 → 7, skipping 5.
+  grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 6, 7] },
 };
 const DESCRIPTIONS = [
   'Two workshops: fill the order in the given number of mornings.',
@@ -14,14 +14,15 @@ const DESCRIPTIONS = [
   'Lanterns too: three workshops share crates, boats and lanterns.',
   'Three mornings: two workshops with small numbers; give each one the work that fills the order.',
   'Two boats: the early boat leaves after the first morning, so plan what each workshop makes first.',
+  'Four workshops: line them up by what each gives up, and give each the work it gives up least to do.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 6) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 7) - 1];
 
 /** Levels whose board opens at the fewest mornings, with no morning buttons and no misses. */
 export const givenMornings = (level: number) => level === 1 || level === 5;
 
 export const GOODS = ['crate', 'boat', 'lantern'] as const;
-export const WORKSHOPS = ['Oar', 'Anchor', 'Bell'] as const;
+export const WORKSHOPS = ['Oar', 'Anchor', 'Bell', 'Wheel'] as const;
 export const MAX_MORNINGS = 6;
 /** An index into GOODS: crates, boats and, at level 4, lanterns. */
 export type Good = number;
@@ -49,9 +50,11 @@ export interface Solution {
 export const shape = (level: number) =>
   level === 5
     ? { workshops: 2, goods: 2 }
-    : level === 6
-      ? { workshops: 3, goods: 2 }
-      : { workshops: level >= 3 ? 3 : 2, goods: level >= 4 ? 3 : 2 };
+    : level === 7
+      ? { workshops: 4, goods: 2 }
+      : level === 6
+        ? { workshops: 3, goods: 2 }
+        : { workshops: level >= 3 ? 3 : 2, goods: level === 4 ? 3 : 2 };
 
 export const emptyPlan = (rows: number, mornings: number): Plan =>
   Array.from({ length: rows }, () => Array<Good | null>(mornings).fill(null));
@@ -225,16 +228,46 @@ const LEVEL_RULES = [
   { topRate: 5, mornings: [3, 4], cut: 2, maxPlans: 4 },
   { topRate: 5, mornings: [3, 4], cut: 2, maxPlans: 6 },
   { topRate: 3, mornings: [3, 3], cut: 1, maxPlans: Infinity },
+  // Placeholder for level 6 (authored cases in TWO_BOATS).
+  { topRate: 5, mornings: [3, 3], cut: 2, maxPlans: 1 },
+  { topRate: 5, mornings: [3, 3], cut: 2, maxPlans: 4 },
 ] as const;
 
 /** Fewest-morning plans that use every morning of every workshop; the level's row caps these. */
 export const fullPlans = (solution: Solution) =>
   solution.plans.filter((plan) => plan.every((row) => row.reduce((a, b) => a + b, 0) === solution.mornings));
 
+/** True when no two workshops have the same crate-to-boat ratio (including scaled copies). */
+export function distinctRatios(rates: Counts[]): boolean {
+  for (let i = 0; i < rates.length; i++) {
+    for (let j = i + 1; j < rates.length; j++) {
+      if (rates[i][0] * rates[j][1] === rates[j][0] * rates[i][1]) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * True when a two-good plan follows the opportunity-cost line-up: at most one workshop splits its
+ * mornings, and every crate maker has a crate-to-boat ratio at least as high as every boat maker.
+ */
+export function isLineUpPlan(order: Order, counts: Counts[]): boolean {
+  if (counts.filter(([crates, boats]) => crates > 0 && boats > 0).length > 1) return false;
+  for (let i = 0; i < counts.length; i++) {
+    if (counts[i][0] <= 0) continue;
+    for (let j = 0; j < counts.length; j++) {
+      if (counts[j][1] <= 0) continue;
+      if (order.rates[i][0] * order.rates[j][1] < order.rates[j][0] * order.rates[i][1]) return false;
+    }
+  }
+  return true;
+}
+
 /** The level's own rule about who is best at what. */
 function bestMakerRule(level: number, order: Order): boolean {
   // The school form has no best-maker rule: most-of failing is its catch.
   if (level === 5) return true;
+  if (level === 7) return distinctRatios(order.rates);
   if (level > 2) return level === 3 || !eachGoodHasItsOwnBest(order);
   const [a, b] = order.rates;
   const product = (a[0] - b[0]) * (a[1] - b[1]);
@@ -242,7 +275,7 @@ function bestMakerRule(level: number, order: Order): boolean {
 }
 
 export function planCap(level: number, solution: Solution) {
-  // Level 2 shipped counting every filling plan; levels 3 and 4 count full rows, as their definition does.
+  // Level 2 shipped counting every filling plan; levels 3, 4 and 7 count full rows, as their definitions do.
   const rules = LEVEL_RULES[level - 1];
   const count = level <= 2 ? solution.plans.length : fullPlans(solution).length;
   return count >= 1 && count <= rules.maxPlans;
@@ -285,6 +318,24 @@ const FALLBACKS: Order[] = [
       [3, 1],
     ],
     wanted: [5, 6],
+  },
+  {
+    rates: [
+      [2, 1],
+      [1, 3],
+      [3, 1],
+    ],
+    wanted: [16, 6],
+    early: { wanted: [3, 4], after: 1 },
+  },
+  {
+    rates: [
+      [4, 5],
+      [5, 3],
+      [1, 4],
+      [2, 1],
+    ],
+    wanted: [25, 20],
   },
 ];
 
@@ -409,14 +460,15 @@ export const twoBoats = (i: number): Order => {
 };
 
 export function generate(level: number, rng: Rng): { order: Order; solution: Solution; draws: number } {
-  level = Math.min(Math.max(level, 1), 6);
+  level = Math.min(Math.max(level, 1), 7);
   if (level === 6) {
     const order = twoBoats(rng.int(0, TWO_BOATS.length - 1));
     return { order, solution: fewest(order)!, draws: 1 };
   }
   const { workshops, goods } = shape(level);
   const rules = LEVEL_RULES[level - 1];
-  for (let draws = 1; draws <= 3000; draws++) {
+  const budget = level === 7 ? 10000 : 3000;
+  for (let draws = 1; draws <= budget; draws++) {
     const rates = Array.from({ length: workshops }, () =>
       Array.from({ length: goods }, () => rng.int(1, rules.topRate)),
     );
@@ -433,10 +485,16 @@ export function generate(level: number, rng: Rng): { order: Order; solution: Sol
     if (low < 4 || Math.max(...order.wanted) > low * 3) continue;
     if (level > 1 && mostOfFills(order, mornings)) continue;
     const solution = fewest(order);
-    if (solution?.mornings === mornings && planCap(level, solution)) return { order, solution, draws };
+    if (
+      solution?.mornings === mornings &&
+      planCap(level, solution) &&
+      (level !== 7 || fullPlans(solution).some((plan) => isLineUpPlan(order, plan)))
+    ) {
+      return { order, solution, draws };
+    }
   }
   const order = structuredClone(FALLBACKS[level - 1]);
-  return { order, solution: fewest(order)!, draws: 3000 };
+  return { order, solution: fewest(order)!, draws: budget };
 }
 
 /** The fallback boards, which tests hold to their level's rules. */

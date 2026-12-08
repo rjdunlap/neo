@@ -1,6 +1,6 @@
 # Harbor Orders, Four workshops: level 7 (definition)
 
-**Status:** claimed on branch `agy/harbor-orders-7` (from defined 2026-12-08, Next ten line 2929, docs only) from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal "a fourth workshop, which needs its own layout check". It is one new grown-up level of `harbor-orders`, not a new game. Not built yet.
+**Status:** built 2026-12-08 ([PR #2968](https://github.com/rjdunlap/neo/pull/2968)) from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal "a fourth workshop, which needs its own layout check". It is one new grown-up level of `harbor-orders`, not a new game.
 
 **Fun action and purpose:** the same jetty, planning board and order card, now with four workshops along the shore. Each one turns out crates or boats in a morning, and the player decides who makes what so that the order leaves in the fewest mornings. Levels 2–4 teach that being best at something is not the same as being the one who should do it. With four workshops that idea becomes a method. Line the workshops up by what each gives up: how many boats it would have made instead of its crates. The ones that give up least make crates, the ones that give up most make boats, and at most one in the middle splits its mornings. The fourth workshop is often the surprise: it is worse than another workshop at crates, yet it is the one that should make them, because it is even worse at boats.
 

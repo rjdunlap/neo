@@ -155,10 +155,52 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     );
   }
 
+  async function levelSeven() {
+    // Level 7, Four workshops: one send with a morning to spare, one hint, then the finish.
+    const p7 = await open(7);
+    const board7 = await state();
+    assert.equal(board7.plan.length, 4);
+    assert.equal(board7.order.wanted.length, 2);
+    assert.equal(board7.solution.mornings, 3);
+    for (let n = 1; n <= 3; n++) await tapButton(1);
+    const target7 = board7.solution.plans.find((plan) => plan.every((row) => sum(row) === 3));
+    assert.ok(target7);
+    for (const [i, row] of target7.entries()) await playRow(i, row, 1);
+    await tapButton(3);
+    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
+    assert.match((await state()).noteText, /3 mornings are enough/);
+    await tapButton(2);
+    assert.equal((await state()).hint.kind, 'remove');
+    await screenshot('harbor-orders-level-7-portrait');
+    await tapButton(0);
+    const full = () =>
+      page.evaluate(() => {
+        const { made, board } = neo.scene.game;
+        return made.every((n, i) => n >= board.order.wanted[i]);
+      });
+    let guard = 0;
+    while (!(await full())) {
+      assert.ok(++guard <= 4);
+      const now = await state();
+      const row = target7.findIndex((counts, i) => {
+        const have = counts.map(() => 0);
+        for (const g of now.plan[i]) if (g !== null) have[g]++;
+        return have.some((n, g) => n !== counts[g]);
+      });
+      await playRow(row, target7[row]);
+    }
+    await tapButton(3);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
+    await back(p7);
+    log('Harbor Orders level 7: four workshops, a spare-morning miss, Help, and the finish.');
+  }
+
   async function harborOrdersPlay() {
     await ready();
-    // HARBOR_ONLY=6 plays only level 6, Two boats.
+    // HARBOR_ONLY=6 or 7 plays only that level.
     if (process.env.HARBOR_ONLY === '6') return levelSix();
+    if (process.env.HARBOR_ONLY === '7') return levelSeven();
     const before = await stickers();
     const p1 = await open(1);
     assert.equal(await page.evaluate(() => neo.scene.game.buttons[1].node.visible), false);
@@ -292,8 +334,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 0, hints: 1 + more, level: 5 });
     await back(p5);
     await levelSix();
+    await levelSeven();
     log(
-      'Harbor Orders: Lantern Lake, fixed and open boards, free short check, spare morning, repeated send, Help, rotation, a three-good level 4 board with a spare send and a hint, a school level 5 board with given mornings, and one sticker each.',
+      'Harbor Orders: Lantern Lake, fixed and open boards, free short check, spare morning, repeated send, Help, rotation, a three-good level 4 board with a spare send and a hint, a school level 5 board with given mornings, level 6 two boats, level 7 four workshops, and one sticker each.',
     );
   }
 

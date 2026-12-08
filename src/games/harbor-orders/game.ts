@@ -16,6 +16,7 @@ import {
   generate,
   givenMornings,
   goodsWords,
+  isLineUpPlan,
   listWords,
   MAX_MORNINGS,
   nextHint,
@@ -196,7 +197,9 @@ class Round implements Game {
     const rates = this.board.order.rates[i].map((n, good) => goodsWords(n, good));
     this.noteText = `The ${WORKSHOPS[i]} can make ${listWords(rates, 'or')} each morning.`;
     this.drawNote();
-    void this.ctx.say(WORKSHOP_LINES[i]);
+    const line = WORKSHOP_LINES[i];
+    if (line) void this.ctx.say(line);
+    else sfx.tick();
   }
 
   private changed(square = false) {
@@ -273,9 +276,14 @@ class Round implements Game {
     if (hint.kind === 'row') {
       this.noteText = this.rowWorking(hint);
       const revision = this.revision;
-      void this.ctx.say(WORKSHOP_LINES[hint.row]).then(() => {
-        if (this.ctx.alive && revision === this.revision) void this.ctx.say('harbor-orders.row');
-      });
+      const line = WORKSHOP_LINES[hint.row];
+      if (line) {
+        void this.ctx.say(line).then(() => {
+          if (this.ctx.alive && revision === this.revision) void this.ctx.say('harbor-orders.row');
+        });
+      } else {
+        void this.ctx.say('harbor-orders.row');
+      }
     } else {
       const n = solution.mornings;
       this.noteText = {
@@ -568,7 +576,11 @@ class Round implements Game {
     if (this.mornings < mornings) return this.tap(this.buttons[1]);
     if (this.mornings > mornings) return this.tap(this.buttons[0]);
     if (this.full) return this.tap(this.buttons[3]);
-    const target = plans.find((p) => p.every((row) => row.reduce((a, b) => a + b, 0) === mornings))!;
+    const target = plans.find(
+      (p) =>
+        p.every((row) => row.reduce((a, b) => a + b, 0) === mornings) &&
+        (this.ctx.level !== 7 || isLineUpPlan(this.board.order, p)),
+    )!;
     for (const [i, row] of this.plan.entries()) {
       const wanted = arrangement(target[i], mornings, this.early);
       for (const [j, good] of row.entries()) {

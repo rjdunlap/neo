@@ -28,7 +28,7 @@ export function layout(view: View, workshops = 2, lines = 2, columns = MAX_MORNI
   if (upright) {
     const step = big ? BIG.step : 94;
     const left = big ? (w - (156 + 5 + columns * step)) / 2 : (w - 750) / 2;
-    const top = Math.max(106, Math.min(230, availableBottom - 495 - extraRows - extra));
+    const top = Math.max(96, Math.min(230, availableBottom - 495 - extraRows - extra));
     const below = top + extraRows + extra;
     const controls = Array.from({ length: 4 }, (_, i) => box(w / 2 + (i - 1.5) * 186, below + 446, 178, 88));
     // Only Help and Send it are drawn on the school board: two wide buttons side by side.
