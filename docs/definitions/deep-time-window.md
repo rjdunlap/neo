@@ -106,4 +106,4 @@ New interaction (a scaled line, windows, the close-up window and the ropes are n
 
 ## Later
 
-A second interval is defined as [Timeline Trail level 9: A second long line](timeline-trail-second-long-line.md) (80 million years to now with Triceratops, Basilosaurus, and Woolly mammoth). A zoom from the whole of Earth's history down to level 8's interval, where reframing could become the action and earn a separate game, still needs its own definition. Anything with people waits for the study's deferred human-history research.
+A second interval is defined as [Timeline Trail level 9: A second long line](timeline-trail-second-long-line.md) (80 million years to now with Triceratops, Basilosaurus, and Woolly mammoth). The zoom from the whole of Earth's history down to level 8's interval, where reframing becomes the action, is defined as its own game, [Time Zoom](time-zoom.md) (2026-12-07). Anything with people waits for the study's deferred human-history research.
