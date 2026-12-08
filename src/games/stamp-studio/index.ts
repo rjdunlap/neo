@@ -16,7 +16,7 @@ export const stampStudio: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   upright: true,
   levels: (band) => rangeFor(LEVELS, band),
-  entryLevels: [7, 8, 9, 10, 11],
+  entryLevels: [7, 8, 9, 10, 11, 17],
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,
   touchDemo: true,

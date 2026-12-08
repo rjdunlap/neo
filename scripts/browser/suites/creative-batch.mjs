@@ -496,6 +496,58 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       assert.deepEqual(await score('stamp-studio'), [0, 0], 'Wrapping paper counts no miss and no hint');
       await page.setViewportSize({ width: 1024, height: 768 });
     }
+    if ((!only || only === 'stamps') && stampAt(17)) {
+      // Level 17, Which foot made this print? (preschool), upright phone: a first-try match, then on the second print one
+      // wrong maker (its print stays beside), the same wrong maker again (free), a second wrong maker (the glow and one hint),
+      // the match, and the last two prints: 2 misses and 1 hint.
+      await launch('stamp-studio', 17);
+      await page.evaluate(() => {
+        if (neo.scene.tip) kit.tapOn(neo.scene.tip, 0, 40);
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(700);
+      await page.evaluate(async () => {
+        const g = neo.scene.game,
+          st = g.state,
+          button = (m) => g.makers[g.plan.makers.indexOf(m)];
+        if (g.makers.length !== 3 || !g.waiting)
+          throw new Error('Which foot does not start with a waiting print');
+        kit.tapOn(button(st.answers[0]));
+        await kit.sleep(300);
+        if (st.at !== 1 || st.tally.misses !== 0)
+          throw new Error(`First-try match did not count: at ${st.at}`);
+        await kit.sleep(1700);
+        if (!g.waiting || g.busy) throw new Error('The second print did not come');
+        const want = st.answers[1],
+          wrong = g.plan.makers.filter((m) => m !== want);
+        kit.tapOn(button(wrong[0]));
+        await kit.sleep(700);
+        if (st.tally.misses !== 1 || st.showing !== wrong[0] || !g.compare)
+          throw new Error('A wrong maker did not leave its print beside the waiting one');
+        kit.tapOn(button(wrong[0]));
+        await kit.sleep(700);
+        if (st.tally.misses !== 1) throw new Error('Tapping the showing wrong maker again counted a miss');
+        kit.tapOn(button(wrong[1]));
+        await kit.sleep(700);
+        if (st.tally.misses !== 2 || st.tally.hints !== 1 || g.glowing !== want)
+          throw new Error(`The second miss did not glow ${want}: ${g.glowing}`);
+      });
+      await screenshot('stamp-studio-17-portrait');
+      await page.evaluate(async () => {
+        const g = neo.scene.game,
+          st = g.state,
+          button = (m) => g.makers[g.plan.makers.indexOf(m)];
+        for (let i = 1; i < 4; i++) {
+          kit.tapOn(button(st.answers[i]));
+          await kit.sleep(i < 3 ? 2000 : 300);
+          if (i === 1 && g.glowing) throw new Error('The glow stayed after the match');
+        }
+        if (!st.done) throw new Error('The fourth match did not end the round');
+      });
+      await finished('stamp-studio');
+      assert.deepEqual(await score('stamp-studio'), [2, 1], 'Which foot counts two misses and one hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
     if ((!only || only === 'stamps') && stampAt(7)) {
       // Level 7, Pat the paper (lap): eight quick pats are all kept and the eighth finishes the picture by itself.
       // The teal around the paper presses too, at the nearest place on it, and no star button or arrow is shown.
