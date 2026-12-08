@@ -47,7 +47,7 @@ function sticker(seed: number): Container {
 export const timeZoom: GameModule = {
   id: 'time-zoom',
   name: 'Time Zoom',
-  titleLine: 'game.time-zoom',
+  titleLine: 'timezoom.title',
   region: 'tinker-lab',
   upright: true,
   challenge: 'numbers',

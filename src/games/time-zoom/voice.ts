@@ -1,7 +1,7 @@
 // What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 // No line says anything died out (docs/deep-dives/subjects/deep-time.md, decision 3).
 export const VOICE = {
-  'game.time-zoom': ['Time zoom!'],
+  'timezoom.title': ['Time zoom!'],
   'timezoom.instruct': ['Zoom in to the piece of the line where it lived, then hang it.'],
   'timezoom.earth': [
     "This line is all of Earth's story, from Earth forming, about 4 and a half billion years ago, to now.",
