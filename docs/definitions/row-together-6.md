@@ -28,10 +28,10 @@ Add `school: { min: 5, max: 6 }`. Lap, toddler, preschool and pre-K keep their w
 
 ## What she sees
 
-- **The order card**, held by the friend in the middle of the jetty, is about 110 scene units across. It shows a large numeral for the amount wanted and one apple. The friend is Duck on trips 1 and 3 and Bunny on trips 2 and 4.
+- **The order card**, held by the friend in the middle of the jetty, is about 110 scene units across. It shows a large numeral for the amount wanted and one apple. Beside it on the jetty's boards is a **slot row**: one empty apple slot per apple wanted, in rows of five (so 13 is two rows of five and a row of three). The slot row is where the delivery is counted out, and where the help and the correction below play. The friend is Duck on trips 1 and 3 and Bunny on trips 2 and 4.
 - **The load tag** on the basket, like level 5's picture tag, shows the number of apples already aboard as a numeral, and the basket shows a heap of apples.
 - **Each crate**, about 110 scene units, shows its numeral on the front and its apples as countable dots in rows of five, so 8 is a row of five and a row of three. Nine is the most a crate ever holds.
-- **Sizes on a phone.** At the smallest upright scene scale (0.7), every numeral is at least 40 logical units tall and every apple dot at least 10 across with clear gaps. The order card, the tag and both crates sit inside `view`, are not hidden by the friend, the raft at the dock or the island, and stay clear of the oar pads, the pet corner and the shell buttons. The island's level 5 picture board is not drawn at level 6.
+- **Sizes on a phone.** At the smallest upright scene scale (0.7), every numeral is at least 40 logical units tall and every apple dot or slot at least 10 across with clear gaps. The order card, the slot row, the tag and both crates sit inside `view`, are not hidden by the friend, the raft at the dock or the island, and stay clear of the oar pads, the pet corner and the shell buttons. The island's level 5 picture board is not drawn at level 6.
 - Numerals are fine for school age. The instruction also speaks both amounts, so nothing has to be read.
 
 ## The four trips
@@ -63,7 +63,8 @@ All lines go under the existing `row-together.*` prefix, which stays on device s
 | `load-right` | "{have} and {crate} make {want}!" | When the right crate's apples hop on |
 | `load-wrong` | "That crate has {crate}. {have} and {crate} make {sum}. {friend} wants {want}." | At the nose, after a stroke took the other channel |
 | `load-short` | "{numbers}. {n} more!" | At the jetty when the raft is short |
-| `load-extra` | "{n} too many. That one's for me!" (and "Those are for me!" for more than one) | At the jetty when the raft has too many |
+| `load-extra-one` | "One too many. That one's for me!" | At the jetty when the raft has one extra |
+| `load-extra-many` | "{n} too many. Those are for me!" | At the jetty when the raft has two or more extra (the scene picks the key by the number) |
 | `load-glow` | "Count on from {have} to {want}. Try this oar!" | A helped trip, with the glow |
 
 The instruction names the order and what is aboard, **never the gap and never the side**. Naming the gap would turn the question into matching a spoken number to a crate, and naming the side would give the answer away, as level 5's instruction never names the side.
@@ -71,11 +72,11 @@ The instruction names the order and what is aboard, **never the gap and never th
 ## Mistakes, help and finishing
 
 - **A miss** is the raft taking the other channel at the nose **after at least one stroke**. It is scored once per trip, on that frame, exactly as level 5's `forkMiss` does. It gets the gentle boing and `load-wrong` straight away. A trip she only watched, or rowed only after the nose, takes the right channel and is never a miss. Strokes after the nose never change a trip's result.
-- **A wrong load is put right at the jetty, and the trip always finishes.** The wrong crate's apples still hop aboard, because her choice is shown honestly. At the jetty the friend's order card fills with the delivered apples, one cell per apple.
-  - **Short:** the empty cells blink, and the pet counts on aloud from the delivered amount to the order (`load-short`: "Seven… eight. One more!") while it hands the missing apples over from its pouch, one per number.
-  - **Too many:** the extra apples hop back to the pet, which munches them (`load-extra`).
+- **A wrong load is put right at the jetty, and the trip always finishes.** The wrong crate's apples still hop aboard, because her choice is shown honestly. At the jetty the delivered apples are set out in the slot row, one per slot.
+  - **Short:** the empty slots blink, and the pet counts on aloud from the delivered amount to the order (`load-short`: "Seven… eight. One more!") while it hands the missing apples over from its pouch, one per number.
+  - **Too many:** the slot row fills and the extra apples, left over beside it, hop back to the pet, which munches them (`load-extra-one` or `load-extra-many`, chosen by the number of extras).
   - Then the friend says "Thank you!" as usual. The correction shows *why* the other crate was wrong, without a second try and without a lost basket.
-- **After two misses** in a round, each later trip starts with help while its arrow waits. The order card's numeral pulses, apples pop up above the card one per number as the pet counts on from the load to the order ("Five… six, seven, eight"), the right crate pulses, a dotted line traces into its channel, and the steering oar glows with level 3's pointing hand while the pet says `load-glow`. Each trip that starts with this help counts as **one hint**. She still taps the arrow and rows herself.
+- **After two misses** in a round, each later trip starts with help while its arrow waits. The order card's numeral pulses, the slot row fills with the apples already aboard and then lights its empty slots one per number as the pet counts on from the load to the order ("Five… six, seven, eight"), the right crate pulses, a dotted line traces into its channel, and the steering oar glows with level 3's pointing hand while the pet says `load-glow`. Each trip that starts with this help counts as **one hint**. She still taps the arrow and rows herself.
 - **Finish.** After the fourth delivery and the arrow tap, `ctx.finish({ misses, hints })` is called once for one ordinary sticker, with or without help. Replay restarts four trips and clears the tally. Nothing is kept, filed or saved beyond the shell's usual history.
 
 ## How-to card, ghost finger, registration and co-play
@@ -114,7 +115,7 @@ The scene, crates, order card, load tag, apple hop, the correction at the jetty 
 - `delivered` gives `want` for the right channel and `have` plus the other crate otherwise.
 - Accounting: a watched trip and same-frame both oars take the right channel with no miss; one miss per trip at most; strokes after the nose never add one; a scripted round of two misses and then two helped trips records 2 misses and 2 hints.
 - Levels 1–5 are unchanged.
-- `upright.test.ts`: the order card, the load tag, both crates and the dock arrow sit inside `view` at the upright, short captioned and sideways views at the sizes above. Both oars stay clear of the river, the pet corner and the shell buttons.
+- `upright.test.ts`: the order card, the slot row (at 18 slots), the load tag, both crates and the dock arrow sit inside `view` at the upright, short captioned and sideways views at the sizes above. Both oars stay clear of the river, the pet corner and the shell buttons.
 
 **Tier:** new levels on an existing interaction. That means typecheck, the rule tests, Row Together's browser play filtered to level 6 and `fingerdemo` at level 6. The play should cover a clean trip on each side, one short and one too-many wrong channel, the two helped trips and one sticker, with one portrait screenshot. Rerun the lands test for the new `school` page.
 
