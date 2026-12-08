@@ -1,6 +1,6 @@
 # Observatory Files, levels 8–9: seeded cluster and two-view files (definition)
 
-Defined 2026-12-07 from [Observatory Files' Later note](observatory-files.md#later) (Next ten `2709`). Being built on `claude/observatory-cluster-cloud-8-9` (claimed 2026-12-07). Docs only: no code, voice line, how-to card or test changed yet. Builds on [levels 4–5](observatory-files.md#level-4-the-cluster-file-grownup) and [level 6](observatory-files.md#level-6-the-new-file-grownup-seeded-cases), and assumes [level 7](observatory-files.md#level-7-the-new-worked-case-grownup-seeded-with-a-face-down-drawing) lands first so these take the next free IDs **8** (*The new cluster file*) and **9** (*The new two-view file*), extending `LEVELS.grownup` to `{ min: 1, max: 9, order: [1, 7, 2, 3, 4, 5, 6, 8, 9] }` while `LEVELS.school` stays `{ min: 1, max: 1 }`. Nothing new is drawn, nothing is saved, and a replay is a new seed.
+Defined 2026-12-07 from [Observatory Files' Later note](observatory-files.md#later) (Next ten `2709`). **Built 2026-12-07** ([PR #2940](https://github.com/rjdunlap/neo/pull/2940)); the counts below are pinned by the rule tests, and level 9's prompt after Can't tell is the general `observatory.instruct.ask`, since its helpful look is not always the infrared look at the heart. Builds on [levels 4–5](observatory-files.md#level-4-the-cluster-file-grownup) and [level 6](observatory-files.md#level-6-the-new-file-grownup-seeded-cases), and assumes [level 7](observatory-files.md#level-7-the-new-worked-case-grownup-seeded-with-a-face-down-drawing) lands first so these take the next free IDs **8** (*The new cluster file*) and **9** (*The new two-view file*), extending `LEVELS.grownup` to `{ min: 1, max: 9, order: [1, 7, 2, 3, 4, 5, 6, 8, 9] }` while `LEVELS.school` stays `{ min: 1, max: 1 }`. Nothing new is drawn, nothing is saved, and a replay is a new seed.
 
 ## Why level 6's rules gave zero for Cluster and Cloud, and the state-unique rule
 
@@ -38,7 +38,7 @@ A file enters the bank only when all of these hold:
 
 1. Pick one of the 72 files uniformly (bank built in `t`, `d`, `x` age order `0..7`, then `d1`, `d2` in `MASSES × ['steady', 'swollen', 'finished']` order).
 2. Shuffle `[big, middle, small]` into the three Look-closer slots, each with `ask: { mass, look: lookOf(mass, f.truth.h) }`.
-3. Shuffle `T, D, X` across letters **`['S', 'T', 'U']`** (no authored or level 6/7 file uses them); `answer` is wherever `T` lands. Returns `{ level: 8, kind: 'cluster', openAtStart: 2, … }`.
+3. Shuffle `T, D, X` across letters **`['S', 'T', 'U']`** (no authored or level 6 file uses them; level 7 also uses U, which is harmless because a round shows only its own letters); `answer` is wherever `T` lands. Returns `{ level: 8, kind: 'cluster', openAtStart: 2, … }`.
 
 ## Level 9, *The new two-view file* (`grownup`)
 
