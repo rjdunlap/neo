@@ -101,7 +101,7 @@ class StirSee implements Game {
     this.plan = stirPlan(ctx.level);
     this.layout = cupLayout(ctx.view, this.plan.mode);
     const authored = !!ctx.demo || !authoredShown.has(ctx.level);
-    authoredShown.add(ctx.level);
+    if (!ctx.demo) authoredShown.add(ctx.level);
     ctx.stage.addChild(this.background);
     const mode = this.plan.mode;
 

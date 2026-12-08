@@ -60,9 +60,24 @@ export function createSuite({ page, launch, finished, screenshot }) {
         const b = await cssOf('[neo.__tz.to.on, neo.__tz.to.x, neo.__tz.to.y]');
         await page.evaluate(([a, b]) => kit.drag(kit.line(a, b, 12)), [a, b]);
         await page.waitForTimeout(400);
+        if (tapPlaced) {
+          // A tap on a card already on the line names it and leaves it there (bug hunt 2026-12-08).
+          tapPlaced = false;
+          const where = () =>
+            page.evaluate(() => {
+              const g = neo.scene.game;
+              return { placed: g.round.placed, x: Math.round(g.trayNode.x), y: Math.round(g.trayNode.y) };
+            });
+          const before = await where();
+          assert.notEqual(before.placed, null, 'the drag placed the card');
+          await tapAt('[g.trayNode, 0, 0]');
+          await page.waitForTimeout(600);
+          assert.deepEqual(await where(), before, 'a tap on a placed card keeps it on the line');
+        }
       }
       return true;
     };
+    let tapPlaced = false;
     const playOut = async (shotAtClose) => {
       for (let k = 0; k < 40; k++) {
         if (await page.evaluate(() => neo.scene.finished)) return;
@@ -109,6 +124,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.evaluate(() => neo.scene.game.askForHint());
     await page.evaluate(() => neo.scene.game.askForHint());
     assert.equal((await state()).hints, 1, 'Show a hint counts once per step');
+    tapPlaced = true;
     await playOut('time-zoom-1-close-phone');
     await finished('time-zoom');
     assert.deepEqual(await score(), [1, 1], 'level 1 saved 1 miss, 1 hint');
