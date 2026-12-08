@@ -4,6 +4,8 @@ export const KEY = { w: 480, h: 116 };
 export const HIVE = 142;
 export const RESTART = 108;
 export const CHOOSE = 120;
+/** Level 4's *came from* tag, beside the perch. */
+export const TAG = 110;
 
 export function patchLayout(view: View, level: number) {
   const { x, y, w, h } = safeArea(view);
@@ -13,8 +15,20 @@ export function patchLayout(view: View, level: number) {
   const flowers = (xs: number[], ys: number[]) =>
     ys.flatMap((row) => xs.map((dx) => ({ x: center + dx, y: y + row })));
   const top = level === 3 ? (upright ? 225 : 280) : upright ? 370 : 365;
+  // A short upright level 4 lifts the perch, tag and fly on button above where the caption bubble can open.
+  const lifted = level === 4 && short;
+  const perch = { x: center, y: y + (lifted ? 600 : level === 3 ? (upright ? 523 : 590) : h * 0.77) };
+  const tag = { x: center + (upright ? -150 : 170), y: perch.y };
   const plot =
-    level === 1
+    level === 4
+      ? // The source next door is id 0 (drawn as the tag), then the patch's three flowers.
+        [
+          tag,
+          ...(upright && !short
+            ? [...flowers([-150, 150], [top]), ...flowers([0], [top + 220])]
+            : flowers([-260, 0, 260], [top + 45])),
+        ]
+      : level === 1
       ? flowers([-170, 170], [top + 45])
       : level === 2
         ? upright
@@ -26,8 +40,10 @@ export function patchLayout(view: View, level: number) {
     flowerRadius: level === 3 ? 70 : 90,
     key: { x: center + (upright ? 22 : 0), y: y + 133 },
     again: { x: x + w - 65, y: y + 83 },
-    hive: { x: center + (upright ? 236 : 353), y: y + h - 136 },
-    perch: { x: center, y: y + (level === 3 ? (upright ? 523 : 590) : h * 0.77) },
+    hive: { x: center + (upright ? 236 : 353), y: lifted ? perch.y : y + h - 136 },
+    perch,
+    tag,
+    leaves: [-1, 0, 1].map((i) => ({ x: center + (upright ? 22 : 0) + i * 56, y: y + 222 })),
     sky: { x: center, y: y + 115 },
     cardWidth: short ? 336 : upright ? 548 : 346,
     cardHeight: 170,
