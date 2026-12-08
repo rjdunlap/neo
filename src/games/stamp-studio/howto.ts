@@ -64,6 +64,11 @@ export const HOW_TO: GameHowTo = {
     { from: 4, to: 6, text: 'Turn a stamp; the size button makes it big, then small, then middle again.' },
     { from: 8, to: 8, text: 'Pat the mud: the leaf presses its shape there. Pat as often as you like.' },
     { from: 9, to: 9, text: 'Tap the duck foot or the cat paw, then tap the mud to make its print.' },
+    {
+      from: 17,
+      to: 17,
+      text: 'Tap the foot that made the print in the mud. It presses its own print beside it, to compare.',
+    },
     { to: 2, text: 'The back arrow removes the latest stamp.' },
     { from: 11, to: 11, text: 'The back arrow removes the latest stamp.' },
     { from: 8, to: 9, text: 'The back arrow removes the latest print.' },
@@ -126,6 +131,11 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 8, to: 8, text: 'Tap the green arrow to finish; the eighth pat finishes by itself.' },
     { from: 9, to: 9, text: 'Tap the green arrow to finish; the tenth print finishes by itself.' },
+    {
+      from: 17,
+      to: 17,
+      text: 'A different shape is a gentle miss; two misses on one print glow the right foot. The fourth match finishes the round.',
+    },
   ],
   note: 'Every picture is welcome.',
 };
