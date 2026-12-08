@@ -1,1 +1,0 @@
-**`puddle-lens` level 12, *Move the slide*** (grown-up; new interaction on a built game; [definition](../../definitions/puddle-lens-staged-slide.md)): the thing is never in the middle of the slide, so she moves the stage left or right to find it before deciding; plain water rules no card out, and the folder button on plain water at stop 4 is a miss; `grownup` widens to 9–12.
