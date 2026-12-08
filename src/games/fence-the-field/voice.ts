@@ -22,6 +22,9 @@ export const VOICE = {
   ...counted('fence.score6', 0, 6, (n) => `${cap(N[n])} for you, ${N[6 - n]} for me.`),
   'fence.hint.claim': ['Close this plot: it has three rails.'],
   'fence.hint.safe': ['This rail makes no plot ready.'],
+  // Level 7, Count the runs: the safe rail that wins control, and the replay of one that loses it.
+  'fence.hint.count': ['After this rail, the safe rails run out on my turn, so I have to open a long run.'],
+  'fence.ranOut': ['The safe rails ran out on your turn, so you had to open a long run.'],
   'fence.hint.run1': ['Every rail gives something. Give the run of one: it costs least.'],
   'fence.hint.run2': ["Give the two by the middle rail, so they can't come back to you."],
   'fence.hint.run3': ['Every rail gives something. Give the run of three: it costs least.'],

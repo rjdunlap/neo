@@ -19,8 +19,20 @@ describe('Fence the Field voice', () => {
   it('has a line for everything the pools and a hinted play-out produce', () => {
     const used = new Set<string>(['fence.start', 'fence.your-turn', 'fence.again', 'fence.down']);
     for (const plan of PLANS) {
-      const { FULL, best, completes, drop, hint, openPlots, openRails, petChoices, petReply, sound, PLOTS } =
-        fieldFor(plan.level);
+      const {
+        FULL,
+        best,
+        completes,
+        drop,
+        hint,
+        openPlots,
+        openRails,
+        petChoices,
+        petReply,
+        ranOut,
+        sound,
+        PLOTS,
+      } = fieldFor(plan.level);
       for (const start of (pools as Pools)[plan.level]) {
         const target = best(start);
         used.add(`fence.target.${target}`);
@@ -33,6 +45,7 @@ describe('Fence the Field voice', () => {
             // Every unsound rail she could lay here, with what the pet's answer hands over and what it leaves her.
             const reach = her + best(mask);
             for (const x of openRails(mask).filter((r) => !sound(mask, r))) {
+              if (plan.test === 5 && ranOut(mask, x)) used.add('fence.ranOut');
               const handed = petReply(mask, x).handed;
               if (handed) used.add(`fence.handed.${handed}`);
               used.add(`fence.only.${reach - drop(mask, x)}`);
@@ -53,7 +66,8 @@ describe('Fence the Field voice', () => {
     }
     expect([...used].filter((key) => !has(key))).toEqual([]);
     // Each level's own hint is among the lines play reaches.
-    for (const kind of ['claim', 'safe', 'run1', 'run2', 'leave-two'])
+    for (const kind of ['claim', 'safe', 'count', 'run1', 'run2', 'leave-two'])
       expect(used.has(`fence.hint.${kind}`)).toBe(true);
+    expect(used.has('fence.ranOut')).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { landing, nextLevel } from '../../progress/difficulty';
 import {
   FULL,
   LEVELS,
@@ -16,6 +17,7 @@ import {
   countOpen,
   describeLevel,
   drop,
+  firstGive,
   fits,
   gain,
   hint,
@@ -25,6 +27,7 @@ import {
   petChoices,
   petReply,
   pickStart,
+  ranOut,
   readyPlots,
   runOf,
   runs,
@@ -34,6 +37,7 @@ import {
   transform,
   turnEndsOnLeaveTwo,
   value,
+  winsControl,
   type Pools,
 } from './logic';
 import pools from './pools.json';
@@ -119,9 +123,12 @@ describe('Fence the Field: the field and the solver', () => {
 });
 
 describe('Fence the Field: the pools', () => {
-  it('registers and describes all four levels', () => {
-    expect(LEVELS).toEqual({ school: { min: 5, max: 6 }, grownup: { min: 1, max: 4 } });
-    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(6);
+  it('registers and describes every level', () => {
+    expect(LEVELS).toEqual({
+      school: { min: 5, max: 6 },
+      grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 7] },
+    });
+    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(7);
   });
 
   it('holds 60 distinct classes a level, each its own representative', () => {
@@ -347,5 +354,117 @@ describe('Fence the Field: the little field (school, levels 5–6)', () => {
       expect(F.fits(6, start.mask)).toBe(true);
       last = start.klass;
     }
+  });
+});
+
+describe('Fence the Field: level 7, Count the runs (grown-up)', () => {
+  const POOL = POOLS[7];
+  const smooth = { misses: 0, hints: 0 };
+  const struggle = { misses: 4, hints: 0 };
+  const round = (level: number, r: { misses: number; hints: number }) => ({
+    level,
+    ...r,
+    at: 0,
+    seconds: 60,
+  });
+
+  it('climbs 1, 2, 3, 4, 7 for grown-ups; school never reaches 7; 5 and 6 carried up land on 1', () => {
+    const grown = LEVELS.grownup!;
+    expect(nextLevel(4, [round(4, smooth), round(4, smooth)], grown)).toBe(7);
+    expect(nextLevel(7, [round(7, struggle), round(7, struggle)], grown)).toBe(4);
+    expect(nextLevel(7, [round(7, smooth), round(7, smooth)], grown)).toBe(7);
+    expect(nextLevel(6, [round(6, smooth), round(6, smooth)], LEVELS.school!)).toBe(6);
+    for (const carried of [5, 6]) expect(landing(carried, grown, [5, 6])).toBe(1);
+  });
+
+  it('starts every position in the quiet middle game: no plot ready, 12–15 open rails, a winning and a losing safe rail', () => {
+    for (const mask of POOL) {
+      expect(readyPlots(mask)).toEqual([]);
+      expect(countOpen(mask)).toBeGreaterThanOrEqual(12);
+      expect(countOpen(mask)).toBeLessThanOrEqual(15);
+      const safe = openRails(mask).filter((e) => kindOf(mask, e) === 'safe');
+      expect(safe.some((e) => sound(mask, e))).toBe(true);
+      expect(safe.some((e) => !sound(mask, e))).toBe(true);
+      expect(soundRails(mask).every((e) => kindOf(mask, e) === 'safe')).toBe(true);
+      expect(openRails(mask).some((e) => kindOf(mask, e) === 'give' && !sound(mask, e))).toBe(true);
+      // The solver's answers: the sound safe rails leave the pet to open the first long run, the others leave it to her.
+      for (const e of safe) {
+        expect(winsControl(mask, e)).toBe(sound(mask, e));
+        if (!sound(mask, e)) expect(firstGive(mask | (1 << e), false, 'her')).toBe(true);
+      }
+    }
+  });
+
+  it('glows the safe rail that wins control and says so, first rail and on', () => {
+    for (const start of POOL) {
+      expect(hint(start, 7).kind).toBe('count');
+      let mask = start,
+        turn = true;
+      while (mask !== FULL) {
+        let e: number;
+        if (turn) {
+          const h = hint(mask, 7);
+          if (h.kind === 'count') {
+            expect(kindOf(mask, h.rail)).toBe('safe');
+            expect(winsControl(mask, h.rail)).toBe(true);
+            expect(openRails(mask).some((x) => kindOf(mask, x) === 'safe' && !sound(mask, x))).toBe(true);
+          }
+          e = h.rail;
+        } else e = petChoices(mask)[0];
+        const k = completes(mask, e).length;
+        mask |= 1 << e;
+        if (!k) turn = !turn;
+      }
+    }
+  });
+
+  it('hinted play against a sound pet ends on her target from every position', () => {
+    const rng = new Rng(7);
+    for (const start of POOL)
+      expect(
+        playOut(
+          start,
+          (m) => hint(m, 7).rail,
+          (m) => rng.pick(petChoices(m)),
+        ),
+      ).toBe(best(start));
+  });
+
+  it('never says the count line on levels 1–6', () => {
+    for (const plan of PLANS.filter((p) => p.level < 7)) {
+      const F = fieldFor(plan.level);
+      for (const start of POOLS[plan.level]) {
+        let mask = start,
+          turn = true;
+        while (mask !== F.FULL) {
+          const e = turn ? F.hint(mask, plan.level).rail : F.petChoices(mask)[0];
+          if (turn) expect(F.hint(mask, plan.level).kind).not.toBe('count');
+          const k = F.completes(mask, e).length;
+          mask |= 1 << e;
+          if (!k) turn = !turn;
+        }
+      }
+    }
+  });
+
+  it('replays a losing safe rail to her forced long give in under seven seconds at half-pace quiet rails', () => {
+    for (const mask of POOL)
+      for (const e of openRails(mask).filter((x) => kindOf(mask, x) === 'safe' && !sound(mask, x))) {
+        expect(ranOut(mask, e)).toBe(true);
+        const { steps, handed } = petReply(mask, e);
+        expect(handed).toBeGreaterThan(0);
+        let m = mask | (1 << e),
+          seconds = 0;
+        for (const step of steps) {
+          seconds += kindOf(m, step.rail) === 'safe' ? 0.3 : 0.6;
+          m |= 1 << step.rail;
+        }
+        // Measured on pool 7: 152 losing safe rails, 4–13 replayed rails, the longest 6.9 seconds.
+        expect(seconds).toBeLessThan(7);
+      }
+    // A plain unsound give is not a safe rail running out.
+    for (const mask of POOL)
+      for (const e of openRails(mask).filter((x) => kindOf(mask, x) === 'give'))
+        expect(ranOut(mask, e)).toBe(false);
   });
 });

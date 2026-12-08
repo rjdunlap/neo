@@ -26,6 +26,12 @@ export const HOW_TO: GameHowTo = {
       text: 'A plot with three rails is ready: tap its last rail to claim it, then lay again.',
     },
     { from: 6, to: 6, text: 'No plot is ready: tap a rail that leaves every plot with two rails or fewer.' },
+    {
+      from: 7,
+      to: 7,
+      text: 'Some safe rails are left. Count ahead: who runs out first?',
+    },
+    { from: 7, to: 7, text: 'Pick the safe rail that makes the pet open the long run.' },
     { text: 'Tap between two posts to lay a rail; a tap inside a plot lays its nearest open rail.' },
   ],
   finish:
