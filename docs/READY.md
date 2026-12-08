@@ -100,6 +100,8 @@ Refilled 2026-12-08 (morning) from the definitions' later proposals, each checke
 
 Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `truth-bridge` level 5 (`3069`) and added Define `picnic-pantry` level 3 (`3079`) and Define `water-commissioner` two springs (`3089`), checked unclaimed against `LEVELS` on `origin/main`, open PRs and commits (>24h), keeping five routine-eligible lines in Next ten.
 
+Refilled 2026-12-08 after Define `picnic-pantry` level 3: queued its build, `picnic-pantry` level 3 *Two wishes* (`3129`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
