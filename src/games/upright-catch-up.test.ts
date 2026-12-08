@@ -59,7 +59,7 @@ describe.each(Object.entries(views))('Grown-up upright catch-up on %s', (_, v) =
       expect(Math.min(r.w, r.h)).toBe(ANSWER_SIZE);
     for (const t of l.things) expect(t.r * 2).toBe(THING_SIZE);
     expect(l.stops.length).toBe(level >= 3 ? 4 : 0);
-    expect(l.choices.length).toBe(level === 9 || level === 11 ? 4 : level >= 5 ? 3 : 0);
+    expect(l.choices.length).toBe(level === 9 || level >= 11 ? 4 : level >= 5 ? 3 : 0);
     if (level !== 2) {
       // The lens: inside the view, clear of Home, "?" and the guide, and never under a button.
       expect(l.lens.r * 2).toBeGreaterThanOrEqual(level === 1 ? MIN_LENS_1 : MIN_LENS);
