@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-/** Toy Drawer levels 1, 3, 4 and 5 (a toy dropped on the built-in box bounces): a toy dropped nowhere floats home, Close drawer early is a nudge, one hint, the drawer packed with real drags and taps, 0 misses, one hint. */
+/** Toy Drawer levels 1, 3, 4, 5 (a toy dropped on the built-in box bounces) and 6 (the L-shaped boot; a tap on the toy in its corner reaches that toy): a toy dropped nowhere floats home, Close drawer early is a nudge, one hint, the drawer packed with real drags and taps, 0 misses, one hint. */
 export function createSuite({ page, launch, finished, screenshot, log }) {
   async function toyDrawerPlay() {
     const settle = () => page.waitForTimeout(350);
@@ -199,7 +199,100 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await finished('toy-drawer');
     assert.deepEqual(await score(), [0, 1], 'level 5: no misses, one hint');
 
-    // Level 3 and level 5 held upright.
+    // Level 6: the rain boot, an L. Turn it by hand, ask the hand once, pack with the ghost finger; then a tap on the
+    // toy tucked into the boot's corner selects that toy, not the boot.
+    await launch('toy-drawer', 6, 'Mia', 'school');
+    await settle();
+    const bootId = await page.evaluate(() => neo.scene.game.puzzle.toys.find((t) => t.kind === 'boot')?.id);
+    assert.ok(bootId, 'a rain boot waits in the tray');
+    await page.evaluate((id) => kit.tapOn(neo.scene.game.pieces.find((p) => p.id === id).node), bootId);
+    await settle();
+    await page.evaluate(() => kit.tapOn(neo.scene.game.turn));
+    await settle();
+    assert.equal((await state()).turns[bootId], 1, 'the boot turned in the tray');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.hint));
+    await settle();
+    assert.ok(await page.evaluate(() => !!neo.scene.game.ghost || !!neo.scene.game.pulse), 'the hand helps');
+    guard = 0;
+    while (
+      !(await page.evaluate(() => neo.scene.game.puzzle.toys.every((t) => neo.scene.game.state.at[t.id]))) &&
+      guard++ < 30
+    ) {
+      if (!(await act())) break;
+    }
+    const corner = await page.evaluate(async (id) => {
+      const { footprint, cellsAt, sizeAt } = await import('/src/games/toy-drawer/logic.ts');
+      const g = neo.scene.game;
+      const at = g.state.at[id];
+      const t = g.state.turns[id];
+      const own = new Set(cellsAt('boot', t, at).map((c) => c.join()));
+      const { w, h } = sizeAt('boot', t);
+      for (let r = 0; r < h; r++)
+        for (let c = 0; c < w; c++) {
+          const cell = [at[0] + r, at[1] + c];
+          if (own.has(cell.join())) continue;
+          const toy = g.puzzle.toys.find(
+            (x) =>
+              x.id !== id &&
+              g.state.at[x.id] &&
+              cellsAt(x.kind, g.state.turns[x.id], g.state.at[x.id]).some((q) => q.join() === cell.join()),
+          );
+          if (toy) return { toy: toy.id, cell, cells: footprint('boot', t).length };
+        }
+      return null;
+    }, bootId);
+    assert.ok(corner, "a toy is tucked into the boot's corner");
+    await page.evaluate(({ cell }) => {
+      const g = neo.scene.game;
+      const o = g.bg.getGlobalPosition();
+      const d = g.layout.drawer;
+      const k = neo.view.scale;
+      kit.tap(o.x + (d.x + (cell[1] + 0.5) * 120) * k, o.y + (d.y + (cell[0] + 0.5) * 120) * k);
+    }, corner);
+    await settle();
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.selected),
+      corner.toy,
+      'the tap reached the toy in the corner',
+    );
+    await screenshot('toy-drawer-6-packed');
+    // A boot left where no packing keeps it: the ghost finger grabs it over its own cells and takes it out.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.undo));
+    await settle();
+    const misplaced = await page.evaluate(async (id) => {
+      const { solve, legal, emptyState } = await import('/src/games/toy-drawer/logic.ts');
+      const g = neo.scene.game;
+      const p = g.puzzle;
+      for (let turns = 0; turns < 4; turns++)
+        for (let r = 0; r < p.rows; r++)
+          for (let c = 0; c < p.cols; c++) {
+            const s = emptyState(p);
+            s.turns[id] = turns;
+            if (!legal(p, s, id, turns, [r, c])) continue;
+            s.at[id] = [r, c];
+            const sol = solve(p, s);
+            if (sol && (sol.at[id][0] !== r || sol.at[id][1] !== c || sol.turns[id] !== turns)) {
+              g.state = s;
+              for (const q of g.pieces) g.rebuild(q);
+              g.refresh(false);
+              return { r, c, turns };
+            }
+          }
+      return null;
+    }, bootId);
+    assert.ok(misplaced, 'some lone boot placement cannot be kept');
+    await settle();
+    await act();
+    await settle();
+    assert.equal((await state()).at[bootId], undefined, 'the ghost finger took the misplaced boot out');
+    guard = 0;
+    while (!(await state()).done && guard++ < 30) {
+      if (!(await act())) break;
+    }
+    await finished('toy-drawer');
+    assert.deepEqual(await score(), [0, 1], 'level 6: no misses, one hint');
+
+    // Level 3, 5 and 6 held upright.
     await launch('toy-drawer', 3, 'Mia', 'prek');
     await page.setViewportSize({ width: 768, height: 1024 });
     await settle();
@@ -207,9 +300,12 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await launch('toy-drawer', 5, 'Mia', 'school');
     await settle();
     await screenshot('toy-drawer-5-portrait');
+    await launch('toy-drawer', 6, 'Mia', 'school');
+    await settle();
+    await screenshot('toy-drawer-6-portrait');
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Toy Drawer 1, 3, 4 and 5: a drop on nothing floats home, one hand hint, Close drawer early nudges, the drawer packed by real drags and taps (level 1 0/1, level 3 turned a toy 0/0, level 4 hint, take-out, Start over to the opening three, 0/1; level 5 a drop on the built-in box bounces and flashes it, the hint avoids it, 0/1), portrait screenshots at 3 and 5, passed',
+      'Toy Drawer 1, 3, 4, 5 and 6: a drop on nothing floats home, one hand hint, Close drawer early nudges, the drawer packed by real drags and taps (level 1 0/1, level 3 turned a toy 0/0, level 4 hint, take-out, Start over to the opening three, 0/1; level 5 a drop on the built-in box bounces and flashes it, the hint avoids it, 0/1; level 6 the boot turned by hand, a tap on the toy in its corner selects it, 0/1), portrait screenshots at 3, 5 and 6, passed',
     );
   }
   return { toyDrawerPlay };

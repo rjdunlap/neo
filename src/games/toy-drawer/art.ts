@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch, wood, type ColorName } from '../../art/palette';
-import { sizeAt, TOY_SIZE, type Cell, type ToyKind } from './logic';
+import { outlinePoints, sizeAt, TOY_CELLS, TOY_SIZE, type Cell, type ToyKind } from './logic';
 
 const COLOR: Record<ToyKind, ColorName> = {
   train: 'red',
@@ -10,6 +10,7 @@ const COLOR: Record<ToyKind, ColorName> = {
   book: 'green',
   blocks: 'purple',
   ladder: 'orange',
+  boot: 'teal',
 };
 
 /** The toy upright and unturned, from (0, 0) to (w·s, h·s). Chunky and flat, so its cells read without a grid on it. */
@@ -25,6 +26,18 @@ function draw(kind: ToyKind, s: number): Graphics {
       .fill(sw.fill)
       .stroke({ width: 5, color: sw.line });
     g.arc(W / 2, H / 2, s * 0.3, -0.6, 1.6).stroke({ width: 7, color: 0xffffff, alpha: 0.85 });
+    return g;
+  }
+  if (kind === 'boot') {
+    // Over its four cells only, so its corner shows the floor or the toy tucked in: the shaft up the long side, the toe
+    // along the foot, a darker sole, a light cuff and a pull loop at the top.
+    g.poly(outlinePoints(TOY_CELLS.boot!, s, -pad))
+      .fill(sw.fill)
+      .stroke({ width: 5, color: sw.line, join: 'round' });
+    g.roundRect(pad + 4, H - pad - s * 0.2, W - 2 * pad - 8, s * 0.16, 8).fill(sw.line);
+    g.roundRect(pad + 4, s * 0.32, s - 2 * pad - 8, s * 0.14, 6).fill(sw.light);
+    g.circle(s / 2, pad + s * 0.16, s * 0.1).stroke({ width: 6, color: sw.line });
+    g.circle(W - s * 0.42, H - s * 0.55, s * 0.12).fill(sw.light);
     return g;
   }
   g.roundRect(pad, pad, W - 2 * pad, H - 2 * pad, s * 0.18)

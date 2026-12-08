@@ -20,13 +20,42 @@ import {
   startState,
   TOY_SIZE,
   turn,
+  turnChoices,
   turnToy,
+  TOY_CELLS,
+  outlinePoints,
+  type Cell,
   type Puzzle,
   type State,
   type ToyKind,
 } from './logic';
 
 const allCases = PLANS.flatMap((plan, i) => plan.cases.map((c) => ({ level: i + 1, c, plan })));
+
+/** Every legal arrangement of any subset of toys, at every distinct turn (two toys of one kind counted as distinct). */
+function everyArrangement(p: Puzzle): State[] {
+  const out: State[] = [];
+  const go = (i: number, s: State) => {
+    if (i === p.toys.length) {
+      out.push(copyState(s));
+      return;
+    }
+    const t = p.toys[i];
+    go(i + 1, s);
+    for (const turns of turnChoices(t.kind, p.canTurn))
+      for (let r = 0; r < p.rows; r++)
+        for (let k = 0; k < p.cols; k++) {
+          if (!legal(p, s, t.id, turns, [r, k])) continue;
+          s.turns[t.id] = turns;
+          s.at[t.id] = [r, k];
+          go(i + 1, s);
+          s.at[t.id] = undefined;
+          s.turns[t.id] = 0;
+        }
+  };
+  go(0, emptyState(p));
+  return out;
+}
 
 describe('Toy Drawer rules', () => {
   it.each(allCases.map((x) => [x.level, x.c.toys.join('+') + ` in ${x.c.cols}x${x.c.rows}`, x] as const))(
@@ -56,6 +85,7 @@ describe('Toy Drawer rules', () => {
       if (level >= 3) expect(spare).toBeGreaterThanOrEqual(0);
       if (level === 4) expect(spare >= 1 && spare <= 3).toBe(true);
       if (level === 5) expect(spare >= 1 && spare <= 2).toBe(true);
+      if (level === 6) expect(spare).toBe(1);
     }
   });
 
@@ -219,7 +249,7 @@ describe('Toy Drawer rules', () => {
     }
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
-    expect(LEVELS.school).toEqual({ min: 2, max: 5 });
+    expect(LEVELS.school).toEqual({ min: 2, max: 6 });
   });
 
   describe('level 4, make room for one more', () => {
@@ -291,34 +321,8 @@ describe('Toy Drawer rules', () => {
     const placementsOf = (p: Puzzle, s: State) =>
       p.toys.filter((t) => s.at[t.id]).map((t) => cellsAt(t.kind, s.turns[t.id], s.at[t.id]!));
 
-    /** Every legal arrangement of any subset of toys (two toys of one kind counted as distinct). */
-    function everyArrangement(p: Puzzle): State[] {
-      const out: State[] = [];
-      const go = (i: number, s: State) => {
-        if (i === p.toys.length) {
-          out.push(copyState(s));
-          return;
-        }
-        const t = p.toys[i];
-        go(i + 1, s);
-        const { w, h } = TOY_SIZE[t.kind];
-        for (const turns of w === h ? [0] : [0, 1])
-          for (let r = 0; r < p.rows; r++)
-            for (let k = 0; k < p.cols; k++) {
-              if (!legal(p, s, t.id, turns, [r, k])) continue;
-              s.turns[t.id] = turns;
-              s.at[t.id] = [r, k];
-              go(i + 1, s);
-              s.at[t.id] = undefined;
-              s.turns[t.id] = 0;
-            }
-      };
-      go(0, emptyState(p));
-      return out;
-    }
-
-    it('is the school top, turning on, with a fixture inside the drawer that is one rectangular piece', () => {
-      expect(LEVELS.school!.max).toBe(5);
+    it('is a school level, turning on, with a fixture inside the drawer that is one rectangular piece', () => {
+      expect(LEVELS.school!.max).toBeGreaterThanOrEqual(5);
       expect(LEVELS.prek!.max).toBeLessThan(5);
       expect(plan.canTurn).toBe(true);
       expect(planFor(5)).toBe(plan);
@@ -422,6 +426,122 @@ describe('Toy Drawer rules', () => {
               s = copyState(s);
               s.at[h!.toy] = undefined;
             }
+            expect(++steps).toBeLessThan(p.toys.length * 3 + 3);
+          }
+        }
+      }
+    });
+  });
+
+  describe('level 6, a toy with a corner', () => {
+    const plan = PLANS[5];
+    const puzzles = plan.cases.map((c) => puzzleOf(c, plan.canTurn));
+    const boot = (p: Puzzle) => p.toys.find((t) => t.kind === 'boot')!;
+    const sameCells = (a: readonly Cell[], b: readonly Cell[]) => JSON.stringify(a) === JSON.stringify(b);
+
+    it('the boot is an L of four cells with four distinct turns, never its mirror image', () => {
+      const turns = [0, 1, 2, 3].map((t) => footprint('boot', t));
+      for (const cells of turns) expect(cells).toHaveLength(4);
+      expect(new Set(turns.map((c) => JSON.stringify(c))).size).toBe(4);
+      expect(footprint('boot', 4)).toEqual(turns[0]);
+      const mirror: Cell[] = [
+        [0, 1],
+        [1, 1],
+        [2, 0],
+        [2, 1],
+      ];
+      for (const cells of turns) expect(sameCells(cells, mirror)).toBe(false);
+      expect(turnChoices('boot', true)).toEqual([0, 1, 2, 3]);
+      expect(turnChoices('boot', false)).toEqual([0]);
+      expect(turnChoices('train', true)).toEqual([0, 1]);
+      expect(turnChoices('bear', true)).toEqual([0]);
+      expect(turnChoices('ball', true)).toEqual([0]);
+    });
+
+    it('outlines follow the cells: a rectangle stays a rectangle, the boot is an L with six corners', () => {
+      expect(outlinePoints(footprint('train', 0), 10)).toEqual([0, 0, 30, 0, 30, 10, 0, 10]);
+      expect(outlinePoints(footprint('bear', 0), 10, 2)).toEqual([-2, -2, 22, -2, 22, 22, -2, 22]);
+      expect(outlinePoints(TOY_CELLS.boot!, 10)).toEqual([0, 0, 10, 0, 10, 20, 20, 20, 20, 30, 0, 30]);
+      // Pushed out, the inner corner moves out too (up and right), so the ring stays off the boot's empty corner.
+      expect(outlinePoints(TOY_CELLS.boot!, 10, 1)).toEqual([-1, -1, 11, -1, 11, 19, 21, 19, 21, 31, -1, 31]);
+    });
+
+    it('is the school top, turning on, no fixture and no starting arrangement, one boot per case', () => {
+      expect(LEVELS.school!.max).toBe(6);
+      expect(plan.canTurn).toBe(true);
+      for (const p of puzzles) {
+        expect(p.blocked).toBeUndefined();
+        expect(p.start).toBeUndefined();
+        expect(p.toys.filter((t) => t.kind === 'boot')).toHaveLength(1);
+        expect(spareCells(p)).toBe(1);
+        expect(startState(p)).toEqual(emptyState(p));
+      }
+    });
+
+    it('packs as the definition counts, uses every boot turn, and always tucks a toy into the corner', () => {
+      const counts: number[] = [];
+      const unturned: boolean[] = [];
+      for (const p of puzzles) {
+        const s = solve(p, emptyState(p))!;
+        expect(s).not.toBeNull();
+        expect(complete(p, s)).toBe(true);
+        const full = everyArrangement(p).filter((a) => complete(p, a));
+        counts.push(full.length);
+        const b = boot(p);
+        expect(new Set(full.map((a) => a.turns[b.id]))).toEqual(new Set([0, 1, 2, 3]));
+        // The boot's corner (the empty cells of its bounding box) is covered in every packing.
+        for (const a of full) {
+          const at = a.at[b.id]!;
+          const t = a.turns[b.id];
+          const { w, h } = t % 2 ? { w: 3, h: 2 } : { w: 2, h: 3 };
+          const own = new Set(cellsAt('boot', t, at).map(([r, k]) => `${r},${k}`));
+          const others = new Set(
+            p.toys
+              .filter((x) => x.id !== b.id)
+              .flatMap((x) => cellsAt(x.kind, a.turns[x.id], a.at[x.id]!))
+              .map(([r, k]) => `${r},${k}`),
+          );
+          let tucked = false;
+          for (let r = 0; r < h; r++)
+            for (let k = 0; k < w; k++) {
+              const cell = `${at[0] + r},${at[1] + k}`;
+              if (!own.has(cell) && others.has(cell)) tucked = true;
+            }
+          expect(tucked).toBe(true);
+        }
+        unturned.push(full.some((a) => p.toys.every((x) => a.turns[x.id] === 0)));
+      }
+      expect(counts).toEqual([10, 84, 40, 96, 40]);
+      expect(unturned).toEqual([true, true, true, false, false]);
+    });
+
+    it('a toy in the corner is legal and snapping finds it', () => {
+      for (const p of puzzles) {
+        const b = boot(p);
+        // The boot upright in the top-left; its corner is the cell to the right of its shaft's top.
+        const s = emptyState(p);
+        s.at[b.id] = [0, 0];
+        const ball = { ...p, toys: [...p.toys, { id: 'probe', kind: 'ball' as const }] };
+        expect(legal(ball, s, 'probe', 0, [0, 1])).toBe(true);
+        expect(legal(ball, s, 'probe', 0, [0, 0])).toBe(false);
+        expect(nearestAnchor(ball, s, 'probe', 0, { r: 0.2, c: 1.3 })).toEqual([0, 1]);
+      }
+    });
+
+    it('repeated hints from every legal arrangement reach a full packing', () => {
+      for (const p of puzzles) {
+        for (const start of everyArrangement(p)) {
+          let s = copyState(start);
+          let steps = 0;
+          while (!complete(p, s)) {
+            const h = nextHint(p, s);
+            expect(h).not.toBeNull();
+            s = copyState(s);
+            if (h!.kind === 'place') {
+              expect(legal(p, s, h!.toy, h!.turns, h!.anchor)).toBe(true);
+              s.turns[h!.toy] = h!.turns;
+              s.at[h!.toy] = h!.anchor;
+            } else s.at[h!.toy] = undefined;
             expect(++steps).toBeLessThan(p.toys.length * 3 + 3);
           }
         }
