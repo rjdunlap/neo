@@ -88,7 +88,7 @@ describe('Jar Clues level 6, Half full?', () => {
     for (const b of boards()) {
       const p = pictureAt(b);
       const pic = b.clues[p];
-      const reading = pic.id === 'jar-more' ? 'jarhalf.more' : 'jarhalf.less';
+      const reading = pic.id === 'jar-more' ? 'jarclues.reading.more' : 'jarclues.reading.less';
       const before = allowedBy(b.clues.slice(0, p));
       const k = p + 1;
       // A number the earlier clues allow but the jar's reading rules out, left standing.
@@ -124,7 +124,7 @@ describe('Jar Clues level 6, Half full?', () => {
         );
         expect(h).toMatchObject({ n: HALF, kind: 'standing', clue: pic });
         expect(h!.words).toContain('half mark');
-        expect(faultLine(h!)).toBe('jarhalf.on-mark');
+        expect(faultLine(h!)).toBe('jarclues.fault.on-mark');
         thirty++;
       }
     }
