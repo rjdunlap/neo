@@ -50,6 +50,15 @@ export function workshopArt(row: number): Graphics {
     g.moveTo(-16, 9).lineTo(16, 9).stroke({ width: 3, color: cream, cap: 'round' });
     g.circle(0, 14, 3.5).fill(cream);
     g.circle(0, -17, 2.5).stroke({ width: 2, color: cream });
+  } else if (row === 3) {
+    // Ship's wheel: a ring with eight spokes whose ends poke out as handles.
+    g.circle(0, 0, 10.5).stroke({ width: 3, color: cream });
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      g.moveTo(Math.cos(a) * 3, Math.sin(a) * 3).lineTo(Math.cos(a) * 15.5, Math.sin(a) * 15.5);
+    }
+    g.stroke({ width: 2.5, color: cream, cap: 'round' });
+    g.circle(0, 0, 3.5).fill(cream);
   } else {
     g.circle(0, -11, 4).stroke({ width: 3, color: cream });
     g.moveTo(0, -7)

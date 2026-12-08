@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { levelsInOrder, rangeFor, stepLevel } from '../../progress/difficulty';
 import {
   LEVELS,
   describeLevel,
+  distinctRatios,
   givenMornings,
   RoundCredit,
   arrangement,
@@ -13,6 +15,7 @@ import {
   fullPlans,
   fills,
   generate,
+  isLineUpPlan,
   mostOfFills,
   nextHint,
   planCap,
@@ -560,5 +563,137 @@ describe('Harbor Orders level 5, Three mornings', () => {
       3,
     );
     expect(fullPlans(fb).map((p) => p.join('/'))).toContain('0,3/3,0');
+  });
+});
+
+describe('Harbor Orders level 7, Four workshops', () => {
+  const valid = (order: Order) => {
+    expect(order.rates).toHaveLength(4);
+    expect(order.wanted).toHaveLength(2);
+    expect(order.rates.every((r) => r.length === 2 && r[0] !== r[1])).toBe(true);
+    expect(order.rates.flat().every((n) => Number.isInteger(n) && n >= 1 && n <= 5)).toBe(true);
+    expect(distinctRatios(order.rates)).toBe(true);
+    const low = Math.min(...order.wanted);
+    expect(low).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...order.wanted)).toBeLessThanOrEqual(3 * low);
+    const solution = fewest(order)!;
+    expect(solution.mornings).toBe(3);
+    expect(planCap(7, solution)).toBe(true);
+    expect(mostOfFills(order, 3)).toBe(false);
+    expect(fullPlans(solution).some((plan) => isLineUpPlan(order, plan))).toBe(true);
+    return solution;
+  };
+
+  it('steps grown-ups 6 → 7, skips 5, and uses four workshops and two goods', () => {
+    expect(shape(7)).toEqual({ workshops: 4, goods: 2 });
+    expect(givenMornings(7)).toBe(false);
+    const grownup = rangeFor(LEVELS, 'grownup');
+    expect(levelsInOrder(grownup)).toEqual([1, 2, 3, 4, 6, 7]);
+    expect(levelsInOrder(grownup)).not.toContain(5);
+    expect(stepLevel(6, 1, grownup)).toBe(7);
+    expect(describeLevel(7)).toBe(
+      'Four workshops: line them up by what each gives up, and give each the work it gives up least to do.',
+    );
+  });
+
+  it('draws valid, varied, repeatable boards within the attempt budget', () => {
+    const boards = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const board = generate(7, new Rng(seed * 919 + 7));
+      expect(board.draws).toBeLessThanOrEqual(10000);
+      expect(valid(board.order)).toEqual(board.solution);
+      boards.add(JSON.stringify(board.order));
+      expect(generate(7, new Rng(seed * 919 + 7))).toEqual(board);
+    }
+    expect(boards.size).toBeGreaterThan(45);
+  });
+
+  it('keeps the worked example / fallback board to one plan while most-of makes 21 crates', () => {
+    const order = fallback(7);
+    const solution = valid(order);
+    expect(fullPlans(solution)).toEqual([
+      [
+        [1, 2],
+        [3, 0],
+        [0, 3],
+        [3, 0],
+      ],
+    ]);
+    expect(totals(order, fullPlans(solution)[0])).toEqual([25, 22]);
+    // Most-of puts Oar on boats, Anchor on crates, Bell on boats and Wheel on crates: 21 crates < 25.
+    const mostOf = order.rates.map(([c, b]) => (c > b ? [3, 0] : [0, 3]));
+    expect(totals(order, mostOf)[0]).toBe(21);
+  });
+
+  it('rejects scaled-ratio workshops and off-line-up plans', () => {
+    expect(
+      distinctRatios([
+        [1, 2],
+        [2, 4],
+        [3, 1],
+        [4, 5],
+      ]),
+    ).toBe(false);
+    const order = fallback(7);
+    expect(
+      isLineUpPlan(order, [
+        [0, 3],
+        [3, 0],
+        [0, 3],
+        [3, 0],
+      ]),
+    ).toBe(true);
+    // Two workshops split: invalid line-up.
+    expect(
+      isLineUpPlan(order, [
+        [1, 2],
+        [2, 1],
+        [0, 3],
+        [3, 0],
+      ]),
+    ).toBe(false);
+    // Bell (1/4) makes crates while Wheel (2/1) makes boats: out of order.
+    expect(
+      isLineUpPlan(order, [
+        [0, 3],
+        [3, 0],
+        [3, 0],
+        [0, 3],
+      ]),
+    ).toBe(false);
+  });
+
+  it('walks level 7 help from arbitrary starting plans within four row hints plus morning adjustments', () => {
+    const rng = new Rng(7741);
+    const marks = [null, 0, 1] as const;
+    for (let seed = 1; seed <= 40; seed++) {
+      const { order, solution } = generate(7, new Rng(seed * 1307));
+      const initialMornings = 1 + ((seed - 1) % 6);
+      const plan: Plan = Array.from({ length: 4 }, () =>
+        Array.from({ length: initialMornings }, () => rng.pick<Good | null>([...marks])),
+      );
+      const moveBudget = 4 + Math.abs(initialMornings - solution.mornings);
+      const helpedRows = new Set<number>();
+      for (let moves = 0; moves < moveBudget; moves++) {
+        const hint = nextHint(order, solution, plan);
+        if (hint.kind === 'send') break;
+        if (hint.kind === 'row') {
+          expect(helpedRows.has(hint.row)).toBe(false);
+          helpedRows.add(hint.row);
+          const row = plan[hint.row];
+          const slots = row
+            .map((_, i) => i)
+            .sort((a, b) => Number(row[a] === null) - Number(row[b] === null));
+          const desired = arrangement(hint.counts, solution.mornings);
+          slots.forEach((slot, i) => {
+            row[slot] = desired[i];
+          });
+        }
+        if (hint.kind === 'add') plan.forEach((row) => row.push(null));
+        if (hint.kind === 'remove') plan.forEach((row) => row.pop());
+      }
+      expect(send(order, solution, plan)).toEqual({ kind: 'ready' });
+      expect(nextHint(order, solution, plan)).toEqual({ kind: 'send' });
+    }
   });
 });
