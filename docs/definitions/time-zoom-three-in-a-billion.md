@@ -1,6 +1,6 @@
 # Time Zoom level 3, *Three in one billion* (definition)
 
-Defined 2026-12-08 from [Time Zoom](time-zoom.md#later)'s Later note ("a third path"), as the Next ten line asked: a new card on a new path through 400–200 million years, and a level built on it. Docs only; **not built**. Game page: [Time Zoom](../games/time-zoom.md).
+Defined 2026-12-08 from [Time Zoom](time-zoom.md#later)'s Later note ("a third path"), as the Next ten line asked: a new card on a new path through 400–200 million years, and a level built on it. **Built 2026-12-08** ([verification](../verification/2026-12-08-time-zoom-level-3-three-in-one-billion.md)). Game page: [Time Zoom](../games/time-zoom.md).
 
 **The new card is Arthropleura, not Dimetrodon.** Dimetrodon still has no two pages that load with its dates (see [the dates](#the-new-card-and-its-dates)), so this level takes the line's other choice, "another sourced card on a new path". Arthropleura, the giant millipede about as long as a small car, lived **346 to 290 million years ago**, which sits inside the billion view's 400–200 million piece. No current card uses that piece, so it is a new path.
 

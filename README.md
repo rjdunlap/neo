@@ -269,7 +269,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 6 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 | [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
 | [Zoom Walk](docs/games/zoom-walk.md) | school–grown-up | Tinker Lab | 7 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
-| [Time Zoom](docs/games/time-zoom.md) | school–grown-up | Tinker Lab | 2 | Earth's whole story on one long line, from Earth forming (about 4.5 billion years ago) to now. A painted card's dates are thinner than the card at that scale, so she taps the piece that holds them and presses Zoom in, does it again in the opened billion years, then drags the card onto the 200-million-year close view and presses Hang it. |
+| [Time Zoom](docs/games/time-zoom.md) | school–grown-up | Tinker Lab | 3 | Earth's whole story on one long line, from Earth forming (about 4.5 billion years ago) to now. A painted card's dates are thinner than the card at that scale, so she taps the piece that holds them and presses Zoom in, does it again in the opened billion years, then drags the card onto the 200-million-year close view and presses Hang it. |
 
 <!-- end generated -->
 

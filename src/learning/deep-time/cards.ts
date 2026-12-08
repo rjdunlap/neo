@@ -2,7 +2,7 @@
 // (docs/definitions/time-zoom.md): a card's museum dates, where it hangs, its accepted window, and where a time falls on a
 // line drawn from an older end to a younger one.
 
-/** Every dated card: Timeline Trail 8–9's animals and Time Zoom's Anomalocaris and Stromatolites. */
+/** Every dated card: Timeline Trail 8–9's animals and Time Zoom's Anomalocaris, Arthropleura and Stromatolites. */
 export type DeepId =
   | 'stegosaurus'
   | 'iguanodon'
@@ -11,6 +11,7 @@ export type DeepId =
   | 'basilosaurus'
   | 'mammoth'
   | 'anomalocaris'
+  | 'arthropleura'
   | 'stromatolites';
 export interface DeepCard {
   id: DeepId;
