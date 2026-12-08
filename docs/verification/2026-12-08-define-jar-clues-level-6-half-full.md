@@ -1,0 +1,5 @@
+# 2026-12-08 — Define Jar Clues level 6, Half full? (PR #2967)
+
+**Changed:** Defined Jar Clues level 6, *Half full?* ([definition](../definitions/jar-clues-picture-clue.md)), from Next ten line 2989 (docs only; the line came from refill PR #2966). A new `picture` clue ("Look at the jar. Is it more or less than half full?") is read from a half mark etched on the plain jar and replaces the range clues; the count stays at least 8 from 30, so the pile's visible surface is about 25 units clear of the mark. The grown-up ladder becomes 1, 2, 3, 4, 6. A scratch Python prototype of the clue table, validity and greedy draw (not committed) kept 3,444 of 20,000 draws (about 5.8 per board), 38 of the 40 allowed counts and 1,329 different boards, with the picture clue at every place. The pile clearance was worked from `pile()` in `logic.ts`. Back-links were added to the levels 1–4 definition's later proposals and the docs map. Line 2989 was removed and the build line 3009 added.
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** code checks (docs only).
