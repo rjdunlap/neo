@@ -92,7 +92,7 @@ class Round implements Game {
     this.key.hitArea = centered(KEY.w, KEY.h);
     onTap(this.key, () => {
       this.press(this.key);
-      if (!this.busy) void ctx.say(this.round.level === 4 ? 'pollennone.key' : 'pollen.key');
+      if (!this.busy) void ctx.say(this.round.level === 4 ? 'pollen.none.key' : 'pollen.key');
     });
     this.flyOn.addChild(this.flyOnArt, Object.assign(beePicture(1.5), { x: -22, y: -36 }));
     onTap(this.flyOn, () => this.tapFlyOn(), { radius: HIVE / 2 });
@@ -101,7 +101,7 @@ class Round implements Game {
       () => {
         this.press(this.tag);
         const kind = this.round.beeKind;
-        if (kind && !this.busy) void ctx.say('pollennone.came', { kind });
+        if (kind && !this.busy) void ctx.say('pollen.none.came', { kind });
       },
       { radius: TAG / 2 },
     );
@@ -189,7 +189,7 @@ class Round implements Game {
       void this.ctx.instruct('pollen.ask.choose', { kind: flowers[source].kind });
     } else if (level === 4) {
       const kind = this.round.beeKind;
-      if (kind && !this.round.patchEnded) void this.ctx.instruct('pollennone.ask', { kind });
+      if (kind && !this.round.patchEnded) void this.ctx.instruct('pollen.none.ask', { kind });
     } else if (level === 3) {
       void this.ctx.instruct(
         readyToCompare
@@ -307,13 +307,13 @@ class Round implements Game {
     if (result.ended) {
       this.clearHints();
       void this.work(async () => {
-        await this.ctx.say('pollennone.flyon', { kind });
+        await this.ctx.say('pollen.none.flyon', { kind });
         if (this.ctx.alive) await this.flyAway();
       });
       return;
     }
     if (result.missed) sfx.boing();
-    void this.ctx.say('pollennone.miss-flyon');
+    void this.ctx.say('pollen.none.miss-flyon');
     if (result.showHint) {
       this.keyHint = kind;
       this.flowerHint = this.round.partner;
@@ -338,7 +338,7 @@ class Round implements Game {
       this.ask();
       return;
     }
-    await this.ctx.say('pollennone.done');
+    await this.ctx.say('pollen.none.done');
     if (this.ctx.alive) await this.showLater();
   }
 
@@ -428,7 +428,7 @@ class Round implements Game {
       case 'key':
         this.keyHint = move.kind;
         this.draw();
-        await this.ctx.say(this.round.level === 4 ? 'pollennone.key' : 'pollen.key');
+        await this.ctx.say(this.round.level === 4 ? 'pollen.none.key' : 'pollen.key');
         if (!this.ctx.alive) return;
         this.flowerHint = move.id;
         this.ask();
@@ -436,7 +436,7 @@ class Round implements Game {
       case 'flyon':
         this.keyHint = move.kind;
         this.draw();
-        await this.ctx.say('pollennone.key');
+        await this.ctx.say('pollen.none.key');
         if (!this.ctx.alive) return;
         this.flyOnHint = true;
         this.ask();
