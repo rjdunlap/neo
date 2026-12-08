@@ -1,6 +1,6 @@
 # Pollinator Post, levels 1–3 (definition)
 
-**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and queued to build. Other later rungs need their own packet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). Other later rungs need their own packet.
 
 Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
@@ -177,7 +177,7 @@ Defined 2026-12-08 from this packet's later rungs ("a patch where no flower can 
 - **A miss:** the first tap of each different-kind flower in a patch (the bee still flies there and sips, `pollen.miss.kind`, and its dots join the bee, exactly as level 2), and the first **fly on** tap in a partner patch: the bee stays and Pip says "Look again. One flower here has the same shape as the dots." Tapping a wrong flower in a none-here patch is the same kind-mismatch miss; it never ends the patch.
 - **Glow after two misses** (the shell's `missEvery`): the key row for the bee's kind, then the partner or the **fly on** button.
 - **Show a hint:** first glows the key row for the bee's kind, then the partner or the **fly on** button. Each request counts one hint; at most two requests in a patch leave one glowing tap that ends it.
-- **Finish:** after the third patch. The later picture shows the round's helped flowers (one or two, one per partner patch) in a row and turns them into seed pods, then `ctx.finish({ misses, hints })` once. The finish line is `pollen.done.none`: "Pollen only helps flowers of its own kind. Sometimes the right answer is none here."
+- **Finish:** after the third patch. The later picture shows the round's helped flowers (one or two, one per partner patch) in a row and turns them into seed pods, then `ctx.finish({ misses, hints })` once. The finish line is `pollennone.done`: "Pollen only helps flowers of its own kind. Sometimes the right answer is none here."
 - **Restart:** the same three patches from the first, counts kept.
 
 ### Screen
@@ -200,16 +200,16 @@ Defined 2026-12-08 from this packet's later rungs ("a patch where no flower can 
 
 - **How-to step** (`from: 4`): "If no flower has the same shape as the dots, tap the leaf arrow to fly on." **Finish** (`from: 4`): "Help or fly on at all three patches." Level 3's steps gain `to: 3`.
 - **Ghost finger:** at level 4, taps the partner in a partner patch and **fly on** in a none-here patch.
-- **Voice** (`pollen.*` is not a rendered prefix, so no clips are needed; slotted lines stay on device speech):
+- **Voice:** `pollen` is a rendered prefix, so level 4 ships its six lines as `pollennone.*` on device speech; a voice pass renames them `pollen.none.*` and renders the three slot-free clips (the Next ten line *Pollinator Post level 4's voice clips*). Slotted lines stay on device speech.
 
 | ID | Line |
 | --- | --- |
-| `pollen.ask.none` | This bee has {kind} pollen. Can it help a flower here? |
-| `pollen.came` | This pollen came from a {kind} flower next door. |
-| `pollen.flyon` | No {kind} flowers here. The bee flies on to find some. |
-| `pollen.miss.flyon` | Look again. One flower here has the same shape as the dots. |
-| `pollen.key4` | Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers. |
-| `pollen.done.none` | Pollen only helps flowers of its own kind. Sometimes the right answer is none here. |
+| `pollennone.ask` | This bee has {kind} pollen. Can it help a flower here? |
+| `pollennone.came` | This pollen came from a {kind} flower next door. |
+| `pollennone.flyon` | No {kind} flowers here. The bee flies on to find some. |
+| `pollennone.miss-flyon` | Look again. One flower here has the same shape as the dots. |
+| `pollennone.key` | Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers. |
+| `pollennone.done` | Pollen only helps flowers of its own kind. Sometimes the right answer is none here. |
 
 **Claims:** no new biology. Level 4 rests on `c4` (pollen from a different kind does not help) and `c3`'s "can help"; the build re-cites the level 1–3 source check for `c4` in its verification entry.
 

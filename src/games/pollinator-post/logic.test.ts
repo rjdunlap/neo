@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
-import { LEVELS, PollinatorRound, describeLevel, visit, type Flower, type Trip } from './logic';
+import { ALL_KINDS, LEVELS, PollinatorRound, describeLevel, visit, type Flower, type Trip } from './logic';
+import { VOICE } from './voice';
+
+/** A 32-bit FNV-1a fingerprint, to pin a long deal list without storing it. */
+const fingerprint = (text: string) =>
+  [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16);
+/** Levels 1–3 over seeds 0–199, recorded on main before the level 4 change (2026-12-08). */
+const BEFORE_LEVEL_4 = 'db8bd1d8';
 
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 const deal = (level: number, seed = 42) => new PollinatorRound(level, new Rng(seed));
@@ -70,7 +77,7 @@ describe('the patch model', () => {
     const levels = Object.keys(LEVELS).flatMap((band) =>
       levelsInOrder(rangeFor(LEVELS, band as keyof typeof LEVELS)),
     );
-    expect(levels).toEqual([1, 1, 2, 2, 3]);
+    expect(levels).toEqual([1, 1, 2, 2, 3, 4]);
     for (const level of new Set(levels)) {
       expect(describeLevel(level)).toBeTruthy();
       for (const seed of SEEDS) {
@@ -247,5 +254,166 @@ describe('level 3, compare two routes', () => {
     round.reset();
     expect(round.planHelped).toEqual([undefined, undefined]);
     expect(round.counts).toEqual({ misses: 0, hints: 1 });
+  });
+});
+
+describe('level 4, none here', () => {
+  /** Every order of every subset of the patch's wrong flowers. */
+  const wrongRuns = (ids: readonly number[]) =>
+    ids
+      .reduce<number[][]>((subsets, id) => [...subsets, ...subsets.map((s) => [...s, id])], [[]])
+      .flatMap((subset) => orders(subset));
+
+  it('deals three patches of three different kinds, one or two with none here, the bee kind changing each time', () => {
+    const counts = new Set<number>();
+    for (const seed of SEEDS) {
+      const round = deal(4, seed);
+      expect(round.patches).toHaveLength(3);
+      const none = round.patches.filter(({ partner }) => partner === undefined).length;
+      expect([1, 2]).toContain(none);
+      counts.add(none);
+      round.patches.forEach((patch, i) => {
+        const kinds = patch.flowers.slice(1).map(({ kind }) => kind);
+        expect(new Set(kinds).size).toBe(3);
+        expect(patch.flowers[0]).toEqual({ id: 0, kind: patch.beeKind });
+        expect(patch.flowers.map(({ id }) => id)).toEqual([0, 1, 2, 3]);
+        expect(kinds.filter((kind) => kind === patch.beeKind).length).toBe(
+          patch.partner === undefined ? 0 : 1,
+        );
+        if (i) expect(patch.beeKind).not.toBe(round.patches[i - 1].beeKind);
+      });
+    }
+    expect(counts).toEqual(new Set([1, 2]));
+    expect(new Set(SEEDS.flatMap((seed) => deal(4, seed).patches.map(({ beeKind }) => beeKind)))).toEqual(
+      new Set(ALL_KINDS),
+    );
+  });
+
+  it('after any order of wrong stops, only the partner (or nothing) can still be helped', () => {
+    const failed: string[] = [];
+    for (const seed of SEEDS.slice(0, 50)) {
+      for (const patch of deal(4, seed).patches) {
+        const wrong = patch.flowers.filter(({ id }) => id > 0 && id !== patch.partner).map(({ id }) => id);
+        for (const run of wrongRuns(wrong)) {
+          let trip = visit({ load: [], helped: [] }, patch.flowers, patch.flowers[0]);
+          for (const id of run) trip = visit(trip, patch.flowers, patch.flowers[id]);
+          if (trip.helped.length) failed.push(`${seed}: wrong stops ${run} helped ${trip.helped}`);
+          const helpable = patch.flowers
+            .slice(1)
+            .filter((flower) => visit(trip, patch.flowers, flower).helped.length > 0)
+            .map(({ id }) => id);
+          if (helpable.join() !== (patch.partner === undefined ? '' : String(patch.partner)))
+            failed.push(`${seed}: after ${run} could help ${helpable}`);
+        }
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+
+  it('ends a patch on the partner or on fly on with none here, never on fly on beside a partner', () => {
+    for (const seed of SEEDS) {
+      const round = deal(4, seed);
+      expect(round.visit(0)).toBeUndefined();
+      for (let p = 0; p < 3; p++) {
+        expect(round.patch).toBe(p);
+        const { partner } = round.patches[p];
+        if (partner === undefined) {
+          expect(round.flyOn()).toEqual({ ended: true, missed: false, showHint: false });
+        } else {
+          expect(round.flyOn()?.ended).toBe(false);
+          expect(round.patchEnded).toBe(false);
+          expect(round.visit(partner)).toMatchObject({ newlyHelped: true, endsPatch: true, missed: false });
+        }
+        expect(round.patchEnded).toBe(true);
+        expect(round.visit(1)).toBeUndefined();
+        expect(round.flyOn()).toBeUndefined();
+        expect(round.readyToFinish).toBe(false);
+        expect(round.nextPatch()).toBe(true);
+      }
+      expect(round.readyToFinish).toBe(true);
+      const helped = round.patches
+        .filter(({ partner }) => partner !== undefined)
+        .map(({ beeKind }) => beeKind);
+      expect(round.flowers.slice(1).map(({ kind }) => kind)).toEqual(helped);
+      expect(round.trip.helped).toEqual(round.flowers.slice(1).map(({ id }) => id));
+      expect(round.finish()).toBeDefined();
+      expect(round.finish()).toBeUndefined();
+    }
+  });
+
+  it('counts a miss once per wrong flower per patch and once per partner patch for fly on, keeping them over Start again', () => {
+    for (const seed of SEEDS) {
+      const round = deal(4, seed);
+      let misses = 0;
+      for (let p = 0; p < 3; p++) {
+        const { partner, flowers } = round.patches[p];
+        const wrong = flowers.filter(({ id }) => id > 0 && id !== partner).map(({ id }) => id);
+        for (const id of wrong) {
+          expect(round.visit(id)).toMatchObject({ missed: true, newlyHelped: false });
+          expect(round.visit(id)?.missed).toBe(false);
+          misses++;
+        }
+        if (partner !== undefined) {
+          expect(round.flyOn()?.missed).toBe(true);
+          expect(round.flyOn()?.missed).toBe(false);
+          misses++;
+        }
+        if (p === 0) {
+          round.reset();
+          expect(round.patch).toBe(0);
+          for (const id of wrong) expect(round.visit(id)?.missed).toBe(false);
+          if (partner !== undefined) expect(round.flyOn()?.missed).toBe(false);
+        }
+        if (partner !== undefined) round.visit(partner);
+        else round.flyOn();
+        round.nextPatch();
+      }
+      expect(round.counts.misses).toBe(misses);
+    }
+  });
+
+  it('leads to the answer with one hint request a patch, counting each request', () => {
+    for (const seed of SEEDS) {
+      const round = deal(4, seed);
+      for (let p = 0; p < 3; p++) {
+        const hint = round.hint();
+        const { partner, beeKind } = round.patches[p];
+        if (partner === undefined) {
+          expect(hint).toEqual({ type: 'flyon', kind: beeKind });
+          expect(round.flyOn()?.ended).toBe(true);
+        } else {
+          expect(hint).toEqual({ type: 'key', kind: beeKind, id: partner });
+          expect(round.visit(partner)?.endsPatch).toBe(true);
+        }
+        expect(round.hint()).toBeUndefined();
+        round.nextPatch();
+      }
+      expect(round.counts.hints).toBe(3);
+      expect(round.finish()).toMatchObject({ misses: 0, hints: 3 });
+    }
+  });
+
+  it('keeps levels 1–3 dealing exactly as before level 4 existed (no heart)', () => {
+    const out: unknown[] = [];
+    for (const level of [1, 2, 3]) {
+      for (const seed of SEEDS) {
+        const r = deal(level, seed);
+        expect(r.flowers.some(({ kind }) => kind === 'heart')).toBe(false);
+        out.push([r.flowers, r.source, r.partner, r.plans, r.winningPlan]);
+      }
+    }
+    expect(fingerprint(JSON.stringify(out))).toBe(BEFORE_LEVEL_4);
+  });
+
+  it('has every level 4 line in voice.ts', () => {
+    for (const id of [
+      'pollennone.ask',
+      'pollennone.came',
+      'pollennone.flyon',
+      'pollennone.miss-flyon',
+      'pollennone.key',
+      'pollennone.done',
+    ])
+      expect(VOICE).toHaveProperty([id]);
   });
 });

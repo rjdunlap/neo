@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { square, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
-import { CHOOSE, HIVE, KEY, RESTART, patchLayout } from './layout';
+import { CHOOSE, HIVE, KEY, RESTART, TAG, patchLayout } from './layout';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -12,11 +12,13 @@ const views = {
 };
 
 describe.each(Object.entries(views))('Pollinator Post on %s', (_, view) => {
-  it.each([1, 2, 3])('keeps every level %i target large, clear and inside the play area', (level) => {
+  it.each([1, 2, 3, 4])('keeps every level %i target large, clear and inside the play area', (level) => {
     const L = patchLayout(view, level);
-    const targets = L.flowers.map((p, id) => square(`flower ${id}`, p, L.flowerRadius * 2));
+    const patch = level === 4 ? L.flowers.slice(1) : L.flowers;
+    const targets = patch.map((p, id) => square(`flower ${id}`, p, L.flowerRadius * 2));
     if (level === 1) targets.push(square('hive', L.hive, HIVE));
-    if (level === 2) targets.push({ what: 'pollen key', ...L.key, ...KEY });
+    if (level === 2 || level === 4) targets.push({ what: 'pollen key', ...L.key, ...KEY });
+    if (level === 4) targets.push(square('fly on', L.hive, HIVE), square('came from', L.tag, TAG));
     if (level === 3) {
       L.cards.forEach((card, i) => {
         targets.push({
@@ -42,8 +44,8 @@ describe.each(Object.entries(views))('Pollinator Post on %s', (_, view) => {
     }
     targets.push(square('start again', L.again, RESTART));
     expect(uprightProblems(view, targets)).toEqual([]);
-    for (const [i, a] of L.flowers.entries()) {
-      for (const b of L.flowers.slice(i + 1))
+    for (const [i, a] of patch.entries()) {
+      for (const b of patch.slice(i + 1))
         expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(200);
     }
   });
@@ -54,4 +56,18 @@ it('keeps the comparison cards above the caption bubble on a short portrait phon
   const layout = patchLayout(place.game, 3);
   expect(place.mode).toBe('bubble');
   for (const card of layout.cards) expect(card.y + layout.cardHeight / 2).toBeLessThan(place.band!.y);
+});
+
+it("keeps level 4's fly on button and came-from tag clear of the caption bubble on a short portrait phone", () => {
+  const place = captionPlace(computeView(390, 625, NO_INSETS, true), true);
+  const layout = patchLayout(place.game, 4);
+  const band = place.band!;
+  expect(place.mode).toBe('bubble');
+  for (const [p, size] of [
+    [layout.hive, HIVE],
+    [layout.tag, TAG],
+  ] as const) {
+    const clear = p.y + size / 2 <= band.y || p.x - size / 2 >= band.x + band.w || p.x + size / 2 <= band.x;
+    expect(clear).toBe(true);
+  }
 });

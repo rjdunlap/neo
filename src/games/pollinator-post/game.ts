@@ -6,8 +6,8 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { BEE_COLORS, beePicture, head, hive, plant, pod, pollen } from './art';
-import { CHOOSE, HIVE, KEY, RESTART, patchLayout } from './layout';
-import { FLOWER_KINDS, PollinatorRound, type FlowerKind } from './logic';
+import { CHOOSE, HIVE, KEY, RESTART, TAG, patchLayout } from './layout';
+import { ALL_KINDS, FLOWER_KINDS, PollinatorRound, type FlowerKind } from './logic';
 
 function centered(w: number, h: number) {
   return new Rectangle(-w / 2, -h / 2, w, h);
@@ -30,6 +30,9 @@ class Round implements Game {
   private readonly key = new Graphics();
   private readonly hive = new Graphics();
   private readonly again = new Graphics();
+  private readonly flyOn = new Container();
+  private readonly flyOnArt = new Graphics();
+  private readonly tag = new Graphics();
   private readonly flowers: Graphics[];
   private readonly cards: Graphics[];
   private readonly runs: Graphics[];
@@ -53,6 +56,8 @@ class Round implements Game {
   private planHint?: number;
   private chooseHint?: number;
   private hiveHint = false;
+  private flyOnHint = false;
+  private away?: { t: number };
   private keyHint?: FlowerKind;
   private flight?: { from?: number; to: number; t: number };
   private sip?: { id: number; t: number; kind: FlowerKind; pickup: boolean; transfer: boolean };
@@ -87,8 +92,19 @@ class Round implements Game {
     this.key.hitArea = centered(KEY.w, KEY.h);
     onTap(this.key, () => {
       this.press(this.key);
-      if (!this.busy) void ctx.say('pollen.key');
+      if (!this.busy) void ctx.say(this.round.level === 4 ? 'pollennone.key' : 'pollen.key');
     });
+    this.flyOn.addChild(this.flyOnArt, Object.assign(beePicture(1.5), { x: -22, y: -36 }));
+    onTap(this.flyOn, () => this.tapFlyOn(), { radius: HIVE / 2 });
+    onTap(
+      this.tag,
+      () => {
+        this.press(this.tag);
+        const kind = this.round.beeKind;
+        if (kind && !this.busy) void ctx.say('pollennone.came', { kind });
+      },
+      { radius: TAG / 2 },
+    );
     onTap(
       this.hive,
       () => {
@@ -128,6 +144,8 @@ class Round implements Game {
       this.dust,
       this.key,
       this.hive,
+      this.flyOn,
+      this.tag,
       this.again,
       ...this.cards,
       ...this.runs,
@@ -142,7 +160,7 @@ class Round implements Game {
   start() {
     this.started = true;
     const source = this.round.source;
-    if (source === undefined) {
+    if (source === undefined || this.round.level === 4) {
       this.ask();
       return;
     }
@@ -153,7 +171,7 @@ class Round implements Game {
   }
 
   update() {
-    if (this.flight || this.sip || this.later) this.drawMotion();
+    if (this.flight || this.sip || this.later || this.away) this.drawMotion();
   }
 
   resize(view: View) {
@@ -169,6 +187,9 @@ class Round implements Game {
       void this.ctx.instruct(line);
     } else if (level === 2 && source !== undefined) {
       void this.ctx.instruct('pollen.ask.choose', { kind: flowers[source].kind });
+    } else if (level === 4) {
+      const kind = this.round.beeKind;
+      if (kind && !this.round.patchEnded) void this.ctx.instruct('pollennone.ask', { kind });
     } else if (level === 3) {
       void this.ctx.instruct(
         readyToCompare
@@ -190,13 +211,15 @@ class Round implements Game {
   private clearHints() {
     this.flowerHint = this.planHint = this.chooseHint = undefined;
     this.keyHint = undefined;
-    this.hiveHint = false;
+    this.hiveHint = this.flyOnHint = false;
   }
 
   private reset() {
     this.round.reset();
     this.clearHints();
-    this.rested = this.round.source;
+    // At level 4 the source is next door (the tag), so the bee waits on its perch.
+    this.rested = this.round.level === 4 ? undefined : this.round.source;
+    this.away = undefined;
     this.beePlan = this.queuedFlower = undefined;
     this.draw();
     if (this.started) this.ask();
@@ -261,8 +284,62 @@ class Round implements Game {
           void this.ctx.say('pollen.miss.kind', { kind });
         } else if (id === source) void this.ctx.say('pollen.own', { kind });
         else void this.ctx.say('pollen.sip');
+      } else if (level === 4) {
+        const kind = this.round.beeKind!;
+        if (result.endsPatch) {
+          await this.ctx.say('pollen.helped', { kind });
+          if (this.ctx.alive) await this.flyAway();
+        } else if (result.missed) {
+          sfx.boing();
+          void this.ctx.say('pollen.miss.kind', { kind });
+        } else void this.ctx.say('pollen.sip');
       }
     });
+  }
+
+  /** Level 4's leaf arrow: fly on from a patch with no flower of the bee's kind. */
+  private tapFlyOn() {
+    if (this.busy || this.later || this.round.finished) return;
+    const kind = this.round.beeKind;
+    const result = this.round.flyOn();
+    if (!result || !kind) return;
+    this.press(this.flyOn);
+    if (result.ended) {
+      this.clearHints();
+      void this.work(async () => {
+        await this.ctx.say('pollennone.flyon', { kind });
+        if (this.ctx.alive) await this.flyAway();
+      });
+      return;
+    }
+    if (result.missed) sfx.boing();
+    void this.ctx.say('pollennone.miss-flyon');
+    if (result.showHint) {
+      this.keyHint = kind;
+      this.flowerHint = this.round.partner;
+    }
+    this.draw();
+  }
+
+  /** Level 4: the bee buzzes off over the far hedge and the next patch comes in (or, after the third, the later picture). */
+  private async flyAway() {
+    this.clearHints();
+    const away = { t: 0 };
+    this.away = away;
+    sfx.hum(5, 0.3);
+    await this.ctx.tw.to(away, { t: 1 }, { duration: this.ctx.demo ? 0.5 : 0.85, ease: ease.linear });
+    if (!this.ctx.alive) return;
+    this.away = undefined;
+    this.queuedFlower = undefined;
+    this.round.nextPatch();
+    this.rested = undefined;
+    this.draw();
+    if (!this.round.readyToFinish) {
+      this.ask();
+      return;
+    }
+    await this.ctx.say('pollennone.done');
+    if (this.ctx.alive) await this.showLater();
   }
 
   private async flyTo(id: number) {
@@ -279,6 +356,7 @@ class Round implements Game {
     if (this.flowerHint === id) this.clearHints();
     if (result.showHint) {
       this.flowerHint = this.round.partner;
+      this.flyOnHint = this.round.level === 4 && this.round.partner === undefined;
       const source = this.round.source;
       if (source !== undefined) this.keyHint = this.round.flowers[source].kind;
     }
@@ -350,9 +428,17 @@ class Round implements Game {
       case 'key':
         this.keyHint = move.kind;
         this.draw();
-        await this.ctx.say('pollen.key');
+        await this.ctx.say(this.round.level === 4 ? 'pollennone.key' : 'pollen.key');
         if (!this.ctx.alive) return;
         this.flowerHint = move.id;
+        this.ask();
+        break;
+      case 'flyon':
+        this.keyHint = move.kind;
+        this.draw();
+        await this.ctx.say('pollennone.key');
+        if (!this.ctx.alive) return;
+        this.flyOnHint = true;
         this.ask();
         break;
       case 'plan':
@@ -405,36 +491,82 @@ class Round implements Game {
       .fill(swatch.blue.light)
       .ellipse(this.view.w * 0.5, this.view.h * 0.95, this.view.w * 0.78, this.view.h * 0.66)
       .fill(grass);
+    const level = this.round.level;
+    if (level === 4 && !this.later) {
+      // Three paper leaves, one per patch, fill in as each is done (decorative).
+      const done = this.round.patch + (this.round.patchEnded ? 1 : 0);
+      this.layout.leaves.forEach(({ x, y }, i) => {
+        this.ground
+          .ellipse(x, y, 20, 13)
+          .fill(i < done ? swatch.green.fill : cream)
+          .stroke({ color: swatch.green.line, width: 3 });
+        this.ground
+          .moveTo(x - 14, y)
+          .lineTo(x + 14, y)
+          .stroke({ color: swatch.green.line, width: 2 });
+      });
+    }
     this.flowers.forEach((flower, i) => {
       flower.position.copyFrom(flowers[i]);
       flower.hitArea = centered(flowerRadius * 2, flowerRadius * 2);
-      flower.eventMode = this.round.level === 3 || this.later ? 'none' : 'static';
+      // Level 4's flower 0 is the source next door, shown only on the tag.
+      flower.visible = !(level === 4 && i === 0) && i < this.round.flowers.length;
+      flower.eventMode = level === 3 || this.later || !flower.visible ? 'none' : 'static';
     });
     this.again.position.copyFrom(this.layout.again);
     this.again.visible = !this.later;
     this.key.position.copyFrom(key);
-    this.key.visible = this.round.level === 2 && !this.later;
+    this.key.visible = (level === 2 || level === 4) && !this.later;
     if (this.key.visible) {
       this.key.clear();
       panel(this.key, KEY.w, KEY.h, cream, swatch.green.line);
-      FLOWER_KINDS.forEach((kind, i) => {
-        const x = (i - 1) * 153;
+      // Level 4 fits a fourth entry, heart, in the same card: 115 units apart instead of 153.
+      const four = level === 4;
+      const kinds = four ? ALL_KINDS : FLOWER_KINDS;
+      const k = four ? 0.75 : 1;
+      kinds.forEach((kind, i) => {
+        const x = (i - (kinds.length - 1) / 2) * (four ? 115 : 153);
         if (kind === this.keyHint) {
           this.key
-            .roundRect(x - 70, -46, 140, 92, 18)
+            .roundRect(x - 70 * k, -46, 140 * k, 92, 18)
             .fill(swatch.yellow.light)
             .stroke({ color: swatch.yellow.line, width: 4 });
         }
-        pollen(this.key, kind, x - 40, 0, 15);
+        pollen(this.key, kind, x - 40 * k, 0, 15 * k);
         this.key
-          .moveTo(x - 15, 0)
-          .lineTo(x + 2, 0)
+          .moveTo(x - 15 * k, 0)
+          .lineTo(x + 2 * k, 0)
           .stroke({ color: swatch.green.line, width: 3 });
-        head(this.key, kind, x + 39, 0, 32);
+        head(this.key, kind, x + 39 * k, 0, 32 * k);
       });
     }
+    const beeKind = this.round.beeKind;
+    this.flyOn.position.copyFrom(home);
+    this.flyOn.visible = level === 4 && !this.later;
+    this.flyOnArt.clear();
+    if (this.flyOn.visible) {
+      // A paper leaf arrow with a little bee on it, pointing to the far hedge.
+      panel(this.flyOnArt, 128, 128, cream, swatch.green.line, this.flyOnHint);
+      this.flyOnArt
+        .poly([-46, -6, 8, -6, 8, -30, 50, 12, 8, 54, 8, 30, -46, 30])
+        .fill(swatch.green.fill)
+        .stroke({ color: swatch.green.line, width: 4, join: 'round' });
+      this.flyOnArt
+        .moveTo(-38, 12)
+        .lineTo(34, 12)
+        .stroke({ color: swatch.green.line, width: 3, cap: 'round' });
+    }
+    this.tag.position.copyFrom(this.layout.tag);
+    this.tag.visible = level === 4 && !this.later && beeKind !== undefined;
+    this.tag.clear();
+    if (this.tag.visible && beeKind) {
+      // The flower next door the pollen came from, behind a strip of hedge.
+      panel(this.tag, TAG, TAG, swatch.white.fill, swatch.green.line);
+      head(this.tag, beeKind, 0, -10, 34);
+      this.tag.roundRect(-TAG / 2 + 8, 26, TAG - 16, 22, 11).fill(swatch.green.fill);
+    }
     this.hive.position.copyFrom(home);
-    this.hive.visible = this.round.level === 1 && this.round.readyToFinish && !this.later;
+    this.hive.visible = level === 1 && this.round.readyToFinish && !this.later;
     this.hive.clear();
     if (this.hiveHint)
       this.hive.circle(0, 0, 77).fill(swatch.yellow.light).stroke({ color: swatch.yellow.line, width: 5 });
@@ -504,9 +636,10 @@ class Round implements Game {
     const falling = later && later.t > 0.49;
     const tFall = later ? Math.max(0, (later.t - 0.49) / 0.51) : 0;
     this.flowers.forEach((flower, id) => {
+      flower.clear();
+      if (!flower.visible) return;
       const kind = this.round.flowers[id].kind;
       const helped = this.round.trip.helped.includes(id);
-      flower.clear();
       flower
         .ellipse(0, radius * 1.22, radius * 0.49, radius * 0.12)
         .fill({ color: swatch.green.line, alpha: 0.17 });
@@ -533,9 +666,10 @@ class Round implements Game {
     const to = flight ? this.landing(flight.to) : from;
     const f = flight?.t ?? 0;
     const dip = sip ? Math.sin(Math.PI * sip.t) * 12 : 0;
+    const gone = this.away ? ease.inQuad(this.away.t) : 0;
     this.bee.position.set(
-      from.x + (to.x - from.x) * f,
-      from.y + (to.y - from.y) * f - Math.sin(Math.PI * f) * 64 + dip,
+      from.x + (to.x - from.x) * f + gone * this.view.w,
+      from.y + (to.y - from.y) * f - Math.sin(Math.PI * f) * 64 + dip - gone * 260,
     );
     // While perched, the bee responds to the flower tap underneath it.
     this.bee.eventMode = this.rested === undefined && !flight && !later ? 'static' : 'none';
@@ -604,6 +738,10 @@ class Round implements Game {
       return next ? { tap: { on: this.flowers[next.id] } } : null;
     }
     if (level === 2 && partner !== undefined) return { tap: { on: this.flowers[partner] } };
+    if (level === 4) {
+      if (this.round.patchEnded) return null;
+      return { tap: { on: partner === undefined ? this.flyOn : this.flowers[partner] } };
+    }
     if (level === 3 && winningPlan !== undefined) {
       return {
         tap: { on: readyToCompare ? this.choices[winningPlan] : this.runs[planHelped.findIndex((r) => !r)] },

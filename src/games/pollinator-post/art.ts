@@ -3,7 +3,19 @@ import { drawBee } from '../../art/bee';
 import { cream, grass, ink, swatch } from '../../art/palette';
 import type { FlowerKind } from './logic';
 
-const PETALS = { star: swatch.yellow, bell: swatch.pink, cup: swatch.blue };
+const PETALS = { star: swatch.yellow, bell: swatch.pink, cup: swatch.blue, heart: swatch.purple };
+
+/** A heart pointing away from (x, y) along `angle`, its tip at the centre side; `r` is its length. */
+function heart(g: Graphics, x: number, y: number, r: number, angle: number) {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  // Points in the heart's own frame: +v runs from the tip out to the notch.
+  const at = (u: number, v: number): [number, number] => [x + v * c - u * s, y + v * s + u * c];
+  g.moveTo(...at(0, 0))
+    .bezierCurveTo(...at(-0.75 * r, 0.25 * r), ...at(-0.62 * r, 1.05 * r), ...at(0, 0.78 * r))
+    .bezierCurveTo(...at(0.62 * r, 1.05 * r), ...at(0.75 * r, 0.25 * r), ...at(0, 0))
+    .closePath();
+}
 export const BEE_COLORS = [swatch.teal, swatch.purple] as const;
 
 export function pollen(g: Graphics, kind: FlowerKind, x: number, y: number, r: number, large = false) {
@@ -16,6 +28,11 @@ export function pollen(g: Graphics, kind: FlowerKind, x: number, y: number, r: n
       .quadraticCurveTo(x + r * 0.72, y + r * 0.05, x + r, y + r * 0.52)
       .quadraticCurveTo(x, y + r, x - r, y + r * 0.52)
       .closePath();
+  }
+  if (kind === 'heart') {
+    // A pollen dot is one small heart, point down; the flower is four heart petals around its middle.
+    if (large) for (let i = 0; i < 4; i++) heart(g, x, y, r * 1.05, (i * Math.PI) / 2 - Math.PI / 4);
+    else heart(g, x, y + r * 0.62, r * 1.3, -Math.PI / 2);
   }
   if (kind === 'cup') {
     g.moveTo(x - r, y - r * 0.5)
