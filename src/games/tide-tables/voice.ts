@@ -66,4 +66,15 @@ export const VOICE = {
   'tideharbors.no-plan': ['{error} No plan fits at {harbor} today. Compare {other}.'],
   'tideharbors.hint.low': ["Try {harbor}. {harbor}'s low water comes later."],
   'tideharbors.hint.deep': ["Try {harbor}. {harbor}'s deep water comes earlier."],
+  // Level 5 (last week's plan): its own prefix, device speech until the clips are rendered.
+  'tideweek.start': [
+    "Last week's plan does not fit today's tide. Fix it by moving two jobs. Compare the Last week and Today columns.",
+  ],
+  'tideweek.row': ['{time}. Last week {last} metres, today {today}.'],
+  'tideweek.row.assigned': ['{time}. Last week {last} metres, today {today}. {job}. {rule}.'],
+  'tideweek.miss.changes': [
+    "This fits today's tide, but it changes all three jobs. The friends already know last week's plan. Two changes are enough.",
+  ],
+  'tideweek.miss.unchanged': ['At {time} the water is {height} metres now. Last week it was {before}.'],
+  'tideweek.hint': ['Change as few jobs as you can. {move}'],
 } satisfies Record<string, string[]>;

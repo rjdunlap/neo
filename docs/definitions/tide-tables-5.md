@@ -1,6 +1,6 @@
 # Tide Tables, level 5: last week's plan
 
-**Defined** 2026-12-08 (READY line 3179, docs only, branch `claude/nightly-define-tide-tables-5`, [PR #2991](https://github.com/rjdunlap/neo/pull/2991)) from the [levels 1–2 definition](tide-tables.md#build-checks)'s later proposals ("comparing tidal patterns and minimizing changes"). Same harbor, same three jobs and same tap-a-job-then-a-time interaction as [levels 1–2](tide-tables.md); level 3 is [the falling tide](tide-tables-3.md) and level 4 is [two harbors](tide-tables-4.md).
+**Defined** 2026-12-08 (READY line 3179, docs only, branch `claude/nightly-define-tide-tables-5`, [PR #2991](https://github.com/rjdunlap/neo/pull/2991)), from the [levels 1–2 definition](tide-tables.md#build-checks)'s later proposals ("comparing tidal patterns and minimizing changes"). Built 2026-12-08 ([PR #3001](https://github.com/rjdunlap/neo/pull/3001)). Same harbor, same three jobs and same tap-a-job-then-a-time interaction as [levels 1–2](tide-tables.md); level 3 is [the falling tide](tide-tables-3.md) and level 4 is [two harbors](tide-tables-4.md).
 
 ## What changes
 
