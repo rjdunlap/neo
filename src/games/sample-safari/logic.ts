@@ -7,7 +7,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * judged over every way the cards she has not seen could be. Pure, so the tests can enumerate every layout.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 6 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 6 }, grownup: { min: 3, max: 6 } };
 
 const DESCRIPTIONS = [
   'Look on one side of the meadow, then stamp claims about it yes or no',

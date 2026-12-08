@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
-import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import { captionPlace } from '../../ui/caption-layout';
+import { uprightProblems, UPRIGHT_SCREENS, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { HOW_TO } from './howto';
 import { safariLayout, STAMPS, WINDOWS, type Box } from './logic';
 import { VOICE } from './voice';
@@ -50,6 +51,30 @@ describe.each(Object.entries(sideways))('Sample Safari sideways on %s', (_, v) =
     },
   );
 });
+
+describe.each(Object.entries({ ...UPRIGHT_SCREENS, ...sideways }))(
+  'Sample Safari with caption on %s',
+  (_, raw) => {
+    it.each([false, true])(
+      'fix step %s: every target is at least 100 units, apart, in view and clear of chrome',
+      (fix) => {
+        const caption = captionPlace(raw, true);
+        const v = caption.game;
+        const l = safariLayout(v, fix);
+        expect(l).not.toBeNull();
+        const t = l!.upright ? targets(fix, l!) : targets(fix, l!, fix ? undefined : 'look');
+        expect(uprightProblems(v, t)).toEqual([]);
+        if (!l!.upright && !fix) {
+          expect(uprightProblems(v, targets(false, l!, 'stamp'))).toEqual([]);
+        }
+        if (v.upright && caption.mode === 'bubble' && caption.band) {
+          const bottom = Math.max(...t.map((b) => b.y + b.h / 2));
+          expect(bottom).toBeLessThanOrEqual(caption.band.y);
+        }
+      },
+    );
+  },
+);
 
 describe('Sample Safari words', () => {
   it('no line uses chance words', () => {

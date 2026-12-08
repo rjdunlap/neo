@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { goalsFor } from '../../content/stamps';
 import { Rng } from '../../engine/random';
 import {
   CARDS,
   CLAIMS,
   CLAIM_IDS,
+  LEVELS,
   SafariRound,
   WINDOWS,
   allLayouts,
@@ -908,5 +910,16 @@ describe('level 6, A window that changes', () => {
       expect(seq).toEqual([{ stamp: 'cant' }, { window: c.side }, { stamp: 'no' }]);
       expect([r.hints, r.misses]).toEqual([3, 0]);
     }
+  });
+});
+
+describe('grown-up window stamps', () => {
+  it('places first, middle at 4, top at 6 and clean at 6 on the 3–6 ladder', () => {
+    expect(goalsFor(LEVELS.grownup!)).toEqual([
+      { kind: 'first', level: null },
+      { kind: 'middle', level: 4 },
+      { kind: 'top', level: 6 },
+      { kind: 'clean', level: 6 },
+    ]);
   });
 });
