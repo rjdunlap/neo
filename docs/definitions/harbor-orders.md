@@ -144,7 +144,7 @@ The ghost finger adds mornings up to the fewest, sets each row of the first fewe
 
 Later proposals, not in these batches:
 - a school form at the top of `school` with two workshops, small rates and the mornings always given: now [defined](harbor-orders-school.md) (2026-12-06, level 5 *Three mornings*, not built);
-- two orders that leave on different mornings, from the study's upper-school row, which makes the order of the mornings matter and needs its own model;
+- two orders that leave on different mornings, from the study's upper-school row, which makes the order of the mornings matter and needs its own model: now [defined](harbor-orders-two-boats.md) (2026-12-07, level 6 *Two boats*, not built);
 - the study's optional "could it take fewer mornings?" as a soft question after any filled plan, in place of the counted miss, if phone play shows the miss feels harsh;
 - a fourth workshop, which needs its own layout check.
 
