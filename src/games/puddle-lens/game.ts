@@ -801,7 +801,7 @@ class PuddleLens implements Game {
     if (!a) return;
     const strip = spotStripArt(SPOTS.indexOf(this.spot));
     strip.position.set(x, Math.max(y + r + 30, a.y + a.h / 2));
-    strip.hitArea = new Rectangle(-66, -18, 132, 36);
+    strip.hitArea = new Rectangle(-66, -50, 132, 100);
     onTap(strip, () => void this.say(`lens.file.stage.${this.spot}`), { cooldown: 300 });
     this.board.addChild(strip);
   }
@@ -972,7 +972,7 @@ class PuddleLens implements Game {
     // Level 12 on plain water: the arrow toward the thing glows (after Show a hint, or two misses), never an answer.
     const st = this.staged;
     const glowArrow =
-      !this.finished && st && this.stop >= 3 && this.spot !== st.at && (this.tally.glow || this.pointTo)
+      !this.finished && st && this.spot !== st.at && (this.tally.glow || this.pointTo)
         ? SPOTS.indexOf(st.at) < SPOTS.indexOf(this.spot)
           ? 'left'
           : 'right'
@@ -1557,8 +1557,10 @@ class PuddleLens implements Game {
    */
   private async hintMove(toward: Side) {
     const e = this.epoch;
+    const spot = this.spot;
     if (this.stop !== SCAN_STOP) await this.turnTo(SCAN_STOP);
-    if (!this.alive || e !== this.epoch || this.finished) return;
+    // A stage move meanwhile (it rebuilds the view) leaves the hint to the new spot.
+    if (!this.alive || e !== this.epoch || this.finished || spot !== this.spot) return;
     this.pointTo = toward;
     void this.say('lens.file.see.clear');
   }

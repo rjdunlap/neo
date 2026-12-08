@@ -291,10 +291,10 @@ describe('level 11 help, tally and ladder', () => {
     expect(judgeCase(c, 4, 'cant-tell').result).toBe('right');
     expect([tally.misses, tally.hints, tally.glow]).toEqual([1, 1, false]);
   });
-  it('a grown-up plays 9–11, no other band moved, and the card covers level 11', () => {
-    expect(rangeFor(LEVELS, 'grownup')).toMatchObject({ min: 9, max: 11 });
+  it('a grown-up plays 9–12, no other band moved, and the card covers level 11', () => {
+    expect(rangeFor(LEVELS, 'grownup')).toMatchObject({ min: 9, max: 12 });
     expect(LEVELS.school).toEqual({ min: 4, max: 8 });
-    expect(PLANS.length).toBe(11);
+    expect(PLANS.length).toBe(12);
     expect(planFor(11).name).toMatch(/^Open cases/);
     for (const part of [HOW_TO.steps, HOW_TO.finish, HOW_TO.note]) {
       const lines = !part || typeof part === 'string' ? [] : part;

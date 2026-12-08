@@ -13,7 +13,7 @@
 | preschool | 2–3 |
 | pre-K | 3–4 |
 | school | 4–8 |
-| grown-up | 9–11 |
+| grown-up | 9–12 |
 
 | Level | Plays like |
 | --- | --- |
@@ -28,6 +28,7 @@
 | 9 | Name the slide: look closer, then tap the card the view leaves standing |
 | 10 | Measure it: look closer, then read its length from the scale bar |
 | 11 | Open cases: name the slide, or close the file as not enough evidence |
+| 12 | Move the slide: find the thing on the slide, then name it or close the file |
 
 <!-- end generated -->
 
