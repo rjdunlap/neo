@@ -184,7 +184,7 @@ export function claimArt(
   id: ClaimId,
   w: number,
   h: number,
-  opts: { pip?: boolean; text: string; tally?: PipTally },
+  opts: { pip?: boolean; text: string; tally?: PipTally; look?: WindowId },
 ): Container {
   const c = CLAIMS[id];
   const node = new Container();
@@ -214,6 +214,12 @@ export function claimArt(
     const paw = pawArt(h * 0.22);
     paw.position.set(-w / 2 + h * 0.26, -h / 2 + h * 0.26);
     node.addChild(paw);
+    if (opts.look) {
+      // Where Pip looked, small beside the paw.
+      const lg = new Graphics();
+      placeShape(lg, opts.look, -w / 2 + h * 0.26, h * 0.12, h * 0.34);
+      node.addChild(lg);
+    }
   }
   return node;
 }

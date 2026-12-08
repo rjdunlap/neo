@@ -62,11 +62,11 @@ describe('Sample Safari words', () => {
   });
   it('how-to steps sit inside the school window', () => {
     for (const s of HOW_TO.steps)
-      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 4) <= 4).toBe(true);
+      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 5) <= 5).toBe(true);
   });
   it('level 4 has its how-to step, description and new lines', async () => {
     const { describeLevel, LEVELS } = await import('./logic');
-    expect(LEVELS.school).toEqual({ min: 1, max: 4 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 5 });
     expect(describeLevel(4)).toMatch(/counted twice/);
     expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 4 && s.to === 4)).toBe(true);
     for (const id of [
@@ -80,5 +80,22 @@ describe('Sample Safari words', () => {
       'sample.done.twice',
     ])
       expect(VOICE).toHaveProperty(id);
+  });
+  it('level 5 has its how-to step, description and new lines, none sounding like chance', async () => {
+    const { describeLevel } = await import('./logic');
+    expect(describeLevel(5)).toMatch(/turns out true/);
+    expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 5 && s.to === 5)).toBe(true);
+    for (const id of [
+      'sample.instruct.5',
+      'sample.report.path',
+      'sample.miss.path',
+      'sample.miss.notyet',
+      'sample.miss.half',
+      'sample.miss.seenall',
+      'sample.done.right',
+    ] as const) {
+      expect(VOICE).toHaveProperty(id);
+      for (const line of VOICE[id]) expect(line, id).not.toMatch(/\b(lucky|guess|happened to)\b/i);
+    }
   });
 });

@@ -47,4 +47,11 @@ export const VOICE = {
   'sample.twice.othermark': ["That one has a {other}. Pip's extra was a {mark}."],
   'sample.twice.found': ["That's it! Pip counted it on the {side}, then again on the path."],
   'sample.done.twice': ['Count each critter once.'],
+  'sample.instruct.5': ['Pip looked along the path. Is Pip right?'],
+  'sample.report.path': ['On the path I saw two leaves and two stars. Half the meadow critters have leaves!'],
+  'sample.miss.path': ['Pip only looked along the path.'],
+  'sample.miss.notyet': ["We haven't looked on the {side} yet."],
+  'sample.miss.half': ['Six leaves and six stars: exactly half.'],
+  'sample.miss.seenall': ['We looked everywhere, so we can tell.'],
+  'sample.done.right': ['Pip was right, and now our looks can tell.'],
 } satisfies Record<string, string[]>;

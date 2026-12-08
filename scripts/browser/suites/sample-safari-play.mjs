@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 /**
  * Sample Safari by touch: level 1 with one wrong stamp and a shown hint, level 3 on a phone through the fix step, then
- * level 4 on the phone (a wrong stamp, a wrong card, a hint to the doubled card, then the fix).
+ * level 4 on the phone (a wrong stamp, a wrong card, a hint to the doubled card, then the fix), then level 5 (an early
+ * Yes, a hint, both sides and the Yes).
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function sampleSafariPlay() {
@@ -111,6 +112,36 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await tap('chip', s.trueChips.indexOf(true));
     await finished('sample-safari');
     assert.deepEqual(await score(), [2, 1], 'level 4 saved 2 misses, 1 hint');
+
+    // Level 5 on the phone: Pip looked only along the path; the claim turns out true but needs both sides.
+    await launch('sample-safari', 5, 'Mia', 'school');
+    s = await state();
+    assert.deepEqual(
+      [s.phase, s.answer, s.looks],
+      ['stamp', 'cant', ['path']],
+      "Pip's path alone can't tell",
+    );
+    await screenshot('sample-safari-5-report');
+    await tap('stamps', 'yes');
+    assert.equal((await state()).misses, 1, 'an early Yes is one miss');
+    await ready();
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.deepEqual([s.hints, s.hint], [1, { stamp: 'cant' }], "the hint lights Can't tell yet");
+    await tap('stamps', 'cant');
+    s = await state();
+    assert.deepEqual([s.phase, s.misses, s.openWindows], ['look', 1, ['sun', 'shade']]);
+    await tap('windows', 'sun');
+    await ready();
+    assert.equal((await state()).answer, 'cant', 'the path and one side still cannot tell');
+    await tap('stamps', 'cant');
+    await tap('windows', 'shade');
+    await ready();
+    assert.equal((await state()).answer, 'yes', 'every card seen: exactly half');
+    await screenshot('sample-safari-5-yes');
+    await tap('stamps', 'yes');
+    await finished('sample-safari');
+    assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
   }
   return { sampleSafariPlay };
 }

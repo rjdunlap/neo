@@ -7,15 +7,16 @@ import type { BandLevels } from '../../progress/difficulty';
  * judged over every way the cards she has not seen could be. Pure, so the tests can enumerate every layout.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 } };
 
 const DESCRIPTIONS = [
   'Look on one side of the meadow, then stamp claims about it yes or no',
   'Choose where to look before stamping a claim about one side or the whole meadow',
   "Check a friend's report against where they looked, then fix the claim",
   "Find the critter a friend's report counted twice, then fix the claim",
+  "Check a friend's claim that turns out true, stamping it only once the looks can tell",
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(4, Math.max(1, level)) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(5, Math.max(1, level)) - 1];
 
 export type Mark = 'leaf' | 'star';
 export type WindowId = 'sun' | 'shade' | 'path';
@@ -142,7 +143,6 @@ export function seenBy(sunLeft: boolean, looks: readonly WindowId[]): Set<number
 /** Pip's report at level 3: which side Pip looked on, and the claim Pip made about the whole meadow. */
 export const pipClaim = (side: 'sun' | 'shade'): ClaimId =>
   side === 'sun' ? 'meadow-most-leaf' : 'meadow-most-star';
-/** Level 3's too-strong chip and its two true ones (one shown a round). */
 /** Level 4's three chips: Pip's claim, the other "most" claim (both No on six and six) and the true half claim. */
 const TWICE_CHIPS: ClaimId[] = ['meadow-most-leaf', 'meadow-most-star', 'meadow-half-leaf'];
 /** The mark a Pip side stands for: Pip's sunny report is about leaves, the shady one about stars. */
@@ -179,22 +179,58 @@ export function doubledOf(layout: Layout, mark: Mark): number | null {
 export function pipTally(plan: RoundPlan): { leaf: number; star: number } {
   const out = { leaf: 0, star: 0 };
   for (const m of marksOf(plan.layout)) out[m]++;
-  if (plan.pip) out[markOfSide(plan.pip)]++;
+  if (plan.level === 4 && (plan.pip === 'sun' || plan.pip === 'shade')) out[markOfSide(plan.pip)]++;
   return out;
 }
 
+/**
+ * Level 5's authored cases for one mirror: the layouts whose path shows two leaves and two stars, so Pip's "half"
+ * matches what Pip saw. That is the sunny star and the shady leaf both on the path (4) or both off it (16): 20 a mirror.
+ */
+export function pathCases(sunLeft: boolean): Layout[] {
+  return allLayouts(sunLeft).filter((l) => {
+    const marks = marksOf(l);
+    return windowPositions(sunLeft, 'path').filter((p) => marks[p] === 'leaf').length === 2;
+  });
+}
+
+/** Level 5's one claim: Pip's "half the meadow critters have leaves", true on the cards but not settled by Pip's look. */
+export const PATH_CLAIM: ClaimId = 'meadow-half-leaf';
+
+/** Level 5's spoken reason for a wrong stamp: it names the look, never the claim's truth. */
+export type PathMiss =
+  | { line: 'sample.miss.path' }
+  | { line: 'sample.miss.notyet'; side: 'sun' | 'shade' }
+  | { line: 'sample.miss.half' }
+  | { line: 'sample.miss.seenall' };
+
+/**
+ * Before a side is seen, any Yes or No is answered with where Pip looked; after one side, with the side still hidden;
+ * with every card seen, No gets "exactly half" and Can't tell yet gets "we looked everywhere".
+ */
+export function pathMiss(looks: readonly WindowId[], stamped: Stamp): PathMiss {
+  const hidden = (['sun', 'shade'] as const).filter((w) => !looks.includes(w));
+  if (hidden.length === 2) return { line: 'sample.miss.path' };
+  if (hidden.length === 1) return { line: 'sample.miss.notyet', side: hidden[0] };
+  return stamped === 'cant' ? { line: 'sample.miss.seenall' } : { line: 'sample.miss.half' };
+}
+
+/** Level 3's too-strong chip and its two true ones (one shown a round). */
 const TOO_STRONG: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-every-leaf', shade: 'shade-every-star' };
 const SCOPED: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-most-leaf', shade: 'shade-most-star' };
 
 export interface RoundPlan {
-  level: 1 | 2 | 3 | 4;
+  level: 1 | 2 | 3 | 4 | 5;
   layout: Layout;
   /** The claims stamped in turn (level 1: two; level 2: one; level 3: Pip's). */
   claims: ClaimId[];
   /** The windows offered (level 1: the claims' side only). */
   windows: WindowId[];
-  /** Level 3: the side Pip looked on. Level 4: the side whose mark Pip counted (sunny for leaves, shady for stars). */
-  pip: 'sun' | 'shade' | null;
+  /**
+   * Level 3: the side Pip looked on. Level 4: the side whose mark Pip counted (sunny for leaves, shady for stars).
+   * Level 5: the path, the one place Pip looked.
+   */
+  pip: WindowId | null;
   /** Levels 3–4: the fix chips, in their shown order. */
   chips: ClaimId[];
   /** Level 4: the position of the critter Pip counted twice; null at levels 1–3. */
@@ -202,7 +238,20 @@ export interface RoundPlan {
 }
 
 export function planRound(level: number, rng: Rng): RoundPlan {
-  const lv = Math.min(4, Math.max(1, Math.round(level))) as 1 | 2 | 3 | 4;
+  const lv = Math.min(5, Math.max(1, Math.round(level))) as 1 | 2 | 3 | 4 | 5;
+  if (lv === 5) {
+    // Seeded in the definition's order: the mirror, then one of its twenty two-and-two layouts.
+    const sunLeft = rng.chance(0.5);
+    return {
+      level: 5,
+      layout: rng.pick(pathCases(sunLeft)),
+      claims: [PATH_CLAIM],
+      windows: [...WINDOWS],
+      pip: 'path',
+      chips: [],
+      twice: null,
+    };
+  }
   if (lv === 4) {
     // Seeded in the definition's order: the mirror, Pip's mark, then one of that mark's eight layouts.
     const sunLeft = rng.chance(0.5);
@@ -277,7 +326,8 @@ export class SafariRound {
 
   constructor(readonly plan: RoundPlan) {
     this.marks = marksOf(plan.layout);
-    // Pip has already looked: Pip's side is face up (level 4: every window) and Pip's claim waits for a stamp.
+    // Pip has already looked: Pip's side (level 5: the path) is face up (level 4: every window) and Pip's claim waits
+    // for a stamp.
     if (plan.level === 4) this.looks.push(...WINDOWS);
     else if (plan.pip) this.looks.push(plan.pip);
     this.phase = plan.pip ? 'stamp' : 'look';

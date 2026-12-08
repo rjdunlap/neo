@@ -8,10 +8,12 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 2, text: "Pick where to look. Can't tell yet is a fine answer." },
     { from: 3, to: 3, text: 'Check where Pip looked, then fix the note.' },
     { from: 4, to: 4, text: 'Find the critter Pip counted twice, then fix the note.' },
+    { from: 5, to: 5, text: 'Check where Pip looked. Stamp yes only when our looks can tell.' },
   ],
   finish: [
     { from: 1, to: 2, text: 'The last claim stamped right finishes the round.' },
     { from: 3, to: 4, text: 'Choosing a true note for Pip finishes the round.' },
+    { from: 5, to: 5, text: 'Stamping yes once every side is seen finishes the round.' },
   ],
   note: [
     {
@@ -23,6 +25,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: 'Most means more than half. Pip counted one critter twice, so once the claim is stamped the card you tap is the answer: a wrong stamp, a wrong card or a false note is a miss, and two misses light the answer. Count each critter once.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: "Half means exactly half. Looking, tapping a card and a right Can't tell yet never count; a wrong stamp is a miss, and two misses light the answer. A claim can be true before our looks can tell it.",
     },
   ],
 };

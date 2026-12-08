@@ -217,6 +217,8 @@ New levels on an existing interaction (cards, stamps and chips are all existing 
 
 ## Level 5, *A path report that turns out right* (school; defined 2026-12-08)
 
+**Built 2026-12-08** ([PR #2970](https://github.com/rjdunlap/neo/pull/2970)) as written, with one reading of the Screen section: the claim card keeps the claim's own meadow picture and draws the path small beside Pip's paw (where Pip looked), rather than replacing the meadow with the path.
+
 From “Open decisions” item 4's last later case. Pip looked only along the middle path, saw two leaves and two stars, and says "Half the meadow critters have leaves!" The cards make that true, but Pip's look could not tell it. She stamps Pip's claim **Can't tell yet** from Pip's look, looks on both sides in turn, and stamps **Yes** only once the looks settle it. Levels 1–4 teach that a claim reaches only as far as the looks; level 5 adds the harder half: **a claim that turns out true was still not settled by a look that could not tell it.** Being right and having looked are different things.
 
 **Who owns what (rechecked 2026-12-08):** `grep -rliE 'turns out right|turned out|right for the wrong'` over `docs/definitions` and `docs/GAMES.md` finds no game that asks whether a true claim was settled by its evidence. Photo Safari's school Can't tell turns on which close-up separates two ideas about one friend; Picture Graph's "the graph can't say" is about a finished graph. Here the claim is about a hidden group, it ends Yes, and the round turns on which looks could say so, so it stays in Sample Safari.
