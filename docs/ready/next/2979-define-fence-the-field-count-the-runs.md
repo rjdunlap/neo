@@ -1,0 +1,1 @@
+**Define `fence-the-field` *Count the runs*** (docs only; grown-up; from [Fence the Field](../../definitions/fence-the-field.md#build-batches)’s later proposals): a grown-up level on the long-run parity rule, with the middle-game safe rails, and its own solve check.
