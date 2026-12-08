@@ -23,7 +23,7 @@
 
 **Starts as:** Tap two flowers and watch a bee carry pollen between them.
 
-**Grows into:** Match the bee's pollen with a picture key, then watch two bees fly different plans and compare the flowers they helped.
+**Grows into:** Match the bee's pollen with a picture key, watch two bees fly different plans and compare the flowers they helped, then decide at three patches whether any flower fits or the bee should fly on.
 
 ## Design notes
 
@@ -32,5 +32,5 @@
 - **Two bees, two plans** keeps the evidence under each four-stop trail after playback. One trail helps two flowers and one helps one, regardless of their seeded positions. Replay is free. Choosing the bee that helped fewer counts a miss. The short upright layout places the cards side by side above the caption bubble.
 - Two misses light the answer and count one hint. Pause's Show a hint points to a flower or the hive in level 1, shows the matching key row and partner in level 2, or plays the next unplayed trail in level 3. Once both trails are recorded, it replays and counts both before lighting the answer. Start again resets the same deal and keeps the round's counts.
 - A sun and moon mark the passage of time before helped flowers show seed pods. Tap to skip or watch through to the same sticker finish. The reward seed chooses the sticker's flower motif. The patch stays in the round.
-- Level 4, *None here*, is [defined](../definitions/pollinator-post.md#level-4-none-here-school-defined-2026-12-08) and queued to build: three patches of three flowers, where the honest answer is sometimes that no flower fits the bee's pollen.
+- **None here** (level 4) brings the bee in from next door with one kind's pollen; a small tag by its perch shows the flower it came from. Each of three patches holds three flowers of three different kinds, and a fourth kind, heart, appears only here so that one or two patches can hold no flower of the bee's kind. She taps the matching flower, or the leaf arrow to fly on. A different-kind flower counts one miss per patch, still gives a sip, and its pollen can never help anything in that patch; fly on beside a partner counts one miss per patch and the bee stays. The four-entry key, the tag and Start again (the same three patches, counts kept) are free. A hint shows the key row and then the partner or the leaf arrow. Three paper leaves under the key fill in as the patches are done, and the later picture shows the round's helped flowers. On a short upright phone the perch, tag and leaf arrow sit higher, clear of the caption bubble. [Definition](../definitions/pollinator-post.md#level-4-none-here-school-defined-2026-12-08)
 - The flower shapes stand for kinds in a toy patch. Some plants use their own pollen, wind or other visitors. Real pollen transfer can help a flower make seeds. [Definition](../definitions/pollinator-post.md) · [Source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)
