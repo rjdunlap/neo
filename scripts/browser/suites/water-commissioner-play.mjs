@@ -4,7 +4,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
   /**
    * The Water Commissioner: level 1 by touch with one wrong opening (the bath drinks before the second fountain), a
    * works-with-extras opening (neither a miss nor a finish), Show me (lift the spare), a portrait screenshot and the finish;
-   * level 2 by the ghost finger (one wrong opening, Show me, the finish); level 3's dry sign; level 4's two springs.
+   * level 2 by the ghost finger (one wrong opening, Show me, the finish); level 3's dry sign; level 4's two springs; level 5's seeded slopes by the ghost finger (one spring, then two).
    */
   async function waterCommissionerPlay() {
     const state = () =>
@@ -178,6 +178,42 @@ export function createSuite({ page, launch, finished, screenshot }) {
     const r4 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
     assert.equal(r4.misses, 1);
     assert.equal(r4.hints, 2);
+
+    // Level 5, A new slope: two rounds by the ghost finger, each laying the slope's first same-size trap (one wrong
+    // opening), pressing Show me once and following the hints to the least plan. The first round has one spring, the
+    // next two; a portrait screenshot of the two-spring slope.
+    for (const shape of ['one', 'two']) {
+      await launch('water-commissioner', 5, 'Mia', 'grownup');
+      await page.waitForTimeout(400);
+      const sl = await page.evaluate(() => ({
+        ...neo.scene.game.c.slope,
+        name: neo.scene.game.slopeName.text,
+        walls: neo.scene.game.L.wall.length,
+      }));
+      assert.equal(sl.shape, shape, `round ${shape}: ${JSON.stringify(sl)}`);
+      assert.equal(sl.name, `Slope ${sl.seed}${shape === 'two' ? ' · two springs' : ''}`);
+      assert.equal(sl.walls > 0, shape === 'two', 'a two-spring slope draws its wall');
+      for (let i = 0; i < 300; i++) {
+        const done = await page.evaluate(() => neo.scene.finished || neo.scene.game.finished);
+        if (done) break;
+        if (shape === 'two' && i === 6) {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.waitForTimeout(500);
+          await screenshot('water-commissioner-5-portrait');
+          await page.setViewportSize({ width: 1024, height: 768 });
+          await page.waitForTimeout(300);
+        }
+        await page.evaluate(() => {
+          const intent = neo.scene.game.autotouch();
+          if (intent) kit.tapOn(intent.tap.on);
+        });
+        await page.waitForTimeout(250);
+      }
+      await finished('water-commissioner');
+      const r5 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+      assert.equal(r5.misses, 1, `slope ${sl.seed}: the trap opens once wrongly`);
+      assert.equal(r5.hints, 1, `slope ${sl.seed}: and Show me once`);
+    }
   }
   return { waterCommissionerPlay };
 }
