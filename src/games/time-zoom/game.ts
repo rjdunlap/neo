@@ -108,7 +108,7 @@ export class TimeZoom implements Game {
         hills: [0xc2e6b0, 0xa9d99a],
         horizon: 0.7,
         clouds: 2,
-        sun: true,
+        sun: false,
         seed: 307,
       },
       ctx.view,
@@ -209,12 +209,10 @@ export class TimeZoom implements Game {
 
   private build() {
     this.relayout = false;
-    this.handle?.destroy();
-    this.handle = null;
+    this.destroyTray();
     for (const c of this.pieces.removeChildren()) c.destroy({ children: true });
     for (const c of this.labels.removeChildren()) c.destroy({ children: true });
     for (const c of this.extras.removeChildren()) c.destroy({ children: true });
-    this.trayNode = null;
     this.pieceNodes = [];
     const l = zoomLayout(this.view);
     this.layoutNow = l;
@@ -349,12 +347,12 @@ export class TimeZoom implements Game {
       const p = along(l, s, t);
       const { num, unit } = markText(t);
       const c = new Container();
-      const n = label(num, 28),
-        u = label(unit, 16);
-      n.y = -9;
-      u.y = 14;
+      const n = label(num, 40),
+        u = label(unit, 22);
+      n.y = -12;
+      u.y = 20;
       c.addChild(n, u);
-      c.position.copyFrom(l.wide ? { x: p.x, y: p.y - 48 } : { x: p.x - 70, y: p.y });
+      c.position.copyFrom(l.wide ? { x: p.x, y: p.y - 58 } : { x: p.x - 80, y: p.y });
       this.labels.addChild(c);
     }
   }
@@ -371,9 +369,10 @@ export class TimeZoom implements Game {
       g.circle(-r * 0.3, -r * 0.2, r * 0.25).fill(swatch.red.fill);
       g.circle(r * 0.35, r * 0.3, r * 0.18).fill(swatch.yellow.fill);
       c.addChild(g);
-      const words = label('Earth forms', 18);
-      words.y = r + 22;
-      if (!l.wide) words.position.set(-r - 64, 0);
+      const words = label('Earth\nforms', 24);
+      words.style.align = 'center';
+      words.position.set(0, r + 34);
+      if (!l.wide) words.position.set(-r - 52, 0);
       c.addChild(words);
       c.position.copyFrom(centre(l.oldPost));
       this.extras.addChild(c);
@@ -392,8 +391,8 @@ export class TimeZoom implements Game {
       const b = bird(w * 0.1);
       b.position.set(w * 0.2, -w * 0.05);
       c.addChild(b);
-      const words = label('now', 22);
-      words.position.set(l.wide ? 0 : -w / 2 - 34, l.wide ? -w / 2 - 16 : 0);
+      const words = label('now', 30);
+      words.position.set(l.wide ? 0 : -w / 2 - 42, l.wide ? -w / 2 - 20 : 0);
       c.addChild(words);
       c.position.copyFrom(centre(l.nowPost));
       this.extras.addChild(c);
@@ -444,7 +443,6 @@ export class TimeZoom implements Game {
           ? centre(hungRect(l, this.display, placed))
           : home,
     );
-    this.extras.removeChild(node);
     this.board.addChildAt(node, this.board.getChildIndex(this.button));
     this.trayNode = node;
     if (this.hungNow) return;

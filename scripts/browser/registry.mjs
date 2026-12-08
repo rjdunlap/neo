@@ -80,6 +80,7 @@ import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
 import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
 import { createSuite as createZoomWalk } from './suites/zoom-walk-play.mjs';
+import { createSuite as createTimeZoom } from './suites/time-zoom-play.mjs';
 import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createWordKitchen } from './suites/word-kitchen-play.mjs';
 import { createSuite as createPackUnpack } from './suites/pack-unpack-play.mjs';
@@ -473,6 +474,7 @@ export const SUITES = [
   'wordhop',
   'letterbumpers',
   'zoomwalk',
+  'timezoom',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -712,6 +714,7 @@ export const ALL_SUITES = [
   'wordhop',
   'letterbumpers',
   'zoomwalk',
+  'timezoom',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -1161,6 +1164,7 @@ export function createChecks(fixture) {
   install(createWordHop(shared));
   install(createLetterBumpers(shared));
   install(createZoomWalk(shared));
+  install(createTimeZoom(shared));
   install(createWordHerd(shared));
   install(createWordKitchen(shared));
   install(createPackUnpack(shared));
@@ -1481,6 +1485,7 @@ export async function runSuite(suite, fixture) {
     wordHopPlay,
     letterBumpersPlay,
     zoomWalkPlay,
+    timeZoomPlay,
     wordHerdPlay,
     wordKitchenPlay,
     packUnpackPlay,
@@ -1780,6 +1785,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
   if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
   if (suite === 'all' || suite === 'zoomwalk') await zoomWalkPlay();
+  if (suite === 'all' || suite === 'timezoom') await timeZoomPlay();
   if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'wordkitchen') await wordKitchenPlay();
   if (suite === 'all' || suite === 'packunpack') await packUnpackPlay();
