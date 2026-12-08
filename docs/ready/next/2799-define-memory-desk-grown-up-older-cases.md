@@ -1,0 +1,1 @@
+**Define `memory-desk` grown-up older cases** (docs only; from [Memory Desk](../../definitions/memory-desk.md#open-decisions)'s *Older cases*): a `grownup` range with longer queues and a hatch driven by a condition on the arriving token, after re-checking the Parcel Programs line; cases enumerated so each has one answer, the hint, and a Next ten build line.
