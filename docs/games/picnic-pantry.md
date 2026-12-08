@@ -8,19 +8,20 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–2 |
-| grown-up | 1–2 |
+| school | 1–3 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up) |
 | 2 | Batches for six: make a dish more than once so one pantry covers three dishes (about 9 and up) |
+| 3 | Two wishes: two friends each wish for a fruit or oats; pick two of four dishes that keep both wishes and fit the pantry (about 9 and up) |
 
 <!-- end generated -->
 
 **Starts as:** tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes
 
-**Grows into:** level 2, *Batches for six* ([definition](../definitions/picnic-pantry-batches.md)): three dish places for six friends, and a card tap always makes one more batch, so a dish can be made twice (a ×2 badge on its card). Four new pantries for level 1's dishes where one of each never fits and exactly two of the ten full menus do, each making one dish twice; tap a batch on the blanket to put it back. Both bands play levels 1–2. The other deeper rungs (guest preferences, a changed pantry, making a case for a partner) each need their own definition.
+**Grows into:** level 2, *Batches for six* ([definition](../definitions/picnic-pantry-batches.md)): three dish places for six friends, and a card tap always makes one more batch, so a dish can be made twice (a ×2 badge on its card). Four new pantries for level 1's dishes where one of each never fits and exactly two of the ten full menus do, each making one dish twice; tap a batch on the blanket to put it back. Level 3, *Two wishes* ([definition](../definitions/picnic-pantry-wishes.md)): four dish cards and two friends who each wish for one ingredient, shown in a thought bubble with a heart while a placed dish keeps it; each dish carries one wished ingredient, and in each of four cases exactly two of the six pairs keep both wishes and fit the pantry. Both bands play levels 1–3. The other deeper rungs (a changed pantry, making a case for a partner) each need their own definition.
 
 ## Design notes
 
@@ -35,5 +36,7 @@
 **Another way?** After a picnic is laid, Next and Another way? appear. Another way? sends the dishes back for an unjudged pass: a different menu that fits gets a spoken comparison of the two sets of leftovers, the same menu is recognised, and a pair that does not fit explains itself with a tick; none of it is a miss or a hint, and Next stays on screen throughout.
 
 **Layout.** `pantryLayout` puts the shelf across the top, the cards in a column at the right and the bell bottom-right when sideways; on an upright phone the cards become one row under the blanket with the bell beside it. Every target is at least 100 units and clear of Home, help and the pet (rule tests at three upright phone views and three sideways windows). The ghost finger places the dish that is in both menus, a partner, rings the bell and taps Next, twice.
+
+**Level 3, Two wishes.** Two of the four guests (a seeded pair each picnic) wait beside the blanket, each with a thought bubble holding the wished ingredient's own token; a tap on one speaks the wish ("Bear would like something with oats") and is never a miss. A small heart shows on a bubble while a placed dish uses that ingredient, live like the jars. Each case's four dishes each use exactly one wished ingredient, so no dish keeps both wishes; two pairs miss a wish, two are short on the unwished jar, and two fit, sharing one dish (`WISH_CASES`, `missedWishes`, `reasonFor`). A bell on a pair that misses a wish bounces that friend and both dishes and names what is missing; it is a miss like a short pair. Upright, the four cards sit in two rows of two (340 wide, so names stay legible) with the bell at the shelf's end and the friends right of the blanket; sideways, the cards are a column of four with the bell below and the friends left of the blanket. Every pair is at most three edits from a menu that fits, so four hints always finish a picnic. The ghost finger hears the first wish, then places the shared dish and a partner. The slot-free instruction plays on device speech as `pantrywish.instruct` until its clip is rendered; a wish is always something a friend would like, never something to avoid (a rule test reads the wish lines).
 
 **Where the grown-ups' wording lives.** The definition's sentence for grown-ups (what the game asks, "about 9 and up", and that the dishes are pretend) is the how-to card's goal and note and the level description; the grown-ups' page shows those, and has no per-game paragraph of its own.

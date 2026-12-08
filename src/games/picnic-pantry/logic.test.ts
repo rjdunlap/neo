@@ -15,13 +15,18 @@ import {
   makeRound,
   menuPhrase,
   menusThatFit,
+  missedWishes,
   PAIRS,
+  pairsOf,
   pantryLayout,
+  reasonFor,
   remaining,
   repair,
   sameMenu,
   shortages,
   TRIPLES,
+  WISH_CASES,
+  wishKept,
   type Case,
   type Selection,
 } from './logic';
@@ -575,5 +580,312 @@ describe('Picnic Pantry level 2: layout', () => {
       }
       expect(l.seats).toHaveLength(6);
     }
+  });
+});
+
+describe('Picnic Pantry level 3: Two wishes', () => {
+  const wishCase = (id: Case['id']) => WISH_CASES.find((c) => c.id === id)!;
+  /** Each case's table row (docs/definitions/picnic-pantry-wishes.md#the-cases-frozen), by dish name. */
+  const TABLE: Record<
+    Case['id'],
+    { fit: [string[], number[]][]; missesWish: [string[], number][]; short: string[][]; nowhere: string }
+  > = {
+    A: {
+      fit: [
+        [
+          ['Apple Nests', 'Rosy Cups'],
+          [2, 1, 1],
+        ],
+        [
+          ['Apple Nests', 'Berry Boats'],
+          [1, 1, 1],
+        ],
+      ],
+      missesWish: [
+        [['Apple Nests', 'Apple Tower'], 0],
+        [['Rosy Cups', 'Berry Boats'], 1],
+      ],
+      short: [
+        ['Apple Tower', 'Rosy Cups'],
+        ['Apple Tower', 'Berry Boats'],
+      ],
+      nowhere: 'Apple Tower',
+    },
+    B: {
+      fit: [
+        [
+          ['Pear Bites', 'Plum Boats'],
+          [1, 1, 2],
+        ],
+        [
+          ['Pear Bites', 'Plum Bowl'],
+          [1, 1, 1],
+        ],
+      ],
+      missesWish: [
+        [['Pear Bites', 'Pear Tower'], 1],
+        [['Plum Boats', 'Plum Bowl'], 0],
+      ],
+      short: [
+        ['Plum Boats', 'Pear Tower'],
+        ['Plum Bowl', 'Pear Tower'],
+      ],
+      nowhere: 'Pear Tower',
+    },
+    C: {
+      fit: [
+        [
+          ['Banana Squares', 'Orange Drops'],
+          [1, 1, 2],
+        ],
+        [
+          ['Banana Stack', 'Orange Drops'],
+          [1, 1, 1],
+        ],
+      ],
+      missesWish: [
+        [['Banana Squares', 'Banana Stack'], 0],
+        [['Orange Drops', 'Sunny Crumble'], 1],
+      ],
+      short: [
+        ['Banana Squares', 'Sunny Crumble'],
+        ['Banana Stack', 'Sunny Crumble'],
+      ],
+      nowhere: 'Sunny Crumble',
+    },
+    D: {
+      fit: [
+        [
+          ['Lemon Cups', 'Berry Squares'],
+          [1, 2, 1],
+        ],
+        [
+          ['Lemon Cups', 'Berry Crumble'],
+          [1, 1, 1],
+        ],
+      ],
+      missesWish: [
+        [['Lemon Cups', 'Lemon Boats'], 0],
+        [['Berry Squares', 'Berry Crumble'], 1],
+      ],
+      short: [
+        ['Berry Squares', 'Lemon Boats'],
+        ['Berry Crumble', 'Lemon Boats'],
+      ],
+      nowhere: 'Lemon Boats',
+    },
+  };
+  /** The eleven selections of a four-dish case, pairs in both placement orders. */
+  const selections = (c: Case): Selection[] => [
+    [],
+    ...[0, 1, 2, 3].map((d) => [d]),
+    ...pairsOf(c).flatMap(([a, b]) => [
+      [a, b],
+      [b, a],
+    ]),
+  ];
+  const unwished = (c: Case) => [0, 1, 2].find((j) => !c.wishes!.includes(j))!;
+
+  it('each frozen case matches its table row', () => {
+    expect(WISH_CASES.map((c) => c.id)).toEqual(['A', 'B', 'C', 'D']);
+    for (const c of WISH_CASES) {
+      const row = TABLE[c.id];
+      expect(pairsOf(c)).toHaveLength(6);
+      const fitting = menusThatFit(c);
+      expect(fitting).toHaveLength(2);
+      for (const [names, left] of row.fit) {
+        const m = named(c, ...names);
+        expect(fits(c, m), `${c.id} ${names}`).toBe(true);
+        expect(remaining(c, m)).toEqual(left);
+      }
+      for (const [names, w] of row.missesWish) {
+        const m = named(c, ...names);
+        expect(missedWishes(c, m), `${c.id} ${names}`).toEqual([w]);
+        expect(shortages(c, m)).toEqual([]);
+        expect(reasonFor(c, m)).toEqual({ wish: w });
+      }
+      for (const names of row.short) {
+        const m = named(c, ...names);
+        expect(missedWishes(c, m)).toEqual([]);
+        const j = unwished(c);
+        expect(shortages(c, m)).toEqual([{ jar: j, short: 1 }]);
+        expect(reasonFor(c, m)).toEqual({
+          jar: j,
+          needs: m.map((d) => c.dishes[d].cost[j]),
+          sum: 5,
+          pantry: 4,
+        });
+      }
+      const [nowhere] = named(c, row.nowhere);
+      expect(fitting.some((m) => m.includes(nowhere))).toBe(false);
+    }
+  });
+
+  it('every case shares the level 3 properties', () => {
+    for (const c of WISH_CASES) {
+      const [w0, w1] = c.wishes!;
+      expect(w0).toBeLessThan(w1);
+      expect(c.dishes).toHaveLength(4);
+      for (const d of c.dishes) {
+        const total = d.cost[0] + d.cost[1] + d.cost[2];
+        expect(total).toBeGreaterThanOrEqual(2);
+        expect(total).toBeLessThanOrEqual(4);
+        expect(d.cost.filter((v) => v > 0)).toHaveLength(2);
+        // Exactly one wished ingredient per dish, and each dish alone fits the pantry.
+        expect(Number(d.cost[w0] > 0) + Number(d.cost[w1] > 0)).toBe(1);
+        expect(d.cost.every((v, j) => v <= c.pantry[j])).toBe(true);
+      }
+      for (const w of c.wishes!) expect(c.dishes.filter((d) => d.cost[w] > 0)).toHaveLength(2);
+      for (const n of c.pantry) expect(n >= 2 && n <= 6).toBe(true);
+      const [m1, m2] = menusThatFit(c);
+      expect(m1.filter((d) => m2.includes(d))).toHaveLength(1);
+      expect(remaining(c, m1)).not.toEqual(remaining(c, m2));
+      // Every wrong pair fails for exactly one reason.
+      for (const p of pairsOf(c))
+        if (!fits(c, p)) expect(missedWishes(c, p).length + shortages(c, p).length, `${c.id} ${p}`).toBe(1);
+      for (const p of pairsOf(c)) for (const v of demand(c, p)) expect(v).toBeLessThanOrEqual(6);
+    }
+  });
+
+  it('demand, remaining, shortages, wishes and fits agree for all eleven selections', () => {
+    for (const c of WISH_CASES)
+      for (const sel of selections(c)) {
+        const need = demand(c, sel);
+        expect(remaining(c, sel)).toEqual(need.map((v, j) => c.pantry[j] - v));
+        expect(shortages(c, sel).map((s) => s.jar)).toEqual([0, 1, 2].filter((j) => need[j] > c.pantry[j]));
+        for (const w of [0, 1])
+          expect(wishKept(c, sel, w)).toBe(sel.some((d) => c.dishes[d].cost[c.wishes![w]] > 0));
+        expect(missedWishes(c, sel)).toEqual([0, 1].filter((w) => !wishKept(c, sel, w)));
+        expect(fits(c, sel)).toBe(
+          sel.length === 2 && shortages(c, sel).length === 0 && missedWishes(c, sel).length === 0,
+        );
+      }
+  });
+
+  it('repair reaches a menu that fits in at most three edits from every selection, in any card order', () => {
+    const orders = (function perms(xs: number[]): number[][] {
+      return xs.length <= 1
+        ? [xs]
+        : xs.flatMap((x) => perms(xs.filter((y) => y !== x)).map((p) => [x, ...p]));
+    })([0, 1, 2, 3]);
+    expect(orders).toHaveLength(24);
+    for (const c of WISH_CASES)
+      for (const order of orders)
+        for (const start of selections(c)) {
+          let sel = [...start];
+          let edits = 0;
+          for (;;) {
+            const step = repair(c, sel, { order });
+            if (step === 'lay') break;
+            if ('add' in step) {
+              expect(sel).not.toContain(step.add);
+              sel.push(step.add);
+            } else sel.splice(sel.indexOf(step.putBack), 1);
+            edits++;
+            expect(sel.length).toBeLessThanOrEqual(2);
+            expect(edits, `${c.id} from ${start}`).toBeLessThanOrEqual(3);
+          }
+          expect(fits(c, sel)).toBe(true);
+        }
+  });
+
+  it('starts an empty blanket with the shared dish, and leads to the other menu once one is laid', () => {
+    for (const c of WISH_CASES) {
+      const [m1, m2] = menusThatFit(c);
+      const shared = m1.find((d) => m2.includes(d))!;
+      expect(repair(c, [])).toEqual({ add: shared });
+      for (const laid of [m1, m2]) {
+        const other = laid === m1 ? m2 : m1;
+        let sel: number[] = [];
+        for (let i = 0; i < 3; i++) {
+          const step = repair(c, sel, { laid: [laid] });
+          if (step === 'lay') break;
+          if ('add' in step) sel.push(step.add);
+          else sel.splice(sel.indexOf(step.putBack), 1);
+        }
+        expect(sameMenu(sel, other)).toBe(true);
+      }
+    }
+  });
+
+  it('draws two different level 3 cases a round, four-card orders and two different wishing guests', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const [a, b] = makeRound(new Rng(seed), 3);
+      expect(a.case).not.toBe(b.case);
+      for (const p of [a, b]) {
+        expect(WISH_CASES).toContain(p.case);
+        expect([...p.order].sort()).toEqual([0, 1, 2, 3]);
+        const [g1, g2] = p.wishers!;
+        expect(g1).not.toBe(g2);
+        for (const g of [g1, g2]) expect(g >= 0 && g < 4).toBe(true);
+        seen.add(`${g1}${g2}`);
+      }
+    }
+    expect(seen.size).toBe(12);
+    // Levels 1 and 2 draw no wishers, and their seeded rounds are what they were.
+    for (const level of [1, 2])
+      for (const p of makeRound(new Rng(7), level)) expect(p.wishers).toBeUndefined();
+  });
+
+  it('keeps levels 1 and 2 as they were', () => {
+    for (const c of [...CASES, ...BATCH_CASES]) {
+      expect(c.dishes).toHaveLength(3);
+      expect(c.wishes).toBeUndefined();
+    }
+    for (const c of CASES) expect(pairsOf(c)).toEqual(PAIRS);
+    expect(explain(wishCase('A'), named(wishCase('A'), 'Apple Tower', 'Rosy Cups'))).toHaveLength(1);
+  });
+
+  it('wish lines name a wish, never a need to avoid something', () => {
+    const lines = Object.entries(VOICE)
+      .filter(([id]) => id.startsWith('pantry.wish') || id.startsWith('pantrywish'))
+      .flatMap(([, v]) => v);
+    expect(lines.length).toBe(3);
+    for (const line of lines)
+      for (const word of ["can't", 'cannot', 'allergic', 'avoid', 'never', "doesn't eat"])
+        expect(line.toLowerCase()).not.toContain(word);
+  });
+
+  describe('layout', () => {
+    const targets = (l: ReturnType<typeof pantryLayout>): Target[] => [
+      ...l.jars.map((b, i) => ({ what: `jar ${i}`, ...b })),
+      ...l.places.map((b, i) => ({ what: `place ${i}`, ...b })),
+      ...l.cards.map((b, i) => ({ what: `card ${i}`, ...b })),
+      ...l.wishers.map((b, i) => ({ what: `wisher ${i}`, ...b })),
+      square('bell', l.bell, l.bell.w),
+      { what: 'next', ...l.next },
+      { what: 'another', ...l.another },
+    ];
+
+    it('fits every target upright and sideways with four cards and two wishing friends', () => {
+      for (const [name, v] of Object.entries(UPRIGHT_VIEWS)) {
+        const l = pantryLayout(v.w, v.h, true, 2, 4);
+        expect([l.cards.length, l.wishers.length]).toEqual([4, 2]);
+        expect(uprightProblems(v, targets(l)), name).toEqual([]);
+      }
+      for (const [w, h] of [
+        [DESIGN_W, DESIGN_H],
+        [1366, 768],
+        [1024, 900],
+      ]) {
+        const l = pantryLayout(w, h, false, 2, 4);
+        expect([l.cards.length, l.wishers.length]).toEqual([4, 2]);
+        expect(uprightProblems({ w, h }, targets(l)), `${w}x${h}`).toEqual([]);
+      }
+    });
+
+    it('keeps two places on the blanket with four seats, and no wishers at levels 1 and 2', () => {
+      for (const upright of [true, false]) {
+        const l = upright ? pantryLayout(768, 1024, true, 2, 4) : pantryLayout(1024, 768, false, 2, 4);
+        for (const p of l.places) {
+          expect(p.x - p.w / 2).toBeGreaterThanOrEqual(l.blanket.x - l.blanket.w / 2);
+          expect(p.x + p.w / 2).toBeLessThanOrEqual(l.blanket.x + l.blanket.w / 2);
+        }
+        expect(l.seats).toHaveLength(4);
+        for (const places of [2, 3] as const)
+          expect(pantryLayout(768, 1024, upright, places).wishers).toEqual([]);
+      }
+    });
   });
 });
