@@ -7,12 +7,17 @@ import {
   SafariRound,
   WINDOWS,
   allLayouts,
+  doubledOf,
   judge,
   marksOf,
+  onPath,
   pipClaim,
+  pipTally,
   planRound,
   seenBy,
   sidePositions,
+  sideOf,
+  twiceCases,
   windowPositions,
   type ClaimId,
   type HintTarget,
@@ -44,6 +49,7 @@ const plan2 = (layout: Layout, claim: ClaimId): RoundPlan => ({
   windows: [...WINDOWS],
   pip: null,
   chips: [],
+  twice: null,
 });
 const plan3 = (layout: Layout, side: 'sun' | 'shade', truth: ClaimId): RoundPlan => ({
   level: 3,
@@ -52,12 +58,29 @@ const plan3 = (layout: Layout, side: 'sun' | 'shade', truth: ClaimId): RoundPlan
   windows: [...WINDOWS],
   pip: side,
   chips: [pipClaim(side), side === 'sun' ? 'sun-every-leaf' : 'shade-every-star', truth],
+  twice: null,
 });
+const plan4 = (layout: Layout, side: 'sun' | 'shade'): RoundPlan => ({
+  level: 4,
+  layout,
+  claims: [pipClaim(side)],
+  windows: [...WINDOWS],
+  pip: side,
+  chips: ['meadow-most-leaf', 'meadow-most-star', 'meadow-half-leaf'],
+  twice: doubledOf(layout, side === 'sun' ? 'leaf' : 'star'),
+});
+/** Every level 4 case: both mirrors, both marks, eight layouts each. */
+const CASES4 = MIRRORS.flatMap((m) =>
+  (['sun', 'shade'] as const).flatMap((side) =>
+    twiceCases(m, side === 'sun' ? 'leaf' : 'star').map((lay) => ({ lay, side })),
+  ),
+);
 
 /** Apply a hint target (no accounting) and return whether it was accepted as progress. */
 function apply(r: SafariRound, t: HintTarget) {
   if ('window' in t) return r.look(t.window).kind === 'looked';
   if ('stamp' in t) return r.stamp(t.stamp).kind === 'right';
+  if ('card' in t) return r.pickCard(t.card).kind === 'found';
   return r.chip(t.chip).kind === 'finished';
 }
 /** Follow takeHint until done; return hints used. */
@@ -333,7 +356,7 @@ describe('hints', () => {
   });
 
   it('demo policy (apply the hint target, uncounted) finishes every level from every seed', () => {
-    for (const level of [1, 2, 3])
+    for (const level of [1, 2, 3, 4])
       for (let seed = 0; seed < 200; seed++) {
         const r = new SafariRound(planRound(level, new Rng(seed)));
         for (let n = 0; n < 30 && r.phase !== 'done'; n++) {
@@ -423,7 +446,7 @@ describe('accounting', () => {
 
 describe('planRound', () => {
   it('gives valid, deterministic rounds for seeds 0-199 at every level', () => {
-    for (const level of [1, 2, 3])
+    for (const level of [1, 2, 3, 4])
       for (let seed = 0; seed < 200; seed++) {
         const p = planRound(level, new Rng(seed));
         expect(planRound(level, new Rng(seed))).toEqual(p);
@@ -436,9 +459,10 @@ describe('planRound', () => {
         expect(p.claims).toHaveLength(level === 1 ? 2 : 1);
         if (level === 1) expect(new Set(p.claims).size).toBe(2);
         expect(p.windows).toHaveLength(level === 1 ? 1 : 3);
-        expect(p.pip === null).toBe(level !== 3);
-        expect(p.chips).toHaveLength(level === 3 ? 3 : 0);
-        if (level === 3) expect(p.claims[0]).toBe(pipClaim(p.pip!));
+        expect(p.pip === null).toBe(level < 3);
+        expect(p.chips).toHaveLength(level >= 3 ? 3 : 0);
+        expect(p.twice === null).toBe(level !== 4);
+        if (level >= 3) expect(p.claims[0]).toBe(pipClaim(p.pip!));
       }
   });
 
@@ -448,6 +472,138 @@ describe('planRound', () => {
       kinds.add(sideOfClaim(planRound(2, new Rng(seed)).claims[0]) === 'meadow' ? 'meadow' : 'side');
     expect(kinds.size).toBe(2);
     expect(planRound(0, new Rng(5)).level).toBe(1);
-    expect(planRound(9, new Rng(5)).level).toBe(3);
+    expect(planRound(9, new Rng(5)).level).toBe(4);
+  });
+});
+
+describe('level 4, Counted twice', () => {
+  it("has eight cases per mirror and mark, 32 in all, each with exactly one path critter of Pip's mark", () => {
+    expect(CASES4).toHaveLength(32);
+    for (const m of MIRRORS)
+      for (const mark of ['leaf', 'star'] as Mark[]) {
+        const cases = twiceCases(m, mark);
+        expect(cases).toHaveLength(8);
+        // They are exactly the layouts whose path holds one critter of that mark.
+        const one = allLayouts(m).filter((l) => doubledOf(l, mark) !== null);
+        expect(cases.map((l) => JSON.stringify(l)).sort()).toEqual(one.map((l) => JSON.stringify(l)).sort());
+      }
+  });
+
+  it('re-derives the enumeration: path leaves are one in 16, two in 40, three in 16 over all 72 layouts', () => {
+    for (const mark of ['leaf', 'star'] as Mark[]) {
+      const counts = new Map<number, number>();
+      for (const l of ALL) {
+        const marks = marksOf(l);
+        const n = windowPositions(l.sunLeft, 'path').filter((p) => marks[p] === mark).length;
+        counts.set(n, (counts.get(n) ?? 0) + 1);
+      }
+      expect(Object.fromEntries(counts)).toEqual({ 1: 16, 2: 40, 3: 16 });
+    }
+  });
+
+  it('planRound(4) draws only from the case set, deterministically, and reaches every case', () => {
+    const keys = new Set(CASES4.map(({ lay, side }) => JSON.stringify([lay, side])));
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const p = planRound(4, new Rng(seed));
+      expect(planRound(4, new Rng(seed))).toEqual(p);
+      const k = JSON.stringify([p.layout, p.pip]);
+      expect(keys.has(k), k).toBe(true);
+      seen.add(k);
+      expect(p.twice).toBe(doubledOf(p.layout, p.pip === 'sun' ? 'leaf' : 'star'));
+      expect([...p.chips].sort()).toEqual(['meadow-half-leaf', 'meadow-most-leaf', 'meadow-most-star']);
+    }
+    expect(seen.size).toBe(32);
+  });
+
+  it("Pip's tally is 13 sightings with 7 of Pip's mark; the doubled critter is on the path and on Pip's side", () => {
+    for (const { lay, side } of CASES4) {
+      const plan = plan4(lay, side);
+      const mark: Mark = side === 'sun' ? 'leaf' : 'star';
+      const t = pipTally(plan);
+      expect(t.leaf + t.star).toBe(13);
+      expect(t[mark]).toBe(7);
+      const cards = { leaf: 0, star: 0 };
+      for (const m of marksOf(lay)) cards[m]++;
+      expect({ ...t, [mark]: t[mark] - 1 }).toEqual(cards);
+      expect(cards).toEqual({ leaf: 6, star: 6 });
+      const d = plan.twice!;
+      expect(onPath(d)).toBe(true);
+      expect(marksOf(lay)[d]).toBe(mark);
+      expect(sideOf(lay.sunLeft, d)).toBe(side);
+    }
+  });
+
+  it("step 1: every card is seen, Pip's claim is No, and Yes or Can't tell yet is one miss each", () => {
+    for (const { lay, side } of CASES4) {
+      const r = new SafariRound(plan4(lay, side));
+      expect(r.seen.size).toBe(CARDS);
+      expect(r.phase).toBe('stamp');
+      expect(r.openWindows).toEqual([]);
+      expect(r.answer).toBe('no');
+      expect(r.pickCard(r.plan.twice!).kind).toBe('refused');
+      expect(r.stamp('yes')).toMatchObject({ kind: 'miss', glow: false });
+      expect(r.stamp('cant')).toMatchObject({ kind: 'miss', glow: true });
+      expect(r.misses).toBe(2);
+      expect(r.stamp('no')).toMatchObject({ kind: 'right', next: 'twice' });
+      expect(r.phase).toBe('twice');
+      expect(r.glowing).toBe(false);
+    }
+  });
+
+  it('step 2: only the doubled card is accepted; others are one miss with the right reason', () => {
+    for (const { lay, side } of CASES4) {
+      const plan = plan4(lay, side);
+      const marks = marksOf(lay);
+      const mark: Mark = side === 'sun' ? 'leaf' : 'star';
+      for (let p = 0; p < CARDS; p++) {
+        const r = new SafariRound(plan);
+        r.stamp('no');
+        const out = r.pickCard(p);
+        if (p === plan.twice) {
+          expect(out).toEqual({ kind: 'found', card: p });
+          expect(r.phase).toBe('fix');
+          expect(r.misses).toBe(0);
+        } else {
+          expect(out).toMatchObject({
+            kind: 'wrongCard',
+            why: onPath(p) ? 'othermark' : 'offpath',
+          });
+          if (onPath(p)) expect(marks[p]).not.toBe(mark);
+          expect(r.misses).toBe(1);
+          expect(r.phase).toBe('twice');
+        }
+      }
+    }
+  });
+
+  it('step 3: exactly the half chip is true; a false chip is one miss; it cannot finish twice', () => {
+    for (const { lay, side } of CASES4) {
+      const r = new SafariRound(plan4(lay, side));
+      r.stamp('no');
+      expect(r.chip(2).kind).toBe('refused');
+      r.pickCard(r.plan.twice!);
+      const truths = r.plan.chips.map((_, i) => r.chipTrue(i));
+      expect(truths).toEqual([false, false, true]);
+      expect(r.chip(0)).toMatchObject({ kind: 'miss', answer: 'chip' });
+      expect(r.misses).toBe(1);
+      expect(r.chip(2).kind).toBe('finished');
+      expect(r.chip(2).kind).toBe('refused');
+      expect(r.pickCard(r.plan.twice!).kind).toBe('refused');
+    }
+  });
+
+  it('two misses at step 2 light the doubled card, and hints finish within three from every case', () => {
+    for (const { lay, side } of CASES4) {
+      const r = new SafariRound(plan4(lay, side));
+      expect(follow(r)).toBe(3);
+      const g = new SafariRound(plan4(lay, side));
+      g.stamp('no');
+      const wrong = [...Array(CARDS).keys()].filter((p) => p !== g.plan.twice);
+      g.pickCard(wrong[0]);
+      expect(g.glowing).toBe(false);
+      expect(g.pickCard(wrong[1])).toMatchObject({ glow: true });
+      expect(g.hintTarget()).toEqual({ card: g.plan.twice });
+    }
   });
 });

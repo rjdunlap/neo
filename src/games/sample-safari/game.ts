@@ -7,11 +7,13 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { VOICE } from './voice';
 import { claimArt, claimWords, coverArt, critterArt, meadowArt, pawArt, stampArt, windowArt } from './art';
 import {
   CARDS,
   CLAIMS,
   STAMPS,
+  markOfSide,
   WINDOWS,
   SafariRound,
   planRound,
@@ -71,6 +73,8 @@ class SampleSafari implements Game {
   private finished = false;
   private gone = false;
   private clock = 0;
+  /** Level 4: Pip's tally still holds the extra path critter (until she finds it). */
+  private tallyExtra = true;
   /** What a shown hint lights, until the next right move. */
   private hintGlow: HintTarget | null = null;
 
@@ -133,6 +137,7 @@ class SampleSafari implements Game {
       level: this.level,
       phase: r.phase,
       claim: r.phase === 'fix' || r.phase === 'done' ? null : r.claim,
+      twice: r.plan.twice,
       answer: r.phase === 'stamp' ? r.answer : null,
       looks: [...r.looks],
       openWindows: r.openWindows,
@@ -154,7 +159,11 @@ class SampleSafari implements Game {
     const r = this.round;
     this.busy = true;
     this.refresh();
-    if (this.level === 3) {
+    if (this.level === 4) {
+      await this.sayReport();
+      if (this.gone) return;
+      await this.instruct();
+    } else if (this.level === 3) {
       await this.ctx.say('sample.report', { marks: r.plan.pip === 'sun' ? 'leaves' : 'stars' });
       if (this.gone) return;
       await this.instruct();
@@ -172,7 +181,24 @@ class SampleSafari implements Game {
     const plan = this.round.plan;
     if (this.level === 1) return this.ctx.instruct('sample.instruct.1', { side: PLACE[plan.windows[0]] });
     if (this.level === 3) return this.ctx.instruct('sample.instruct.3', { side: PLACE[plan.pip!] });
+    if (this.level === 4) return this.ctx.instruct('sample.instruct.4');
     return this.ctx.instruct('sample.instruct.2');
+  }
+
+  /** Pip's mark at level 4, as one and as many: what Pip counted once more on the path. */
+  private get pipMark() {
+    const mark = markOfSide(this.round.plan.pip ?? 'sun');
+    return {
+      mark,
+      one: mark,
+      many: mark === 'leaf' ? 'leaves' : 'stars',
+      other: mark === 'leaf' ? 'star' : 'leaf',
+    };
+  }
+
+  private sayReport() {
+    const m = this.pipMark;
+    return this.ctx.say('sample.report.twice', { mark: m.one, marks: m.many });
   }
 
   private sayClaim() {
@@ -194,6 +220,7 @@ class SampleSafari implements Game {
 
   private tapCard(p: number) {
     if (this.dead) return;
+    if (this.round.phase === 'twice') return this.pickCard(p);
     this.press(this.cards[p].node);
     sfx.pop(5);
     const seen = this.round.seen.has(p);
@@ -210,7 +237,58 @@ class SampleSafari implements Game {
     if (this.dead || this.round.phase === 'fix') return;
     this.press(this.claimNode);
     sfx.bell(9, 0.2);
-    void this.sayClaim();
+    // Level 4's claim card holds Pip's whole report, so tapping it repeats the report.
+    void (this.level === 4 ? this.sayReport() : this.sayClaim());
+  }
+
+  /** Level 4's second step: the tapped card is the answer to "which critter did Pip count twice?". */
+  private pickCard(p: number) {
+    if (this.busy) return;
+    const r = this.round;
+    const out = r.pickCard(p);
+    this.press(this.cards[p].node);
+    const m = this.pipMark;
+    if (out.kind === 'wrongCard') {
+      sfx.boing();
+      void (out.why === 'offpath'
+        ? this.ctx.say('sample.twice.offpath', { mark: m.one })
+        : this.ctx.say('sample.twice.othermark', { other: m.other, mark: m.one }));
+      this.refresh();
+      return;
+    }
+    if (out.kind !== 'found') return;
+    sfx.drum(0.7);
+    this.hintGlow = null;
+    this.busy = true;
+    this.refresh();
+    this.liftExtraPaw(p);
+    this.tallyExtra = false;
+    this.buildClaim();
+    const side = PLACE[r.plan.pip ?? 'sun'];
+    void this.ctx.say('sample.twice.found', { side }).then(async () => {
+      if (this.gone) return;
+      this.toFix();
+      this.busy = false;
+      this.refresh();
+      await this.ctx.instruct('sample.fix.ask');
+    });
+  }
+
+  /** The found card shows two paw prints for a moment, then the extra one lifts away. */
+  private liftExtraPaw(p: number) {
+    const card = this.cards[p];
+    const extra = pawArt(34);
+    const base = card.paw?.position ?? { x: -40, y: -40 };
+    extra.position.set(base.x + 40, base.y);
+    card.node.addChild(extra);
+    void this.ctx.tw.wait(0.5).then(() => {
+      if (this.gone || extra.destroyed) return;
+      void this.ctx.tw
+        .to(extra, { alpha: 0, y: extra.y - 50 }, { duration: 0.5, ease: ease.outQuad })
+        .then(() => {
+          if (!extra.destroyed) extra.destroy();
+        });
+    });
   }
 
   private tapWindow(w: WindowId) {
@@ -269,7 +347,8 @@ class SampleSafari implements Game {
     this.press(this.stamps[s]);
     if (out.kind === 'miss') {
       sfx.boing();
-      void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
+      if (this.level === 4) void this.ctx.say(s === 'yes' ? 'sample.miss.tie' : 'sample.miss.everywhere');
+      else void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
       this.refresh();
       return;
     }
@@ -292,6 +371,12 @@ class SampleSafari implements Game {
         this.busy = false;
         this.refresh();
         await this.sayClaim();
+        return;
+      }
+      if (out.next === 'twice') {
+        this.busy = false;
+        this.refresh();
+        await this.ctx.instruct('sample.twice.ask', { marks: this.pipMark.many });
         return;
       }
       if (out.next === 'fix') {
@@ -343,7 +428,9 @@ class SampleSafari implements Game {
     this.press(this.chips[i]);
     if (out.kind === 'miss') {
       sfx.boing();
-      void this.ctx.say(...this.seenLine(r.plan.chips[i]));
+      // Level 4's false chips are both "most" claims on six and six: the fix line, then the tie as its reason.
+      if (this.level === 4) void this.ctx.say('sample.fix.wrong', { why: VOICE['sample.miss.tie'][0] });
+      else void this.ctx.say(...this.seenLine(r.plan.chips[i]));
       this.refresh();
       return;
     }
@@ -358,7 +445,7 @@ class SampleSafari implements Game {
     this.finished = true;
     this.refresh();
     const tally = { misses: this.round.misses, hints: this.round.hints };
-    void this.ctx.say('sample.done').then(() => {
+    void this.ctx.say(this.level === 4 ? 'sample.done.twice' : 'sample.done').then(() => {
       if (!this.gone) this.ctx.finish(tally);
     });
   }
@@ -376,7 +463,12 @@ class SampleSafari implements Game {
     this.claimNode.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.round.phase === 'fix' || this.round.phase === 'done') return;
     const id = this.round.claim;
-    const art = claimArt(id, l.claim.w, l.claim.h, { pip: !!this.round.plan.pip, text: claimWords(id) });
+    const tally = this.level === 4 ? { mark: this.pipMark.mark, extra: this.tallyExtra } : undefined;
+    const art = claimArt(id, l.claim.w, l.claim.h, {
+      pip: !!this.round.plan.pip,
+      text: claimWords(id),
+      tally,
+    });
     this.claimNode.addChild(art);
     this.claimNode.hitArea = new Rectangle(-l.claim.w / 2, -l.claim.h / 2, l.claim.w, l.claim.h);
     this.claimNode.position.set(l.claim.x, l.claim.y);
@@ -502,6 +594,7 @@ class SampleSafari implements Game {
     const l = this.layoutNow;
     if ('window' in t) return r.openWindows.includes(t.window) ? l.windows[t.window] : null;
     if ('stamp' in t) return r.phase === 'stamp' ? l.stamps[t.stamp] : null;
+    if ('card' in t) return r.phase === 'twice' ? l.cards[t.card] : null;
     return r.phase === 'fix' ? l.chips[t.chip] : null;
   }
 
@@ -512,13 +605,14 @@ class SampleSafari implements Game {
     return this.autotouch();
   }
 
-  /** Like a careful looker: the deciding window, then the right stamp; at the fix step a true note. */
+  /** Like a careful looker: the deciding window, then the right stamp (level 4: then Pip's doubled card); a true note. */
   autotouch(): TouchIntent | null {
     if (this.dead || this.busy) return null;
     const t = this.round.hintTarget();
     if (!t) return null;
     if ('window' in t) return { tap: { on: this.windows[t.window] }, pause: 1.6 };
     if ('stamp' in t) return { tap: { on: this.stamps[t.stamp] }, pause: 1.4 };
+    if ('card' in t) return { tap: { on: this.cards[t.card].node }, pause: 1.4 };
     return { tap: { on: this.chips[t.chip] }, pause: 1.4 };
   }
 }

@@ -18,7 +18,7 @@ const sideways = {
 function targets(
   fix: boolean,
   l: NonNullable<ReturnType<typeof safariLayout>>,
-  sidewaysPhase?: 'look' | 'stamp',
+  sidewaysPhase?: 'look' | 'stamp' | 'twice',
 ) {
   const out: Target[] = l.cards.map((c, i) => t(`card ${i}`, c));
   if (fix) return [...out, ...l.chips.map((c, i) => t(`chip ${i}`, c))];
@@ -39,7 +39,7 @@ describe.each(Object.entries(upright))('Sample Safari upright on %s', (_, v) => 
 });
 
 describe.each(Object.entries(sideways))('Sample Safari sideways on %s', (_, v) => {
-  it.each(['look', 'stamp', 'fix'] as const)(
+  it.each(['look', 'stamp', 'twice', 'fix'] as const)(
     '%s: every target fits, apart, clear of Home and the guide',
     (phase) => {
       const fix = phase === 'fix';
@@ -62,6 +62,23 @@ describe('Sample Safari words', () => {
   });
   it('how-to steps sit inside the school window', () => {
     for (const s of HOW_TO.steps)
-      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 3) <= 3).toBe(true);
+      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 4) <= 4).toBe(true);
+  });
+  it('level 4 has its how-to step, description and new lines', async () => {
+    const { describeLevel, LEVELS } = await import('./logic');
+    expect(LEVELS.school).toEqual({ min: 1, max: 4 });
+    expect(describeLevel(4)).toMatch(/counted twice/);
+    expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 4 && s.to === 4)).toBe(true);
+    for (const id of [
+      'sample.instruct.4',
+      'sample.report.twice',
+      'sample.miss.everywhere',
+      'sample.twice.ask',
+      'sample.twice.offpath',
+      'sample.twice.othermark',
+      'sample.twice.found',
+      'sample.done.twice',
+    ])
+      expect(VOICE).toHaveProperty(id);
   });
 });

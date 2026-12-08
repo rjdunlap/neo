@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 
-/** Sample Safari by touch: level 1 with one wrong stamp and a shown hint, then level 3 on a phone through the fix step. */
+/**
+ * Sample Safari by touch: level 1 with one wrong stamp and a shown hint, level 3 on a phone through the fix step, then
+ * level 4 on the phone (a wrong stamp, a wrong card, a hint to the doubled card, then the fix).
+ */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function sampleSafariPlay() {
     const state = () => page.evaluate(() => neo.scene.game.state);
@@ -10,7 +13,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
       await page.evaluate(
         ([what, key]) => {
           const g = neo.scene.game;
-          kit.tapOn(what === 'chip' ? g.chips[key] : g[what][key]);
+          kit.tapOn(what === 'chip' ? g.chips[key] : what === 'card' ? g.cards[key].node : g[what][key]);
         },
         [what, key],
       );
@@ -76,6 +79,38 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await tap('chip', s.trueChips.indexOf(true));
     await finished('sample-safari');
     assert.deepEqual(await score(), [1, 0], 'level 3 saved 1 miss, 0 hints');
+
+    // Level 4 on the phone: Pip looked everywhere but counted one path critter twice.
+    await launch('sample-safari', 4, 'Mia', 'school');
+    s = await state();
+    assert.deepEqual(
+      [s.phase, s.answer, s.looks.length],
+      ['stamp', 'no', 3],
+      'every card is seen; Pip is wrong',
+    );
+    await screenshot('sample-safari-4-report');
+    await tap('stamps', 'yes');
+    assert.equal((await state()).misses, 1, 'a wrong stamp is one miss');
+    await tap('stamps', 'no');
+    await ready();
+    s = await state();
+    assert.equal(s.phase, 'twice');
+    const offPath = [0, 1, 2, 3, 8, 9, 10, 11].find((p) => p !== s.twice);
+    await tap('card', offPath);
+    s = await state();
+    assert.deepEqual([s.phase, s.misses], ['twice', 2], 'a wrong card is one miss at step 2');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.deepEqual([s.hints, s.hint], [1, { card: s.twice }], 'the hint lights the doubled card');
+    await screenshot('sample-safari-4-twice');
+    await tap('card', s.twice);
+    await ready();
+    s = await state();
+    assert.equal(s.phase, 'fix');
+    assert.deepEqual(s.trueChips.filter(Boolean).length, 1);
+    await tap('chip', s.trueChips.indexOf(true));
+    await finished('sample-safari');
+    assert.deepEqual(await score(), [2, 1], 'level 4 saved 2 misses, 1 hint');
   }
   return { sampleSafariPlay };
 }
