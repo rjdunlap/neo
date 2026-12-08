@@ -5,15 +5,19 @@ import type { DeepCard } from '../learning/deep-time/cards';
 
 // The dated cards shared by Timeline Trail's long lines (levels 8–9) and Time Zoom: painted animal cards with their
 // // dates, the *now* post's bird and the line's numbers. The dinosaur cutouts are shared with Size Parade
-// (src/art/dinosaurs.ts); Timeline Trail 9's Basilosaurus and woolly mammoth and Time Zoom's Anomalocaris and
-// Stromatolites are drawn here, as flat cutouts on the same little stand.
+// (src/art/dinosaurs.ts); Timeline Trail 9's Basilosaurus and woolly mammoth and Time Zoom's Anomalocaris,
+// Arthropleura and Stromatolites are drawn here, as flat cutouts on the same little stand.
 
-/** The cards that are not dinosaurs: Basilosaurus (an early whale), the woolly mammoth, Anomalocaris and Stromatolites. */
-type OtherId = 'basilosaurus' | 'mammoth' | 'anomalocaris' | 'stromatolites';
+/**
+ * The cards that are not dinosaurs: Basilosaurus (an early whale), the woolly mammoth, Anomalocaris, Arthropleura (a
+ * giant millipede) and Stromatolites.
+ */
+type OtherId = 'basilosaurus' | 'mammoth' | 'anomalocaris' | 'arthropleura' | 'stromatolites';
 const OTHER_PAINT: Record<OtherId, Swatch> = {
   basilosaurus: swatch.teal,
   mammoth: swatch.brown,
   anomalocaris: swatch.pink,
+  arthropleura: swatch.orange,
   stromatolites: swatch.teal,
 };
 const isOther = (id: DeepCard['id']): id is OtherId => id in OTHER_PAINT;
@@ -205,6 +209,54 @@ function anomalocaris(len: number, h: number): Container {
 }
 
 /**
+ * Arthropleura on its stand, `len` long and up to `h` tall: a giant millipede seen from above, a gently curved row of
+ * flat segments with short legs along both sides and two short antennae at the head on the left. A creature, not a
+ * monster: no teeth, a small round head.
+ */
+function arthropleura(len: number, h: number): Container {
+  const p = OTHER_PAINT.arthropleura;
+  const node = new Container(),
+    g = new Graphics();
+  // The body's width, legs included, sits just above the stand like Anomalocaris's.
+  const wide = Math.min((h - STAND - 8) / 2.4, len * 0.13),
+    mid = -STAND - 6 - wide * 1.2;
+  const segs = 11;
+  // The body's middle line: a gentle wave, head at the left.
+  const at = (f: number): [number, number] => [
+    len * (0.1 + f * 0.86),
+    mid + Math.sin(f * Math.PI * 1.4) * wide * 0.2,
+  ];
+  stand(g, len);
+  // Legs first, so the segments sit over their roots: one short pair per segment.
+  for (let i = 0; i < segs; i++) {
+    const [x, y] = at((i + 0.5) / segs);
+    for (const s of [-1, 1])
+      g.moveTo(x, y + s * wide * 0.4)
+        .lineTo(x - len * 0.015, y + s * wide * 0.95)
+        .stroke({ width: Math.max(2, len * 0.012), color: p.line, cap: 'round' });
+  }
+  // The segments, tail first so each overlaps the one behind it, narrowing to the tail.
+  for (let i = segs - 1; i >= 0; i--) {
+    const [x, y] = at((i + 0.5) / segs);
+    const k = 1 - (i / segs) * 0.35;
+    g.ellipse(x, y, (len * 0.86) / segs / 1.6, wide * 0.55 * k)
+      .fill(i % 2 ? p.fill : p.light)
+      .stroke({ width: 3, color: p.line });
+  }
+  // The head and its two short antennae.
+  const [hx, hy] = at(0);
+  for (const s of [-1, 1])
+    g.moveTo(hx - wide * 0.2, hy + s * wide * 0.2)
+      .quadraticCurveTo(hx - wide * 0.7, hy + s * wide * 0.4, hx - wide * 0.85, hy + s * wide * 0.85)
+      .stroke({ width: 3, color: p.line, cap: 'round' });
+  g.circle(hx, hy, wide * 0.42)
+    .fill(p.fill)
+    .stroke({ width: 3, color: p.line });
+  node.addChild(g);
+  return node;
+}
+
+/**
  * Stromatolites on a stand, `len` wide and up to `h` tall: three layered rock mounds in a strip of shallow water, built
  * by tiny living things. Drawn as rock, never as a creature: no eye, no face.
  */
@@ -252,6 +304,7 @@ function cutout(card: DeepCard, len: number, perM: number, maxH: number): Contai
   if (card.id === 'basilosaurus') return basilosaurus(len, maxH);
   if (card.id === 'mammoth') return mammoth(len, maxH);
   if (card.id === 'anomalocaris') return anomalocaris(len, maxH);
+  if (card.id === 'arthropleura') return arthropleura(len, maxH);
   if (card.id === 'stromatolites') return stromatolites(len, maxH);
   return dinoCutout(card.id, len, perM, maxH);
 }
@@ -289,7 +342,9 @@ export function dinoCard(card: DeepCard, size: number): Container {
       .stroke({ width: 4, color: paint.line }),
   );
   const art = fitted(card, size * 0.84, size * 0.42);
-  art.y = -size * 0.19;
+  // Added to `fitted`'s own offset, which stands the cutout on its box's bottom (setting it lifted every card's picture
+  // half a box too high, past the card's top edge).
+  art.y += -size * 0.19;
   c.addChild(art);
   const dates = label(card.face, size * 0.18);
   dates.y = size * 0.12;

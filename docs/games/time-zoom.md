@@ -8,19 +8,20 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–2 |
-| grown-up | 1–2 |
+| school | 1–3 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Where did it live? |
 | 2 | Older and older |
+| 3 | Three in one billion |
 
 <!-- end generated -->
 
 **Starts as:** Earth's whole story on one long line, from Earth forming (about 4.5 billion years ago) to now. A painted card's dates are thinner than the card at that scale, so she taps the piece that holds them and presses Zoom in, does it again in the opened billion years, then drags the card onto the 200-million-year close view and presses Hang it.
 
-**Grows into:** level 2, *Older and older*: two cards on different paths; after the first hangs the line zooms back out to Earth's and she finds the second, and the finish shows both dots on one line.
+**Grows into:** level 2, *Older and older*: two cards on different paths; after the first hangs the line zooms back out to Earth's and she finds the second, and the finish shows both dots on one line. Level 3, *Three in one billion*: Anomalocaris, Arthropleura (a giant millipede, 346–290 million years ago, on a fourth path) and a dinosaur all open the last billion years first, so the second zoom tells them apart between neighbouring pieces; the finish stops at that billion with the three dots far apart, oldest first, then zooms out to Earth's line.
 
 ## Design notes
 
@@ -32,4 +33,4 @@ Misses: only Zoom in on a wrong piece (the reason names the piece's ends and "mu
 
 **Layout.** Upright, the line runs down at x = 260 from y = 210 to 200 above the bottom; landscape, across at y = 300 from x = 170 to 80 from the right. The layout returns null rather than squeeze Tyrannosaurus's 26-million-year window under 100 units at the close view. Earth forming is a small drawn planet at the long-ago post; the island today, with its bird, at the now post. Nothing is saved; no line says anything died out.
 
-**Defined next:** [level 3, *Three in one billion*](../definitions/time-zoom-three-in-a-billion.md) (2026-12-08, not built): Arthropleura (346–290 million years ago) opens a fourth path through 400–200 million, and level 3 deals Anomalocaris, Arthropleura and a dinosaur, which share the first zoom and split across neighbouring pieces at the second.
+**Level 3** was [defined](../definitions/time-zoom-three-in-a-billion.md) and built 2026-12-08. Upright, name chips whose dots sit closer than a chip's height are nudged apart along the line, towards long ago, so level 3's three chips never overlap (rule test 3b).
