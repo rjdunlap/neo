@@ -1,3 +1,4 @@
+import { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -29,14 +30,21 @@ export interface Case {
   slots: [number, number][];
   /** The authored least plan, in water order from the higher spring, then the lower (slot indices). */
   least: number[];
+  /** The low wall between two quarters, a polyline in grid units (unmirrored); drawing only. */
+  wall?: { x: number; y: number }[];
+  /** A generated slope's seed and shape (level 5), shown small in the footer. */
+  slope?: { seed: number; shape: Shape };
 }
+
+/** Level 5's slope shapes: one spring (like levels 1–2) or two springs and two quarters (like level 4). */
+export type Shape = 'one' | 'two';
 
 /** A plan: which slots are laid. */
 export type Plan = ReadonlySet<number>;
 /** Fountains marked as *left dry*. */
 export type Signs = ReadonlySet<number>;
 
-export const TOP = 4;
+export const TOP = 5;
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 const DESCRIPTIONS = [
@@ -44,6 +52,7 @@ const DESCRIPTIONS = [
   'Three fountains in a row: bridge a gap with a basin and avoid the shortcuts that skip a fountain',
   "One fountain too high: hang a dry sign on the fountain the spring can't reach, then lay the fewest channels",
   "Two springs: serve two quarters with the fewest channels, each quarter's fountains before its own baths and houses",
+  'A new slope: a seeded town with one spring or two, fountains first with the fewest channels',
 ];
 export const describeLevel = (level: number): string => DESCRIPTIONS[Math.min(TOP, Math.max(1, level)) - 1];
 
@@ -52,6 +61,7 @@ function build(
   rows: [string, Kind, number, number, number, Quarter?][],
   slots: string[],
   least: string[],
+  wall?: { x: number; y: number }[],
 ): Case {
   const points: Point[] = rows.map(([pid, kind, h, x, y, quarter]) =>
     quarter ? { id: pid, kind, h, x, y, quarter } : { id: pid, kind, h, x, y },
@@ -68,7 +78,9 @@ function build(
     if (i < 0) throw new Error(`no slot ${s}`);
     return i;
   };
-  return { id, points, slots: pairs, least: least.map(slotOf) };
+  const c: Case = { id, points, slots: pairs, least: least.map(slotOf) };
+  if (wall) c.wall = wall;
+  return c;
 }
 
 /** Level 1, *Fountains first*. */
@@ -200,10 +212,19 @@ export const QUARTERS = build(
     'B-H1',
   ],
   ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S2-F3', 'F3-H2'],
+  // Down the lower slope from just below basin D, where the shared water turns west or east, between the two houses.
+  [
+    { x: 3.5, y: 8.3 },
+    { x: 3.45, y: 9.1 },
+    { x: 3.5, y: 9.8 },
+  ],
 );
 
+/** The authored cases, levels 1–4. Level 5 plays a generated slope from the bank (`bankCase`). */
 export const CASES = [HILLSIDE, TERRACES, KNOLL, QUARTERS];
-export const caseFor = (level: number): Case => CASES[Math.min(TOP, Math.max(1, level)) - 1];
+/** The level's authored case; level 5 falls back to replay slope 379 (a round plays `bankCase`). */
+export const caseFor = (level: number): Case =>
+  level >= 5 ? bankCase('one', 379) : CASES[Math.min(CASES.length, Math.max(1, level)) - 1];
 
 /** Slot index by its name ("F1-F2", either order). */
 export function slotNamed(c: Case, name: string): number {
@@ -489,4 +510,282 @@ export function fullDay(c: Case, plan: Plan): { slot: number; from: number; to: 
     .filter(({ fl }) => fl && w.has(fl.from) && passes(c.points[fl.from].kind))
     .map(({ s, fl }) => ({ slot: s, from: fl!.from, to: fl!.to }))
     .sort((a, b) => rank.get(a.from)! - rank.get(b.from)!);
+}
+
+// ---- Level 5, *A new slope*: seeded slopes (docs/definitions/water-commissioner.md#level-5-a-new-slope-seeded-slopes) ----
+
+type Draft = { kind: Kind; x: number; y: number; quarter?: Quarter };
+
+const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+};
+const orient = (p: Draft, q: Draft, r: Draft) =>
+  Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+const crosses = (a: Draft, b: Draft, c: Draft, d: Draft) =>
+  orient(a, b, c) * orient(a, b, d) < 0 && orient(c, d, a) * orient(c, d, b) < 0;
+
+/** Points in water order from the higher spring, then the lower: the order `channelHint` lays a least plan in. */
+export function waterOrder(c: Case, plan: readonly number[]): number[] {
+  const inPlan = [...plan].sort((a, b) => a - b);
+  const out: number[] = [];
+  const seen = new Set<number>();
+  for (const sp of springs(c)) {
+    seen.add(sp);
+    const queue = [sp];
+    while (queue.length) {
+      const u = queue.shift()!;
+      if (!passes(c.points[u].kind)) continue;
+      for (const s of inPlan) {
+        const f = flowOf(c, s);
+        if (!f || f.from !== u || out.includes(s) || seen.has(f.to)) continue;
+        out.push(s);
+        seen.add(f.to);
+        queue.push(f.to);
+      }
+    }
+  }
+  // Anything the water never reaches keeps slot order at the end (never so in a least plan).
+  return [...out, ...inPlan.filter((s) => !out.includes(s))];
+}
+
+/**
+ * The generator, `slope(seed, shape)`: a slope laid out from the seed in the definition's draw order, with its single
+ * least plan in water order and, at two springs, its wall. Null when a point cannot be placed or the plan is not one
+ * least plan (the bank only holds seeds `proveSlope` accepts).
+ */
+export function slope(seed: number, shape: Shape): Case | null {
+  const rng = new Rng(seed);
+  const drafts: Draft[] = [];
+  const place = (
+    kind: Kind,
+    [r0, r1]: [number, number],
+    [x0, x1]: [number, number],
+    quarter?: Quarter,
+  ): boolean => {
+    for (let t = 0; t < 60; t++) {
+      const y = rng.int(r0, r1);
+      const x = rng.int(2 * x0, 2 * x1) / 2;
+      if (drafts.every((d) => Math.hypot(d.x - x, d.y - y) >= 1.3)) {
+        drafts.push(quarter ? { kind, x, y, quarter } : { kind, x, y });
+        return true;
+      }
+    }
+    return false;
+  };
+  let ok = true;
+  const put = (...a: Parameters<typeof place>) => (ok = ok && place(...a));
+  if (shape === 'one') {
+    const nf = rng.int(2, 3);
+    const nh = rng.int(1, 2);
+    const nb = rng.int(2, 4);
+    put('spring', [0, 0], [1, 5]);
+    for (let i = 0; i < nf; i++) put('fountain', [1, 6], [0, 6]);
+    put('bath', [5, 9], [0, 6]);
+    for (let i = 0; i < nh; i++) put('house', [6, 9], [0, 6]);
+    for (let i = 0; i < nb; i++) put('basin', [1, 8], [0, 6]);
+  } else {
+    const nfw = rng.int(1, 2);
+    put('spring', [0, 0], [0.5, 3]);
+    put('spring', [1, 2], [4, 6.5]);
+    for (let i = 0; i < nfw; i++) put('fountain', [1, 6], [0, 3], 'west');
+    put('fountain', [2, 6], [4, 6.5], 'east');
+    put('bath', [5, 9], [0, 3], 'west');
+    put('house', [6, 9], [0, 3], 'west');
+    put('house', [6, 9], [4, 6.5], 'east');
+    const nb = rng.int(2, 3);
+    for (let i = 0; i < nb; i++) put('basin', [1, 8], [0, 6.5]);
+  }
+  if (!ok) return null;
+  drafts.sort((a, b) => a.y - b.y || a.x - b.x);
+  // Names in reading order.
+  const count = (k: Kind) => drafts.filter((d) => d.kind === k).length;
+  const seen: Record<Kind, number> = { spring: 0, basin: 0, fountain: 0, bath: 0, house: 0 };
+  const BASINS = ['A', 'C', 'D', 'E', 'G'];
+  const points: Point[] = drafts.map((d) => {
+    const k = seen[d.kind]++;
+    const id =
+      d.kind === 'fountain'
+        ? `F${k + 1}`
+        : d.kind === 'basin'
+          ? BASINS[k]
+          : d.kind === 'bath'
+            ? 'B'
+            : count(d.kind) === 1
+              ? d.kind === 'house'
+                ? 'H'
+                : 'S'
+              : `${d.kind === 'house' ? 'H' : 'S'}${k + 1}`;
+    const p: Point = { id, kind: d.kind, h: 10 - d.y, x: d.x, y: d.y };
+    if (d.quarter) p.quarter = d.quarter;
+    return p;
+  });
+  // Channel marks.
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < drafts.length; i++)
+    for (let j = i + 1; j < drafts.length; j++)
+      if (Math.hypot(drafts[i].x - drafts[j].x, drafts[i].y - drafts[j].y) <= 4.5) pairs.push([i, j]);
+  rng.shuffle(pairs);
+  const kept: [number, number][] = [];
+  const mid = ([a, b]: [number, number]) => ({
+    x: (drafts[a].x + drafts[b].x) / 2,
+    y: (drafts[a].y + drafts[b].y) / 2,
+  });
+  for (const [a, b] of pairs) {
+    if (kept.length >= 16) break;
+    if (drafts.some((p, k) => k !== a && k !== b && segDist(p, drafts[a], drafts[b]) < 0.6)) continue;
+    if (
+      kept.some(
+        ([p, q]) =>
+          p !== a && p !== b && q !== a && q !== b && crosses(drafts[a], drafts[b], drafts[p], drafts[q]),
+      )
+    )
+      continue;
+    const m = mid([a, b]);
+    if (kept.some((s) => Math.hypot(mid(s).x - m.x, mid(s).y - m.y) < 0.8)) continue;
+    if (drafts.some((p) => Math.hypot(p.x - m.x, p.y - m.y) < 0.8)) continue;
+    kept.push([a, b]);
+  }
+  kept.sort((s, t) => s[0] - t[0] || s[1] - t[1]);
+  const c: Case = { id: `slope-${shape}-${seed}`, points, slots: kept, least: [], slope: { seed, shape } };
+  if (shape === 'two') {
+    const wall = wallFor(c);
+    if (wall) c.wall = wall;
+  }
+  if (kept.length <= 16) {
+    const all = least(c);
+    if (all.length === 1) c.least = waterOrder(c, all[0]);
+  }
+  return c;
+}
+
+/** The two-spring wall: the first vertical line (wx, 5)–(wx, 9.8), wx from 0.5 in steps of 0.25, that keeps quarters apart. */
+export function wallFor(c: Case): { x: number; y: number }[] | null {
+  const a = (wx: number) => ({ x: wx, y: 5 });
+  const b = (wx: number) => ({ x: wx, y: 9.8 });
+  for (let k = 0; k <= 24; k++) {
+    const wx = 0.5 + k * 0.25;
+    const sides = c.points.every(
+      (p) => !p.quarter || p.y < 5 || (p.quarter === 'west' ? p.x < wx : p.x > wx),
+    );
+    const clear = c.points.every((p) => p.y < 4.4 || segDist(p, a(wx), b(wx)) >= 0.6);
+    const marks = c.slots.every(([p, q]) => {
+      const m = { x: (c.points[p].x + c.points[q].x) / 2, y: (c.points[p].y + c.points[q].y) / 2 };
+      return m.y < 4.55 || segDist(m, a(wx), b(wx)) >= 0.45;
+    });
+    if (sides && clear && marks) return [a(wx), b(wx)];
+  }
+  return null;
+}
+
+/** Everything the rejection rule and the bank rows count, by exhaustive search over every plan. */
+export interface SlopeProof {
+  /** The first rejection reason, or null when the slope is accepted (the layout check lives in the upright test). */
+  reject: string | null;
+  working: number;
+  least: number;
+  stuck: number;
+  traps: number;
+  /** The first same-size trap in subset order (the ghost finger lays it). */
+  firstTrap: number[] | null;
+}
+
+export function proveSlope(c: Case): SlopeProof {
+  const n = c.slots.length;
+  const out: SlopeProof = { reject: null, working: 0, least: 0, stuck: 0, traps: 0, firstTrap: null };
+  const fail = (why: string) => ({ ...out, reject: why });
+  if (n < 12) return fail('too few slots');
+  if (n > 16) return fail('too many slots');
+  const reach = reachable(c);
+  if (outlets(c).some((o) => !reach.has(o))) return fail('unreachable');
+  const none = new Set<number>();
+  const all = (1 << n) - 1;
+  const ok = new Uint8Array(1 << n);
+  const isFirst = new Uint8Array(1 << n);
+  const size = (m: number) => {
+    let k = 0;
+    for (let x = m; x; x &= x - 1) k++;
+    return k;
+  };
+  for (let m = 0; m <= all; m++) {
+    const f = fault(c, planOf(m, n), none);
+    if (!f) ok[m] = 1;
+    else if (f.kind === 'first') isFirst[m] = 1;
+  }
+  if (ok[all]) return fail('every slot works');
+  let best = Infinity;
+  let bestCount = 0;
+  let bestMask = -1;
+  for (let m = 0; m <= all; m++) {
+    if (!ok[m]) continue;
+    out.working++;
+    const k = size(m);
+    if (k < best) {
+      best = k;
+      bestCount = 1;
+      bestMask = m;
+    } else if (k === best) bestCount++;
+  }
+  if (!out.working) return fail('unsolvable');
+  if (bestCount > 1) return fail('tied least');
+  out.least = best;
+  if (best < 5 || best > 9) return fail('least size');
+  for (let m = 0; m <= all; m++) {
+    if (!ok[m] || m === bestMask) continue;
+    let liftable = false;
+    for (let x = m; x && !liftable; x &= x - 1) if (ok[m & ~(x & -x)]) liftable = true;
+    if (!liftable) out.stuck++;
+  }
+  if (out.stuck > 3) return fail('stuck');
+  if (n - best < 5) return fail('too few traps');
+  for (let m = 0; m <= all; m++) {
+    if (!isFirst[m] || size(m) > best) continue;
+    out.traps++;
+    if (!out.firstTrap) out.firstTrap = [...planOf(m, n)];
+  }
+  if (!out.traps) return fail('no same-size trap');
+  const lp = [...planOf(bestMask, n)];
+  const used = new Set(lp.flatMap((s) => c.slots[s]));
+  if (![...used].some((p) => c.points[p].kind === 'basin')) return fail('no basin');
+  if (c.slope?.shape === 'two' || springs(c).length > 1) {
+    if (!springs(c).every((sp) => used.has(sp))) return fail('one spring enough');
+    if (!c.wall) return fail('no wall');
+  }
+  return out;
+}
+
+/**
+ * The bank (definition, *The bank and the replay slopes*): the first 16 accepted one-spring seeds and the first 8
+ * accepted two-spring seeds, each re-proved by the rule tests. A round only ever plays one of these.
+ */
+export const BANK: Record<Shape, readonly number[]> = {
+  one: [379, 569, 605, 829, 832, 922, 1002, 1157, 1172, 1182, 1223, 1299, 1303, 1417, 1436, 1499],
+  two: [321, 848, 910, 1737, 1959, 2068, 2246, 2942],
+};
+
+/** A bank slope, built once and kept. */
+const built = new Map<string, Case>();
+export function bankCase(shape: Shape, seed: number): Case {
+  const key = `${shape}-${seed}`;
+  let c = built.get(key);
+  if (!c) {
+    c = slope(seed, shape)!;
+    built.set(key, c);
+  }
+  return c;
+}
+
+/**
+ * Level 5's next round: a visit's first round is one spring, then the shapes alternate, and a round never repeats the
+ * previous round's slope.
+ */
+export function nextSlope(
+  previous: { shape: Shape; seed: number } | null,
+  rng: () => number,
+): { shape: Shape; seed: number } {
+  const shape: Shape = previous?.shape === 'one' ? 'two' : 'one';
+  const pool = BANK[shape].filter((s) => !(previous && previous.shape === shape && previous.seed === s));
+  return { shape, seed: pool[Math.floor(rng() * pool.length)] };
 }

@@ -13,7 +13,10 @@ import { CHANNEL, STONE, WATER, clearIcon, dryTagArt, openIcon, pointArt, showIc
 import { commissionerLayout, type CommissionerLayout } from './layout';
 import {
   CASES,
+  bankCase,
   caseFor,
+  nextSlope,
+  proveSlope,
   channelHint,
   dress,
   dryDay,
@@ -31,6 +34,7 @@ import {
   type Dressing,
   type Fault,
   type Hint,
+  type Shape,
 } from './logic';
 
 const KIND_NAME = { spring: 'Spring', basin: 'Basin', fountain: 'Fountain', bath: 'Bath', house: 'House' };
@@ -62,7 +66,13 @@ const BOT: Record<number, (string | 'open' | 'show' | 'follow')[]> = {
   3: ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'open', 'sign:FX', 'open'],
   // West water joins at D below the fountains and reaches the east house past F3; then the east spring serves it.
   4: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S2-F3', 'open', 'D-H2', 'F3-H2', 'open'],
+  // Any bank slope: lay its first same-size trap, open (a *fountains first* miss), ask Show me once and follow it, then
+  // follow the hint rule to the least plan and open again.
+  5: ['trap', 'open', 'show', 'follow', 'hints', 'open'],
 };
+
+/** Level 5's previous slope this session, so shapes alternate and a slope never plays twice in a row. */
+let previous: { shape: Shape; seed: number } | null = null;
 
 class WaterCommissioner implements Game {
   readonly c: Case;
@@ -94,6 +104,8 @@ class WaterCommissioner implements Game {
   time = 0;
   focus: number | null = null;
   bot = 0;
+  /** Level 5's bot: the slope's first same-size trap, found once. */
+  private trap: number[] | null = null;
   private steps: Step[] = [];
   private stepT = 0;
   private onDone: (() => void) | null = null;
@@ -107,11 +119,18 @@ class WaterCommissioner implements Game {
   readonly tags: Container[] = [];
   readonly buttons: RoundButton[];
   readonly counter = label('', 30, ink);
+  /** Level 5: the slope's name in small type under the counter, never spoken, so a playtest note can name it. */
+  readonly slopeName = label('', 18, ink);
   readonly rings = new Graphics();
   readonly layer = new Container();
 
   constructor(private readonly ctx: GameContext) {
-    this.c = caseFor(ctx.level);
+    if (ctx.level >= 5 && !ctx.demo) {
+      // A new slope each round; the how-to card's demonstration replays slope 379 (`caseFor(5)`).
+      const next = nextSlope(previous, () => ctx.rng.next());
+      previous = next;
+      this.c = bankCase(next.shape, next.seed);
+    } else this.c = caseFor(ctx.level);
     this.dressing = dress(this.c, () => ctx.rng.next());
     this.hasSigns = hasSigns(this.c);
     this.hasQuarters = hasQuarters(this.c);
@@ -149,7 +168,10 @@ class WaterCommissioner implements Game {
       new RoundButton(showIcon(), swatch.white, r, () => this.show()),
       new RoundButton(clearIcon(), swatch.white, r, () => this.clear()),
     ];
-    this.layer.addChild(...this.buttons, this.counter, this.rings);
+    const sl = this.c.slope;
+    this.slopeName.text = sl ? `Slope ${sl.seed}${sl.shape === 'two' ? ' · two springs' : ''}` : '';
+    this.slopeName.alpha = 0.6;
+    this.layer.addChild(...this.buttons, this.counter, this.slopeName, this.rings);
     ctx.stage.addChild(this.layer);
     this.resize(ctx.view);
   }
@@ -158,7 +180,11 @@ class WaterCommissioner implements Game {
     this.busy = false;
     if (!this.ctx.demo) this.ctx.listen(window, 'keydown', this.onKey);
     void this.ctx.instruct(
-      this.hasQuarters ? 'water-commissioner.start-springs' : 'water-commissioner.start',
+      this.hasQuarters
+        ? 'water-commissioner.start-springs'
+        : this.c.slope
+          ? 'water-commissioner.start-slope'
+          : 'water-commissioner.start',
     );
   }
 
@@ -176,6 +202,7 @@ class WaterCommissioner implements Game {
     });
     this.buttons.forEach((b, i) => b.position.set(L.buttons[i].x, L.buttons[i].y));
     this.counter.position.set(L.counter.x, L.counter.y);
+    this.slopeName.position.set(L.counter.x, L.counter.y + 62);
     // Contour bands behind the slope: one soft stripe per height step, higher is lighter.
     const g = this.ground.clear();
     const hs = this.c.points.map((p) => p.h);
@@ -186,14 +213,16 @@ class WaterCommissioner implements Game {
       const y = top - 40 + ((bottom - top + 80) * k) / (bands + 1);
       g.rect(0, y, view.w, (bottom - top + 80) / (bands + 1) + 1).fill(k % 2 ? 0xdcebc4 : 0xe6f1d2);
     }
-    // Level 4: a faint low wall between the quarters, drawing only (channels cross it).
-    if (L.wall.length > 1) {
-      g.moveTo(L.wall[0].x, L.wall[0].y);
-      L.wall.slice(1).forEach((p) => g.lineTo(p.x, p.y));
-      g.stroke({ width: 14, color: STONE.dark, cap: 'round', join: 'round', alpha: 0.7 });
-      g.moveTo(L.wall[0].x, L.wall[0].y);
-      L.wall.slice(1).forEach((p) => g.lineTo(p.x, p.y));
-      g.stroke({ width: 3, color: STONE.line, cap: 'round', join: 'round', alpha: 0.6 });
+    // The quarters' low wall (level 4, two-spring slopes): drawing only, with gates where channels cross it.
+    for (const run of L.wall) {
+      for (const [width, color, alpha] of [
+        [14, STONE.dark, 0.7],
+        [3, STONE.line, 0.6],
+      ]) {
+        g.moveTo(run[0].x, run[0].y);
+        run.slice(1).forEach((p) => g.lineTo(p.x, p.y));
+        g.stroke({ width, color, cap: 'round', join: 'round', alpha });
+      }
     }
     this.paint();
     this.drawWater();
@@ -632,11 +661,26 @@ class WaterCommissioner implements Game {
     if (this.busy || this.finished) return null;
     // The how-to card's demonstration plays cleanly, like every demo: sign first (at level 3), then least plan, then Open.
     if (this.ctx.demo) return this.showMove();
-    const script = BOT[CASES.indexOf(this.c) + 1] ?? [];
+    const script = BOT[this.c.slope ? 5 : CASES.indexOf(this.c) + 1] ?? [];
     while (this.bot < script.length) {
       const move = script[this.bot++];
       if (move === 'open') return { tap: { on: this.buttons[0] }, pause: 0.8 };
       if (move === 'show') return { tap: { on: this.buttons[1] }, pause: 0.8 };
+      if (move === 'trap') {
+        // Lay the first same-size trap's channels one tap at a time; this move repeats until they are all down.
+        this.trap ??= proveSlope(this.c).firstTrap ?? [];
+        const s = this.trap.find((t) => !this.laid.has(t));
+        if (s === undefined) continue;
+        this.bot--;
+        return { tap: { on: this.marks[s] }, pause: 0.35 };
+      }
+      if (move === 'hints') {
+        // Follow the hint rule (without pressing Show me) until the plan is the least plan.
+        const h = channelHint(this.c, this.laid, this.signs);
+        if (!h || h.kind !== 'slot') continue;
+        this.bot--;
+        return { tap: { on: this.marks[h.slot] }, pause: 0.35 };
+      }
       if (move === 'follow') {
         if (this.glow?.kind === 'slot') return { tap: { on: this.marks[this.glow.slot] }, pause: 0.4 };
         if (this.glow?.kind === 'sign')
