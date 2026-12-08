@@ -407,12 +407,12 @@ describe('level 4, none here', () => {
 
   it('has every level 4 line in voice.ts', () => {
     for (const id of [
-      'pollennone.ask',
-      'pollennone.came',
-      'pollennone.flyon',
-      'pollennone.miss-flyon',
-      'pollennone.key',
-      'pollennone.done',
+      'pollen.none.ask',
+      'pollen.none.came',
+      'pollen.none.flyon',
+      'pollen.none.miss-flyon',
+      'pollen.none.key',
+      'pollen.none.done',
     ])
       expect(VOICE).toHaveProperty([id]);
   });

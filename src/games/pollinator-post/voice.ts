@@ -17,13 +17,13 @@ export const VOICE = {
   'pollen.later': ['Later, a flower that got pollen from its own kind can start to make seeds.'],
   'pollen.done.steady': ['This bee made more visits with pollen that fit. It helped more flowers.'],
   'pollen.hive': ['Tap the hive when you’re done.'],
-  // Level 4, None here: on device speech as pollennone.* until a voice pass renames them pollen.none.* and renders the slot-free clips.
-  'pollennone.ask': ['This bee has {kind} pollen. Can it help a flower here?'],
-  'pollennone.came': ['This pollen came from a {kind} flower next door.'],
-  'pollennone.flyon': ['No {kind} flowers here. The bee flies on to find some.'],
-  'pollennone.miss-flyon': ['Look again. One flower here has the same shape as the dots.'],
-  'pollennone.key': [
+  // Level 4, None here: the slot-free lines (miss-flyon, key, done) are rendered clips; the {kind} lines stay on device speech.
+  'pollen.none.ask': ['This bee has {kind} pollen. Can it help a flower here?'],
+  'pollen.none.came': ['This pollen came from a {kind} flower next door.'],
+  'pollen.none.flyon': ['No {kind} flowers here. The bee flies on to find some.'],
+  'pollen.none.miss-flyon': ['Look again. One flower here has the same shape as the dots.'],
+  'pollen.none.key': [
     'Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers.',
   ],
-  'pollennone.done': ['Pollen only helps flowers of its own kind. Sometimes the right answer is none here.'],
+  'pollen.none.done': ['Pollen only helps flowers of its own kind. Sometimes the right answer is none here.'],
 };
