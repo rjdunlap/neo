@@ -80,7 +80,7 @@ For every authored case at every level and every mirror: a complete packing exis
 1. **Levels 1–3 as a registered game (new-game tier):** `logic.ts`, `logic.test.ts`, `layout.ts` (`drawerLayout`) with its per-level, five-view test, `index.ts`, `art.ts`, `voice.ts`, `howto.ts`, registry and land entry, a `browser-check.mjs` case, the game page (`npm run game-docs`), and a verification entry.
 2. **Level 4, make room for one more (existing-game tier):** the arrival of a fourth toy, the starting arrangements, take-out hinting and Start-over-to-start, with their tests.
 
-Later, each its own definition: irregular shapes and compartments (a drawer with a fixture is [level 5](#level-5-an-odd-shaped-drawer-school), defined 2026-12-07; L-shaped toys stay later), **Pack the Wagon** (choosing cargo for a pictured manifest), and an optional **Find it Again** retrieval mode.
+Later, each its own definition: irregular shapes and compartments (a drawer with a fixture is [level 5](#level-5-an-odd-shaped-drawer-school), defined 2026-12-07; one L-shaped toy is [level 6](#level-6-a-toy-with-a-corner-school), defined the same day), **Pack the Wagon** (choosing cargo for a pictured manifest), and an optional **Find it Again** retrieval mode.
 
 ## Check tier
 
@@ -133,4 +133,55 @@ Every case leaves 1–2 spare cells (snug, as level 2), its free cells form one 
 
 **Check tier.** New levels on an existing interaction: `npm run typecheck`, the game's rule and upright tests, `node scripts/content-barrels.mjs`, one filtered browser play of level 5 (one bounced drop onto the fixture, one hint, Close drawer) and `fingerdemo` at level 5. `npm run build` only if shared files change. Not claimed: whether a school-age player reads the fixture as furniture is unestablished until someone plays; device and child checks are [parked](../DEVICE-CHECKS.md).
 
-**Still later, each its own definition:** L-shaped and other non-rectangular toys (L-shaped toys being defined on `claude/define-toy-drawer-l-toys`, claimed 2026-12-08), two fixtures in one drawer, **Pack the Wagon** and **Find it Again**.
+**Still later, each its own definition:** L-shaped and other non-rectangular toys (one L-shaped toy is [level 6](#level-6-a-toy-with-a-corner-school), defined 2026-12-07), two fixtures in one drawer, **Pack the Wagon** and **Find it Again**.
+
+## Level 6: A toy with a corner (school)
+
+Defined 2026-12-07 on `claude/define-toy-drawer-l-toys` (docs only), from level 5's *Still later* list; not built. It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a plain rectangular drawer (no fixture), with one new toy whose footprint is an L.
+
+**What is new and why.** One toy, a **rain boot**, covers four cells in an L: a shaft three cells tall and a foot one cell to the side at the bottom. Unlike every earlier toy it has **four distinct turns** (a rectangle has two, a square one), and it leaves an empty **corner** inside its own bounding box where another toy can tuck in. Level 5 changed the room's shape and kept the toys plain; level 6 keeps the room plain and changes one toy's shape, so each level adds one new thing. The idea she meets is that a toy's outline, not the box around it, is what takes space: in every case here the toys fit only when something sits in the boot's corner.
+
+**Bands and ladder.** `LEVELS.school` grows from `{ min: 2, max: 5 }` to `{ min: 2, max: 6 }`; preschool (1–2) and pre-K (1–3) are unchanged and no `order` is needed. Level 6 is the next free ID: no saved level or pin is renumbered, and there is still no save field. `describeLevel(6)`: *A rain boot shaped like an L: turn it and tuck a toy into its corner*. `PLANS[5]` is named *A toy with a corner: fit the rain boot*, with `canTurn: true` and neither `start` nor `blocked`.
+
+**Model (`logic.ts`).** Every toy so far is a full `w × h` block, and several functions assume it; the build changes each in one place.
+
+- `ToyKind` gains `'boot'`. `TOY_SIZE.boot` is its **bounding box**, `{ w: 2, h: 3 }`, so `sizeAt`, `slotSize`, the tray and the art's turning keep working unchanged. A new `TOY_CELLS: Partial<Record<ToyKind, Cell[]>>` holds the cells of a non-rectangular kind, `boot: [[0,0],[1,0],[2,0],[2,1]]`; `footprint` starts from `TOY_CELLS[kind]` when it is set and from the full `w × h` block otherwise (its quarter-turn loop already works on any cell list).
+- **Area.** `area()` (the solver's largest-first order) and `spareCells` count `footprint(kind, 0).length` instead of `w × h`, so the boot counts as 4 cells, not 6.
+- **Turns.** `turnChoices` returns each turn 0–3 whose footprint differs from the earlier ones, instead of `[0, 1]` for any non-square: one for a square, two for a rectangle, **four for the boot**. Without this `pack`, `solve` and `nextHint` would never try two of the boot's turns.
+- **Turning only, never flipping.** The Turn button turns; nothing mirrors. The boot's mirror image (foot on the other side) cannot be reached and is not a fifth footprint; a mirrored boot stays later. There is one boot per case.
+- **Anchor and pivot.** An anchor stays the top-left corner of the toy's **bounding box**, as for every toy, even where that cell is empty: at three turns the boot covers `[0,2],[1,0],[1,1],[1,2]` and its top-left cell is its corner. `legal`, `blockedCells` and `nearestAnchor` already test the footprint's own cells, so a toy in the boot's corner is legal. A turn keeps the bounding box's top-left cell, as now (else the nearest legal anchor within one cell, else a gentle refusal); the boot visibly swings about that corner, which is the existing rule and is kept rather than adding a second pivot.
+- **Tray turns.** `trayToys` tries only turns 0 and 1; that still covers every tray size of the boot, because turns 2 and 3 have the same bounding boxes as 0 and 1. No mask bit is added.
+
+**The five cases.** Rows × columns; packings are complete legal packings found by an exhaustive search with all four boot turns and every rectangle's turns allowed, no flips, two toys of one kind counted as distinct (as at level 5). *Nothing turned* counts the packings in which no toy is turned; *Solid boot* is the number of packings if the boot were a solid 2 × 3 block, so 0 means another toy must reach into its corner in every packing.
+
+| Case | Drawer | Toys | Spare | Packings | Boot turns used (0 / 1 / 2 / 3) | Nothing turned | Solid boot |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Boot, train and bear | 3 × 4 | boot, train, bear | 1 | 10 | 3 / 2 / 3 / 2 | 1 | 0 |
+| A tall drawer | 4 × 3 | boot, bear, ball, car | 1 | 84 | 14 / 28 / 14 / 28 | 10 | 0 |
+| A long drawer | 3 × 5 | boot, train, bear, ladder | 1 | 40 | 10 / 10 / 10 / 10 | 2 | 0 |
+| Two trains standing up | 4 × 3 | boot, train, train, ball | 1 | 96 | 32 / 16 / 32 / 16 | 0 | 0 |
+| Two trains and a bear | 3 × 5 | boot, train, train, bear | 1 | 40 | 10 / 10 / 10 / 10 | 0 | 0 |
+
+Every case leaves exactly one spare cell (snug, as levels 2 and 5), uses every one of the boot's four turns in some packing (so no single way is right), and has no packing with the boot's corner left empty. In the last two something must turn; in the first three the drawer can be packed with nothing turned, so Turn is offered but not forced, as at level 5. The boot's tray turn (0) is never the only one that works. Two 4 × 4 cases (boot, train, bear, blocks; boot, two trains, bear) were tried and dropped: their trays did not fit on the iPad-shaped upright view (768 × 1024), because the boot's 2 × 3 tray box is taller than any earlier toy. The five above were checked by adding them, with `boot` as a 2 × 3 `TOY_SIZE` entry, to a temporary copy of `PLANS` and running `upright.test.ts` (not committed): the whole file (232 tests) passes, the new cases on every view it uses (the upright phone views, the tallest, the iPad-shaped upright and the 1024 × 768 and 1366 × 768 sideways views), every tray turned every way, every toy at least `MIN_HIT`, the drawer clear of Home and above the tray, the tray above the controls.
+
+**Screen.** The boot is drawn in `art.ts` over its four cells only: a flat-coloured rain boot (shaft up the long side, toe along the foot, a darker sole and a pull loop at the top), drawn upright and turned by the existing `toyBody` rotation, so its corner cells stay empty and show the floor or the toy tucked in. Cells stay 120 units.
+
+**Hit areas and outlines follow the cells.** Because every case puts a toy in the boot's corner, nothing may use the boot's bounding box once it is in the drawer or being dragged:
+
+- `game.ts` sets each piece's `hitArea` to a `Rectangle` of its turned size (line 153 today). For the boot it becomes the union of its turned footprint cells (a `Polygon`, or a hit object whose `contains` tests the cells), updated on each turn, so a tap on the toy in the corner reaches that toy. In the tray the bounding slot (at least `MIN_HIT`) stays the hit area, since tray toys never overlap.
+- The selection ring, the hint pulse, the drop preview and the hint ghost (which draw a rectangle of `sizeAt` today) trace the footprint's cells for the boot. A shared helper that outlines a cell set serves all four and the rectangles alike.
+- The failed-drop flash already uses `blockedCells`, which is per cell.
+
+**Hint order and help.** `nextHint` is unchanged; with four turns in `turnChoices` its `place` ghost may show the boot at any turn, drawn in that turn's footprint, and accepting it works as at level 3. Help counts once per round, the ghost shows by itself after three bounced drops of one toy (`AUTO_GHOST.later`), misses stay 0, and Close drawer pressed early is the usual nudge.
+
+**Start over and Undo.** No starting arrangement and no fixture: Start over empties the drawer back to the tray; Undo is unchanged.
+
+**Voice and how-to.** `game.ts` picks the instruction by the puzzle: `blocked` → `toy-drawer.odd-shape`; `start` → `toy-drawer.make-room`; then, new and before the Turn check, a toy with `TOY_CELLS` → a new line `toy-drawer.corner`, *This rain boot has a corner. Turn it, and tuck another toy into its corner!*; then `canTurn` → `toy-drawer.turn`. A failed drop uses the existing `toy-drawer.full`. On the how-to card, level 5's step (*Some drawers have a box or a wall built in*) gains `to: 5`, since level 6 has no fixture, and a new step `{ from: 6, text: 'The rain boot is shaped like an L. Turn it to face any of four ways, and tuck another toy into its corner.' }`. Run `node scripts/content-barrels.mjs` after both files change; no Kokoro run is needed to ship.
+
+**Ghost finger.** `autotouch()` is unchanged: it taps the toy and then Turn until the toy's turns match `solve`'s packing (up to three taps for the boot), then drags it by its bounding box's centre, which drops it at the packing's anchor.
+
+**Rule tests (`logic.test.ts`).** `footprint('boot', t)` has 4 cells for every `t`, its four turns are distinct, four turns return the original, and none is the mirror `[[0,1],[1,1],[2,1],[2,0]]`; `turnChoices` gives four for the boot and is unchanged for the rectangles; `spareCells` is 1 for each level 6 case. For each case: `solve` from the empty drawer is not `null`; the number of complete packings matches the table; every boot turn appears in some packing; no packing exists with the boot replaced by a solid 2 × 3 block; a placement in the boot's corner is `legal` and `nearestAnchor` finds it; `nextHint` from every legal partial arrangement (enumerated) returns a `place` that keeps the layout completable or a `take-out` whose removal does, so repeated hints reach a full packing. The existing tests for every case (undo after place, take-out and turn; tray sizes; upright layout) take level 6 in through `PLANS`. In `game.ts`'s browser check or a small hit test: with a toy in the boot's corner, a tap at that cell's centre selects that toy, not the boot.
+
+**Check tier.** New levels on an existing interaction, with one new hit-area rule: `npm run typecheck`, the game's rule and upright tests, `node scripts/content-barrels.mjs`, one filtered browser play of level 6 (turn the boot, tuck a toy into its corner and tap that toy, one hint, Close drawer) and `fingerdemo` at level 6. `npm run build` only if shared files change. Not claimed: whether a school-age player sees the corner as room is unestablished until someone plays; device and child checks are [parked](../DEVICE-CHECKS.md).
+
+**Still later, each its own definition:** a mirrored boot or a second L in one drawer, other non-rectangular toys (a T, an S), an L toy in a drawer with a fixture, **Pack the Wagon** and **Find it Again**.
