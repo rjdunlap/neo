@@ -104,6 +104,8 @@ Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `tr
 
 Refilled 2026-12-08 after Define `picnic-pantry` level 3: queued its build, `picnic-pantry` level 3 *Two wishes* (`3129`).
 
+Refilled 2026-12-08 after `puppet-stage` level 7's voice clips, with two routine-eligible lines left: Define `adventure-walk` level 8 *The friend's wish* (`3279`) and, after it, *Off my trail* (`3289`), both from level 7's open decision 2, and Define `drift-cards` a real ocean current (`3299`), from its definition's *What comes next*; each checked against `LEVELS` on `origin/main`, its last commit (none within 72 hours) and the open pull requests.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
