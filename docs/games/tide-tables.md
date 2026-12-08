@@ -21,7 +21,7 @@
 
 **Starts as:** read four tide heights and tap a time for each of three harbor jobs.
 
-**Grows into:** make room for a picnic that needs to happen before the sketch or after the boat float; at level 3, six times and a shell walk on a falling tide, with the picnic between the boat and the shells ([level 3 definition](../definitions/tide-tables-3.md)); at level 4, compare two harbors (**Gull Point** and **Reed Bay**) across the same four times ([level 4 definition](../definitions/tide-tables-4.md)).
+**Grows into:** make room for a picnic that needs to happen before the sketch or after the boat float; at level 3, six times and a shell walk on a falling tide, with the picnic between the boat and the shells ([level 3 definition](../definitions/tide-tables-3.md)); at level 4, compare two harbors (**Gull Point** and **Reed Bay**) across the same four times ([level 4 definition](../definitions/tide-tables-4.md)); level 5, *Last week's plan*, is defined, not built: fix last week's plan for today's later tide with as few changes as possible ([level 5 definition](../definitions/tide-tables-5.md)).
 
 ## Design notes
 
