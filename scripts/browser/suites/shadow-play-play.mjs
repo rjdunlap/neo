@@ -77,18 +77,18 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     const help = () => tap('neo.scene.game.helpButton.node');
     const stickers = () =>
       page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
-    const landOpen = async (level) => {
+    const landOpen = async (level, band = 'grownup') => {
       // The classic map still asks for landscape. An upright round can then rotate into portrait.
       await page.setViewportSize(landscape);
       await page.evaluate(
-        ({ id, level }) => {
+        ({ id, level, band }) => {
           kit.store.entry.birth = null;
-          kit.store.entry.startBand = kit.store.data.profile.band = 'grownup';
+          kit.store.entry.startBand = kit.store.data.profile.band = band;
           kit.store.data.settings.showWords = true;
           kit.store.stats(id).pinned = level;
           neo.go.land('lantern-lake');
         },
-        { id, level },
+        { id, level, band },
       );
       await scene('LandScene');
       while (await page.evaluate((id) => !neo.scene.showing.some(({ mod }) => mod.id === id), id)) {
@@ -300,8 +300,78 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 5 });
     assert.equal(await stickers(), before + 5);
     await back(fifthPage);
+
+    // School (levels 6–7): the lamp lit, 100-wide handles, and a tap on a handle steps it one mark nearer the lamp.
+    const stepTo = async (rail, mark) => {
+      const order = [6, 4, 3, 2];
+      for (let i = 0; i < 4 && (await state()).marks[rail] !== mark; i++) {
+        const from = (await state()).marks[rail];
+        await turn(rail);
+        const to = (await state()).marks[rail];
+        assert.equal(
+          to,
+          order[(order.indexOf(from) + 1) % 4],
+          `a handle tap steps ${from} one mark nearer the lamp`,
+        );
+      }
+      assert.equal((await state()).marks[rail], mark);
+    };
+    const handleWidths = () =>
+      page.evaluate(() => neo.scene.game.layout.rails.map((r) => [r.handle.w, r.chip.w]));
+    const sixthPage = await landOpen(6, 'school');
+    s = await state();
+    assert.equal(s.lit, true);
+    assert.equal(await page.evaluate(() => neo.scene.game.lightButton.node.visible), false);
+    assert.deepEqual(await handleWidths(), [
+      [100, 100],
+      [100, 100],
+      [100, 100],
+    ]);
+    for (const board of [0, 1]) {
+      await page.waitForFunction((board) => neo.scene.game.at === board && !neo.scene.game.busy, board);
+      s = await state();
+      assert.ok(s.turns.every((t) => !t) && s.targets.every((t) => !t));
+      await slide(0, s.solution[0]);
+      await stepTo(1, s.solution[1]);
+      await stepTo(2, s.solution[2]);
+    }
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 6 });
+    assert.equal(await stickers(), before + 6);
+    await back(sixthPage);
+
+    const seventhPage = await landOpen(7, 'school');
+    await help();
+    await help();
+    s = await state();
+    assert.deepEqual(s.counts, { misses: 0, hints: 1 });
+    assert.deepEqual(s.hint, { rail: 0, kind: 'mark', mark: s.solution[0] });
+    await screenshot('shadow-play-level-7-school-portrait');
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => !neo.view.upright);
+    const sideways = await state();
+    assert.deepEqual(sideways.marks, s.marks);
+    assert.deepEqual(sideways.hint, s.hint);
+    assert.deepEqual(await handleWidths(), [
+      [100, 52],
+      [100, 52],
+      [100, 52],
+    ]);
+    await screenshot('shadow-play-level-7-school-sideways');
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => neo.view.upright);
+    for (const board of [0, 1]) {
+      await page.waitForFunction((board) => neo.scene.game.at === board && !neo.scene.game.busy, board);
+      s = await state();
+      for (const rail of [0, 1, 2])
+        if (s.marks[rail] !== s.solution[rail]) await stepTo(rail, s.solution[rail]);
+    }
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 7 });
+    assert.equal(await stickers(), before + 7);
+    await back(seventhPage);
     log(
-      'Shadow Play: levels 1–5 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed',
+      'Shadow Play: levels 1–5 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
     );
   }
 
