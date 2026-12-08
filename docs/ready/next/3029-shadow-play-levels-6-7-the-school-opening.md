@@ -1,0 +1,1 @@
+**`shadow-play` levels 6–7, the school opening** (school; new levels plus a handle-tap step on an existing game; [definition](../../definitions/shadow-play-school.md)): face-on cut-outs with the lamp lit, apart skylines at 6 and joined at 7, a school layout with 100-unit handles, after the definition merges.
