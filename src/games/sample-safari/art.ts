@@ -184,28 +184,80 @@ export function claimArt(
   id: ClaimId,
   w: number,
   h: number,
-  opts: { pip?: boolean; text: string },
+  opts: { pip?: boolean; text: string; tally?: PipTally },
 ): Container {
   const c = CLAIMS[id];
   const node = new Container();
   node.addChild(panel(w, h, cream, 0xb89a6a));
   const g = new Graphics();
-  const s = Math.min(h * 0.62, 90);
-  const cy = -h * 0.1;
+  // With Pip's tally the claim's pictures and words move up to leave its row along the bottom.
+  const t = opts.tally;
+  const s = t ? Math.min(h * 0.36, 56) : Math.min(h * 0.62, 90);
+  const cy = t ? -h * 0.27 : -h * 0.1;
   const step = Math.min(w * 0.2, s * 1.2);
   placeShape(g, c.scope, -step, cy, s);
   wordShape(g, c.word, 0, cy, s);
   markShape(g, c.mark, step, cy, s * 0.34);
   node.addChild(g);
-  const words = label(opts.text, Math.min(26, h * 0.2), ink, '500');
-  words.position.set(0, h / 2 - Math.min(26, h * 0.2) * 0.85);
+  const size = t ? Math.min(20, h * 0.15) : Math.min(26, h * 0.2);
+  const words = label(opts.text, size, ink, '500');
+  words.position.set(0, t ? -h * 0.02 : h / 2 - size * 0.85);
   if (words.width > w - 24) words.scale.set((w - 24) / words.width);
   node.addChild(words);
+  if (t) {
+    const row = tallyArt(t, h * 0.3);
+    row.position.set(0, h * 0.3);
+    if (row.width > w - 40) row.scale.set((w - 40) / row.width);
+    node.addChild(row);
+  }
   if (opts.pip) {
     const paw = pawArt(h * 0.22);
     paw.position.set(-w / 2 + h * 0.26, -h / 2 + h * 0.26);
     node.addChild(paw);
   }
+  return node;
+}
+
+/** Pip's level 4 tally as pictures: which mark Pip added from the path, and whether that extra still stands. */
+export interface PipTally {
+  mark: Mark;
+  extra: boolean;
+}
+
+/**
+ * Pip's tally, pictures only, centred on 0 and about `rh` tall: the sun with five leaves and one star, the cloud with one
+ * leaf and five stars, then the path with "+1" and Pip's mark (faded once the doubled critter is found).
+ */
+export function tallyArt(t: PipTally, rh: number): Container {
+  const node = new Container();
+  const r = rh * 0.3,
+    d = r * 2.3,
+    gap = rh * 0.7;
+  const groups: { place: WindowId; marks: Mark[] }[] = [
+    { place: 'sun', marks: ['leaf', 'leaf', 'leaf', 'leaf', 'leaf', 'star'] },
+    { place: 'shade', marks: ['leaf', 'star', 'star', 'star', 'star', 'star'] },
+  ];
+  const widthOf = (n: number) => rh + rh * 0.3 + n * d;
+  const pathW = rh + rh * 0.3 + rh * 0.9 + d;
+  const total = groups.reduce((a, gr) => a + widthOf(gr.marks.length), 0) + pathW + 2 * gap;
+  let x = -total / 2;
+  const g = new Graphics();
+  for (const gr of groups) {
+    placeShape(g, gr.place, x + rh / 2, 0, rh);
+    gr.marks.forEach((m, i) => markShape(g, m, x + rh * 1.3 + d / 2 + i * d, 0, r));
+    x += widthOf(gr.marks.length) + gap;
+  }
+  node.addChild(g);
+  const path = new Container();
+  const pg = new Graphics();
+  placeShape(pg, 'path', x + rh / 2, 0, rh);
+  markShape(pg, t.mark, x + rh * 1.3 + rh * 0.9 + d / 2, 0, r);
+  path.addChild(pg);
+  const plus = label('+1', rh * 0.62, ink, '600');
+  plus.position.set(x + rh * 1.3 + rh * 0.45, 0);
+  path.addChild(plus);
+  path.alpha = t.extra ? 1 : 0.25;
+  node.addChild(path);
   return node;
 }
 

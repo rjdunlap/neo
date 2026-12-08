@@ -37,4 +37,14 @@ export const VOICE = {
   'sample.fix.ask': ['Help Pip fix the note. Which one is true?'],
   'sample.fix.wrong': ['That one isn’t true. {why}'],
   'sample.done': ['We can only say what we looked at.'],
+  'sample.instruct.4': ['Pip looked everywhere. Is Pip right?'],
+  'sample.report.twice': [
+    'On the sunny side I saw five leaves and one star. On the shady side, one leaf and five stars. Then on the path I found one more {mark}! Seven {marks}: most meadow critters have {marks}!',
+  ],
+  'sample.miss.everywhere': ['Pip looked everywhere, so we can tell.'],
+  'sample.twice.ask': ['But Pip counted seven {marks}. Which critter did Pip count twice?'],
+  'sample.twice.offpath': ["Pip's extra {mark} was on the path."],
+  'sample.twice.othermark': ["That one has a {other}. Pip's extra was a {mark}."],
+  'sample.twice.found': ["That's it! Pip counted it on the {side}, then again on the path."],
+  'sample.done.twice': ['Count each critter once.'],
 } satisfies Record<string, string[]>;

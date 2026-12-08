@@ -8,13 +8,14 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
+| school | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Look on one side of the meadow, then stamp claims about it yes or no |
 | 2 | Choose where to look before stamping a claim about one side or the whole meadow |
 | 3 | Check a friend's report against where they looked, then fix the claim |
+| 4 | Find the critter a friend's report counted twice, then fix the claim |
 
 <!-- end generated -->
 
@@ -24,4 +25,4 @@
 
 ## Design notes
 
-Built from [the definition](../definitions/sample-safari.md) with no departure. The judge in `logic.ts` checks each claim over every hidden layout the looked-at windows allow (36 layouts, both mirrors): Yes or No only when all agree, otherwise Can't tell yet. Looking is free and never a miss; a wrong stamp is the miss, and a hint glows the deciding window before a look, the right stamp after one, and a true chip at the fix step. A window is spent once opened, and unused windows come back only after a correct Can't tell yet (level 2, and level 3's second step). No chance or probability words appear. Level 4, *Counted twice* (a friend's report that counts one critter twice where two looks overlap), is [defined](../definitions/sample-safari.md#level-4-counted-twice-school-defined-2026-12-07) and ready to build; other later cases start from the definition's "Open decisions" item 4.
+Built from [the definition](../definitions/sample-safari.md) with no departure. The judge in `logic.ts` checks each claim over every hidden layout the looked-at windows allow (36 layouts, both mirrors): Yes or No only when all agree, otherwise Can't tell yet. Looking is free and never a miss; a wrong stamp is the miss, and a hint glows the deciding window before a look, the right stamp after one, and a true chip at the fix step. A window is spent once opened, and unused windows come back only after a correct Can't tell yet (level 2, and level 3's second step). No chance or probability words appear. Level 4, *Counted twice* (built 2026-12-08, [definition](../definitions/sample-safari.md#level-4-counted-twice-school-defined-2026-12-07)): Pip looked everywhere but counted the path's one critter of Pip's mark twice, so a six-and-six meadow became "most". She stamps Pip's claim No, taps the critter Pip counted twice (at this step only a card tap is an answer, and a wrong card is a miss with its reason: off the path, or the other mark), then picks the true note. Pip's tally is drawn as pictures under the claim (sun: five and one; cloud: one and five; path: +1), and its path group fades once she finds the doubled critter. The 32 cases (two mirrors, two marks, eight layouts) are exactly the layouts whose path holds one critter of Pip's mark; `judge` never reads Pip's tally. Other later cases start from the definition's "Open decisions" item 4.
