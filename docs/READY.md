@@ -98,7 +98,7 @@ Refilled 2026-12-07 after `time-zoom` levels 1–2 were built, with three routin
 
 Refilled 2026-12-08 (morning) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps) and the open pull requests: Define `shadow-play` school opening, `fence-the-field` *Count the runs*, `jar-clues` picture clue and `truth-bridge` islanders who sometimes lie (`2969`–`2999`).
 
-Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `truth-bridge` level 5 (`3039`) and added Define `picnic-pantry` level 3 (`3049`) and Define `water-commissioner` two springs (`3059`), checked unclaimed against `LEVELS` on `origin/main`, open PRs and commits (>24h), keeping five routine-eligible lines in Next ten.
+Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `truth-bridge` level 5 (`3069`) and added Define `picnic-pantry` level 3 (`3079`) and Define `water-commissioner` two springs (`3089`), checked unclaimed against `LEVELS` on `origin/main`, open PRs and commits (>24h), keeping five routine-eligible lines in Next ten.
 
 ### Project review (2026-11-28)
 

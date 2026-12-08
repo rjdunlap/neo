@@ -44,7 +44,7 @@ describe('Jar Clues voice', () => {
   it('has a line for every clue, fault and hint a board can produce', () => {
     const used = new Set<string>([hintLine(null)]);
     const rng = new Rng(5);
-    for (const level of [1, 2, 3, 4, 5])
+    for (const level of [1, 2, 3, 4, 5, 6])
       for (let s = 0; s < 120; s++) {
         const b = makeBoard(level, new Rng(600 + s));
         for (const c of b.clues) for (const id of clueLines(c)) used.add(id);

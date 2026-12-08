@@ -9,12 +9,22 @@ import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { JAR_OUTER, drawCard, drawCross, drawFlag, drawJar, tenBadgeScale, tenLabelAt } from './art';
+import {
+  JAR_OUTER,
+  drawCard,
+  drawCross,
+  drawFlag,
+  drawJar,
+  drawJarIcon,
+  tenBadgeScale,
+  tenLabelAt,
+} from './art';
 import { boardBox, cardBoxes, cellBox, gridFor, layout, numberAt, type Box, type Layout } from './layout';
 import {
   Misses,
   botGuess,
   clueLines,
+  printed,
   fault,
   faultLine,
   fresh,
@@ -523,7 +533,7 @@ class JarClues implements Game {
     if (this.phase === 'guess') return NOTE_GUESS;
     const earlier = this.board.clues.slice(0, this.shown - 1);
     if (!earlier.length) return NOTE_CLUE;
-    const lines = earlier.map((c, i) => `${i + 1}. ${c.words}.`);
+    const lines = earlier.map((c, i) => `${i + 1}. ${printed(c)}`);
     return drop > 0 ? ['…', ...lines.slice(drop)].join('\n') : lines.join('\n');
   }
 
@@ -561,9 +571,9 @@ class JarClues implements Game {
       .fill({ color: cream, alpha: 0.9 })
       .stroke({ width: 3, color: wood.light });
     const k = Math.min((jb.w - 16) / JAR_OUTER.w, (jb.h - 16) / JAR_OUTER.h);
-    const { tenLine, top } = this.plan;
+    const { tenLine, top, halfMark } = this.plan;
     this.jarArt.clear();
-    drawJar(this.jarArt, jb.x, jb.y, k, this.pebbles, tenLine, this.poured > 0, top);
+    drawJar(this.jarArt, jb.x, jb.y, k, this.pebbles, tenLine, this.poured > 0, top, halfMark);
     if (tenLine) {
       const p = tenLabelAt(jb.x, jb.y, k, top);
       text('10', Math.round(20 * tenBadgeScale(k)), p.x, p.y, swatch.red.line);
@@ -582,9 +592,18 @@ class JarClues implements Game {
         this.phase === 'guess'
           ? 'About how many?'
           : this.phase === 'clues'
-            ? `${this.current.words}.`
+            ? printed(this.current)
             : 'Which one?';
-      wrap(this.clueText, { ...cb, y: cb.y + 8, h: cb.h - 26 });
+      const textBox = { ...cb, y: cb.y + 8, h: cb.h - 26 };
+      if (this.phase === 'clues' && this.current?.kind === 'picture') {
+        // The picture clue: a small jar with its half mark where the text would start, the sentence beside it.
+        const ih = Math.min(textBox.h - 4, 84);
+        const iw = (ih * JAR_OUTER.w) / JAR_OUTER.h;
+        drawJarIcon(c, cb.x - cb.w / 2 + 16 + iw / 2, textBox.y, ih);
+        textBox.x += (iw + 16) / 2;
+        textBox.w -= iw + 16;
+      }
+      wrap(this.clueText, textBox);
       this.clueText.visible = true;
     } else this.clueText.visible = false;
     const nb = L.note;

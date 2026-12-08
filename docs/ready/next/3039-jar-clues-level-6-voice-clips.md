@@ -1,0 +1,1 @@
+**`jar-clues` level 6 voice clips** (voice pass; needs a Mac): rename the `jarhalf.*` lines (`jarhalf.clue`, `jarhalf.more`, `jarhalf.less`, `jarhalf.on-mark` in `src/games/jar-clues/voice.ts`) to `jarclues.*` and render their slot-free clips, as Pollinator Post level 4's clip line did; [definition](../../definitions/jar-clues-picture-clue.md).
