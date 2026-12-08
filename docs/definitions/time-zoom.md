@@ -126,4 +126,4 @@ New game: typecheck, the rule tests, one filtered scripted play (level 1 and lev
 
 ## Later
 
-A third path is **defined 2026-12-08** as [level 3, *Three in one billion*](time-zoom-three-in-a-billion.md), through Arthropleura (346–290 million years ago, two NHM pages), because Dimetrodon (about 295–272 million years ago) still could not be sourced twice. Dimetrodon, a free third zoom inside the close view, and a grown-up level that asks her to choose the zoom's piece size are possible follow-ups; each needs its own definition. Anything with people waits for the study's deferred human-history research.
+A third path is **built 2026-12-08** as [level 3, *Three in one billion*](time-zoom-three-in-a-billion.md), through Arthropleura (346–290 million years ago, two NHM pages), because Dimetrodon (about 295–272 million years ago) still could not be sourced twice. Dimetrodon, a free third zoom inside the close view, and a grown-up level that asks her to choose the zoom's piece size are possible follow-ups; each needs its own definition. Anything with people waits for the study's deferred human-history research.

@@ -10,6 +10,9 @@ export const VOICE = {
     'Stromatolites, the oldest known fossils of living things, about 3 and a half billion years ago.',
   ],
   'timezoom.card.anomalocaris': ['Anomalocaris, 510 to 505 million years ago.'],
+  'timezoom.card.arthropleura': [
+    'Arthropleura, a giant millipede as long as a small car, 346 to 290 million years ago.',
+  ],
   'timezoom.card.stegosaurus': ['Stegosaurus, 152 to 145 million years ago.'],
   'timezoom.card.iguanodon': ['Iguanodon, 140 to 110 million years ago.'],
   'timezoom.card.tyrannosaurus': ['Tyrannosaurus, 68 to 66 million years ago.'],
@@ -30,7 +33,11 @@ export const VOICE = {
     "{name} is in this thin end of Earth's story. Most of Earth's story came before the dinosaurs.",
   ],
   'timezoom.finish.anomalocaris': ["Most of Earth's story came before Anomalocaris too."],
+  'timezoom.finish.arthropleura': ["Most of Earth's story came before Arthropleura too."],
   'timezoom.finish.stromatolites': ["Stromatolites are near the start of Earth's story."],
   'timezoom.finish2': ['{older} lived long, long before {younger}.'],
+  'timezoom.finish3': [
+    "Anomalocaris, then Arthropleura, then {dinosaur}. All three lived in the last billion years of Earth's story.",
+  ],
   'timezoom.birds': ['Birds are dinosaurs too, the ones living today.'],
 };

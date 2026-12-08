@@ -11,14 +11,18 @@ import type { View } from '../../engine/view';
 import { squash } from '../../ui/buttons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
+  acrossFrom,
   along,
   BACK,
+  BILLION_SPAN,
   botDrop,
   BTN,
   CARD,
   CARDS,
   centre,
+  CHIP,
   dealForSession,
+  dotChips,
   dropTime,
   EARTH,
   EARTH_SPAN,
@@ -65,7 +69,8 @@ function between(a: Span, b: Span, k: number): Span {
 /**
  * Time Zoom (docs/definitions/time-zoom.md): Earth's whole story on one line, a card in the tray whose dates are thinner
  * than the card at that scale. She lights the piece that holds the dates and zooms in, twice, then hangs the card at the
- * close view. Level 2 finds a second card on another path and finishes with both dots on Earth's line.
+ * close view. Level 2 finds a second card on another path and finishes with both dots on Earth's line; level 3 finds
+ * three cards that share the last billion years and finishes with a stop there, the three dots far apart, first.
  */
 export class TimeZoom implements Game {
   readonly round: ZoomRound;
@@ -76,7 +81,7 @@ export class TimeZoom implements Game {
   busy = false;
   /** The current card has hung and shows its range bracket. */
   hungNow = false;
-  /** Cards already hung (level 2's first), shown as dots on Earth's line. */
+  /** Cards already hung, shown as dots on Earth's line (and at level 3's finish stop in the last billion). */
   dots: number[] = [];
   trayNode: Container | null = null;
   handle: DragHandle | null = null;
@@ -234,7 +239,7 @@ export class TimeZoom implements Game {
   }
 
   private across(p: Pt, d: number): Pt {
-    return this.layoutNow?.wide ? { x: p.x, y: p.y + d } : { x: p.x + d, y: p.y };
+    return this.layoutNow ? acrossFrom(this.layoutNow, p, d) : p;
   }
 
   /** The line at the displayed span: ticks and marks, the lit piece, the glow, the overviews and a hung card's bracket. */
@@ -254,7 +259,7 @@ export class TimeZoom implements Game {
     const marks = new Set(marksOf(ruler));
     const inside = (t: number) => t <= s.old + 1e-6 && t >= s.young - 1e-6;
     // The lit piece, a warm band under the line.
-    if (!a && this.round.lit !== null) {
+    if (!a && !this.round.done && this.round.lit !== null) {
       const p = this.round.pieces[this.round.lit];
       this.band(g, l, p, 44, swatch.yellow.light, swatch.yellow.fill);
     }
@@ -270,7 +275,7 @@ export class TimeZoom implements Game {
     }
     g.stroke({ width: 3, color: wood.line });
     // The piece borders, small notches, at the zoom views.
-    if (!a && this.round.step < 2)
+    if (!a && !this.round.done && this.round.step < 2)
       for (const p of this.round.pieces) {
         const q = along(l, s, p.young);
         const u = this.across(q, -30),
@@ -287,7 +292,7 @@ export class TimeZoom implements Game {
       g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 10, color: paint.fill, cap: 'round' });
     }
     // The glowing answer: the right piece, or the card's window at the close view.
-    if (!a && this.round.glowing && !this.hungNow) {
+    if (!a && this.round.glowing && !this.hungNow && !this.round.done) {
       if (this.round.step < 2)
         this.band(glow, l, this.round.pieces[this.round.right], 64, swatch.orange.light);
       else {
@@ -399,20 +404,23 @@ export class TimeZoom implements Game {
     }
   }
 
-  /** Hung cards as bright dots with their names, on Earth's line. */
+  /**
+   * Hung cards as bright dots with their names, on Earth's line, and on the last billion at level 3's finish stop. Drawn
+   * with the numbers, so they hide while the line zooms.
+   */
   private drawDots(l: ZoomLayout) {
     const s = this.display;
-    if (kindOf(s) !== 'earth') return;
-    this.dots.forEach((i, k) => {
-      const c = CARDS[i].card;
-      const p = along(l, s, hangAt(c));
+    if (kindOf(s) !== 'earth' && !this.round.done) return;
+    const cards = this.dots.map((i) => CARDS[i].card);
+    dotChips(l, s, cards).forEach(({ dot: p, at }, k) => {
+      const c = cards[k];
       const paint = cardPaint(c);
       const g = new Graphics().circle(p.x, p.y, 13).fill(paint.fill).stroke({ width: 4, color: paint.line });
-      this.extras.addChild(g);
-      const chip = label(c.name, 22, paint.line);
-      chip.position.copyFrom(this.across(p, 52 + k * 40));
+      this.labels.addChild(g);
+      const chip = label(c.name, CHIP.size, paint.line);
+      chip.position.copyFrom(at);
       if (!l.wide) chip.anchor.set(0, 0.5);
-      this.extras.addChild(chip);
+      this.labels.addChild(chip);
     });
   }
 
@@ -610,24 +618,41 @@ export class TimeZoom implements Game {
     this.hungNow = false;
     this.dots.push(this.round.cards[this.round.at]);
     this.destroyTray();
-    this.round.spans = [EARTH_SPAN];
+    // The next card (or the round's end) is set before the zoom out, so nothing of this card's glow or pieces shows.
+    const more = this.round.next();
+    // Level 3's finish stops at the last billion first, where its three dots stand far apart, Earth's line above it.
+    const stop = !more && this.round.cards.length === 3;
+    this.round.spans = stop ? [EARTH_SPAN, BILLION_SPAN] : [EARTH_SPAN];
     void this.sweep(false);
-    await this.zoomTo(EARTH_SPAN, 1.2);
+    await this.zoomTo(stop ? BILLION_SPAN : EARTH_SPAN, 1.2);
     if (!this.alive) return;
-    if (this.round.next()) {
+    this.build();
+    if (more) {
       this.busy = false;
-      this.build();
       await this.ctx.say('timezoom.next');
       if (this.alive) void this.sayCard(true);
       return;
     }
-    this.build();
-    await this.finishRound();
+    await this.finishRound(stop);
   }
 
-  private async finishRound() {
+  private async finishRound(stop: boolean) {
     const f = finishLine(this.round.cards);
-    if (f.key === 'two') await this.ctx.say('timezoom.finish2', { older: f.older!, younger: f.younger! });
+    if (f.key === 'three') {
+      // The stop holds at least a moment, so it shows even when speech is quick or missing.
+      await Promise.all([
+        this.ctx.say('timezoom.finish3', { dinosaur: f.names[2] }),
+        stop ? this.ctx.tw.wait(1.6) : null,
+      ]);
+      if (!this.alive) return;
+      if (stop) {
+        this.round.spans = [EARTH_SPAN];
+        await this.zoomTo(EARTH_SPAN, 1.2);
+        if (!this.alive) return;
+        this.build();
+      }
+    } else if (f.key === 'two')
+      await this.ctx.say('timezoom.finish2', { older: f.names[0], younger: f.names[1] });
     else {
       await this.ctx.say(`timezoom.finish.${f.key}`, { name: this.round.card.name });
       if (this.alive && f.key === 'dino') await this.ctx.say('timezoom.birds');
