@@ -2,7 +2,7 @@
 
 Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order), from its [Sample Safari case](../deep-dives/subjects/data-ai-literacy.md#sample-safari-a-bounded-older-investigation) and [candidate row](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions). This is a new game, `sample-safari`, with one authored twelve-card case and three school levels.
 
-**Built:** levels 1–3 (PR #2569). Level 4, a report that counts one critter twice, is being defined on `claude/define-sample-safari-counted-twice`; for other later cases read “Open decisions” (item 4).
+**Built:** levels 1–3 (PR #2569). Level 4, [*Counted twice*](#level-4-counted-twice-school-defined-2026-12-07), defined 2026-12-07 and ready to build; for other later cases read “Open decisions” (item 4).
 
 **Fun action and purpose:** a meadow of twelve critters hides under big leaves, half of the meadow sunny and half shady. Each critter wears a made-up mark, a **leaf** or a **star**. She chooses where to take a look (the sunny side, the shady side or the middle path), the leaves lift there, and then she stamps a claim from a friend: **Yes**, **No** or **Can't tell yet**. The sunny side is mostly leaves and the shady side mostly stars, so a look in one place makes a claim about the whole meadow tempting and wrong. The learning goal is the study's: **a conclusion only reaches as far as where you looked**, and "can't tell yet" is an honest answer (CCSS 7.SP.A.1's "generalizations about a population from a sample are valid only if the sample is representative", which the [chance study](../deep-dives/subjects/chance-statistics.md) leaves to this game, brought down to exact claims about twelve cards; the [study's anchors](../deep-dives/subjects/data-ai-literacy.md#anchors-and-evidence-limits)). It is a puzzle about these invented cards: no real species, no real habitats, and no chance or probability words anywhere.
 
@@ -145,6 +145,76 @@ A **new game**: typecheck, unit tests (the game's logic and upright tests, regis
 
 `src/games/sample-safari/{index.ts, logic.ts, logic.test.ts, upright.test.ts, game.ts, art.ts, voice.ts, howto.ts}`, `src/content/lands.ts`, the content barrels, `scripts/browser/suites/` (the `samplesafari` case); at closeout `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's status line, the study's D6 row, RECOMMENDATIONS, STUDY-BACKLOG, IDEAS, READY, the verification entry and coverage row.
 
+## Level 4, *Counted twice* (school; defined 2026-12-07)
+
+From “Open decisions” item 4's first later case, a duplicated observation. Pip looked everywhere this time, but counted one critter twice where two looks overlapped, and a tie became "most". She judges the claim from the cards themselves, finds the critter Pip counted twice, and fixes the note. The lesson extends levels 1–3's: a conclusion reaches only as far as the looks, and **each critter counts once**, however many looks reach it.
+
+**Who owns what (rechecked 2026-12-07):** `grep -rliE 'counted twice|double.?count|tally'` over `docs/definitions` and `docs/GAMES.md` finds the phrase only as accounting rules (a miss or a step not counted twice) and Bond Beads' double bonds; no game asks a player to find a sighting that was counted twice. Picture Graph still owns counting critters already showing and reading a finished graph. Here the count to check is a friend's tally of three looks that overlap, and the answer is which critter it counted twice, so the round stays in Sample Safari.
+
+### The case
+
+- **Pip's three looks:** the sunny side, the shady side, then the middle path. All twelve cards are face up from the start and the three windows show dimmed with a paw print (spent, as after any look). The path overlaps both sides: every path critter was already counted on its side.
+- **Pip's report** (on the claim card and spoken): "On the sunny side I saw five leaves and one star. On the shady side, one leaf and five stars. Then on the path I found one more leaf! Seven leaves: most meadow critters have leaves!" (`sample.report.twice`; the star mirror swaps the last two sentences to "one more star", "Seven stars", `meadow-most-star`). Pip says the path critter was a new find, which is why only that one was added: Pip thought it had not been counted, and it had.
+- **The authored cases:** the layouts where the path holds **exactly one** critter of Pip's mark, so the doubled critter is the only one it can be. For leaves, the sunny star sits on the path and the shady leaf does not (2 × 4 = 8 layouts a mirror), and the path's one leaf is a sunny critter; for stars, the shady leaf sits on the path and the sunny star does not (8 a mirror), and the path's one star is a shady critter. Seeded: the mirror, Pip's mark (leaf or star), then one of its 8 layouts, so **32 cases** in all.
+- **Enumeration** (a scratch script over the real `logic.ts`, 2026-12-07; `logic.test.ts` re-derives it). Over all 72 layouts the path holds one leaf in 16, two in 40 and three in 16, and the same for stars. In all 32 cases: Pip's tally is 13 sightings (7 and 6) for 12 critters (6 and 6); the doubled critter is on the path and inside Pip's side look; Pip's claim judged with every card seen is No; and of the three fix chips below exactly one, `meadow-half-leaf`, is Yes.
+
+| Pip's mark | Cases (both mirrors) | The doubled critter | Pip's tally | The cards | Pip's claim, every card seen |
+| --- | --- | --- | --- | --- | --- |
+| leaf | 16 | the path's one leaf, a sunny critter | 7 leaves, 6 stars | 6 and 6 | `meadow-most-leaf`: No |
+| star | 16 | the path's one star, a shady critter | 6 leaves, 7 stars | 6 and 6 | `meadow-most-star`: No |
+
+`judge` is unchanged: it reads the cards, never Pip's tally. The tally is the report's own record (a pure `pipTally(plan)` that adds the doubled critter's mark once more), shown and spoken but never used for an answer.
+
+### The three steps
+
+1. **Is Pip right?** Pip's claim waits for a stamp. Every card is seen, so the answer is **No** (six and six). Yes is a miss: "Six leaves and six stars: neither is most." (`sample.miss.tie`); Can't tell yet is a miss: "Pip looked everywhere, so we can tell." (`sample.miss.everywhere`). Tapping a card here is free and says its mark, as in levels 1–3.
+2. **Which critter did Pip count twice?** "But Pip counted seven leaves. Which critter did Pip count twice?" (`sample.twice.ask`). The stamps go away and **tapping a card is the answer** at this step only. The doubled critter is right: its card shows two paw prints for a moment, the extra one lifts away, and Pip's tally drops to twelve, six and six: "That's it! Pip counted it on the sunny side, then again on the path." (`sample.twice.found`). A wrong card is one miss with its reason: a card off the path, "Pip's extra leaf was on the path." (`sample.twice.offpath`); a path card with the other mark, "That one has a star. Pip's extra was a leaf." (`sample.twice.othermark`). Tapping the claim card stays free (it repeats Pip's report).
+3. **Fix Pip's note:** "Help Pip fix the note. Which one is true?" (`sample.fix.ask`) with three chips, seeded order: Pip's claim (No), the other "most" claim (No) and "Half the meadow critters have leaves." (Yes). A false chip is one miss, spoken with `sample.fix.wrong` and the tie line. The true chip finishes. The half chip keeps its leaf wording in the star mirror, as level 3 does: half the leaves is half the stars, and the pool keeps nine claims.
+
+**Accounting, help and finishing:** free are a card tap at steps 1 and 3, a claim-card tap and every look Pip already took. A miss is a wrong stamp, a wrong card at step 2 or a false chip, each with its reason; two misses on one step light its answer (the No stamp, the doubled card, the true chip). Show a hint (one hint each) lights the same: from a fresh round at most **three hints** reach the finish (No, the card, the chip). The true chip finishes once, `ctx.finish({ misses, hints })`, with its own line, "Count each critter once." (`sample.done.twice`), in place of level 3's "We can only say what we looked at."
+
+### Screen
+
+No new layout: steps 1 and 2 use the ordinary layout (claim card, the 150 × 140 cards, the dimmed windows' row and the stamps' row; at step 2 the stamps are hidden and the cards are the targets) and step 3 the fix layout (130 × 120 cards and three chips), the same boxes `safariLayout` gives level 3, which `upright.test.ts` checks on every upright view, the short one (1206 tall: 140 + 170 + 480 + 130 + 140 = 1060 before the fix step, 140 + 170 + 420 + 370 = 1100 at it) and the sideways views. The claim card keeps its 600 × 150 box: Pip's claim on top and Pip's tally drawn small under it in three groups (sun: five and one; cloud: one and five; path: "+1" and the mark), pictures only, no targets. Every card is a target at step 2 and already measures at least 100 units clear of Home and the guide. Sideways, the column right of the meadow holds the stamps at step 1, nothing at step 2 and the chips at step 3.
+
+### Voice and how-to
+
+New lines (device speech until a voice session renders them; none says *probably*, *likely*, *chance* or *random*):
+
+| ID | Line |
+| --- | --- |
+| `sample.instruct.4` | Pip looked everywhere. Is Pip right? |
+| `sample.report.twice` | On the sunny side I saw five leaves and one star. On the shady side, one leaf and five stars. Then on the path I found one more {mark}! Seven {marks}: most meadow critters have {marks}! |
+| `sample.miss.everywhere` | Pip looked everywhere, so we can tell. |
+| `sample.twice.ask` | But Pip counted seven {marks}. Which critter did Pip count twice? |
+| `sample.twice.offpath` | Pip's extra {mark} was on the path. |
+| `sample.twice.othermark` | That one has a {other}. Pip's extra was a {mark}. |
+| `sample.twice.found` | That's it! Pip counted it on the {side}, then again on the path. |
+| `sample.done.twice` | Count each critter once. |
+
+How-to: a level 4 step "Find the critter Pip counted twice, then fix the note."; the finish line for levels 3–4 "Choosing a true note for Pip finishes the round."; the note adds "At level 4 a wrong card is a miss, since the card is the answer."
+
+### Placement and ladder
+
+`LEVELS.school` becomes `{ min: 1, max: 4 }` (no `order`); `describeLevel(4)`: "Find the critter a friend's report counted twice, then fix the claim". Same land (Rainbow Meadow) and sticker. Adaptation is the shell's ordinary rule over 1–4. Co-play: one person counts the twelve paper cards from the off-screen game and secretly counts one twice; the other finds which.
+
+### Rule tests (added to `logic.test.ts`, `upright.test.ts`)
+
+1. The case set: 8 layouts per mirror for each mark, 32 in all, each with exactly one path critter of Pip's mark; `planRound(4, rng)` over seeds 0–199 draws only from it, deterministically.
+2. `pipTally` is 13 sightings with 7 of Pip's mark; removing the doubled critter gives the cards' own 6 and 6; the doubled critter is on the path and on Pip's side for that mark (sunny for leaves, shady for stars).
+3. Step 1: `judge` with every card seen says No for Pip's claim in all 32 cases; Yes and Can't tell yet are one miss each.
+4. Step 2: only the doubled card is accepted; every other card is one miss with the right reason (off the path, or the other mark); card taps at steps 1 and 3 never count.
+5. Step 3: exactly one chip is true (`meadow-half-leaf`) in every case; a false chip is one miss; a duplicate finishing tap cannot finish twice.
+6. Hints: from a fresh round in every case, following hints finishes within three, lighting No, the doubled card, then the true chip.
+7. `demoNext` (ghost finger) finishes level 4 from every case.
+8. Voice: the new lines exist and none uses the banned words; the level 4 how-to step sits inside the school window; `describeLevel(4)` is set.
+
+### Check tier
+
+New levels on an existing interaction (cards, stamps and chips are all existing controls; the card becomes an answer only at step 2): typecheck, the game's rule and upright tests (with barrels, how-to, voice and game-docs), one filtered browser play of level 4 (`BROWSER_SUITE=samplesafari`: one wrong stamp, one wrong card, one hint, then the fix), and `BROWSER_SUITE=fingerdemo FINGER_ONLY=sample-safari` at level 4. No build (no shared files or assets change), no world, couch or offline suite.
+
+**Expected files:** `src/games/sample-safari/{logic.ts, logic.test.ts, game.ts, art.ts, voice.ts, howto.ts}` (and `index.ts` if the ladder text lives there), the content barrels, the `samplesafari` browser case; at closeout `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's Built line, the verification entry and coverage row.
+
 ## Open decisions
 
 Each has a default; the build takes the defaults unless a check shows otherwise.
@@ -152,5 +222,5 @@ Each has a default; the build takes the defaults unless a check shows otherwise.
 1. **Grown-up window.** The study says school to grown-up. Default: none in the first build; three levels of one case is small for Lantern Lodge. A later case (below) would come first.
 2. **Name.** *Sample Safari* sits on the map with *Photo Safari*. Default: keep it (different lands, and the study names it); the phone playtest can say if the two confuse.
 3. **Chance samples and probability words.** Excluded. A random-draw window or "likely" language needs the separately reviewed model the study asks for.
-4. **Later cases (not defined).** The study's deeper ideas: a report that counts one critter twice (a duplicated observation), a window whose coverage changes, and a path report ("two and two, so half the meadow!") that turns out right. Each would be its own level with the same evaluator and a re-run enumeration.
+4. **Later cases.** The study's deeper ideas: a report that counts one critter twice (a duplicated observation; [defined as level 4](#level-4-counted-twice-school-defined-2026-12-07) 2026-12-07), and, not yet defined, a window whose coverage changes, and a path report ("two and two, so half the meadow!") that turns out right. Each would be its own level with the same evaluator and a re-run enumeration.
 5. **Mirror.** Default: the sunny side's position is seeded left or right, with the same rules; the build may fix it to the left if the layout tests prefer one.
