@@ -413,7 +413,10 @@ A new level on the existing interaction, with no new control (the pennants and w
 
 ## Level 5, *A new slope* (seeded slopes)
 
-Defined 2026-12-08 from the *More cases* open decision below ([PR #2997](https://github.com/rjdunlap/neo/pull/2997), branch `claude/define-water-commissioner-seeded-slopes`). Docs only. It was not built when this was written.
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2997](https://github.com/rjdunlap/neo/pull/2997), branch `claude/define-water-commissioner-seeded-slopes`). **Built 2026-12-08** in [PR #3004](https://github.com/rjdunlap/neo/pull/3004). The build's generator reproduces both replay slopes and every bank row as written, so the bank is the one below. Two build notes:
+
+- **The wall has gates.** Checked in pixels, the grid wall rule in step 7 is not enough: a mark can slide onto the line, and a house–bath channel often crosses it low down, so six of the eight two-spring entries failed the upright test's wall clearance. Rather than drop them, the layout draws the case's wall as runs. A gap opens wherever a stone or mark sits on the line, like a gate for the channel crossing there. The upright test checks every run is clear and that at least 100 units and 45% of the wall's height are drawn, at every view and both mirrors. Level 4's wall is one clear run, unchanged. A wall whose bottom would sit below the lowest row stops 0.3 below it, so it stays on screen.
+- **The shapes alternate per session, not per visit.** The shell gives a round no visit index, so level 5 remembers the previous slope for as long as the app is open. The first level 5 round after opening the app has one spring, and later rounds alternate and never repeat the previous slope.
 
 **What changes.** Every round is a new town. A seeded generator lays out a slope with **one spring** (like levels 1–2) or **two springs and two quarters** (like level 4): points, heights and channel marks. It keeps the slope only if exhaustive search proves the puzzle as good as an authored one. The rules, screen, accounting, hints and explanations are those of levels 1–4 unchanged. The new things are the generator, its rejection rule and a pinned bank of accepted seeds. The learning stays the same. What is new for the commissioner is reading an unfamiliar slope from the numerals alone, with no remembered answer.
 
