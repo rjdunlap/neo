@@ -986,7 +986,7 @@ Completion with spoken support is not evidence of independent understanding of t
 | **PP9 Word Code 1–3** (IDEAS row) · school–grown-up · new game | define (closest to ready: Secret Code's feedback, par rule decided 2026-10-23) | Letters on Secret Code's marks with shapes as well as colours; unlimited tries, no daily word; a reviewed list and block list per level |
 | **PP5 Sum Crates** | [built](../../games/sum-crates.md) | Fruit clues constrain crossing runs, with no repeat within a run. |
 | **PP6 Campsite** | [defined](../../definitions/campsite.md) | Pitch three tents on a 4×4 board using tree adjacency, spacing and counts. |
-| **PP7 Silly Scene** | [defined](../../definitions/silly-scene.md) | Spot the absurdity in an authored scene and hear why it belongs somewhere else. |
+| **PP7 Silly Scene** | [defined](../../definitions/silly-scene.md), [level 4 *Fix it*](../../definitions/silly-scene-fix-it.md) | Spot the absurdity in an authored scene and hear why it belongs somewhere else; level 4 drags each wrong-place thing to its home zone. |
 | **PP8 A puzzle page at the table** · grown-ups' page | write ([Queued](../../READY.md#queued)) | Draw mazes for each other, a spoken word ladder, counting domino dots; plain HTML; no learning claim |
 
 [Ordered slices](puzzle-pages.md#build-slices-in-order). Defaults: the maze is a Mossy Path opening, truth-and-lie clues are left out, generic names only.

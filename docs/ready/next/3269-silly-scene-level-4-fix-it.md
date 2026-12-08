@@ -1,0 +1,1 @@
+**`silly-scene` level 4, *Fix it*** (school; new interaction on a built game; [definition](../../definitions/silly-scene-fix-it.md)): drag each wrong-place thing to its home zone across `kitchen` (new), `pond`, `beach` and `farm` beside a `possible` decoy; `tapToPlace`, all props lift identically, empty drops free, S1 source check for new lines.

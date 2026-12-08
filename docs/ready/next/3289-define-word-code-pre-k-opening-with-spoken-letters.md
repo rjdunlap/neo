@@ -1,0 +1,1 @@
+**Define `word-code` pre-K opening with spoken letters** (docs only; `puzzle-pages` PP9, from [Word Code](../../definitions/word-code.md#settled-and-open)): a younger opening with spoken letters, three-letter picture words and two or three candidates.

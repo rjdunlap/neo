@@ -80,6 +80,6 @@ Start from the [new-game scaffold](../NEW-GAME.md) (`--band preschool`). Rule te
 
 **Settled here:** `silly-scene`, a new small game in Puzzle Peaks; levels 1 (one silly thing), 2 (two of different kinds) and 3 (two plus a silly-but-possible decoy); a `fine` or `possible` tap is the only miss; the pet's reason and the fix animation after every find; upright from the first slice.
 
-**Open, not blocking:** a later *Fix it* level where she drags the thing to where it belongs (in progress on branch `agy/docs-silly-scene-fix-it`); more backdrops (a kitchen, snow); whether level 3's decoy is fair to a five-year-old (a phone playtest answers it).
+**Open, not blocking:** level 4 *Fix it*, where she drags each wrong-place thing to its home zone across `kitchen`, `pond`, `beach` and `farm`, is now [defined](silly-scene-fix-it.md); a `snow` backdrop remains an option; whether level 3's decoy is fair to a five-year-old waits on a phone playtest.
 
 The walking fish's reason is the most likely to change at the source check (some fish, such as frogfish, "walk" on their fins); the building session may reword it to the pictured legs or swap the thing for another from the pool.

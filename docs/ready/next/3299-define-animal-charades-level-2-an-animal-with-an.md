@@ -1,0 +1,1 @@
+**Define `animal-charades` level 2, *An animal with an action*** (docs only; `movement-exercise` study, from [Animal Charades](../../definitions/animal-charades.md#the-level)): an animal paired with an action, preschool and pre-K.
