@@ -8,9 +8,12 @@ import {
   botDrop,
   BTN,
   CARD,
+  BILLION_SPAN,
   CARDS,
   centre,
+  CHIP,
   deal,
+  dotChips,
   dropTime,
   EARTH,
   EARTH_SPAN,
@@ -18,6 +21,7 @@ import {
   hangAt,
   hungRect,
   LEVELS,
+  levelName,
   pathOf,
   PATHS,
   perOf,
@@ -43,11 +47,17 @@ const PATH_PIECES: Record<Path, [Span, Span]> = {
     { old: 1000, young: 0 },
     { old: 600, young: 400 },
   ],
+  arthropleura: [
+    { old: 1000, young: 0 },
+    { old: 400, young: 200 },
+  ],
   stromatolites: [
     { old: 4000, young: 3000 },
     { old: 3600, young: 3400 },
   ],
 };
+
+const idOf = (id: string) => CARDS.findIndex((z) => z.card.id === id);
 
 /** Plays a card's two right zooms. */
 function zoomed(r: ZoomRound) {
@@ -133,7 +143,7 @@ describe('Time Zoom rules', () => {
   });
 
   it('6. two misses on a step glow its answer once; hints never pass three per card', () => {
-    const r = new ZoomRound([2]);
+    const r = new ZoomRound([idOf('stegosaurus')]);
     expect(r.askHint()).toBe(true);
     expect(r.askHint()).toBe(false);
     r.light(0);
@@ -186,12 +196,90 @@ describe('Time Zoom rules', () => {
       expect(CARDS[cards[0]].path).not.toBe(CARDS[cards[1]].path);
       orders.add(cards.map((i) => CARDS[i].path).join('>'));
     }
+    // Four paths, two of them in either order.
+    expect(orders.size).toBe(12);
+  });
+
+  it('7b. level 3 deals Anomalocaris, Arthropleura and one dinosaur: every dinosaur and all six orders across seeds', () => {
+    const dinos = new Set<string>(),
+      orders = new Set<string>();
+    for (let seed = 1; seed < 400; seed++) {
+      const cards = deal(3, new Rng(seed), 'dino');
+      expect(cards.map((i) => CARDS[i].path).sort()).toEqual(['anomalocaris', 'arthropleura', 'dino']);
+      dinos.add(CARDS[cards.find((i) => CARDS[i].path === 'dino')!].card.id);
+      orders.add(cards.map((i) => CARDS[i].path).join('>'));
+    }
+    expect(dinos.size).toBe(CARDS.filter((z) => z.path === 'dino').length);
     expect(orders.size).toBe(6);
   });
 
-  it('8. levels 1–2 for school and grown-up (the only bands the module lists)', () => {
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 2 });
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 2 });
+  it('7c. level 3: every card opens the last billion first, then three different neighbouring pieces', () => {
+    for (let seed = 1; seed < 50; seed++) {
+      const cards = deal(3, new Rng(seed), null);
+      const paths = cards.map((i) => pathOf(CARDS[i].card));
+      for (const [first] of paths) expect(first).toEqual(BILLION_SPAN);
+      const seconds = paths.map(([, second]) => `${second.old}-${second.young}`).sort();
+      expect(seconds).toEqual(['200-0', '400-200', '600-400']);
+    }
+    // Arthropleura's close-view window is 358 to 278 and it hangs at 318.
+    const a = CARDS[idOf('arthropleura')];
+    expect(windowFor(a)).toEqual({ old: 358, young: 278 });
+    expect(hangAt(a.card)).toBe(318);
+  });
+
+  it('7d. level 3 adds misses and hints across its three cards, at most three hints per card; the ghost path is clean', () => {
+    const r = new ZoomRound(deal(3, new Rng(5), null));
+    // A clean card: the ghost finger's path.
+    const hangRight = () => {
+      zoomed(r);
+      r.place(hangAt(r.card));
+      expect(r.hang().kind).toBe('hung');
+    };
+    hangRight();
+    expect(r.next()).toBe(true);
+    // Second card: a wrong neighbour at the billion view, then the pause sheet's hint at each step.
+    r.light(r.right);
+    r.zoom();
+    r.light(r.right === 0 ? 1 : r.right - 1);
+    expect(r.zoom()).toMatchObject({ kind: 'wrong', counted: true });
+    expect(r.askHint()).toBe(true);
+    r.light(r.right);
+    r.zoom();
+    expect(r.askHint()).toBe(true);
+    r.place(hangAt(r.card));
+    r.hang();
+    expect(r.next()).toBe(true);
+    // Third card: a hint at every step, the most it can get.
+    expect(r.askHint()).toBe(true);
+    r.light(r.right);
+    r.zoom();
+    expect(r.askHint()).toBe(true);
+    r.light(r.right);
+    r.zoom();
+    expect(r.askHint()).toBe(true);
+    expect(r.askHint()).toBe(false);
+    r.place(hangAt(r.card));
+    expect(r.hang().kind).toBe('hung');
+    expect(r.next()).toBe(false);
+    expect(r.done).toBe(true);
+    expect(r.result).toEqual({ misses: 1, hints: 5 });
+    // A clean level-3 round has no misses.
+    const clean = new ZoomRound(deal(3, new Rng(9), null));
+    for (let k = 0; k < 3; k++) {
+      zoomed(clean);
+      clean.place(hangAt(clean.card));
+      clean.hang();
+      clean.next();
+    }
+    expect(clean.done).toBe(true);
+    expect(clean.result).toEqual({ misses: 0, hints: 0 });
+  });
+
+  it('8. levels 1–3 for school and grown-up (the only bands the module lists)', () => {
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 3 });
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 3 });
+    expect(levelName(3)).toBe('Three in one billion');
+    expect(levelName(9)).toBe('Three in one billion');
     expect(Object.keys(LEVELS).sort()).toEqual(['grownup', 'school']);
   });
 
@@ -200,10 +288,20 @@ describe('Time Zoom rules', () => {
       for (let b = 0; b < CARDS.length; b++) {
         if (CARDS[a].path === CARDS[b].path) continue;
         const f = finishLine([a, b]);
-        const older = CARDS.find((z) => z.card.name === f.older)!.card,
-          younger = CARDS.find((z) => z.card.name === f.younger)!.card;
+        const older = CARDS.find((z) => z.card.name === f.names[0])!.card,
+          younger = CARDS.find((z) => z.card.name === f.names[1])!.card;
         expect(older.to).toBeGreaterThan(younger.from);
       }
+    // Level 3's line, "Anomalocaris, then Arthropleura, then {dinosaur}": strictly older to younger at the date edges.
+    for (let seed = 1; seed < 60; seed++) {
+      const f = finishLine(deal(3, new Rng(seed), null));
+      expect(f.key).toBe('three');
+      expect(f.names.slice(0, 2)).toEqual(['Anomalocaris', 'Arthropleura']);
+      const cs = f.names.map((n) => CARDS.find((z) => z.card.name === n)!.card);
+      expect(cs[0].to).toBeGreaterThan(cs[1].from);
+      expect(cs[1].to).toBeGreaterThan(cs[2].from);
+      expect(cs[2].from).toBeLessThan(BILLION_SPAN.old);
+    }
     for (const z of CARDS.filter((c) => c.path !== 'stromatolites'))
       expect(z.card.from).toBeLessThan(EARTH / 2);
     // Stromatolites are near the start: in the oldest quarter of the line.
@@ -282,7 +380,66 @@ describe('Time Zoom layout', () => {
     });
   });
 
+  it('3b. level 3: three hung dots’ name chips stay clear of each other, the tray, the buttons and the corners', () => {
+    const hit = (a: Rect, b: Rect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const orders: number[][] = [];
+    for (let seed = 1; seed < 400 && orders.length < 18; seed++) {
+      const o = deal(3, new Rng(seed), null);
+      if (!orders.some((x) => x.join() === o.join())) orders.push(o);
+    }
+    expect(orders).toHaveLength(18);
+    for (const [name, v] of [...Object.entries(UPRIGHT), ...Object.entries(WIDE)]) {
+      const l = zoomLayout(v)!;
+      // Chrome the chips must keep clear of: Home and help, the guide (upright) or the pet's corner and the corner buttons.
+      const chrome: [string, Rect][] = l.wide
+        ? [
+            ['pet corner', { x: 0, y: v.h - 205, w: 200, h: 205 }],
+            ['top-left buttons', { x: 0, y: 0, w: 130, h: 130 }],
+            ['top-right buttons', { x: v.w - 130, y: 0, w: 130, h: 130 }],
+          ]
+        : [
+            ['Home and help', { x: 0, y: 0, w: 115, h: 210 }],
+            ['the guide', { x: 0, y: v.h - 170, w: 150, h: 170 }],
+          ];
+      const fixed: [string, Rect][] = [['tray', l.tray], ['button', l.button], ['back', l.back], ...chrome];
+      for (const o of orders)
+        for (const s of [EARTH_SPAN, BILLION_SPAN]) {
+          const chips = dotChips(
+            l,
+            s,
+            o.map((i) => CARDS[i].card),
+          );
+          chips.forEach(({ chip }, k) => {
+            const what = `${name} ${s.old} ${CARDS[o[k]].card.name}`;
+            expect(chip.x >= 0 && chip.y >= 0 && chip.x + chip.w <= v.w && chip.y + chip.h <= v.h, what).toBe(
+              true,
+            );
+            for (const [n, r] of fixed) expect(hit(chip, r), `${what} on ${n}`).toBe(false);
+            // Overview lines run along an edge; a chip never crosses one.
+            for (const [a, b] of l.overview) {
+              const line = {
+                x: Math.min(a.x, b.x) - 3,
+                y: Math.min(a.y, b.y) - 3,
+                w: Math.abs(b.x - a.x) + 6,
+                h: Math.abs(b.y - a.y) + 6,
+              };
+              expect(hit(chip, line), `${what} on an overview`).toBe(false);
+            }
+            for (const other of chips.slice(k + 1))
+              expect(hit(chip, other.chip), `${what} on another chip`).toBe(false);
+            // Chips stay off the dots too.
+            for (const other of chips) {
+              const d = other.dot;
+              expect(hit(chip, { x: d.x - 13, y: d.y - 13, w: 26, h: 26 }), `${what} on a dot`).toBe(false);
+            }
+          });
+        }
+      expect(CHIP.h).toBeGreaterThanOrEqual(CHIP.size);
+    }
+  });
+
   it('rightPiece finds nothing for a span with no pieces', () => {
-    expect(rightPiece(CARDS[2].card, [])).toBe(-1);
+    expect(rightPiece(CARDS[idOf('stegosaurus')].card, [])).toBe(-1);
   });
 });

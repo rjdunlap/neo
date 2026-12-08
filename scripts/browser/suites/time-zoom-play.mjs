@@ -143,6 +143,50 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal(await page.evaluate(() => neo.scene.game.trayNode), null, 'no card is left in the tray');
     await finished('time-zoom');
     assert.deepEqual(await score(), [0, 0], 'level 2 saved no miss, no hint');
+
+    // Level 3, upright: three cards in the last billion; a wrong neighbour at the billion view, a hint, the finish stop.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('time-zoom', 3, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.cards, 3);
+    // Every card opens the last billion first.
+    await act();
+    assert.equal((await state()).right, 4, "the first right piece is Earth's last billion");
+    await act();
+    await ready();
+    s = await state();
+    assert.equal(s.step, 1);
+    const near = s.right === 0 ? 1 : s.right - 1;
+    await tapAt(
+      `[g.pieceNodes[${near}], g.pieceNodes[${near}].hitArea.x + g.pieceNodes[${near}].hitArea.width / 2, g.pieceNodes[${near}].hitArea.y + g.pieceNodes[${near}].hitArea.height / 2]`,
+    );
+    await tapAt('[g.button, 0, 0]');
+    assert.equal((await state()).misses, 1, 'a wrong neighbour at the billion view is one miss');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint at the billion view');
+    await screenshot('time-zoom-3-billion-phone');
+    // Played out here rather than with playOut, whose wait for a calm game lasts past the finish stop.
+    for (let k = 0; k < 40; k++) {
+      await page.waitForFunction(() => neo.scene.game.round.done || !neo.scene.game.busy, null, {
+        timeout: 30000,
+      });
+      if ((await state()).done) break;
+      if (!(await act())) await page.waitForTimeout(400);
+    }
+    await page.waitForFunction(
+      () =>
+        neo.scene.finished ||
+        (neo.scene.game.round.done && !neo.scene.game.anim && neo.scene.game.display.old === 1000),
+      null,
+      { timeout: 30000 },
+    );
+    if (!(await page.evaluate(() => neo.scene.finished))) await screenshot('time-zoom-3-finish-stop-phone');
+    s = await state();
+    assert.equal(s.dots, 3, 'three dots at the finish');
+    await finished('time-zoom');
+    assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
   }
   return { timeZoomPlay };
 }
