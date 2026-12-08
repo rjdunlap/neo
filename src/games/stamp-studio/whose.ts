@@ -23,7 +23,7 @@ import {
 } from './logic';
 
 /** A maker's clue line, said with the glow on the second miss on one print (level 17's makers only). */
-const LOOK = { duck: 'stamp.lookduck', paw: 'stamp.lookpaw', boot: 'stamp.lookboot' } as const;
+const LOOK = { duck: 'whosefoot.lookduck', paw: 'whosefoot.lookpaw', boot: 'whosefoot.lookboot' } as const;
 /** How long a match shows before both prints smooth away (1.2 s), and their fade (0.3 s); taps wait for both. */
 const MATCH_SHOW = 1.2;
 const MATCH_FADE = 0.3;
@@ -125,15 +125,15 @@ export class WhoseFoot implements Game {
       sfx.boing();
       if (hint) {
         this.glow(want);
-        void this.ctx.say(LOOK[want as keyof typeof LOOK] ?? 'stamp.whoseno');
-      } else void this.ctx.say('stamp.whoseno');
+        void this.ctx.say(LOOK[want as keyof typeof LOOK] ?? 'whosefoot.no');
+      } else void this.ctx.say('whosefoot.no');
       return;
     }
     // A match: both prints shimmer, then smooth away, and the next print waits (or the round ends).
     sfx.sparkle();
     this.glow(null);
     this.busy = true;
-    void this.ctx.say(finish ? 'stamp.whosedone' : 'stamp.whoseyes');
+    void this.ctx.say(finish ? 'whosefoot.done' : 'whosefoot.yes');
     const pair = [this.waiting, this.compare].filter((n): n is Graphics => !!n);
     for (const n of pair) {
       n.scale.set(1.12);
@@ -155,7 +155,7 @@ export class WhoseFoot implements Game {
         this.waiting = this.compare = null;
         this.pressWaiting();
         this.busy = false;
-        void this.ctx.instruct('stamp.whosenext');
+        void this.ctx.instruct('whosefoot.next');
       });
   }
   /** The chosen maker presses its own print at the compare spot (replacing a wrong one), pressed flat and lifting away. */
@@ -187,7 +187,7 @@ export class WhoseFoot implements Game {
   }
   start() {
     this.pressWaiting();
-    void this.ctx.instruct('stamp.whose');
+    void this.ctx.instruct('whosefoot.start');
   }
   resize(v: View) {
     this.background.clear().rect(0, 0, v.w, v.h).fill(swatch.teal.light);

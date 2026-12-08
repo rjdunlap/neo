@@ -20,6 +20,7 @@ import {
   ASK_HINT_AFTER,
   type StampKind,
   type StampState,
+  type StampPlan,
 } from './logic';
 import * as artwork from './art';
 import { cream, swatch, type ColorName } from '../../art/palette';
@@ -300,7 +301,7 @@ describe('seeded early stamp choices', () => {
       const card = howToFor(stampStudio, level)!;
       const text = [
         stampStudio.describeLevel!(level),
-        ...SCRIPT[`stamp.${PLANS[level - 1].prompt}`],
+        ...SCRIPT[`stamp.${PLANS[level - 1].prompt as Exclude<StampPlan['prompt'], 'whose'>}`],
         ...card.steps,
       ].join(' ');
       expect(text).not.toMatch(/star|cat|fish|flower|animal/i);

@@ -222,7 +222,7 @@ describe('Stamp Studio level 17: which foot made this print?', () => {
   });
 
   it('8. wording never calls a fresh print old', () => {
-    const ids = Object.keys(SCRIPT).filter((k) => /^stamp\.(whose|look)/.test(k)) as (keyof typeof SCRIPT)[];
+    const ids = Object.keys(SCRIPT).filter((k) => /^whosefoot\./.test(k)) as (keyof typeof SCRIPT)[];
     expect(ids.length).toBeGreaterThanOrEqual(8);
     const card = howToFor(stampStudio, 17)!;
     const text = [

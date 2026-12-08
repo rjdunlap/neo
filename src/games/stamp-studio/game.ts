@@ -6,6 +6,7 @@ import { starPoints } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
+import type { StampPlan } from './logic';
 import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { arrowIcon, turnIcon, undoIcon } from '../../ui/icons';
@@ -986,7 +987,8 @@ class StampStudio implements Game {
     else if (ask) void this.ctx.instruct('stamp.ask', { animal: animalWord(ask) });
     else if (this.plan.mirror) void this.ctx.instruct('stamp.butterfly', { side: 'other' });
     else if (this.plan.tile) void this.ctx.instruct('stamp.wrapping', { present: 'present' });
-    else void this.ctx.instruct(`stamp.${this.plan.prompt}`);
+    // Level 17 (`whose`) plays in `WhoseFoot`, with its own `whosefoot.*` lines, never here.
+    else void this.ctx.instruct(`stamp.${this.plan.prompt as Exclude<StampPlan['prompt'], 'whose'>}`);
   }
   resize(v: View) {
     this.lastView = v;

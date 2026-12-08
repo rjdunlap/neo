@@ -41,11 +41,11 @@ Level 9's tray, background, mud blots, and the pet and Home/help places, unchang
 
 **A choice.** On touch-down the chosen button bounces and, the first time each maker is chosen in a round, plays its sound (`sfx.animal('quack')`, `'meow'`; the boot a double `sfx.squish()`). The maker then presses at the compare spot, pressed flat and lifting away as at levels 8–9 (0.35 s), leaving its print beside the waiting one.
 
-- **Same shape (a match).** `sfx.sparkle()`, both prints shimmer once, `ctx.say('stamp.whoseyes')`. After 1.2 s both prints smooth away (fade 0.3 s) and the next waiting print is pressed with `ctx.instruct('stamp.whosenext')`. Buttons ignore taps during that 1.5 s, so one match cannot be counted twice.
-- **A different shape (a miss).** `sfx.boing()`, `ctx.say('stamp.whoseno')`, and the wrong print **stays** beside the waiting one, so she can see the difference. Tapping another maker replaces it at once (no waiting); tapping the same wrong maker again while its print still shows does nothing and counts nothing.
-- **The second miss on one print** glows the right maker's button (the level-11 `choiceGlow` ring) and says its clue line (`stamp.lookduck`, `stamp.lookpaw` or `stamp.lookboot`) instead of `stamp.whoseno`. The glow stays until that print is matched.
+- **Same shape (a match).** `sfx.sparkle()`, both prints shimmer once, `ctx.say('whosefoot.yes')`. After 1.2 s both prints smooth away (fade 0.3 s) and the next waiting print is pressed with `ctx.instruct('whosefoot.next')`. Buttons ignore taps during that 1.5 s, so one match cannot be counted twice.
+- **A different shape (a miss).** `sfx.boing()`, `ctx.say('whosefoot.no')`, and the wrong print **stays** beside the waiting one, so she can see the difference. Tapping another maker replaces it at once (no waiting); tapping the same wrong maker again while its print still shows does nothing and counts nothing.
+- **The second miss on one print** glows the right maker's button (the level-11 `choiceGlow` ring) and says its clue line (`whosefoot.lookduck`, `whosefoot.lookpaw` or `whosefoot.lookboot`) instead of `whosefoot.no`. The glow stays until that print is matched.
 
-**Ending.** After the fourth match, `ctx.say('stamp.whosedone')` with `sfx.sparkle()`, a 0.9 s wait, then `ctx.finish({ misses, hints })` with the round's real counts and **no `creation`** (nothing is kept, so the treehouse button does not appear). One sticker, as always, with or without help. The buttons do nothing after the finish (the same `done` guard as levels 8–9).
+**Ending.** After the fourth match, `ctx.say('whosefoot.done')` with `sfx.sparkle()`, a 0.9 s wait, then `ctx.finish({ misses, hints })` with the round's real counts and **no `creation`** (nothing is kept, so the treehouse button does not appear). One sticker, as always, with or without help. The buttons do nothing after the finish (the same `done` guard as levels 8–9).
 
 ## The makers
 
@@ -84,7 +84,7 @@ A separate `WhoseFoot implements Game` class in a new `whose.ts`, so levels 8–
 5. **Accounting.** A first-try round is 0 misses and 0 hints; one wrong maker then the right one is 1 miss and 0 hints; two different wrong makers on one print are 2 misses and exactly 1 hint, and a third wrong tap on that print adds a miss but no second hint; tapping the showing wrong maker again (`'again'`) counts nothing; the finish comes exactly once, on the fourth match.
 6. **The demo** reaches the finish from a fresh round in at most `prints + 1` taps, with exactly one miss and no hint.
 7. **It fits.** At four views (landscape and upright phone, landscape and portrait tablet) both prints lie wholly inside the tray with at least 40 units between them; the three buttons are 120 across, inside the screen, at least 15 apart, and clear of the pet's bottom-left corner.
-8. **Wording.** No `stamp.whose*` or `stamp.look*` line and no level-17 how-to line matches `/fossil|long ago|dinosaur|million|stone|extinct/i` (Trace Prints' test 7, extended).
+8. **Wording.** No `whosefoot.*` line and no level-17 how-to line matches `/fossil|long ago|dinosaur|million|stone|extinct/i` (Trace Prints' test 7, extended).
 
 ## Voice lines (`voice.ts`)
 
@@ -92,14 +92,14 @@ All slot-free, so rendered clips can replace device speech later without slot fr
 
 | ID | Line | Said |
 | --- | --- | --- |
-| `stamp.whose` | *Someone walked in the mud! Which foot made this print? Tap it.* | `ctx.instruct`, at the start |
-| `stamp.whosenext` | *Another print! Which foot made this one?* | `ctx.instruct`, for prints 2–4 |
-| `stamp.whoseyes` | *Yes! The same shape!* | a match |
-| `stamp.whoseno` | *A different shape! Look at the two prints.* | a miss |
-| `stamp.lookduck` | *Look for three long toes, joined like a fan.* | the hint, when the duck foot made it |
-| `stamp.lookpaw` | *Look for one round pad and four round toes.* | the hint, when the cat paw made it |
-| `stamp.lookboot` | *Look for a long sole with stripes across it.* | the hint, when the boot made it |
-| `stamp.whosedone` | *You found who made every print!* | the finish |
+| `whosefoot.start` | *Someone walked in the mud! Which foot made this print? Tap it.* | `ctx.instruct`, at the start |
+| `whosefoot.next` | *Another print! Which foot made this one?* | `ctx.instruct`, for prints 2–4 |
+| `whosefoot.yes` | *Yes! The same shape!* | a match |
+| `whosefoot.no` | *A different shape! Look at the two prints.* | a miss |
+| `whosefoot.lookduck` | *Look for three long toes, joined like a fan.* | the hint, when the duck foot made it |
+| `whosefoot.lookpaw` | *Look for one round pad and four round toes.* | the hint, when the cat paw made it |
+| `whosefoot.lookboot` | *Look for a long sole with stripes across it.* | the hint, when the boot made it |
+| `whosefoot.done` | *You found who made every print!* | the finish |
 
 Run `node scripts/content-barrels.mjs` after adding them.
 
