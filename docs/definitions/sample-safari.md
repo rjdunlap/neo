@@ -2,7 +2,7 @@
 
 Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order), from its [Sample Safari case](../deep-dives/subjects/data-ai-literacy.md#sample-safari-a-bounded-older-investigation) and [candidate row](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions). This is a new game, `sample-safari`, with one authored twelve-card case and three school levels.
 
-**Built:** levels 1–3 (PR #2569) and level 4, [*Counted twice*](#level-4-counted-twice-school-defined-2026-12-07) (2026-12-07, PR #2958). Level 5, [*A path report that turns out right*](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08), is defined (2026-12-08) and not built yet; for other later cases read “Open decisions” (item 4).
+**Built:** levels 1–3 (PR #2569), level 4, [*Counted twice*](#level-4-counted-twice-school-defined-2026-12-07) (2026-12-07, PR #2958), and level 5, [*A path report that turns out right*](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) (2026-12-08, PR #2970). Level 6, [*A window that changes*](#level-6-a-window-that-changes-school-defined-2026-12-08), is defined (2026-12-08) and not built yet. Every later case in “Open decisions” item 4 is now defined.
 
 **Fun action and purpose:** a meadow of twelve critters hides under big leaves, half of the meadow sunny and half shady. Each critter wears a made-up mark, a **leaf** or a **star**. She chooses where to take a look (the sunny side, the shady side or the middle path), the leaves lift there, and then she stamps a claim from a friend: **Yes**, **No** or **Can't tell yet**. The sunny side is mostly leaves and the shady side mostly stars, so a look in one place makes a claim about the whole meadow tempting and wrong. The learning goal is the study's: **a conclusion only reaches as far as where you looked**, and "can't tell yet" is an honest answer (CCSS 7.SP.A.1's "generalizations about a population from a sample are valid only if the sample is representative", which the [chance study](../deep-dives/subjects/chance-statistics.md) leaves to this game, brought down to exact claims about twelve cards; the [study's anchors](../deep-dives/subjects/data-ai-literacy.md#anchors-and-evidence-limits)). It is a puzzle about these invented cards: no real species, no real habitats, and no chance or probability words anywhere.
 
@@ -290,6 +290,83 @@ New levels on an existing interaction (stamps and windows are existing controls,
 
 **Expected files:** `src/games/sample-safari/{logic.ts, logic.test.ts, game.ts, art.ts, voice.ts, howto.ts}`, the content barrels and the `samplesafari` browser case. In `logic.ts` the level clamps (`Math.min(4, …)` in `describeLevel` and `planRound`) go to 5, `RoundPlan.level` gains 5, and Pip's look needs a way to say "the path" (today `pip` is a side or null). At closeout: `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's Built line, the verification entry and coverage row.
 
+## Level 6, *A window that changes* (school; defined 2026-12-08)
+
+From “Open decisions” item 4's last later case, a window whose coverage changes. Pip looked on one side while a fallen branch lay across two of its cards, saw four critters, all of Pip's mark, and says "Every sunny critter has a leaf!" The branch hid the one star. She stamps Pip's claim **Can't tell yet** from what Pip's look showed, the wind rolls the branch away, the same window opens again and now shows all six, and she stamps **No**. Levels 1–5 teach that a claim reaches only as far as where you looked; level 6 adds that **a look reaches only the critters it showed**: the same window can show fewer critters one time and all of them the next, so a stamp is judged from what the look showed, not from which window was opened.
+
+**Who owns what (rechecked 2026-12-08):** `grep -rliE 'branch hid|coverage changes|window that changes|hid two'` over `docs/definitions` and `docs/GAMES.md` finds only this game's own open decision; Photo Safari's *Outside the frame* (school 19) is about what one photo's frame leaves out of a scene, with no window opened twice. Level 3 here compares one whole side with a claim about the meadow; level 6 is about one side and one window whose reach grows between two looks, so it stays in Sample Safari.
+
+### The case
+
+- **Pip's look:** Pip's side (seeded: sunny with Pip's mark leaf, or shady with stars). A **branch** lies across one non-path row of that side (seeded: the top row or the bottom row, side indices 0–1 or 4–5), covering its two cards. Pip's four other cards on that side start face up with paw prints; the two under the branch stay hidden, and the window shows dimmed with a paw print and a small branch on it (spent, as after any look). The other side and the path are hidden.
+- **Pip's report** (on the claim card and spoken): "On the sunny side I saw four critters, and all four had leaves. Every sunny critter has a leaf!" (`sample.report.branch`; the shady mirror says "shady", "stars", "Every shady critter has a star!", claim `shade-every-star`). Pip's report is honest about seeing four; the slip is the claim about all six.
+- **The authored cases:** the layouts where the side's one odd card (the sunny star, or the shady leaf) is **under the branch**, so Pip's four all carry Pip's mark. Seeded: the mirror, Pip's side, the branch row, which of the two covered cards is the odd one, then the other side's odd card (any of six): 2 × 2 × 2 × 2 × 6 = **96 cases**. Left out: the layouts where the odd card is one of Pip's four (Pip's look already shows it, so Pip's claim is settled No and there is nothing to notice; 4 of the 6 positions, 192 of the 288 mirror × side × row × layout choices), and a branch on the path row (the path window would lift it, so the cover would come off by a different window; the branch never lies there).
+- **Enumeration** (a throwaway scratch script, 2026-12-08, run on an esbuild bundle of the real `src/games/sample-safari/logic.ts`, calling the real `judge`, `marksOf`, `sidePositions` and `windowPositions`; `logic.test.ts` re-derives it). In all 96 cases Pip saw four of Pip's mark. For Pip's side's three claims (counts per Pip's side, 48 each):
+
+| Seen | `every` (Pip's claim) | `most` | `some` (the other mark) |
+| --- | --- | --- | --- |
+| Pip's four | Can't tell yet, 48 | **Yes, 48** | Can't tell yet, 48 |
+| Pip's four and the path | Can't tell yet, 48 | Yes, 48 | Can't tell yet, 48 |
+| Pip's four and the other side | Can't tell yet, 48 | Yes, 48 | Can't tell yet, 48 |
+| Pip's four, the path and the other side | Can't tell yet, 48 | Yes, 48 | Can't tell yet, 48 |
+| the whole side (after the branch moves) | **No, 48** | Yes, 48 | Yes, 48 |
+
+So only the side's own window, once the branch is gone, settles Pip's claim, and it settles it No in every case. Pip's claim is pinned to **every**: the **most** claim is already Yes from Pip's four (four of six is more than half), so the build must never pair a *most* claim with a "the branch hid two" reason. Every meadow claim and every claim about the other side is Can't tell yet from Pip's four (48 of 48 each).
+
+**Recording Pip's look (`logic.ts`):** today `seenBy(sunLeft, looks)` turns window IDs into positions, so Pip's look cannot go into `looks` as a plain `'sun'` (that would count the two covered cards as seen). The plan gains `covered: number[]` (the two positions under the branch; empty at levels 1–5), and the seen set is the looks' positions minus `covered` while the branch lies there. When the branch moves, `covered` empties and Pip's window is **un-spent**: it is offered again with the windows not yet used, and looking through it lifts the two cards. `judge` is unchanged and reads only the cards seen.
+
+### The three stamps
+
+1. **Is Pip right?** Pip's claim waits for a stamp from Pip's look. **Can't tell yet** is right and never counted: "Right, the branch hid two. Pip's look can't tell yet." (`sample.cant.branch`). Then the wind rolls the branch off (a short slide and a soft whoosh, not a target), and "The wind moved the branch. Now the {side} window can show all six." (`sample.branch.gone`); Pip's window comes back un-dimmed with the windows not yet used. Yes and No are each a miss with **the same reason, naming the look**: "Pip's look showed only four {kind} critters. The branch hid two." (`sample.miss.branch`). Pip's claim turns out No, so an early No is false-but-unsettled exactly as level 5's early Yes is true-but-unsettled: the build must not say or imply that No is right but early, or that it is wrong; the reason is only about the look.
+2. **Look again.** She chooses a window. Through Pip's window the two cards lift and the odd card shows; the stamp is due at step 3. Through the path or the other side the answer is still **Can't tell yet** (48 of 48), which is right and not counted (`sample.cant.ok`), and the windows not yet used come back; Yes or No here is a miss: "We haven't seen the two the branch hid." (`sample.miss.hidtwo`). At most three looks reach the finish.
+3. **Stamp again.** The whole side is seen and the answer is **No**. Yes is a miss with level 1's count reason ("We saw five leaves and one star on the sunny side.", `sample.miss.seen`); Can't tell yet is a miss with "We looked at every sunny critter." (`sample.miss.all`). The correct No finishes, with its own line, "A look only tells about the critters it showed." (`sample.done.window`), in place of level 3's "We can only say what we looked at."
+
+There is no fix-the-note step (see “Open decisions” item 6): the round ends on the No the second look earns.
+
+**Accounting, help and finishing:** free are every look, a card tap (a lifted card says its mark; a covered or hidden one says "Not looked at yet"), a claim-card tap (it repeats Pip's report) and a correct Can't tell yet. The branch is a drawing and not a target. A miss is a wrong stamp, each with its reason; two misses on one stamp light its answer. Show a hint (one hint each) lights the right stamp while a stamp is due and **Pip's window** while a look is due. From a fresh round at most **three hints** reach the finish: Can't tell yet, Pip's window, No. The correct No finishes once, `ctx.finish({ misses, hints })`. One sticker per round.
+
+### Screen
+
+No new layout: level 5's ordinary layout (the claim card, the 150 × 140 cards, the windows' row and the stamps' row), which `upright.test.ts` already checks on every upright view, the short one (1206 tall: 140 + 170 + 480 + 130 + 140 = 1060) and the sideways views. The branch is drawn in `art.ts` across the two covered cards of its row (about 320 × 60, brown with two leaves, drawn over the cards and under the hint glow) and slides off the meadow's outer edge when it moves; it is never a target, so the two cards under it keep their own tap areas. The claim card keeps its 600 × 150 box with the side's picture, the word *every* and Pip's mark, and draws a small branch beside Pip's paw while it lies on the meadow. Every target is an existing control at its existing size.
+
+### Voice and how-to
+
+New lines (device speech until a voice session renders them; none says *probably*, *likely*, *chance* or *random*). `{side}` fills as the game's `PLACE` does ("sunny side"); `{kind}` fills "sunny" or "shady"; `{mark}` and `{marks}` as levels 3–4:
+
+| ID | Line |
+| --- | --- |
+| `sample.instruct.6` | Pip looked on the {side}. Is Pip right? |
+| `sample.report.branch` | On the {side} I saw four critters, and all four had {marks}. Every {kind} critter has a {mark}! |
+| `sample.miss.branch` | Pip's look showed only four {kind} critters. The branch hid two. |
+| `sample.cant.branch` | Right, the branch hid two. Pip's look can't tell yet. |
+| `sample.branch.gone` | The wind moved the branch. Now the {side} window can show all six. |
+| `sample.miss.hidtwo` | We haven't seen the two the branch hid. |
+| `sample.done.window` | A look only tells about the critters it showed. |
+
+`sample.instruct.6` says the same words as `sample.instruct.3` and gets its own ID so level 6 can be rendered and changed alone. How-to: a level 6 step "Count what Pip's look showed. Look again when the window can show more."; the finish line "Stamping no once the whole side shows finishes the round."; the note "Every means all of them. Looking, tapping a card and a right Can't tell yet never count; a wrong stamp is a miss, and two misses light the answer. A window can show fewer critters one time and all of them the next."
+
+### Placement and ladder
+
+`LEVELS.school` becomes `{ min: 1, max: 6 }` (no `order`); `describeLevel(6)`: "Check a friend's claim from a look that missed some critters, then look again once the whole side shows". Same land (Rainbow Meadow) and sticker. Adaptation is the shell's ordinary rule over 1–6. Co-play: with the paper cards from the off-screen game, lay a book across two cards on one towel; one person peeks at the rest and makes a claim about the whole towel, the other asks "How many did you see?", then they lift the book.
+
+### Rule tests (added to `logic.test.ts`, `upright.test.ts`)
+
+1. The case set: 96 cases (2 mirrors × 2 sides × 2 branch rows × 2 covered odd cards × 6), each with the branch on a non-path row of Pip's side and the side's odd card under it; `planRound(6, rng)` over seeds 0–199 draws only from it, deterministically.
+2. `judge` matches the table above in all 96 cases: Pip's claim Can't tell yet from Pip's four, with the path, with the other side and with both, and No once the whole side is seen; Pip's side's *most* claim Yes from Pip's four.
+3. Pip's look counts only four cards: the two covered positions are not in the seen set until the branch moves, and Pip's window is offered again only after it moves.
+4. Step 1: Can't tell yet is accepted and not counted, and only then does the branch move; Yes and No are one miss each with `sample.miss.branch`.
+5. Step 2: after the path or the other side, Can't tell yet is accepted and not counted; Yes and No are one miss each with `sample.miss.hidtwo`.
+6. Step 3: No finishes once; Yes and Can't tell yet are one miss each with their reasons; a duplicate finishing tap cannot finish twice.
+7. Hints: from a fresh round in every case, following hints finishes within three (Can't tell yet, Pip's window, No).
+8. `demoNext` (ghost finger) finishes level 6 from every case.
+9. Voice: the new lines exist and none uses the banned words; the level 6 how-to step sits inside the school window; `describeLevel(6)` is set.
+
+### Check tier
+
+New levels on an existing interaction (stamps and windows are existing controls; the change is a window offered again and a branch drawing): typecheck, the game's rule and upright tests (with barrels, how-to, voice and game-docs), one filtered browser play of level 6 (`BROWSER_SUITE=samplesafari`: one early No, one hint, the path look and Can't tell yet, then Pip's window and the No), and `BROWSER_SUITE=fingerdemo FINGER_ONLY=sample-safari` at level 6. No build (no shared files or assets change), no world, couch or offline suite.
+
+**Expected files:** `src/games/sample-safari/{logic.ts, logic.test.ts, game.ts, art.ts, voice.ts, howto.ts}`, the content barrels and the `samplesafari` browser case. In `logic.ts` the level clamps (`Math.min(5, …)` in `describeLevel` and `planRound`) go to 6, `RoundPlan.level` gains 6 and `covered`, the seen set leaves out covered positions, and Pip's window is un-spent when the branch moves; `game.ts` draws and slides the branch and re-offers the window. At closeout: `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's Built line, the verification entry and coverage row.
+
 ## Open decisions
 
 Each has a default; the build takes the defaults unless a check shows otherwise.
@@ -297,5 +374,6 @@ Each has a default; the build takes the defaults unless a check shows otherwise.
 1. **Grown-up window.** The study says school to grown-up. Default: none in the first build; three levels of one case is small for Lantern Lodge. A later case (below) would come first.
 2. **Name.** *Sample Safari* sits on the map with *Photo Safari*. Default: keep it (different lands, and the study names it); the phone playtest can say if the two confuse.
 3. **Chance samples and probability words.** Excluded. A random-draw window or "likely" language needs the separately reviewed model the study asks for.
-4. **Later cases.** The study's deeper ideas: a report that counts one critter twice (a duplicated observation; [defined as level 4](#level-4-counted-twice-school-defined-2026-12-07) 2026-12-07), a path report ("two and two, so half the meadow!") that turns out right ([defined as level 5](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) 2026-12-08), and, not yet defined, a window whose coverage changes. Each would be its own level with the same evaluator and a re-run enumeration.
+4. **Later cases.** The study's deeper ideas: a report that counts one critter twice (a duplicated observation; [defined as level 4](#level-4-counted-twice-school-defined-2026-12-07) 2026-12-07), a path report ("two and two, so half the meadow!") that turns out right ([defined as level 5](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) 2026-12-08), and a window whose coverage changes ([defined as level 6](#level-6-a-window-that-changes-school-defined-2026-12-08) 2026-12-08). Each is its own level with the same evaluator and a re-run enumeration.
 5. **Mirror.** Default: the sunny side's position is seeded left or right, with the same rules; the build may fix it to the left if the layout tests prefer one.
+6. **A fix step at level 6.** Default: none; the round ends on the No. A later level could add chips after the second look (Pip's claim, No; the side's *most* claim, Yes even from Pip's four; the side's *some* claim for the other mark, Yes), but two true chips and a claim Pip's look already settled would need their own wording check first.
