@@ -403,6 +403,7 @@ export const SUITES = [
   'meltfreeze',
   'puppetworkshop',
   'stirsee',
+  'stirseespoons',
   'moonwindow',
   'orbitgarden',
   'observatory',
@@ -1406,6 +1407,7 @@ export async function runSuite(suite, fixture) {
     meltFreezePlay,
     puppetWorkshopPlay,
     stirSeePlay,
+    stirSeeSpoons,
     moonWindowPlay,
     orbitGardenPlay,
     observatoryFilesPlay,
@@ -1696,6 +1698,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'meltfreeze') await meltFreezePlay();
   if (suite === 'all' || suite === 'puppetworkshop') await puppetWorkshopPlay();
   if (suite === 'all' || suite === 'stirsee') await stirSeePlay();
+  if (suite === 'all' || suite === 'stirsee' || suite === 'stirseespoons') await stirSeeSpoons();
   if (suite === 'all' || suite === 'moonwindow') await moonWindowPlay();
   if (suite === 'all' || suite === 'orbitgarden') await orbitGardenPlay();
   if (suite === 'all' || suite === 'observatory') await observatoryFilesPlay();

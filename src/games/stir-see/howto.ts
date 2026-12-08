@@ -20,6 +20,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Tap the swirling cup to let it settle and look, then tap where it goes: vanished, sank or floated.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Stir salt in until some stays, then sugar, then count the salt spoons.',
+    },
   ],
   finish: [
     { to: 1, text: 'Sugar and sand stirred in.' },
@@ -27,6 +32,7 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'Three cups found.' },
     { from: 4, to: 4, text: 'Four things guessed and stirred in.' },
     { from: 5, to: 5, text: 'Six cups put away.' },
+    { from: 6, to: 6, text: 'The salt spoons are counted.' },
   ],
   note: [
     {
@@ -44,5 +50,6 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Looking is free. A cup put in the wrong place comes back with a hint, and after two the right place glows.',
     },
+    { from: 6, to: 6, text: 'The guess is never wrong; a wrong number gets a counting hint.' },
   ],
 };

@@ -1,1 +1,0 @@
-**`stir-see` level 6, *How many spoons?*** (school; new interaction on a built game; [definition](../../definitions/stir-and-see-spoons.md)): two cups of the same water, salt stirred in a spoon at a time until some stays on the bottom (2 or 3 spoons, by cup size), an unscored guess, ten sugar spoons that all vanish, then a scored count of the salt spoons; `school` becomes 4–6.
