@@ -1,0 +1,7 @@
+# 2026-12-08 — Truth Bridge level 5, Either way (PR #2980)
+
+**Changed:** `truth-bridge` level 5 (grown-up): a third mark, Either, with the one-of-each rule, 15 sentences per seat, a 1,086-board pool, the `need-one-each` miss, a sideways Either lantern, the how-to card and 456 spoken entries under the unrendered `eitherway.*` prefix (clips to follow in the voice pass).
+**Ran:** `npm run typecheck`; `npx vitest run` on `src/games/truth-bridge`, the registry test, the how-to test, `game-docs`, `voice-clips` and `scripts/voice-clips/clips.test.mjs`, all passing; pool counts 3,375 / 1,182 / 96 / 1,086 / 0 flat re-derived in `logic.test.ts`; a 64-state Help walk over all 1,086 boards.
+**Not run:** Kokoro clip rendering for the `eitherway.*` lines (needs a Mac; READY line 3059). Not run: `npm run build` (no shared files or assets changed).
+
+**Browser:** `BROWSER_SUITE=truthbridge TRUTH_BRIDGE_BATCH=either` (new level 5 batch: cycle blank → Straight → Topsy → Either → blank, three Either marks give the counted one-of-each miss and a free repeat, a wrong one-of-each marking names a Straight or Topsy speaker, Help, rotate, solve, one sticker) passed; the default and `TRUTH_BRIDGE_BATCH=2` batches still pass with the four-tap mark helper; `fingerdemo FINGER_ONLY=truth-bridge FINGER_BAND=grownup FINGER_LEVELS=5` finished in 14.2 s. Phone screenshot (390×844 at 2×): [level-5-phone.png](../screenshots/truth-bridge-5/level-5-phone.png).

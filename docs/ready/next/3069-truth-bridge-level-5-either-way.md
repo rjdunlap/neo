@@ -1,1 +1,0 @@
-**`truth-bridge` level 5, *Either way*** (grown-up; new interaction / third mark on an existing game; [definition](../../definitions/truth-bridge-normals.md)): one speaks straight, one is Topsy and one goes either way (Smullyan's normals) over 1,086 zero-supposition boards, with `need-one-each` miss check, sideways lantern, 456 spoken entries and Kokoro clips.
