@@ -123,6 +123,13 @@ import { bridgeLayout as truthBridgeLayout } from './truth-bridge/layout';
 import { benchLayout as workshopDetectiveLayout } from './workshop-detective/layout';
 import { tilePairsLayout } from './tile-pairs/game';
 import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
+import {
+  CARDS as zoomCards,
+  EARTH_SPAN,
+  pathOf,
+  pieceRects,
+  zoomLayout as timeZoomLayout,
+} from './time-zoom/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';
 import { BUTTON as bunnyButton, bunnyLayout } from './bunny-patches/layout';
@@ -924,6 +931,17 @@ const MEASURE: Record<string, () => Size[]> = {
         ['button', 100],
       ] as Size[];
     }),
+  'time-zoom': () => {
+    // Earth's pieces and each path's billion pieces, the tray card, Zoom in / Hang it and Back out.
+    const l = timeZoomLayout(v)!;
+    const spans = [EARTH_SPAN, ...zoomCards.map((z) => pathOf(z.card)[0])];
+    return [
+      ...spans.flatMap((s) => pieceRects(l, s).map((r): Size => ['piece', side(r)])),
+      ['card', side(l.tray)],
+      ['button', side(l.button)],
+      ['button', side(l.back)],
+    ];
+  },
   'welcome-ways': () =>
     // Levels 6–9 (level 9 in each of its three cases): sockets, tray parts, visitor cards and the four buttons.
     [6, 7, 8, 9, 9, 9].flatMap((level, i) => {
@@ -1048,6 +1066,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'shadow-play': { px: 44.7, what: 'turn handle' },
   'tide-tables': { px: 48.8, what: 'time row' },
   'tile-pairs': { px: 50.8, what: 'button' },
+  'time-zoom': { px: 50.8, what: 'button' },
   'truth-bridge': { px: 52.8, what: 'plank' },
   'wave-ribbon': { px: 50.8, what: 'button' },
   'welcome-ways': { px: 50.8, what: 'socket' },
