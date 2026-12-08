@@ -113,6 +113,27 @@ export const LEVEL4_DARK_LAST: Obs = {
 export const level4Obs = (cross: Cross): Obs =>
   cross === 'pale-cuts-dark' ? LEVEL4_PALE_LAST : LEVEL4_DARK_LAST;
 
+/** Level 5's two drifts: one over the crossing, one (the cap) over the top of the hidden rock. */
+export type Drift = 'cross' | 'cap';
+/** Level 5: the hidden rock always came later of the two, so it cuts the open rock, and C lies over both. */
+export const crossOfHidden = (hidden: Rock): Cross => (hidden === 'Y' ? 'pale-cuts-dark' : 'dark-cuts-pale');
+export const otherRock = (r: Rock): Rock => (r === 'X' ? 'Y' : 'X');
+/**
+ * Level 5's record: the open rock cuts A and B under C in full view; the hidden rock shows only its cuts of A and B
+ * until the cap is brushed off (then C covers it), and the crossing shows once its drift is brushed off.
+ */
+export function level5Obs(hidden: Rock, brushed: readonly Drift[]): Obs {
+  const open: Partial<Record<Deposit, Contact>> = { A: 'cut', B: 'cut', C: 'covers' };
+  const under: Partial<Record<Deposit, Contact>> = brushed.includes('cap')
+    ? { A: 'cut', B: 'cut', C: 'covers' }
+    : { A: 'cut', B: 'cut' };
+  return {
+    contacts: hidden === 'X' ? under : open,
+    pale: hidden === 'Y' ? under : open,
+    ...(brushed.includes('cross') ? { cross: crossOfHidden(hidden) } : {}),
+  };
+}
+
 export type Reason =
   | { rule: 'stack'; lower: Deposit; upper: Deposit }
   | { rule: 'cut'; layer: Deposit; first: boolean; last: boolean; rock: Rock }
@@ -155,10 +176,15 @@ export const fitting = (obs: Obs): Ribbon[] => ribbons(obs.pale ? 3 : 1).filter(
 
 /* Looks (level 2) ---------------------------------------------------------------------------- */
 
-export type LookId = 'look-sand' | 'look-low' | 'look-top' | 'look-cross';
+export type LookId = 'look-sand' | 'look-low' | 'look-top' | 'look-cross' | 'look-cap';
 export const LOOKS: readonly LookId[] = ['look-sand', 'look-low', 'look-top'];
 /** Level 3's looks: only brushing the sand off the crossing tells. */
 export const LOOKS3: readonly LookId[] = ['look-cross', 'look-low', 'look-top'];
+/** Level 5's looks: either drift can be brushed off; where the dark rock meets A tells nothing new. */
+export const LOOKS5: readonly LookId[] = ['look-cross', 'look-cap', 'look-low'];
+/** The drift a look brushes off at level 5, if any. */
+export const driftOf = (look: LookId): Drift | null =>
+  look === 'look-cross' ? 'cross' : look === 'look-cap' ? 'cap' : null;
 /** The look that decides at a level. */
 export const decidingLook = (level: number): LookId => (level >= 3 ? 'look-cross' : 'look-sand');
 
@@ -237,12 +263,12 @@ export function hintsToFit(r: Ribbon, obs: Obs): number {
 
 /* Levels and the seeded round ----------------------------------------------------------------- */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } };
 
 export const PATTERNS = ['dotted', 'striped', 'pebbled', 'wavy', 'checked'] as const;
 export type Pattern = (typeof PATTERNS)[number];
 
-export type Level = 1 | 2 | 3 | 4;
+export type Level = 1 | 2 | 3 | 4 | 5;
 
 export interface Round {
   level: Level;
@@ -257,33 +283,47 @@ export interface Round {
   looks: LookId[];
   /** Level 2 only: what the sand hides. */
   truth: Truth;
-  /** Levels 3–4: which rock cuts the other under the sand, and the pale rock's colour (never a layer's). */
+  /** Levels 3–5: which rock cuts the other under the sand, and the pale rock's colour (never a layer's). */
   cross?: Cross;
   paleColour?: number;
+  /** Level 5: the rock under the cap; it came later, so `cross` is derived from it. */
+  hidden?: Rock;
 }
 
-export const openingObs = (level: Level, cross?: Cross): Obs =>
-  level === 1 ? LEVEL1_OBS : level === 2 ? SAND_OBS : level === 3 ? LEVEL3_OBS : level4Obs(cross!);
+/** The record a round opens on. `seed` is the crossing at level 4 and the hidden rock at level 5. */
+export const openingObs = (level: Level, seed?: Cross | Rock): Obs =>
+  level === 1
+    ? LEVEL1_OBS
+    : level === 2
+      ? SAND_OBS
+      : level === 3
+        ? LEVEL3_OBS
+        : level === 4
+          ? level4Obs(seed as Cross)
+          : level5Obs(seed as Rock, []);
 
 /** Ribbons that need exactly two hints from the opening record: the round never opens nearly solved. */
-export const openingSet = (level: Level, cross?: Cross): Ribbon[] =>
-  ribbons(level).filter((r) => hintsToFit(r, openingObs(level, cross)) === 2);
+export const openingSet = (level: Level, seed?: Cross | Rock): Ribbon[] =>
+  ribbons(level).filter((r) => hintsToFit(r, openingObs(level, seed)) === 2);
 
 export function makeRound(level: number, rng: Rng): Round {
-  const lv: Level = level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
+  const lv: Level = level >= 5 ? 5 : level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
   const pats = rng.shuffle([...PATTERNS]);
   const cols = rng.shuffle([0, 1, 2, 3, 4]);
-  const cross = lv >= 3 ? rng.pick(CROSSES) : undefined;
+  // Level 5 picks only the hidden rock: the truth is always open rock, hidden rock, then C.
+  const hidden = lv === 5 ? rng.pick<Rock>(['X', 'Y']) : undefined;
+  const cross = hidden ? crossOfHidden(hidden) : lv >= 3 ? rng.pick(CROSSES) : undefined;
   return {
     level: lv,
     pattern: { A: pats[0], B: pats[1], C: pats[2] },
     colour: { A: cols[0], B: cols[1], C: cols[2] },
     side: rng.chance(0.5) ? 'left' : 'right',
     outline: [0, 1, 2, 3, 4].map(() => rng.range(-1, 1)),
-    opening: [...rng.pick(openingSet(lv, cross))],
-    looks: rng.shuffle([...(lv >= 3 ? LOOKS3 : LOOKS)]),
+    opening: [...rng.pick(openingSet(lv, hidden ?? cross))],
+    looks: rng.shuffle([...(lv === 5 ? LOOKS5 : lv >= 3 ? LOOKS3 : LOOKS)]),
     truth: rng.chance(0.5) ? 'cut' : 'covers',
     ...(lv >= 3 ? { cross, paleColour: cols[3 + rng.int(0, 1)] } : {}),
+    ...(hidden ? { hidden } : {}),
   };
 }
 
@@ -299,8 +339,10 @@ export interface State {
   record: RecordState;
   misses: number;
   hints: number;
-  /** Wrong ribbons already counted, keyed `${record}:${ribbon}`. */
+  /** Wrong ribbons already counted, keyed `${record}:${ribbon}` (level 5: by the drifts brushed off). */
   counted: string[];
+  /** Level 5: the drifts brushed off so far, in order. */
+  brushed: Drift[];
   stepMisses: number;
   /** The step's target has glowed (after two misses or a hint press). */
   glowed: boolean;
@@ -312,17 +354,19 @@ export interface State {
 }
 
 export const obsOf = (s: State): Obs =>
-  s.round.level === 4
-    ? level4Obs(s.round.cross!)
-    : s.round.level === 3
-      ? s.record === 'sand'
-        ? LEVEL3_OBS
-        : crossObs(s.round.cross!)
-      : s.record === 'seen'
-        ? LEVEL1_OBS
-        : s.record === 'sand'
-          ? SAND_OBS
-          : sandOffObs(s.round.truth);
+  s.round.level === 5
+    ? level5Obs(s.round.hidden!, s.brushed)
+    : s.round.level === 4
+      ? level4Obs(s.round.cross!)
+      : s.round.level === 3
+        ? s.record === 'sand'
+          ? LEVEL3_OBS
+          : crossObs(s.round.cross!)
+        : s.record === 'seen'
+          ? LEVEL1_OBS
+          : s.record === 'sand'
+            ? SAND_OBS
+            : sandOffObs(s.round.truth);
 
 export function start(round: Round): State {
   return {
@@ -333,6 +377,7 @@ export function start(round: Round): State {
     misses: 0,
     hints: 0,
     counted: [],
+    brushed: [],
     stepMisses: 0,
     glowed: false,
     lookMissed: [],
@@ -345,13 +390,15 @@ export function start(round: Round): State {
 export const restart = (s: State): State => ({ ...start(s.round), misses: s.misses, hints: s.hints });
 
 export type Event =
-  | { kind: 'fit'; last: boolean }
+  /** `still`: level 5's first look left two stories, so the question comes round again. */
+  | { kind: 'fit'; last: boolean; still?: boolean }
   | { kind: 'wrong'; reason: Reason; counted: boolean }
   | { kind: 'sure-right' }
   | { kind: 'sure-wrong'; counted: boolean; other?: Ribbon }
   | { kind: 'look-wrong'; look: LookId; counted: boolean }
   | { kind: 'look-sand'; truth: Truth; stillFits: boolean }
   | { kind: 'look-cross'; cross: Cross; stillFits: boolean }
+  | { kind: 'look-cap'; hidden: Rock; stillFits: boolean }
   | { kind: 'hint'; step: HintStep | null; counted: boolean }
   | { kind: 'glow' }
   | { kind: 'ignored' };
@@ -372,7 +419,18 @@ const miss = (s: State, events: Event[]): State => {
   return { ...s, misses: s.misses + 1, stepMisses, hints, glowed };
 };
 
-const nextStep = (s: State, step: Step): State => ({ ...s, step, stepMisses: 0, glowed: false });
+/** A new step starts its own misses and glow; each *for sure?* gets its own counted wrong Yes. */
+const nextStep = (s: State, step: Step): State => ({
+  ...s,
+  step,
+  stepMisses: 0,
+  glowed: false,
+  ...(step === 'sure' ? { sureMissed: false } : {}),
+});
+
+/** The key a wrong ribbon is counted under: the record state, or at level 5 the drifts brushed off. */
+const countKey = (s: State): string =>
+  `${s.round.level === 5 ? [...s.brushed].sort().join('+') || 'none' : s.record}:${key(s.ribbon)}`;
 
 /** Swap two slots. Never a miss. */
 export function swap(s: State, i: number, j: number): State {
@@ -386,10 +444,15 @@ export function check(s: State): Result {
   if (s.step !== 'order' && s.step !== 'again') return { state: s, events: [{ kind: 'ignored' }] };
   const reason = whyNot(s.ribbon, obsOf(s));
   if (!reason) {
-    const last = s.step === 'again';
-    return { state: nextStep(s, last ? 'done' : 'sure'), events: [{ kind: 'fit', last }] };
+    // Level 5: after one look two stories can still fit, so the question comes round again.
+    const still = s.step === 'again' && fitting(obsOf(s)).length > 1;
+    const last = s.step === 'again' && !still;
+    return {
+      state: nextStep(s, last ? 'done' : 'sure'),
+      events: [{ kind: 'fit', last, ...(still ? { still } : {}) }],
+    };
   }
-  const k = `${s.record}:${key(s.ribbon)}`;
+  const k = countKey(s);
   if (s.counted.includes(k)) return { state: s, events: [{ kind: 'wrong', reason, counted: false }] };
   const events: Event[] = [{ kind: 'wrong', reason, counted: true }];
   const state = miss({ ...s, counted: [...s.counted, k] }, events);
@@ -428,8 +491,31 @@ export function answer(s: State, a: Answer): Result {
   return { state: miss({ ...s, ribbon, sureMissed: true }, events), events };
 }
 
+/** The sand looks still open at level 5 (a brushed drift is gone). */
+export const sandLooks = (s: State): LookId[] =>
+  s.round.looks.filter((l) => {
+    const d = driftOf(l);
+    return d !== null && !s.brushed.includes(d);
+  });
+
 export function look(s: State, id: LookId): Result {
   if (s.step !== 'look') return { state: s, events: [{ kind: 'ignored' }] };
+  const drift = s.round.level === 5 ? driftOf(id) : null;
+  if (drift && s.brushed.includes(drift)) return { state: s, events: [{ kind: 'ignored' }] };
+  if (drift) {
+    const brushed = [...s.brushed, drift];
+    const next = nextStep({ ...s, brushed, record: brushed.length === 2 ? 'sand-off' : 'sand' }, 'again');
+    const stillFits = fits(s.ribbon, obsOf(next));
+    const hidden = s.round.hidden!;
+    return {
+      state: next,
+      events: [
+        drift === 'cross'
+          ? { kind: 'look-cross', cross: s.round.cross!, stillFits }
+          : { kind: 'look-cap', hidden, stillFits },
+      ],
+    };
+  }
   if (id === decidingLook(s.round.level)) {
     const next = nextStep({ ...s, record: 'sand-off' }, 'again');
     const stillFits = fits(s.ribbon, obsOf(next));
@@ -470,10 +556,12 @@ export function hint(s: State): Result {
 }
 
 export const describeLevel = (level: number): string =>
-  level >= 4
-    ? 'Sand on the cliff, one story fits: say when a hidden place changes nothing'
-    : level >= 3
-      ? 'Two dark rocks: find which one pushed in first'
-      : level >= 2
-        ? 'Two stories fit: find the look that tells them apart'
-        : 'Put four rock events in the order the cliff shows';
+  level >= 5
+    ? 'Sand hides two places: look twice before you are sure'
+    : level >= 4
+      ? 'Sand on the cliff, one story fits: say when a hidden place changes nothing'
+      : level >= 3
+        ? 'Two dark rocks: find which one pushed in first'
+        : level >= 2
+          ? 'Two stories fit: find the look that tells them apart'
+          : 'Put four rock events in the order the cliff shows';
