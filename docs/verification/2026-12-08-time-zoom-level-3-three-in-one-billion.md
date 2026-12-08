@@ -6,4 +6,4 @@
 
 **Dates:** both Arthropleura sources reopened 2026-12-08 and both loaded: the NHM's 2024 head-fossil page gives "between 346 and 290 million years ago"; the NHM's 2021 page gives "over 300 million years ago", the Carboniferous, and about 2.6 metres, "similar to that of a small car".
 
-**Not run:** the full `npm test` suite (left to PR CI), `world`, offline, Timeline Trail's browser suites (its cards' pictures moved down inside their frames; its rule tests pass).
+**Not run:** the full `npm test` suite (left to PR CI), `world`, offline, a listen to "Arthropleura" on a phone's speech, Timeline Trail's browser suites (its cards' pictures moved down inside their frames; its rule tests pass).
