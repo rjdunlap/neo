@@ -137,7 +137,7 @@ Every case leaves 1–2 spare cells (snug, as level 2), its free cells form one 
 
 ## Level 6: A toy with a corner (school)
 
-Defined 2026-12-07 on `claude/define-toy-drawer-l-toys` (docs only), from level 5's *Still later* list; being built on `claude/toy-drawer-corner` (claimed 2026-12-07). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a plain rectangular drawer (no fixture), with one new toy whose footprint is an L.
+Defined 2026-12-07 on `claude/define-toy-drawer-l-toys` (docs only), from level 5's *Still later* list; built 2026-12-07 on `claude/toy-drawer-corner` ([page](../games/toy-drawer.md)). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a plain rectangular drawer (no fixture), with one new toy whose footprint is an L.
 
 **What is new and why.** One toy, a **rain boot**, covers four cells in an L: a shaft three cells tall and a foot one cell to the side at the bottom. Unlike every earlier toy it has **four distinct turns** (a rectangle has two, a square one), and it leaves an empty **corner** inside its own bounding box where another toy can tuck in. Level 5 changed the room's shape and kept the toys plain; level 6 keeps the room plain and changes one toy's shape, so each level adds one new thing. The idea she meets is that a toy's outline, not the box around it, is what takes space: in every case here the toys fit only when something sits in the boot's corner.
 
