@@ -890,7 +890,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Shadow Play
 
-*grown-up* · [Shadow Play](games/shadow-play.md)
+*school–grown-up* · [Shadow Play](games/shadow-play.md)
 
 ### Fence the Field
 

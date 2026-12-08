@@ -62,6 +62,43 @@ describe('Shadow Play upright', () => {
     },
   );
 
+  it.each(Object.entries(views))(
+    'lays out %s for school (levels 6–7): rows, handles and Help at least 100 units, the handles inside their rows',
+    (_, view) => {
+      const layout = shadowLayout(view, true);
+      // No Light at levels 6–7, so Help is the only button.
+      const boxes = [
+        ...layout.rails.map((r, i) => ({ ...r.row, what: `rail ${i}` })),
+        { ...layout.help, what: 'Help' },
+      ];
+      expect(uprightProblems(view, boxes, 100)).toEqual([]);
+      const caption = captionPlace(view, true);
+      if (caption.mode === 'bubble' && caption.band) {
+        const { x, y, w } = caption.band;
+        expect(boxes.every((b) => b.y + b.h / 2 <= y || b.x - b.w / 2 >= x + w)).toBe(true);
+      }
+      for (const mark of MARKS) {
+        // A handle sits inside its own row, so the handles are checked as a set of their own at each mark.
+        const handles = layout.rails.map((r, i) => ({
+          x: markX(r, mark),
+          y: r.row.y,
+          ...r.handle,
+          what: `handle ${i} at mark ${mark}`,
+        }));
+        expect(uprightProblems(view, handles, 100)).toEqual([]);
+      }
+      for (const r of layout.rails) {
+        const xs = MARKS.map((mark) => markX(r, mark));
+        xs.slice(1).forEach((x, i) => expect(x - xs[i]).toBeGreaterThanOrEqual(24));
+        expect(xs[0] - r.handle.w / 2).toBeGreaterThanOrEqual(r.chip.x + r.chip.w / 2 - 1e-6);
+        expect(markX(r, 6) + r.handle.w / 2).toBeLessThanOrEqual(r.row.x + r.row.w / 2);
+        expect(r.handle.w).toBe(100);
+      }
+      // The grown-up layout is unchanged by the school one.
+      expect(shadowLayout(view).rails[0].handle.w).toBe(view.upright ? 96 : 64);
+    },
+  );
+
   it('records the smallest target in CSS pixels at 390 x 844: the turn handle, 44.7', () => {
     const layout = shadowLayout(UPRIGHT_VIEWS.phone);
     const boxes = [...targets(layout), ...layout.rails.flatMap((r) => [r.chip, turnArea(r, true)])];
