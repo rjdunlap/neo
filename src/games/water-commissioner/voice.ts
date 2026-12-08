@@ -17,4 +17,10 @@ export const VOICE = {
   'water-commissioner.hint-hang': ["This one can't get water. Hang the sign."],
   'water-commissioner.hint-take': ['Take this sign down.'],
   'water-commissioner.done-signed': ['Fewest channels. Every fountain that can run, runs first.'],
+  'water-commissioner.start-springs': [
+    "Two springs. Each quarter's fountains run before its own baths and houses.",
+  ],
+  'water-commissioner.point-quarter': ['{kind}, height {h}, {quarter} quarter'],
+  'water-commissioner.first-quarter': ["On a dry day, this could drink before its own quarter's fountain."],
+  'water-commissioner.done-quarters': ["Fewest channels. Each quarter's fountains run first."],
 };

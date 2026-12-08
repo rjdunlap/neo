@@ -7,6 +7,8 @@ import type { BandLevels } from '../../progress/difficulty';
  */
 
 export type Kind = 'spring' | 'basin' | 'fountain' | 'bath' | 'house';
+/** Level 4's two quarters; points without one (levels 1–3, springs and basins) share no quarter. */
+export type Quarter = 'west' | 'east';
 
 export interface Point {
   id: string;
@@ -16,6 +18,8 @@ export interface Point {
   /** Layout grid position (7 × 10, y down); topology and reading order only. */
   x: number;
   y: number;
+  /** Which quarter a fountain, bath or house belongs to (level 4); undefined shares the one town-wide quarter. */
+  quarter?: Quarter;
 }
 
 export interface Case {
@@ -23,7 +27,7 @@ export interface Case {
   points: Point[];
   /** Unordered point pairs, by index into `points`. */
   slots: [number, number][];
-  /** The authored least plan, in water order from the spring (slot indices). */
+  /** The authored least plan, in water order from the higher spring, then the lower (slot indices). */
   least: number[];
 }
 
@@ -32,23 +36,26 @@ export type Plan = ReadonlySet<number>;
 /** Fountains marked as *left dry*. */
 export type Signs = ReadonlySet<number>;
 
-export const TOP = 3;
+export const TOP = 4;
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 const DESCRIPTIONS = [
   'Fountains first: lay the fewest falling channels so two fountains run before the bath and house',
   'Three fountains in a row: bridge a gap with a basin and avoid the shortcuts that skip a fountain',
   "One fountain too high: hang a dry sign on the fountain the spring can't reach, then lay the fewest channels",
+  "Two springs: serve two quarters with the fewest channels, each quarter's fountains before its own baths and houses",
 ];
 export const describeLevel = (level: number): string => DESCRIPTIONS[Math.min(TOP, Math.max(1, level)) - 1];
 
 function build(
   id: string,
-  rows: [string, Kind, number, number, number][],
+  rows: [string, Kind, number, number, number, Quarter?][],
   slots: string[],
   least: string[],
 ): Case {
-  const points = rows.map(([pid, kind, h, x, y]) => ({ id: pid, kind, h, x, y }));
+  const points: Point[] = rows.map(([pid, kind, h, x, y, quarter]) =>
+    quarter ? { id: pid, kind, h, x, y, quarter } : { id: pid, kind, h, x, y },
+  );
   const at = (pid: string) => {
     const i = points.findIndex((p) => p.id === pid);
     if (i < 0) throw new Error(`no point ${pid}`);
@@ -157,7 +164,45 @@ export const KNOLL = build(
   ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2'],
 );
 
-export const CASES = [HILLSIDE, TERRACES, KNOLL];
+/** Level 4, *Two springs*: each quarter's fountains run before its own bath and houses. */
+export const QUARTERS = build(
+  'quarters',
+  [
+    ['S1', 'spring', 9, 2, 0],
+    ['A', 'basin', 8, 4.5, 1],
+    ['S2', 'spring', 7, 6.5, 2],
+    ['F1', 'fountain', 7, 0.5, 2.5, 'west'],
+    ['E', 'basin', 6, 4, 3.5],
+    ['F2', 'fountain', 5, 1.5, 5, 'west'],
+    ['F3', 'fountain', 5, 5.5, 4.5, 'east'],
+    ['D', 'basin', 3, 3.5, 7],
+    ['B', 'bath', 3, 0, 7.5, 'west'],
+    ['H1', 'house', 2, 1.5, 9, 'west'],
+    ['H2', 'house', 1, 5.5, 9.5, 'east'],
+  ],
+  [
+    'S1-F1',
+    'S1-A',
+    'A-F1',
+    'A-E',
+    'S2-E',
+    'S2-F3',
+    'F1-F2',
+    'E-F2',
+    'E-F3',
+    'F2-F3',
+    'F2-B',
+    'F2-D',
+    'F3-D',
+    'F3-H2',
+    'D-H1',
+    'D-H2',
+    'B-H1',
+  ],
+  ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S2-F3', 'F3-H2'],
+);
+
+export const CASES = [HILLSIDE, TERRACES, KNOLL, QUARTERS];
 export const caseFor = (level: number): Case => CASES[Math.min(TOP, Math.max(1, level)) - 1];
 
 /** Slot index by its name ("F1-F2", either order). */
@@ -177,6 +222,16 @@ export const passes = (k: Kind) => !isEnd(k);
 export const outlets = (c: Case): number[] => c.points.flatMap((p, i) => (isOutlet(p.kind) ? [i] : []));
 export const fountains = (c: Case): number[] =>
   c.points.flatMap((p, i) => (p.kind === 'fountain' ? [i] : []));
+/** Springs, higher first (ties in the case's order). */
+export const springs = (c: Case): number[] =>
+  c.points
+    .flatMap((p, i) => (p.kind === 'spring' ? [i] : []))
+    .sort((a, b) => c.points[b].h - c.points[a].h || a - b);
+/** Whether two points share a quarter (always, below level 4). */
+export const sameQuarter = (c: Case, a: number, b: number): boolean =>
+  c.points[a].quarter === c.points[b].quarter;
+/** Whether this case divides the town into quarters (level 4: pennants, a wall, quarter lines). */
+export const hasQuarters = (c: Case): boolean => c.points.some((p) => p.quarter !== undefined);
 
 /** Water carried along a laid slot: from its higher end to its lower end, or nowhere if flat. */
 export function flowOf(c: Case, s: number): { from: number; to: number } | null {
@@ -187,17 +242,21 @@ export function flowOf(c: Case, s: number): { from: number; to: number } | null 
   return ha > hb ? { from: a, to: b } : { from: b, to: a };
 }
 
-/** Points the water reaches from the spring, optionally with one point taken out of the network. */
-export function wet(c: Case, plan: Plan, without = -1): Set<number> {
-  const spring = c.points.findIndex((p) => p.kind === 'spring');
-  const seen = new Set<number>([spring]);
-  const queue = [spring];
+/**
+ * Points the water reaches from the springs (every spring, or only `from`), optionally with one point taken out of the
+ * network. A spring passes water on like a basin; no channel carries water into a spring.
+ */
+export function wet(c: Case, plan: Plan, without = -1, from?: number): Set<number> {
+  const start = from === undefined ? springs(c) : [from];
+  const seen = new Set<number>(start);
+  const queue = [...start];
   while (queue.length) {
     const u = queue.shift()!;
     if (!passes(c.points[u].kind)) continue;
     for (const s of plan) {
       const f = flowOf(c, s);
       if (!f || f.from !== u || f.to === without || seen.has(f.to)) continue;
+      if (c.points[f.to].kind === 'spring') continue;
       seen.add(f.to);
       queue.push(f.to);
     }
@@ -219,7 +278,7 @@ export type Fault =
   | { kind: 'signed'; fountain: number }
   | { kind: 'unsaid'; fountain: number }
   | { kind: 'dry'; outlet: number; slot?: number; why?: 'flat' | 'uphill' | 'end' }
-  | { kind: 'first'; fountain: number; outlet: number; outlets: number[] };
+  | { kind: 'first'; fountain: number; outlet: number; outlets: number[]; spring: number };
 
 /** Why a slot touching `outlet` cannot carry water into it, if it cannot. */
 function blocked(c: Case, s: number, outlet: number): 'flat' | 'uphill' | 'end' | null {
@@ -251,11 +310,17 @@ export function fault(c: Case, plan: Plan, signs: Signs = new Set()): Fault | nu
     }
     return { kind: 'dry', outlet: o };
   }
-  for (const f of fountains(c)) {
-    if (!reach.has(f)) continue;
-    const skipped = wet(c, plan, f);
-    const ends = outlets(c).filter((o) => isEnd(c.points[o].kind) && skipped.has(o));
-    if (ends.length) return { kind: 'first', fountain: f, outlet: ends[0], outlets: ends };
+  // Fountains first, per quarter: from each spring (higher first), the first fountain some path skips on its way to a
+  // bath or house of that fountain's own quarter.
+  for (const sp of springs(c)) {
+    for (const f of fountains(c)) {
+      if (!reach.has(f)) continue;
+      const skipped = wet(c, plan, f, sp);
+      const ends = outlets(c).filter(
+        (o) => isEnd(c.points[o].kind) && sameQuarter(c, o, f) && skipped.has(o),
+      );
+      if (ends.length) return { kind: 'first', fountain: f, outlet: ends[0], outlets: ends, spring: sp };
+    }
   }
   return null;
 }
@@ -350,24 +415,25 @@ export function dress(c: Case, rng: () => number): Dressing {
 }
 
 /**
- * The dry day's drops, routed so what she sees matches the verdict: each drop is a list of points it passes. The spring
- * carries one unit per reachable fountain. When *fountains first* fails, the first drop goes down a path that skips the
- * named fountain to the named outlet; otherwise drops fill the reachable fountain chain in flow order and never enter a
- * dead end. A drop stops at a flat or uphill end (`splash`).
+ * The dry day's drops, routed so what she sees matches the verdict: each drop is a list of points it passes. The springs
+ * share one unit per reachable fountain. When *fountains first* fails, the first drop leaves the named spring down a path
+ * that skips the named fountain to the named outlet; otherwise each drop leaves the higher spring that reaches the next
+ * fountain not yet full and fills the reachable fountains in order, never entering a dead end. A drop with nowhere to go
+ * stops at the first spring (`splash`).
  */
 export function dryDay(
   c: Case,
   plan: Plan,
   signs: Signs = expectedSigns(c),
 ): { path: number[]; splash: boolean }[] {
-  const spring = c.points.findIndex((p) => p.kind === 'spring');
+  const from = springs(c);
   const reach = reachable(c);
   const reachFountains = fountains(c).filter((fo) => reach.has(fo));
   const full = new Set<number>();
   const out: { path: number[]; splash: boolean }[] = [];
   const f = fault(c, plan, signs);
-  const routeTo = (target: number, without = -1): number[] | null => {
-    // Breadth-first along falling laid channels, through passing points, avoiding `without`.
+  const routeTo = (spring: number, target: number, without = -1): number[] | null => {
+    // Breadth-first from one spring along falling laid channels, through passing points, avoiding `without`.
     const prev = new Map<number, number>([[spring, -1]]);
     const queue = [spring];
     while (queue.length) {
@@ -377,6 +443,7 @@ export function dryDay(
       for (const s of plan) {
         const fl = flowOf(c, s);
         if (!fl || fl.from !== u || fl.to === without || prev.has(fl.to)) continue;
+        if (c.points[fl.to].kind === 'spring') continue;
         prev.set(fl.to, u);
         queue.push(fl.to);
       }
@@ -386,19 +453,26 @@ export function dryDay(
     for (let v = target; v !== -1; v = prev.get(v)!) path.unshift(v);
     return path;
   };
+  const routeAny = (target: number): number[] | null => {
+    for (const sp of from) {
+      const r = routeTo(sp, target);
+      if (r) return r;
+    }
+    return null;
+  };
   const drops = reachFountains.length;
   for (let d = 0; d < drops; d++) {
     if (d === 0 && f?.kind === 'first') {
-      out.push({ path: routeTo(f.outlet, f.fountain) ?? [spring], splash: false });
+      out.push({ path: routeTo(f.spring, f.outlet, f.fountain) ?? [f.spring], splash: false });
       continue;
     }
-    // The next reachable fountain not yet full that the water reaches, through full fountains only.
-    const next = reachFountains.find((fo) => !full.has(fo) && routeTo(fo));
+    // The next reachable fountain not yet full that the water reaches.
+    const next = reachFountains.find((fo) => !full.has(fo) && routeAny(fo));
     if (next === undefined) {
-      out.push({ path: [spring], splash: true });
+      out.push({ path: [from[0]], splash: true });
       continue;
     }
-    const path = routeTo(next)!;
+    const path = routeAny(next)!;
     full.add(next);
     out.push({ path, splash: false });
   }

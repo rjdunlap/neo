@@ -3,6 +3,7 @@ import {
   CASES,
   HILLSIDE,
   KNOLL,
+  QUARTERS,
   TERRACES,
   channelHint,
   dress,
@@ -19,6 +20,7 @@ import {
   reachable,
   slotName,
   slotNamed,
+  springs,
   verdict,
   wet,
   works,
@@ -91,6 +93,28 @@ const FACTS = [
       ],
     ],
   },
+  {
+    c: QUARTERS,
+    subsets: 131072,
+    working: 268,
+    wetAll: 5220,
+    bySize: { 7: 1, 8: 10, 9: 41, 10: 80, 11: 81, 12: 43, 13: 11, 14: 1 },
+    least: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S2-F3', 'F3-H2'],
+    unreachable: [] as string[],
+    stuckSwaps: [
+      [['S1-F1'], ['S1-A', 'A-F1']],
+      [['S2-F3'], ['S1-A', 'A-E', 'E-F3']],
+      [['S2-F3'], ['S2-E', 'E-F3']],
+      [
+        ['S1-F1', 'S2-F3'],
+        ['S1-A', 'A-F1', 'A-E', 'E-F3'],
+      ],
+      [
+        ['S1-F1', 'S2-F3'],
+        ['S1-A', 'A-F1', 'S2-E', 'E-F3'],
+      ],
+    ],
+  },
 ];
 
 describe.each(FACTS)('The Water Commissioner, case $c.id', (f) => {
@@ -139,20 +163,23 @@ describe.each(FACTS)('The Water Commissioner, case $c.id', (f) => {
     for (const s of stuck) expect(verdict(c, s)).toBe('other-way');
   });
 
-  it('fails fountains first at F1 with every slot laid', () => {
+  it('fails fountains first at F1 with every slot laid, from the higher spring', () => {
     const r = fault(c, all(c), goodSigns);
     expect(r?.kind).toBe('first');
-    if (r?.kind === 'first') expect(c.points[r.fountain].id).toBe('F1');
+    if (r?.kind === 'first') {
+      expect(c.points[r.fountain].id).toBe('F1');
+      expect(r.spring).toBe(springs(c)[0]);
+    }
   });
 
   it('agrees with a brute-force dry day on every plan that wets every reachable outlet', () => {
-    // Every way the dry day's drops could take forks: a fountain absorbs a drop and then overflows, a bath or house drinks,
-    // a dead end spills. Fountains-first fails exactly when some routing lets a bath or house drink while a reachable
-    // fountain is not full.
+    // Every way the dry day's drops could take forks, each drop leaving from either spring: a fountain absorbs a drop and
+    // then overflows, a bath or house drinks, a dead end spills. Fountains-first fails exactly when some routing lets a
+    // bath or house drink while a reachable fountain of its own quarter is not full.
     const reach = reachable(c);
     const reachOutlets = outlets(c).filter((o) => reach.has(o));
     const fs = fountains(c).filter((fo) => reach.has(fo));
-    const spring = pid(c, 'S');
+    const sources = springs(c);
     const early = (p: Set<number>): boolean => {
       const out = (u: number) =>
         [...p].flatMap((s) => {
@@ -165,12 +192,16 @@ describe.each(FACTS)('The Water Commissioner, case $c.id', (f) => {
         const walk = (u: number): boolean => {
           const k = c.points[u].kind;
           if (k === 'fountain' && !full.has(u)) return go(new Set([...full, u]), drops - 1);
-          if (isEnd(k)) return fs.some((fo) => !full.has(fo)) || go(full, drops - 1);
+          if (isEnd(k))
+            return (
+              fs.some((fo) => !full.has(fo) && c.points[fo].quarter === c.points[u].quarter) ||
+              go(full, drops - 1)
+            );
           const next = out(u);
           if (!next.length) return go(full, drops - 1);
           return next.some(walk);
         };
-        return walk(spring);
+        return sources.some(walk);
       };
       return go(new Set(), fs.length);
     };
@@ -285,6 +316,7 @@ const TRAPS: {
   outlets?: string[];
   slot?: string;
   why?: string;
+  spring?: string;
 }[] = [
   {
     c: HILLSIDE,
@@ -398,6 +430,58 @@ const TRAPS: {
     slot: 'H1-H2',
     why: 'flat',
   },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S2-F3', 'F3-H2', 'S2-E', 'E-F2'],
+    kind: 'first',
+    fountain: 'F1',
+    outlet: 'B',
+    outlets: ['B', 'H1'],
+    spring: 'S2',
+  },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S2-F3'],
+    kind: 'first',
+    fountain: 'F3',
+    outlet: 'H2',
+    outlets: ['H2'],
+    spring: 'S1',
+  },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S2-F3', 'F3-D', 'D-H2'],
+    kind: 'first',
+    fountain: 'F3',
+    outlet: 'H2',
+    outlets: ['H2'],
+    spring: 'S1',
+  },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'S2-F3', 'F3-H2', 'F3-D', 'D-H1'],
+    kind: 'first',
+    fountain: 'F1',
+    outlet: 'H1',
+    outlets: ['H1'],
+    spring: 'S2',
+  },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'F2-F3', 'F3-H2'],
+    kind: 'dry',
+    outlet: 'F3',
+    slot: 'F2-F3',
+    why: 'flat',
+  },
+  {
+    c: QUARTERS,
+    plan: ['S1-F1', 'F1-F2', 'F2-B', 'B-H1', 'S2-F3', 'F3-H2'],
+    kind: 'dry',
+    outlet: 'H1',
+    slot: 'B-H1',
+    why: 'end',
+  },
 ];
 
 describe('The Water Commissioner traps', () => {
@@ -412,6 +496,7 @@ describe('The Water Commissioner traps', () => {
       expect(t.c.points[r.fountain].id).toBe(t.fountain);
       expect(t.c.points[r.outlet].id).toBe(t.outlet);
       if (t.outlets) expect(r.outlets.map((o) => t.c.points[o].id)).toEqual(t.outlets);
+      if (t.spring) expect(t.c.points[r.spring].id).toBe(t.spring);
     }
     if (r?.kind === 'dry') {
       expect(t.c.points[r.outlet].id).toBe(t.outlet);
@@ -428,6 +513,46 @@ describe('The Water Commissioner traps', () => {
     expect(verdict(HILLSIDE, p)).toBe('extra');
     const k = plan(KNOLL, ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S-FX', 'FX-C', 'C-F2']);
     expect(verdict(KNOLL, k, new Set([pid(KNOLL, 'FX')]))).toBe('extra');
+    const q = new Set([...QUARTERS.least, slotNamed(QUARTERS, 'S2-E'), slotNamed(QUARTERS, 'E-F3')]);
+    expect(verdict(QUARTERS, q)).toBe('extra');
+    expect(verdict(QUARTERS, new Set(QUARTERS.least))).toBe('finish');
+    const long = plan(QUARTERS, ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'S1-A', 'A-E', 'E-F3', 'F3-H2']);
+    expect(verdict(QUARTERS, long)).toBe('other-way');
+  });
+
+  it('two springs: the east spring alone, the west spring alone and the joint reading', () => {
+    const c = QUARTERS;
+    const from = (sp: string) =>
+      new Set(c.slots.flatMap((_, s) => (flowOf(c, s)?.from === pid(c, sp) ? [s] : [])));
+    const east = from('S2');
+    const west = from('S1');
+    const ends = outlets(c).filter((o) => isEnd(c.points[o].kind));
+    // The joint reading: every fountain before every bath and house, town-wide.
+    const joint = (p: Set<number>) =>
+      outlets(c).every((o) => wet(c, p).has(o)) &&
+      fountains(c).every((fo) => {
+        const w = wet(c, p, fo);
+        return ends.every((e) => !w.has(e));
+      });
+    let noEast = 0;
+    let noWest = 0;
+    let jointWorks = 0;
+    const noEastBySize: Record<number, number> = {};
+    for (let m = 0; m < 1 << c.slots.length; m++) {
+      const p = planOf(m, c.slots.length);
+      if (joint(p)) jointWorks++;
+      if (!works(c, p)) continue;
+      if (![...p].some((s) => east.has(s))) {
+        noEast++;
+        noEastBySize[p.size] = (noEastBySize[p.size] ?? 0) + 1;
+      }
+      if (![...p].some((s) => west.has(s))) noWest++;
+    }
+    expect(noEast).toBe(12);
+    expect(Math.min(...Object.keys(noEastBySize).map(Number))).toBe(9);
+    expect(noEastBySize[9]).toBe(2);
+    expect(noWest).toBe(0);
+    expect(jointWorks).toBe(0);
   });
 
   it('every case keeps heights falling with screen height and points within the grid', () => {
