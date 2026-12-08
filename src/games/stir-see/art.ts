@@ -334,6 +334,16 @@ export function iconArt(seed = 1): Container {
 /** The journal card: the outcome's little cup with its two materials beside it, or a shimmer for "still in there". */
 export function stirJournalPicture(key: Discovery): Container {
   const c = new Container();
+  if (key === 'only-so-much') {
+    // A salt shimmer and a little salt heap on the bottom: the water holds only so much.
+    const cup = new CupView(96, 116);
+    cup.show({ shimmer: ['salt'], heap: [{ material: 'salt', spoons: 1 }], floating: [] });
+    cup.update(0.4);
+    const salt = heapArt('salt', 40);
+    salt.position.set(-78, 50);
+    c.addChild(cup, salt);
+    return c;
+  }
   const o: Outcome = key === 'settles' ? 'settle' : key === 'floats' ? 'float' : 'vanish';
   const cup = outcomeArt(o);
   c.addChild(cup);

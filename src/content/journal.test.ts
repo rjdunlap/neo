@@ -79,7 +79,13 @@ describe('the entries', () => {
     expect(entriesOf('spinner-fair').map((e) => e.key)).toEqual(['two-dice']);
     expect(entriesOf('swing-pals').map((e) => e.key)).toEqual(['longer-slower']);
     expect(entriesOf('jelly-drums').map((e) => e.key)).toEqual(['low-high', 'scale']);
-    expect(entriesOf('stir-see').map((e) => e.key)).toEqual(['vanishes', 'settles', 'floats', 'still-there']);
+    expect(entriesOf('stir-see').map((e) => e.key)).toEqual([
+      'vanishes',
+      'settles',
+      'floats',
+      'still-there',
+      'only-so-much',
+    ]);
     expect(entriesOf('story-steps').map((e) => e.key)).toEqual(STORY_IDS);
     expect(entriesOf('rainbow-fingers').map((e) => e.key)).toEqual([
       'orange',
@@ -104,7 +110,7 @@ describe('the entries', () => {
         1 +
         1 +
         2 +
-        4 +
+        5 +
         5 +
         STORY_IDS.length,
     );
@@ -242,6 +248,8 @@ describe('the entries', () => {
         case 'stir-see':
           // Matches the outcome table in the game's rules, and "still in there" for the shimmer.
           if (e.key === 'still-there') expect(said, e.id).toContain('still in the water');
+          // Matches holds() at level 6: past one spoon a scoop, the next salt spoon stays on the bottom.
+          else if (e.key === 'only-so-much') expect(said, e.id).toContain('only so much salt');
           else
             expect(said, e.id).toContain(
               { vanishes: 'vanish into the water', settles: 'sink to the bottom', floats: 'float on top' }[
@@ -362,7 +370,13 @@ describe('the entries', () => {
       } else if (e.game === 'stir-see') {
         expect(find.toLowerCase()).toContain(e.key === 'still-there' ? 'tap a cup' : 'into a cup of water');
         expect(found).toContain(
-          { vanishes: 'vanished', settles: 'sank', floats: 'floated', 'still-there': 'shimmer' }[e.key]!,
+          {
+            vanishes: 'vanished',
+            settles: 'sank',
+            floats: 'floated',
+            'still-there': 'shimmer',
+            'only-so-much': 'stayed on the bottom',
+          }[e.key]!,
         );
       } else if (e.game === 'rainbow-fingers') {
         for (const pot of BOWL_RECIPES[e.key as (typeof JOURNAL_MIXES)[number]]!) {

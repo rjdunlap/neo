@@ -40,6 +40,10 @@ export interface Cup {
   shimmer: Material[];
   heap: { material: Material; spoons: number }[];
   floating: Material[];
+  /** Level 6 only: the cup's water in 20 mL scoops (levels 1–5 cups carry none and never fill up). */
+  scoops?: Scoops;
+  /** Level 6 only: the spoons of each material that vanished into this cup. */
+  dissolved?: Partial<Record<Material, number>>;
 }
 
 export const emptyCup = (): Cup => ({ shimmer: [], heap: [], floating: [] });
@@ -70,7 +74,7 @@ export const heapSpoons = (cup: Cup) => cup.heap.reduce((n, h) => n + h.spoons, 
 
 // Levels --------------------------------------------------------------------------------------------
 
-export type Mode = 'stir' | 'three' | 'find' | 'guess' | 'sort';
+export type Mode = 'stir' | 'three' | 'find' | 'guess' | 'sort' | 'spoons';
 
 export interface Plan {
   mode: Mode;
@@ -86,13 +90,14 @@ export const PLANS: Plan[] = [
     name: 'What will it do?: say what you think, then stir it in and see (a guess is never wrong)',
   },
   { mode: 'sort', name: 'Sort the cups: look in each stirred cup and put it with vanished, sank or floated' },
+  { mode: 'spoons', name: 'How many spoons?: stir in salt until some stays, then sugar, and count' },
 ];
 
 export const stirPlan = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 export const describeLevel = (level: number) => stirPlan(level).name;
 
-/** Levels 1–5 are defined; IDs from 6 are kept for How many spoons? and later rungs. */
-export const TOP_LEVEL = 5;
+/** Levels 1–6 are defined (docs/definitions/stir-and-see-spoons.md for level 6); IDs from 7 are kept for later rungs. */
+export const TOP_LEVEL = 6;
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
@@ -418,10 +423,254 @@ export class SortRound {
   }
 }
 
+// Level 6: how many spoons? -------------------------------------------------------------------------------
+
+/**
+ * How much a cup of plain room-temperature water holds, from the sourced table in docs/definitions/stir-and-see-spoons.md:
+ * salt 36.0 g per 100 g of water, sugar 200 g per 100 mL, a level teaspoon of salt 6.0 g and of sugar 4.2 g, and the
+ * water measured in 20 mL scoops. The game counts spoons, never grams.
+ */
+export const SOURCES = {
+  saltPer100: 36.0,
+  sugarPer100: 200,
+  saltSpoon: 6.0,
+  sugarSpoon: 4.2,
+  scoop: 20,
+} as const;
+
+export type Scoops = 2 | 3;
+export type Powder = 'salt' | 'sugar';
+export const POWDERS: Powder[] = ['salt', 'sugar'];
+
+/** The most spoons of one powder a round ever stirs: sugar stops at ten, and a ten-frame never passes ten. */
+export const SPOON_CAP = 10;
+
+/**
+ * The spoons of `m` that vanish into `scoops` of water: one spoon of salt a scoop; sugar `null`, meaning more than the game
+ * ever stirs (its limit is never reached).
+ */
+export const holds = (m: Powder, scoops: Scoops): number | null => (m === 'salt' ? scoops : null);
+
+/** A level-6 cup of `scoops` scoops of plain water. */
+export const spoonCup = (scoops: Scoops): Cup => ({ ...emptyCup(), scoops, dissolved: {} });
+
+/** The spoons of `m` stirred into a level-6 cup so far, vanished and settled together. */
+export const spoonsIn = (cup: Cup, m: Material) =>
+  (cup.dissolved?.[m] ?? 0) + (cup.heap.find((h) => h.material === m)?.spoons ?? 0);
+
+/**
+ * One level spoon of `m` stirred into a level-6 cup. Up to what the water holds it vanishes (counted in `dissolved`, and its
+ * shimmer stays); every spoon past that goes to a heap of that same material on the bottom. The shimmer stays either way:
+ * what vanished is still in there. Returns a new cup.
+ */
+export function stirInto(cup: Cup, m: Powder): Cup {
+  const scoops = cup.scoops ?? 3;
+  const next: Cup = {
+    ...cup,
+    shimmer: [...cup.shimmer],
+    heap: cup.heap.map((h) => ({ ...h })),
+    floating: [...cup.floating],
+    dissolved: { ...cup.dissolved },
+  };
+  const room = holds(m, scoops);
+  const gone = next.dissolved![m] ?? 0;
+  if (room === null || gone < room) {
+    next.dissolved![m] = gone + 1;
+    if (!next.shimmer.includes(m)) next.shimmer.push(m);
+  } else {
+    const h = next.heap.find((h) => h.material === m);
+    if (h) h.spoons++;
+    else next.heap.push({ material: m, spoons: 1 });
+  }
+  return next;
+}
+
+export interface SpoonsPlan {
+  scoops: Scoops;
+  /** The powder stirred first; the other comes after the guess. */
+  first: Powder;
+}
+
+/** One pair of cups a round, both the same size. The authored first round is a 3-scoop pair, salt first. */
+export function spoonsRound(rng: Rng, authored: boolean): SpoonsPlan {
+  if (authored) return { scoops: 3, first: 'salt' };
+  return { scoops: rng.pick([2, 3] as const), first: rng.pick(POWDERS) };
+}
+
+/** The three number cards: the answer and its two neighbours, kept within 1..4, in seeded order. */
+export function countCards(answer: number, rng: Rng): number[] {
+  const lo = Math.max(1, Math.min(4 - 2, answer - 1));
+  return rng.shuffle([lo, lo + 1, lo + 2]);
+}
+
+/** The guess: will the same water hold fewer spoons of the second powder, the same, or more? */
+export type Amount = 'fewer' | 'same' | 'more';
+export const AMOUNTS: Amount[] = ['fewer', 'same', 'more'];
+
+export type SpoonsPhase = 'first' | 'guess' | 'second' | 'count' | 'done';
+
+/** What one spoon tap did. */
+export interface SpoonTap {
+  /** A spoon went in (false: the spoon is resting or waiting, and nothing happened). */
+  stirred: boolean;
+  /** It vanished (true) or joined the heap on the bottom (false). */
+  vanished: boolean;
+  /** This spoon was the first to stay on the bottom: "Some salt stays". */
+  firstHeap: boolean;
+  /** The tenth sugar spoon: "Ten spoons, and the sugar still dissolves!" */
+  ten: boolean;
+  /** This spoon finished the first powder: now the guess. */
+  guessNow: boolean;
+  /** Both cups are done: the guess's answer, the comparison, then the count. */
+  bothDone: boolean;
+}
+
+const NOTHING: SpoonTap = {
+  stirred: false,
+  vanished: false,
+  firstHeap: false,
+  ten: false,
+  guessNow: false,
+  bothDone: false,
+};
+
+/**
+ * Level 6's record. Two cups of the same water; the first powder is stirred in (salt until one spoon stays, or sugar to
+ * ten), then an unscored guess, then the second powder, then the scored count of the salt spoons that vanished. The
+ * spoons and the guess are never counted; only a wrong number card is, as at level 3.
+ */
+export class SpoonsRound {
+  phase: SpoonsPhase = 'first';
+  readonly cups: Record<Powder, Cup>;
+  guess: Amount | null = null;
+  misses = 0;
+  hints = 0;
+  wrong = 0;
+  hinted = false;
+  readonly counted = new Set<number>();
+  readonly cards: number[];
+  /** She saw a salt heap appear (the `only-so-much` journal card). */
+  sawHeap = false;
+
+  constructor(
+    readonly plan: SpoonsPlan,
+    rng: Rng,
+  ) {
+    this.cups = { salt: spoonCup(plan.scoops), sugar: spoonCup(plan.scoops) };
+    this.cards = countCards(this.answer, rng);
+  }
+
+  get second(): Powder {
+    return this.plan.first === 'salt' ? 'sugar' : 'salt';
+  }
+
+  /** The salt spoons that vanish: the count question's answer. */
+  get answer() {
+    return holds('salt', this.plan.scoops)!;
+  }
+
+  /** The right guess picture: the second powder is sugar (more spoons) or salt (fewer). */
+  get expected(): Amount {
+    return this.second === 'sugar' ? 'more' : 'fewer';
+  }
+
+  /** A powder's cup is done: salt once some stays on the bottom, sugar at ten. */
+  doneWith(m: Powder) {
+    const cup = this.cups[m];
+    return m === 'salt' ? heapSpoons(cup) > 0 : spoonsIn(cup, m) >= SPOON_CAP;
+  }
+
+  /** The spoon of `m` may be tapped now (the other one waits for the first powder and then for the guess). */
+  canStir(m: Powder) {
+    if (this.phase === 'first') return m === this.plan.first;
+    return this.phase === 'second';
+  }
+
+  /** She taps the spoon of `m`. Never counted. */
+  stir(m: Powder): SpoonTap {
+    if (!this.canStir(m) || spoonsIn(this.cups[m], m) >= SPOON_CAP) return NOTHING;
+    const wasDone = this.doneWith(m);
+    const before = heapSpoons(this.cups[m]);
+    this.cups[m] = stirInto(this.cups[m], m);
+    const vanished = heapSpoons(this.cups[m]) === before;
+    const firstHeap = !vanished && before === 0;
+    if (firstHeap) this.sawHeap = true;
+    const ten = m === 'sugar' && spoonsIn(this.cups[m], m) === SPOON_CAP;
+    const finished = !wasDone && this.doneWith(m);
+    let guessNow = false;
+    let bothDone = false;
+    if (finished && this.phase === 'first') {
+      this.phase = 'guess';
+      guessNow = true;
+    } else if (finished && this.phase === 'second' && m === this.second) {
+      this.phase = 'count';
+      bothDone = true;
+    }
+    return { stirred: true, vanished, firstHeap, ten, guessNow, bothDone };
+  }
+
+  /** The guess, once, between the two powders. Never counted. */
+  choose(a: Amount) {
+    if (this.phase !== 'guess') return false;
+    this.guess = a;
+    this.phase = 'second';
+    return true;
+  }
+
+  /** The guess's answer, spoken only once both cups are done. */
+  get guessLine(): LineId | null {
+    if (this.phase !== 'count' && this.phase !== 'done') return null;
+    return this.guess === this.expected ? 'stirsee.match' : 'stirsee.surprise';
+  }
+
+  /** She taps the number card at `i`. Shaped like level 3: one miss a wrong card, a glow from the second, help on the third. */
+  pick(i: number): FindPick {
+    if (this.phase !== 'count')
+      return { right: false, miss: false, hint: null, glow: false, supported: false, done: false };
+    if (this.cards[i] === this.answer) {
+      this.phase = 'done';
+      return { right: true, miss: false, hint: null, glow: false, supported: false, done: true };
+    }
+    this.wrong++;
+    const miss = !this.counted.has(i);
+    if (miss) {
+      this.counted.add(i);
+      this.misses++;
+    }
+    const glow = this.wrong >= 2;
+    if (glow && !this.hinted) {
+      this.hinted = true;
+      this.hints++;
+    }
+    const hint: LineId = 'stirsee.spoons.hint';
+    if (this.wrong >= SUPPORTED_AT) {
+      this.phase = 'done';
+      return { right: false, miss, hint, glow: false, supported: true, done: true };
+    }
+    return { right: false, miss, hint, glow, supported: false, done: false };
+  }
+
+  /** Show a hint: during the count the right card glows and the beads are counted (one counted hint); otherwise free. */
+  ask(): { glow: number | null; hint: LineId } {
+    if (this.phase !== 'count') {
+      const hint: LineId =
+        this.phase === 'guess'
+          ? `stirsee.spoons.guess.${this.second}`
+          : `stirsee.spoons.instruct.${this.phase === 'first' ? this.plan.first : this.second}`;
+      return { glow: null, hint };
+    }
+    if (!this.hinted) {
+      this.hinted = true;
+      this.hints++;
+    }
+    return { glow: this.cards.indexOf(this.answer), hint: 'stirsee.spoons.hint' };
+  }
+}
+
 // Discoveries -----------------------------------------------------------------------------------------------
 
-export type Discovery = 'vanishes' | 'settles' | 'floats' | 'still-there';
-export const DISCOVERIES: Discovery[] = ['vanishes', 'settles', 'floats', 'still-there'];
+export type Discovery = 'vanishes' | 'settles' | 'floats' | 'still-there' | 'only-so-much';
+export const DISCOVERIES: Discovery[] = ['vanishes', 'settles', 'floats', 'still-there', 'only-so-much'];
 export const discoveryOf = (o: Outcome): Discovery =>
   o === 'vanish' ? 'vanishes' : o === 'settle' ? 'settles' : 'floats';
 /** The materials each outcome's journal card names. */
@@ -445,9 +694,16 @@ export interface CupLayout {
   choices: Box[];
   /** Level 3's question card: a picture, not a target. */
   card: Box | null;
+  /** Level 6: the salt spoon and the sugar spoon, in `POWDERS` order, in the row the cards take when they are asked. */
+  spoons: Box[];
+  /** Level 6: the two-row ten-frame under each cup, drawn and never tapped. */
+  frames: Box[];
 }
 
 export const SPOON = 150;
+/** Level 6: each cup at least this wide, and each ten-frame's height. */
+export const PAIR_CUP = 150;
+export const FRAME_H = 84;
 export const CHOICE = 150;
 export const BIG_CUP = { w: 240, h: 300 };
 export const SMALL_CUP = { w: 180, h: 220 };
@@ -479,6 +735,8 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
           spoon: box(cx, spoonY, spoon),
           choices: [],
           card: null,
+          spoons: [],
+          frames: [],
         };
       case 'guess': {
         const cupY = Math.max(220 + big.h / 2, h * 0.3);
@@ -487,6 +745,8 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
           spoon: box(cx, spoonY, spoon),
           choices: row(cx, cupY + big.h / 2 + 50 + choice / 2, choice, 30),
           card: null,
+          spoons: [],
+          frames: [],
         };
       }
       case 'find': {
@@ -497,8 +757,12 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
           spoon: null,
           choices: [],
           card: box(cx, cupY - small.h / 2 - 80 - card / 2, card),
+          spoons: [],
+          frames: [],
         };
       }
+      case 'spoons':
+        return spoonsLayout(view, Math.min(180, (w - 100) / 3.4), Math.min(240, (w - 120) / 2.4), true);
       case 'sort': {
         const cupY = Math.max(220 + big.h / 2, h * 0.32);
         return {
@@ -506,6 +770,8 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
           spoon: null,
           choices: row(cx, cupY + big.h / 2 + 60 + choice / 2, choice, 30),
           card: null,
+          spoons: [],
+          frames: [],
         };
       }
     }
@@ -519,6 +785,8 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
         spoon: box(cx + BIG_CUP.w / 2 + 150, cy + 110, SPOON),
         choices: [],
         card: null,
+        spoons: [],
+        frames: [],
       };
     case 'guess':
       return {
@@ -526,6 +794,8 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
         spoon: box(cx - 60 + BIG_CUP.w / 2 + 140, cy - 80, SPOON),
         choices: row(cx + 60, cy + 250, CHOICE - 10, 30),
         card: null,
+        spoons: [],
+        frames: [],
       };
     case 'find':
       return {
@@ -535,15 +805,50 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
         spoon: null,
         choices: [],
         card: box(cx, 140, 140),
+        spoons: [],
+        frames: [],
       };
+    case 'spoons':
+      return spoonsLayout(view, CHOICE, 200, false);
     case 'sort':
       return {
         cups: [box(cx, cy - 100, 220, 260)],
         spoon: null,
         choices: row(cx + 40, cy + 220, CHOICE, 40),
         card: null,
+        spoons: [],
+        frames: [],
       };
   }
+}
+
+/**
+ * Level 6: the two cups side by side with a ten-frame under each, and one row below them that holds the two spoons or, when
+ * they are asked, the three cards. Upright the row sits above the guide's corner; sideways it sits along the bottom, right
+ * of it. The cups take what height is left, never under `PAIR_CUP` wide.
+ */
+function spoonsLayout(view: Pick<View, 'w' | 'h'>, card: number, cupW: number, upright: boolean): CupLayout {
+  const { w, h } = view;
+  const cx = w / 2;
+  const rowY = upright ? h - 240 - card / 2 : h - 30 - card / 2;
+  const rowTop = rowY - card / 2;
+  const top = upright ? 230 : 150;
+  // The cups' bottom leaves room for the frames and a gap above the row; their height is 1.25 their width.
+  const room = rowTop - 30 - FRAME_H - 12 - top;
+  const cw = Math.max(PAIR_CUP, Math.min(cupW, room / 1.25));
+  const ch = cw * 1.25;
+  const cupY = Math.min(upright ? h * 0.4 : h * 0.4, rowTop - 30 - FRAME_H - 12 - ch / 2);
+  const gap = upright ? 60 : 80;
+  const xs = [cx - cw / 2 - gap / 2, cx + cw / 2 + gap / 2];
+  const spoon = Math.min(170, card);
+  return {
+    cups: xs.map((x) => box(x, cupY, cw, ch)),
+    spoon: null,
+    choices: row(cx, rowY, card, 30),
+    card: null,
+    spoons: xs.map((x) => box(x, rowY, spoon)),
+    frames: xs.map((x) => box(x, cupY + ch / 2 + 12 + FRAME_H / 2, Math.max(cw, 5 * 34), FRAME_H)),
+  };
 }
 
 export const overlaps = (a: Box, b: Box) =>

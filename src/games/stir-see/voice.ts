@@ -1,5 +1,7 @@
 // What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 // Levels 1–5 never say react, reaction, chemical, melt, taste, eat, drink, sweet, fizz or dissolve (a test checks).
+// Level 6's lines (stirsee.spoons.*) may say "dissolves"; their own test keeps the rest of that list, plus saturated,
+// gram and forever, out of them.
 export const VOICE = {
   'stirsee.title': ['Stir and see!'],
   'stirsee.intro': ['A cup of water and a spoon. What will happen?'],
@@ -29,6 +31,19 @@ export const VOICE = {
   'stirsee.filed.float': ['It floated. It goes on top.'],
   'stirsee.done': ['Some things vanish, some sink, some float!', 'Stir and see. Lovely!'],
   'stirsee.done.guess': ["You guessed, and then you looked. That's how we find out!"],
+  // Level 6, How many spoons? (docs/definitions/stir-and-see-spoons.md).
+  'stirsee.spoons.instruct.salt': ['Tap the spoon. Stir in salt, one spoon at a time.'],
+  'stirsee.spoons.instruct.sugar': ['Tap the spoon. Stir in sugar, one spoon at a time.'],
+  'stirsee.spoons.dissolve': ['It dissolves. It mixes into the water, and it is still in there.'],
+  'stirsee.spoons.stays': ['Some salt stays on the bottom. This water holds all the salt it can.'],
+  'stirsee.spoons.guess.sugar': ['Will the same water hold less sugar, the same, or more? Tap what you think!'],
+  'stirsee.spoons.guess.salt': ['Will the same water hold less salt, the same, or more? Tap what you think!'],
+  'stirsee.spoons.ten': ['Ten spoons, and the sugar still dissolves!'],
+  'stirsee.spoons.compare': ['This water holds lots more sugar than salt.'],
+  'stirsee.spoons.count': ['How many spoons of salt vanished?'],
+  'stirsee.spoons.hint': ['Count the bright beads. The beads with a heap stayed on the bottom.'],
+  'stirsee.spoons.counting': ['{n}!'],
+  'stirsee.spoons.done': ['The water held only so much salt, and lots of sugar!'],
   // The journal's cards (src/content/journal.ts). Kept under this game's prefix, so they play by device speech.
   'stirsee.journal.vanishes': ['Sugar and salt vanish into the water when you stir them in.'],
   'stirsee.journal.settles': ['Sand and a pebble sink to the bottom of the water and stay there.'],
@@ -36,4 +51,5 @@ export const VOICE = {
   'stirsee.journal.still-there': [
     "You can't see the sugar, but it's still in the water. Look for the shimmer!",
   ],
+  'stirsee.journal.only-so-much': ['Water holds only so much salt. Then some stays on the bottom.'],
 } satisfies Record<string, string[]>;
