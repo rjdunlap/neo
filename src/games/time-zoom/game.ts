@@ -481,6 +481,13 @@ export class TimeZoom implements Game {
     if (!l || this.busy || this.anim) return this.settle(false);
     if (this.handle?.tapped || this.round.step < 2) {
       if (this.handle?.tapped) void this.sayCard();
+      // A tap on a card already on the line names it and leaves it there, so
+      // the screen keeps matching round.placed (Hang it judges that spot).
+      const placed = this.round.step === 2 ? this.round.placed : null;
+      if (this.handle?.tapped && placed !== null) {
+        this.trayNode?.position.copyFrom(centre(hungRect(l, this.display, placed)));
+        return this.settle(true);
+      }
       return this.settle(false);
     }
     const t = dropTime(l, this.display, { x, y });

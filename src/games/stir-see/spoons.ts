@@ -79,7 +79,8 @@ export class SpoonsScene implements Game {
     this.view = ctx.view;
     this.layout = cupLayout(ctx.view, 'spoons');
     const authored = !!ctx.demo || !authoredShown;
-    authoredShown = true;
+    // A demonstration must not use up the child's authored first round.
+    if (!ctx.demo) authoredShown = true;
     this.round = new SpoonsRound(spoonsRound(ctx.rng, authored), ctx.rng);
     ctx.stage.addChild(this.background);
     const b = this.layout.cups[0];

@@ -201,10 +201,46 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
 
     // Level 6: the rain boot, an L. Turn it by hand, ask the hand once, pack with the ghost finger; then a tap on the
     // toy tucked into the boot's corner selects that toy, not the boot.
-    await launch('toy-drawer', 6, 'Mia', 'school');
-    await settle();
-    const bootId = await page.evaluate(() => neo.scene.game.puzzle.toys.find((t) => t.kind === 'boot')?.id);
-    assert.ok(bootId, 'a rain boot waits in the tray');
+    /**
+     * A lone boot placement no packing keeps (solve moves the boot), or null. With `apply`, the boot is left there.
+     * About a quarter of level-6 drawers have none (every lone boot spot can be finished), so the level is relaunched
+     * until one does; the search must not depend on which drawer Math.random dealt (bug hunt 2026-12-08).
+     */
+    const misplacement = (id, apply) =>
+      page.evaluate(
+        async ([id, apply]) => {
+          const { solve, legal, emptyState } = await import('/src/games/toy-drawer/logic.ts');
+          const g = neo.scene.game;
+          const p = g.puzzle;
+          for (let turns = 0; turns < 4; turns++)
+            for (let r = 0; r < p.rows; r++)
+              for (let c = 0; c < p.cols; c++) {
+                const s = emptyState(p);
+                s.turns[id] = turns;
+                if (!legal(p, s, id, turns, [r, c])) continue;
+                s.at[id] = [r, c];
+                const sol = solve(p, s);
+                if (sol && (sol.at[id][0] !== r || sol.at[id][1] !== c || sol.turns[id] !== turns)) {
+                  if (apply) {
+                    g.state = s;
+                    for (const q of g.pieces) g.rebuild(q);
+                    g.refresh(false);
+                  }
+                  return { r, c, turns };
+                }
+              }
+          return null;
+        },
+        [id, apply],
+      );
+    let bootId;
+    for (let tries = 0; tries < 12; tries++) {
+      await launch('toy-drawer', 6, 'Mia', 'school');
+      await settle();
+      bootId = await page.evaluate(() => neo.scene.game.puzzle.toys.find((t) => t.kind === 'boot')?.id);
+      assert.ok(bootId, 'a rain boot waits in the tray');
+      if (await misplacement(bootId, false)) break;
+    }
     await page.evaluate((id) => kit.tapOn(neo.scene.game.pieces.find((p) => p.id === id).node), bootId);
     await settle();
     await page.evaluate(() => kit.tapOn(neo.scene.game.turn));
@@ -259,27 +295,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     // A boot left where no packing keeps it: the ghost finger grabs it over its own cells and takes it out.
     await page.evaluate(() => kit.tapOn(neo.scene.game.undo));
     await settle();
-    const misplaced = await page.evaluate(async (id) => {
-      const { solve, legal, emptyState } = await import('/src/games/toy-drawer/logic.ts');
-      const g = neo.scene.game;
-      const p = g.puzzle;
-      for (let turns = 0; turns < 4; turns++)
-        for (let r = 0; r < p.rows; r++)
-          for (let c = 0; c < p.cols; c++) {
-            const s = emptyState(p);
-            s.turns[id] = turns;
-            if (!legal(p, s, id, turns, [r, c])) continue;
-            s.at[id] = [r, c];
-            const sol = solve(p, s);
-            if (sol && (sol.at[id][0] !== r || sol.at[id][1] !== c || sol.turns[id] !== turns)) {
-              g.state = s;
-              for (const q of g.pieces) g.rebuild(q);
-              g.refresh(false);
-              return { r, c, turns };
-            }
-          }
-      return null;
-    }, bootId);
+    const misplaced = await misplacement(bootId, true);
     assert.ok(misplaced, 'some lone boot placement cannot be kept');
     await settle();
     await act();
