@@ -30,6 +30,21 @@ describe('Harbor Orders voice', () => {
     }
   });
 
+  it('has a line for every result and hint a level 6 board can give', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { order, solution } = generate(6, new Rng(seed));
+      const plans = [emptyPlan(3, 1), emptyPlan(3, solution.mornings), emptyPlan(3, solution.mornings + 1)];
+      for (const plan of plans)
+        for (const kind of [send(order, solution, plan).kind, nextHint(order, solution, plan).kind]) {
+          if (kind !== 'ready') expect(VOICE).toHaveProperty([`harbor-orders.${kind}`]);
+        }
+      const best = solution.plans[0].map((counts) => arrangement(counts, solution.mornings, true));
+      expect(send(order, solution, best).kind).toBe('ready');
+      const spare = best.map((row) => [...row, 0]);
+      expect(send(order, solution, spare).kind).toBe('spare');
+    }
+  });
+
   it.each(Object.keys(VOICE))('precaches the recorded wording for %s', (id) => {
     for (const line of VOICE[id as keyof typeof VOICE])
       expect((clips.clips as Record<string, string>)[line]).toMatch(/^[a-f0-9]+$/);

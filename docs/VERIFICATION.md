@@ -111,7 +111,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `grovecutlines22` | 2026-11-12 · [U7d fix batch 22: read-do, not-always and story-weaver never hold a tap on a cut line](verification/2026-11-12-u7d-fix-batch-22-read-do-not-always-and-story-weaver-never.md) | — |
 | `grownups` | 2026-11-28 · [Letter Trails level 18, Words that matter](verification/2026-11-28-letter-trails-level-18-words-that-matter.md) | `talkcards` case on root; the Words that matter box |
 | `habitat` | 2026-11-03 · [Habitat Helpers level 7 Something changed (habitat-helpers batch 2)](archive/VERIFICATION-2026-11-03.md#2026-11-03--habitat-helpers-level-7-something-changed-habitat-helpers-batch-2) | `HABITAT_LEVELS=7` |
-| `harbororders` | 2026-12-06 · [Harbor Orders level 5](verification/2026-12-06-harbor-orders-level-5-three-mornings.md) | school level 5 round played; levels 1–4 last run 2026-11-23 |
+| `harbororders` | 2026-12-07 · [Harbor Orders level 6, Two boats](verification/2026-12-07-harbor-orders-level-6-two-boats.md) | grown-up level 6 round played (`HARBOR_ONLY=6`); level 5 last run 2026-12-06, levels 1–4 2026-11-23 |
 | `hatband` | 2026-11-29 · [Hat Band level 5, song form](verification/2026-11-29-hat-band-level-5-song-form.md) | `HAT_LEVELS=5` |
 | `helperhouse` | 2026-11-18 · [Younger-band games' questions on ctx.instruct, fourth session](verification/2026-11-18-younger-band-games-questions-on-ctx-instruct-fourth-session.md) | — |
 | `home` | 2026-11-29 · [D9b: Find, a name search in the Arcade (PR #2466)](verification/2026-11-29-d9b-find-a-name-search-in-the-arcade.md) | `HOME_ONLY=arcade` (earlier: `lamp`, 2026-11-26; `form`, 2026-11-26) |

@@ -70,8 +70,8 @@ function bruteForce(order: Order, most = 3) {
 }
 
 describe('Harbor Orders rules', () => {
-  it('keeps the four grown-up levels and counts surplus goods toward a filled order', () => {
-    expect(LEVELS).toEqual({ school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } });
+  it('keeps the school form and counts surplus goods toward a filled order', () => {
+    expect(LEVELS.school).toEqual({ min: 5, max: 5 });
     expect([1, 2, 3, 4].map(shape)).toEqual([
       { workshops: 2, goods: 2 },
       { workshops: 2, goods: 2 },

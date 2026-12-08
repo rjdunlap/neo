@@ -11,8 +11,8 @@ import { boat, closedDoor, dock, goodArt, workshopArt } from './art';
 import { layout, type Box } from './layout';
 import {
   arrangement,
+  deliveries,
   emptyPlan,
-  fills,
   generate,
   givenMornings,
   goodsWords,
@@ -20,11 +20,12 @@ import {
   MAX_MORNINGS,
   nextHint,
   planCounts,
-  rowCounts,
+  planFills,
   RoundCredit,
   send,
   sendWorking,
   shape,
+  splitRowWords,
   stepGood,
   totals,
   WORKSHOPS,
@@ -105,12 +106,15 @@ class Round implements Game {
   private shipment = 0;
   readonly plan: Plan;
   private readonly given: boolean;
+  /** Level 6: an early boat leaves after the first morning. */
+  private readonly early: boolean;
 
   constructor(private readonly ctx: GameContext) {
     this.board = generate(ctx.level, ctx.rng);
     this.shape = shape(ctx.level);
     this.goods = Array.from({ length: this.shape.goods }, (_, good) => good);
-    this.credit = new RoundCredit(this.shape.goods);
+    this.early = !!this.board.order.early;
+    this.credit = new RoundCredit(this.shape.goods, this.early);
     this.given = givenMornings(ctx.level);
     this.plan = emptyPlan(this.shape.workshops, this.given ? this.board.solution.mornings : 1);
     this.L = this.place(ctx.view);
@@ -142,7 +146,9 @@ class Round implements Game {
   private place(view: View) {
     const big = this.ctx.level === 5;
     const columns = big ? this.board.solution.mornings : MAX_MORNINGS;
-    return layout(view, this.shape.workshops, this.shape.goods, columns, big);
+    // A split order card has two more lines.
+    const lines = this.shape.goods + (this.early ? 2 : 0);
+    return layout(view, this.shape.workshops, lines, columns, big);
   }
 
   start() {
@@ -153,12 +159,22 @@ class Round implements Game {
     return this.plan[0].length;
   }
 
+  private get counts() {
+    return planCounts(this.board.order, this.plan);
+  }
+
   private get made() {
-    return totals(this.board.order, planCounts(this.board.order, this.plan));
+    return totals(this.board.order, this.counts);
+  }
+
+  private get full() {
+    return planFills(this.board.order, this.counts);
   }
 
   private idleNote() {
     const n = this.board.solution.mornings;
+    if (this.early)
+      return 'Two boats today. The early boat leaves after the first morning and takes what that morning makes.';
     return this.given
       ? `The order needs ${n} mornings. Choose what each workshop makes.`
       : `Find the fewest mornings that can fill ${this.shape.goods === 2 ? 'both' : 'all three'} lines of the order.`;
@@ -166,8 +182,11 @@ class Round implements Game {
 
   private readOrder() {
     if (this.finished) return;
-    const wanted = this.board.order.wanted.map((n, good) => goodsWords(n, good));
-    this.noteText = `The order asks for ${listWords(wanted)}.`;
+    const words = (counts: number[]) => listWords(counts.map((n, good) => goodsWords(n, good)));
+    const { wanted, early } = this.board.order;
+    this.noteText = early
+      ? `The early boat asks for ${words(early.wanted)}. The last boat asks for ${words(wanted)}.`
+      : `The order asks for ${words(wanted)}.`;
     this.drawNote();
     void this.ctx.say('harbor-orders.order');
   }
@@ -184,7 +203,7 @@ class Round implements Game {
     this.revision++;
     this.autoHint = false;
     const row = square && this.hint?.kind === 'row' ? this.hint : null;
-    if (row && rowCounts(this.plan[row.row], this.shape.goods).some((n, i) => n !== row.counts[i])) {
+    if (row && this.counts[row.row].some((n, i) => n !== row.counts[i])) {
       this.noteText = this.rowWorking(row);
     } else {
       this.hint = null;
@@ -262,7 +281,7 @@ class Round implements Game {
       this.noteText = {
         add: `The order needs at least ${n} mornings. Add a morning.`,
         remove: `${n} mornings are enough. Take a morning away.`,
-        send: 'This plan fills the order. Send it.',
+        send: this.early ? 'This plan fills both boats. Send it.' : 'This plan fills the order. Send it.',
       }[hint.kind];
       void this.ctx.say(`harbor-orders.${hint.kind}`);
     }
@@ -270,6 +289,7 @@ class Round implements Game {
   }
 
   private rowWorking(hint: Extract<Hint, { kind: 'row' }>) {
+    if (this.early) return splitRowWords(hint.row, hint.counts);
     const empty = this.board.solution.mornings - hint.counts.reduce((a, b) => a + b, 0);
     const jobs = [
       ...hint.counts.flatMap((n, good) => (n ? [`${n} for ${GOODS_PLURAL[good]}`] : [])),
@@ -282,17 +302,30 @@ class Round implements Game {
     this.finished = true;
     this.hint = null;
     const n = this.board.solution.mornings;
-    this.noteText = `${n} mornings. No plan fills this order in ${n - 1}.`;
+    this.noteText = this.early
+      ? `Both boats are on their way. No plan fills them in ${n - 1} mornings.`
+      : `${n} mornings. No plan fills this order in ${n - 1}.`;
     this.draw();
     const spoken = this.ctx.say('harbor-orders.done');
-    for (const good of this.goods) {
-      await this.ctx.tw.wait(0.22);
-      if (!this.ctx.alive) return;
-      this.shipment++;
-      sfx.bell(2 + good * 2, 0.24);
+    // With two boats, the early one is loaded and leaves first.
+    for (let trip = this.early ? 2 : 1; trip > 0; trip--) {
+      this.voyage = 0;
+      this.shipment = 0;
+      this.sailing = false;
       this.drawShip();
+      for (const good of this.goods) {
+        await this.ctx.tw.wait(0.22);
+        if (!this.ctx.alive) return;
+        this.shipment++;
+        sfx.bell(2 + good * 2 + (trip - 1) * 2, 0.24);
+        this.drawShip();
+      }
+      this.sailing = true;
+      if (trip > 1) {
+        await this.ctx.tw.wait(1.2);
+        if (!this.ctx.alive) return;
+      }
     }
-    this.sailing = true;
     await spoken;
     if (!this.ctx.alive) return;
     await this.ctx.say('harbor-orders.shortest');
@@ -339,7 +372,7 @@ class Round implements Game {
       t.position.set(b.x, this.L.headersY);
       return t;
     });
-    replace(this.headers, ...headers);
+    replace(this.headers, ...headers, ...(this.early ? [this.deadline()] : []));
     this.L.rows.forEach((row, i) => {
       this.drawSign(i, row.sign);
       row.squares.forEach((box, j) => {
@@ -350,7 +383,84 @@ class Round implements Game {
     this.drawButtons();
   }
 
+  /** The early boat's deadline: a dashed line after the first morning, with a small flag above it. */
+  private deadline() {
+    const [a, b] = this.L.rows[0].squares;
+    const x = (a.x + b.x) / 2;
+    // From just below the header labels; the flag rises into the header row, clear of the note above it.
+    const top = this.L.headersY + 10;
+    const last = this.L.rows.at(-1)!.squares[0];
+    const bottom = last.y + last.h / 2;
+    const mark = new Graphics();
+    for (let y = top; y < bottom; y += 14) mark.moveTo(x, y).lineTo(x, Math.min(y + 8, bottom));
+    mark.stroke({ width: 4, color: swatch.red.line, cap: 'round' });
+    mark
+      .moveTo(x, top)
+      .lineTo(x, top - 20)
+      .stroke({ width: 3, color: ink, cap: 'round' })
+      .poly([x, top - 20, x + 14, top - 15, x, top - 10])
+      .fill(swatch.red.light)
+      .stroke({ width: 2, color: swatch.red.line });
+    return mark;
+  }
+
+  private orderLine(good: number, x: number, y: number, made: number, wanted: number, scale = 1) {
+    const full = made >= wanted;
+    const image = goodArt(good);
+    image.scale.set(scale);
+    image.position.set(x - 78 * scale, y);
+    const counts = label(`${made} / ${wanted}`, 34 * scale);
+    counts.position.set(x + 7 * scale, y);
+    const r = 15 * scale;
+    const cx = x + 84 * scale;
+    const status = new Graphics().circle(cx, y, r).fill(full ? swatch.green.light : swatch.white.light);
+    if (full) {
+      status
+        .moveTo(cx - 8 * scale, y)
+        .lineTo(cx - 2 * scale, y + 6 * scale)
+        .lineTo(cx + 8 * scale, y - 6 * scale)
+        .stroke({ width: 4, color: swatch.green.line, cap: 'round', join: 'round' });
+    } else {
+      status.circle(cx, y, r - 2).stroke({ width: 2, color: swatch.white.line });
+    }
+    return [image, counts, status];
+  }
+
+  /** Level 6: Early boat and Last boat halves, side by side upright and stacked on the narrow card. */
+  private drawSplitOrder() {
+    const b = this.L.order;
+    const face = slab(b, cream, wood.line);
+    const { early, last } = deliveries(this.board.order, this.counts);
+    const halves = [
+      { title: 'Early boat', made: early!, wanted: this.board.order.early!.wanted },
+      { title: 'Last boat', made: last, wanted: this.board.order.wanted },
+    ];
+    const stacked = b.w < 400;
+    const parts = halves.flatMap((half, k) => {
+      const cx = stacked ? 0 : (k - 0.5) * (b.w / 2);
+      const top = stacked ? -b.h / 2 + k * (b.h / 2) : -b.h / 2;
+      const span = stacked ? b.h / 2 : b.h;
+      const title = label(half.title, stacked ? 25 : 22);
+      title.position.set(cx, top + (stacked ? 20 : 15));
+      const lineY = (good: number) =>
+        stacked ? top + 54 + good * 40 : top + 50 + good * ((span - 58) / 2) - 2;
+      const lines = this.goods.flatMap((good) =>
+        this.orderLine(good, cx, lineY(good), half.made[good], half.wanted[good], stacked ? 0.85 : 0.72),
+      );
+      return [title, ...lines];
+    });
+    const divider = new Graphics();
+    if (stacked) divider.moveTo(-b.w / 2 + 14, 0).lineTo(b.w / 2 - 14, 0);
+    else divider.moveTo(0, -b.h / 2 + 10).lineTo(0, b.h / 2 - 10);
+    divider.stroke({ width: 2, color: wood.line, alpha: 0.6 });
+    position(this.orderCard, b, face, divider, ...parts);
+  }
+
   private drawOrder() {
+    if (this.early) {
+      this.drawSplitOrder();
+      return;
+    }
     const b = this.L.order;
     const made = this.made;
     const face = slab(b, cream, wood.line);
@@ -432,7 +542,7 @@ class Round implements Game {
   }
 
   private drawButtons() {
-    const ready = fills(this.board.order, this.made);
+    const ready = this.full;
     const colors = [swatch.brown, swatch.teal, swatch.yellow, ready ? swatch.green : swatch.white];
     const hints = ['remove', 'add', null, 'send'];
     this.buttons.forEach((button, i) => {
@@ -457,10 +567,10 @@ class Round implements Game {
     const { mornings, plans } = this.board.solution;
     if (this.mornings < mornings) return this.tap(this.buttons[1]);
     if (this.mornings > mornings) return this.tap(this.buttons[0]);
-    if (fills(this.board.order, this.made)) return this.tap(this.buttons[3]);
+    if (this.full) return this.tap(this.buttons[3]);
     const target = plans.find((p) => p.every((row) => row.reduce((a, b) => a + b, 0) === mornings))!;
     for (const [i, row] of this.plan.entries()) {
-      const wanted = arrangement(target[i], mornings);
+      const wanted = arrangement(target[i], mornings, this.early);
       for (const [j, good] of row.entries()) {
         if (good !== wanted[j]) return this.tap(this.squares[i][j]);
       }

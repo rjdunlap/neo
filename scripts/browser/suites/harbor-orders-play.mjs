@@ -107,8 +107,58 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     ]);
   }
 
+  async function levelSix() {
+    // Level 6, Two boats: a send with the early boat short, one with a morning to spare, one Help, then finish.
+    const p6 = await open(6);
+    const board6 = await state();
+    assert.ok(board6.order.early);
+    const fewest6 = board6.solution.mornings;
+    const best6 = board6.solution.plans[0];
+    // Two-part counts: [first crates, first boats, later crates, later boats].
+    const rowOf = (c) => [c[0] ? 0 : 1, ...Array(c[2]).fill(0), ...Array(c[3]).fill(1)];
+    async function setRow(i, wanted) {
+      for (const [j, good] of wanted.entries()) {
+        for (let t = 0; t < 3 && (await state()).plan[i][j] !== good; t++) await tapSquare(i, j);
+        assert.equal((await state()).plan[i][j], good);
+      }
+    }
+    for (let n = 1; n < fewest6; n++) await tapButton(1);
+    // Every workshop's first morning on the good the best plan makes later: the totals can fill, the early boat cannot.
+    const trap = best6.map((c) => {
+      const row = rowOf(c);
+      return [row[0] === 0 ? 1 : 0, ...row.slice(1)];
+    });
+    for (const [i, row] of trap.entries()) await setRow(i, row);
+    await tapButton(3);
+    const short6 = await state();
+    assert.equal(short6.score.misses, 0);
+    await screenshot('harbor-orders-level-6-portrait');
+    for (const [i, c] of best6.entries()) await setRow(i, rowOf(c));
+    await tapButton(1);
+    await tapButton(3);
+    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
+    assert.match((await state()).noteText, new RegExp(`${fewest6} mornings are enough`));
+    await tapButton(2);
+    assert.equal((await state()).hint.kind, 'remove');
+    await tapButton(0);
+    await tapButton(2);
+    assert.equal((await state()).hint.kind, 'send');
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => !neo.view.upright);
+    await screenshot('harbor-orders-level-6-landscape');
+    await tapButton(3);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 6 });
+    await back(p6);
+    log(
+      `Harbor Orders level 6: early-boat short send (${short6.noteText}), a spare-morning miss, Help, two-boat finish.`,
+    );
+  }
+
   async function harborOrdersPlay() {
     await ready();
+    // HARBOR_ONLY=6 plays only level 6, Two boats.
+    if (process.env.HARBOR_ONLY === '6') return levelSix();
     const before = await stickers();
     const p1 = await open(1);
     assert.equal(await page.evaluate(() => neo.scene.game.buttons[1].node.visible), false);
@@ -241,6 +291,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(await stickers(), before + 4);
     assert.deepEqual(await lastRound(), { misses: 0, hints: 1 + more, level: 5 });
     await back(p5);
+    await levelSix();
     log(
       'Harbor Orders: Lantern Lake, fixed and open boards, free short check, spare morning, repeated send, Help, rotation, a three-good level 4 board with a spare send and a hint, a school level 5 board with given mornings, and one sticker each.',
     );

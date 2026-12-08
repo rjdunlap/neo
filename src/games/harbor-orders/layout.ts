@@ -17,8 +17,9 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h }
 const BIG = { step: 115, signH: 110, buttonH: 100, rowShift: 16, extra: 80 };
 
 /** The board for two or three workshops and two or three goods; levels 1–2 keep their two-row places.
+ * `lines` is the order card's lines in landscape: one per good, or four for level 6's two boats.
  * `columns` squares are laid out per row; `big` is the school form's larger board. */
-export function layout(view: View, workshops = 2, goods = 2, columns = MAX_MORNINGS, big = false) {
+export function layout(view: View, workshops = 2, lines = 2, columns = MAX_MORNINGS, big = false) {
   const { w, h, upright } = view;
   const caption = captionPlace(view, true);
   const availableBottom = caption.mode === 'bubble' ? caption.band!.y - 8 : h - 176;
@@ -47,8 +48,8 @@ export function layout(view: View, workshops = 2, goods = 2, columns = MAX_MORNI
   const rightX = w - 12 - rightW / 2;
   const step = big ? BIG.step : Math.min(96, (w - left - 12 - rightW - 170) / MAX_MORNINGS);
   const buttonH = big ? BIG.buttonH : 86;
-  // A third good takes one more line on the order card.
-  const card = 148 + (goods - 2) * 44;
+  // A third good, or a second boat, takes more lines on the order card.
+  const card = 148 + (lines - 2) * 44;
   const shift = card - 148;
   return {
     order: box(rightX, 50 + card / 2, rightW, card),

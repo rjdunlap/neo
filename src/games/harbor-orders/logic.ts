@@ -2,15 +2,20 @@ import type { Rng } from '../../engine/random';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = {
+  school: { min: 5, max: 5 },
+  // Level 5 is the school form: grown-ups step from 4 to 6.
+  grownup: { min: 1, max: 6, order: [1, 2, 3, 4, 6] },
+};
 const DESCRIPTIONS = [
   'Two workshops: fill the order in the given number of mornings.',
   'Better at both: give each workshop work that helps the order leave as soon as possible.',
   'Three workshops: some may split their mornings between crates and boats.',
   'Lanterns too: three workshops share crates, boats and lanterns.',
   'Three mornings: two workshops with small numbers; give each one the work that fills the order.',
+  'Two boats: the early boat leaves after the first morning, so plan what each workshop makes first.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 5) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 6) - 1];
 
 /** Levels whose board opens at the fewest mornings, with no morning buttons and no misses. */
 export const givenMornings = (level: number) => level === 1 || level === 5;
@@ -26,8 +31,15 @@ export type Row = (Good | null)[];
 export type Plan = Row[];
 export interface Order {
   rates: Counts[];
+  /** What the (last) boat takes. */
   wanted: Counts;
+  /** Level 6: an early boat that leaves after the first morning and takes what that morning makes. */
+  early?: { wanted: Counts; after: 1 };
 }
+/**
+ * A plan's rows as counts: mornings on each good. With an early boat (level 6) a row's counts have two
+ * parts, the first morning's then the later mornings' (`[...first, ...later]`), see `splitCounts`.
+ */
 export interface Solution {
   mornings: number;
   plans: Counts[][];
@@ -35,7 +47,11 @@ export interface Solution {
 
 /** Workshops and goods on a level's board. */
 export const shape = (level: number) =>
-  level === 5 ? { workshops: 2, goods: 2 } : { workshops: level >= 3 ? 3 : 2, goods: level >= 4 ? 3 : 2 };
+  level === 5
+    ? { workshops: 2, goods: 2 }
+    : level === 6
+      ? { workshops: 3, goods: 2 }
+      : { workshops: level >= 3 ? 3 : 2, goods: level >= 4 ? 3 : 2 };
 
 export const emptyPlan = (rows: number, mornings: number): Plan =>
   Array.from({ length: rows }, () => Array<Good | null>(mornings).fill(null));
@@ -46,16 +62,51 @@ export function rowCounts(row: Row, goods = 2): Counts {
   return counts;
 }
 
-export const planCounts = (order: Order, plan: Plan) =>
-  plan.map((row) => rowCounts(row, order.wanted.length));
+/** A row's two-part counts: the first morning's good, then the later mornings' counts. */
+export const splitCounts = (row: Row, goods = 2): Counts => [
+  ...rowCounts(row.slice(0, 1), goods),
+  ...rowCounts(row.slice(1), goods),
+];
 
+export const planCounts = (order: Order, plan: Plan) =>
+  plan.map((row) =>
+    order.early ? splitCounts(row, order.wanted.length) : rowCounts(row, order.wanted.length),
+  );
+
+/** What every square of a plan makes; two-part counts fold onto their goods. */
 export function totals(order: Order, counts: Counts[]): Counts {
+  const goods = order.wanted.length;
   const result: Counts = order.wanted.map(() => 0);
-  counts.forEach((row, i) => row.forEach((n, good) => (result[good] += n * order.rates[i][good])));
+  counts.forEach((row, i) => row.forEach((n, k) => (result[k % goods] += n * order.rates[i][k % goods])));
+  return result;
+}
+
+/** What the first morning makes, from two-part counts. */
+export function firstMade(order: Order, counts: Counts[]): Counts {
+  const result: Counts = order.wanted.map(() => 0);
+  counts.forEach((row, i) => result.forEach((_, good) => (result[good] += row[good] * order.rates[i][good])));
   return result;
 }
 
 export const fills = (order: Order, made: Counts) => made.every((n, i) => n >= order.wanted[i]);
+
+/**
+ * What each boat gets: the early boat takes what it needs of the first morning's goods, the last boat
+ * everything else. Without an early boat, the one boat takes everything.
+ */
+export function deliveries(order: Order, counts: Counts[]): { early: Counts | null; last: Counts } {
+  const all = totals(order, counts);
+  if (!order.early) return { early: null, last: all };
+  const wanted = order.early.wanted;
+  const early = firstMade(order, counts).map((n, good) => Math.min(n, wanted[good]));
+  return { early, last: all.map((n, good) => n - early[good]) };
+}
+
+/** Whether a plan fills every boat's order. */
+export function planFills(order: Order, counts: Counts[]): boolean {
+  const { early, last } = deliveries(order, counts);
+  return fills(order, last) && (!early || early.every((n, good) => n >= order.early!.wanted[good]));
+}
 
 /** Every way to spend up to `mornings` mornings on `goods` goods, as counts. */
 function rowChoices(goods: number, mornings: number): Counts[] {
@@ -69,6 +120,7 @@ function rowChoices(goods: number, mornings: number): Counts[] {
 
 /** A shortest plan on a small board can be enumerated by counts per workshop. */
 export function fewest(order: Order): Solution | null {
+  if (order.early) return fewestSplit(order);
   const goods = order.wanted.length;
   const workshops = order.rates.length;
   for (let mornings = 1; mornings <= MAX_MORNINGS; mornings++) {
@@ -93,6 +145,35 @@ export function fewest(order: Order): Solution | null {
       order.wanted.map(() => 0),
       [],
     );
+    if (plans.length) return { mornings, plans };
+  }
+  return null;
+}
+
+/**
+ * With an early boat, a row is its first morning's good and its later mornings' counts. Only rows that use
+ * every square are listed: a blank square never helps, so they hold every fewest-morning plan that matters.
+ */
+function fewestSplit(order: Order): Solution | null {
+  const goods = order.wanted.length;
+  for (let mornings = 1; mornings <= MAX_MORNINGS; mornings++) {
+    const later = rowChoices(goods, mornings - 1).filter((c) => sum(c) === mornings - 1);
+    const rows = Array.from({ length: goods }, (_, first) =>
+      later.map((c) => [...order.wanted.map((_, g) => (g === first ? 1 : 0)), ...c]),
+    ).flat();
+    const plans: Counts[][] = [];
+    const walk = (chosen: Counts[]) => {
+      if (chosen.length === order.rates.length) {
+        if (planFills(order, chosen)) plans.push([...chosen]);
+        return;
+      }
+      for (const row of rows) {
+        chosen.push(row);
+        walk(chosen);
+        chosen.pop();
+      }
+    };
+    walk([]);
     if (plans.length) return { mornings, plans };
   }
   return null;
@@ -207,8 +288,132 @@ const FALLBACKS: Order[] = [
   },
 ];
 
+/**
+ * Level 6's twelve authored boards (definition: harbor-orders-two-boats.md), as
+ * [rates of Oar, Anchor, Bell], early boat, last boat; each has one best plan.
+ */
+export const TWO_BOATS: [Counts[], Counts, Counts][] = [
+  [
+    [
+      [2, 1],
+      [1, 3],
+      [3, 1],
+    ],
+    [3, 4],
+    [16, 6],
+  ],
+  [
+    [
+      [3, 4],
+      [1, 3],
+      [5, 4],
+    ],
+    [6, 4],
+    [9, 12],
+  ],
+  [
+    [
+      [2, 5],
+      [3, 5],
+      [3, 1],
+    ],
+    [3, 6],
+    [16, 4],
+  ],
+  [
+    [
+      [2, 4],
+      [5, 2],
+      [2, 5],
+    ],
+    [6, 5],
+    [11, 16],
+  ],
+  [
+    [
+      [3, 1],
+      [2, 1],
+      [1, 5],
+    ],
+    [2, 6],
+    [16, 11],
+  ],
+  [
+    [
+      [1, 3],
+      [4, 5],
+      [5, 1],
+    ],
+    [6, 5],
+    [14, 9],
+  ],
+  [
+    [
+      [2, 5],
+      [3, 4],
+      [3, 2],
+    ],
+    [2, 6],
+    [14, 8],
+  ],
+  [
+    [
+      [4, 2],
+      [2, 3],
+      [4, 5],
+    ],
+    [5, 5],
+    [7, 16],
+  ],
+  [
+    [
+      [5, 4],
+      [1, 3],
+      [4, 2],
+    ],
+    [6, 3],
+    [6, 16],
+  ],
+  [
+    [
+      [3, 2],
+      [1, 2],
+      [1, 5],
+    ],
+    [3, 6],
+    [14, 6],
+  ],
+  [
+    [
+      [4, 5],
+      [1, 4],
+      [3, 2],
+    ],
+    [4, 6],
+    [9, 13],
+  ],
+  [
+    [
+      [4, 1],
+      [3, 5],
+      [1, 5],
+    ],
+    [3, 6],
+    [16, 8],
+  ],
+];
+
+export const twoBoats = (i: number): Order => {
+  const [rates, early, last] = structuredClone(TWO_BOATS[i]);
+  return { rates, wanted: last, early: { wanted: early, after: 1 } };
+};
+
 export function generate(level: number, rng: Rng): { order: Order; solution: Solution; draws: number } {
-  level = Math.min(Math.max(level, 1), 5);
+  level = Math.min(Math.max(level, 1), 6);
+  if (level === 6) {
+    const order = twoBoats(rng.int(0, TWO_BOATS.length - 1));
+    return { order, solution: fewest(order)!, draws: 1 };
+  }
   const { workshops, goods } = shape(level);
   const rules = LEVEL_RULES[level - 1];
   for (let draws = 1; draws <= 3000; draws++) {
@@ -237,26 +442,42 @@ export function generate(level: number, rng: Rng): { order: Order; solution: Sol
 /** The fallback boards, which tests hold to their level's rules. */
 export const fallback = (level: number) => structuredClone(FALLBACKS[level - 1]);
 
-export function planKey(plan: Plan, goods = 2): string {
-  return [plan[0].length, ...plan.flatMap((row) => rowCounts(row, goods))].join('/');
+/** Plans are the same when their rows' counts are; with an early boat, the first morning is counted apart. */
+export function planKey(plan: Plan, goods = 2, split = false): string {
+  return [
+    plan[0].length,
+    ...plan.flatMap((row) => (split ? splitCounts(row, goods) : rowCounts(row, goods))),
+  ].join('/');
 }
 
 export type Send =
-  | { kind: 'short'; good: Good; missing: number }
+  | { kind: 'short'; good: Good; missing: number; boat?: 'early' | 'last' }
   | { kind: 'ready' }
   | { kind: 'spare'; mornings: number; shortest: number; surplus: Counts };
 
 export function send(order: Order, solution: Solution, plan: Plan): Send {
-  const made = totals(order, planCounts(order, plan));
-  const good = made.findIndex((n, i) => n < order.wanted[i]);
-  if (good >= 0) return { kind: 'short', good, missing: order.wanted[good] - made[good] };
+  const counts = planCounts(order, plan);
+  const { early, last } = deliveries(order, counts);
+  if (early) {
+    const wanted = order.early!.wanted;
+    const good = early.findIndex((n, i) => n < wanted[i]);
+    if (good >= 0) return { kind: 'short', good, missing: wanted[good] - early[good], boat: 'early' };
+  }
+  const good = last.findIndex((n, i) => n < order.wanted[i]);
+  if (good >= 0)
+    return {
+      kind: 'short',
+      good,
+      missing: order.wanted[good] - last[good],
+      ...(early ? { boat: 'last' as const } : {}),
+    };
   const mornings = plan[0].length;
   if (mornings === solution.mornings) return { kind: 'ready' };
   return {
     kind: 'spare',
     mornings,
     shortest: solution.mornings,
-    surplus: made.map((n, i) => n - order.wanted[i]),
+    surplus: last.map((n, i) => n - order.wanted[i]),
   };
 }
 
@@ -270,7 +491,7 @@ export function nextHint(order: Order, solution: Solution, plan: Plan): Hint {
   if (mornings < solution.mornings) return { kind: 'add' };
   if (mornings > solution.mornings) return { kind: 'remove' };
   const rows = planCounts(order, plan);
-  if (fills(order, totals(order, rows))) return { kind: 'send' };
+  if (planFills(order, rows)) return { kind: 'send' };
   // Squares can change goods but cannot return to blank. Filling blanks never makes an order short.
   const playable = solution.plans.filter((plan) => plan.every((counts, i) => sum(counts) >= sum(rows[i])));
   let best = playable[0];
@@ -286,8 +507,16 @@ export function nextHint(order: Order, solution: Solution, plan: Plan): Hint {
   return { kind: 'row', row, counts: best[row] };
 }
 
-/** A shortest filling row uses each of its squares, or leaves unused squares untouched. */
-export function arrangement(counts: Counts, mornings: number): Row {
+/**
+ * A shortest filling row uses each of its squares, or leaves unused squares untouched. Two-part counts
+ * (`split`) put the first morning's good in the first square.
+ */
+export function arrangement(counts: Counts, mornings: number, split = false): Row {
+  if (split) {
+    const goods = counts.length / 2;
+    const first = counts.slice(0, goods).findIndex((n) => n > 0);
+    return [first < 0 ? null : first, ...arrangement(counts.slice(goods), mornings - 1)];
+  }
   const row: Row = [];
   counts.forEach((n, good) => {
     for (let i = 0; i < n; i++) row.push(good);
@@ -306,12 +535,31 @@ const morningsWords = (n: number) => `${n} morning${n === 1 ? '' : 's'}`;
 export const listWords = (parts: string[], joiner = 'and') =>
   parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} ${joiner} ${parts.at(-1)}`;
 
+const BOAT_WORDS = { early: 'The early boat', last: 'The last boat' } as const;
+
 export function sendWorking(result: Send): string {
-  if (result.kind === 'short') return `The order still needs ${goodsWords(result.missing, result.good)}.`;
+  if (result.kind === 'short')
+    return `${result.boat ? BOAT_WORDS[result.boat] : 'The order'} still needs ${goodsWords(result.missing, result.good)}.`;
   if (result.kind === 'ready') return 'The order is on its way.';
   const surplus = listWords(result.surplus.flatMap((n, good) => (n ? [goodsWords(n, good)] : [])));
   const extra = surplus ? ` It makes ${surplus} extra.` : '';
   return `This plan fills the order in ${morningsWords(result.mornings)}.${extra} ${morningsWords(result.shortest)} are enough.`;
+}
+
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
+const GOODS_PLURAL = ['crates', 'boats', 'lanterns'];
+
+/** A level 6 row hint in words: "The Anchor: crates in the first morning, then two mornings of boats." */
+export function splitRowWords(row: number, counts: Counts): string {
+  const goods = counts.length / 2;
+  const first = counts.slice(0, goods).findIndex((n) => n > 0);
+  const later = counts
+    .slice(goods)
+    .flatMap((n, good) =>
+      n ? [`${NUMBER_WORDS[n] ?? n} morning${n === 1 ? '' : 's'} of ${GOODS_PLURAL[good]}`] : [],
+    );
+  const start = first < 0 ? 'nothing in the first morning' : `${GOODS_PLURAL[first]} in the first morning`;
+  return `The ${WORKSHOPS[row]}: ${start}${later.length ? `, then ${listWords(later)}` : ''}.`;
 }
 
 export class RoundCredit {
@@ -319,11 +567,14 @@ export class RoundCredit {
   private readonly sent = new Set<string>();
   private readonly shown = new Set<string>();
 
-  constructor(private readonly goods = 2) {}
+  constructor(
+    private readonly goods = 2,
+    private readonly split = false,
+  ) {}
 
   miss(plan: Plan, result: Send): boolean {
     if (result.kind !== 'spare') return false;
-    const key = planKey(plan, this.goods);
+    const key = planKey(plan, this.goods, this.split);
     if (this.sent.has(key)) return false;
     this.sent.add(key);
     return missEvery(this.score);
@@ -331,7 +582,7 @@ export class RoundCredit {
 
   help(plan: Plan, hint: Hint): void {
     if (hint.kind === 'send') return;
-    const key = planKey(plan, this.goods);
+    const key = planKey(plan, this.goods, this.split);
     if (this.shown.has(key)) return;
     this.shown.add(key);
     hinted(this.score);
