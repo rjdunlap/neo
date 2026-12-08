@@ -380,16 +380,18 @@ describe('Jar Clues guess and last choice', () => {
 });
 
 describe('Jar Clues levels', () => {
-  it('has levels 1–5, the ten line at 1–2 and 5 and a plain jar at 3–4', () => {
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5]);
-    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true]);
-    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2]);
+  it('has levels 1–6, the ten line at 1–2 and 5, a plain jar at 3–4 and the half mark at 6', () => {
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true, false]);
+    expect(PLANS.map((p) => p.halfMark)).toEqual([false, false, false, false, false, true]);
+    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2, 4]);
     expect(PLANS.map((p) => [p.top, p.across])).toEqual([
       [60, 10],
       [60, 10],
       [60, 10],
       [60, 10],
       [30, 5],
+      [60, 10],
     ]);
   });
 });
