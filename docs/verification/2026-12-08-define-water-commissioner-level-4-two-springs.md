@@ -1,0 +1,5 @@
+# 2026-12-08 — Define Water Commissioner level 4, Two springs (PR #2986)
+
+**Changed:** docs only. [The Water Commissioner definition](../definitions/water-commissioner.md#level-4-two-springs-case-quarters) gains level 4, *Two springs* (case `quarters`), and takes the two-springs reading (per quarter) in its open decisions; the ancient-mediterranean study's AM5 row notes the definition; the pick-list line became a build line (`3139`).
+**Ran:** a throwaway enumeration script (not committed) over every channel subset. It first reproduced the published level 1 and level 3 counts (68 and 1,008 working plans; brute-force dry-day agreement on 276 and 6,448 plans), then for level 4 found 268 working plans, exactly one least plan of 7 channels, 5 stuck plans, no working plan under the joint reading, brute-force dry-day agreement (three drops in one pool, each from either spring) on all 5,220 plans that wet every outlet, the trap faults in the definition's table, and no layout problems in either mirror. `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** typecheck, unit tests, build and browser suites: docs only, nothing to run them on.

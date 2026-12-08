@@ -311,8 +311,109 @@ The traps give these results, pinned by test:
 
 New level on the existing interaction plus one new control (the tag): typecheck; the game folder's unit tests with the level-3 enumeration, brute-force dry day, trap faults, sign hints and layout (the enumeration is 131,072 plans, well under a second); levels 1–2 counts unchanged; one filtered scripted play of level 3 (`watercommissioner` suite) with the unsigned miss, one works-with-extras opening and a sign hint; one upright phone screenshot (390 × 844); `fingerdemo` at level 3; `npm run game-docs`.
 
+## Level 4, *Two springs* (case `quarters`)
+
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2986](https://github.com/rjdunlap/neo/pull/2986), branch `claude/define-water-commissioner-two-springs`). Docs only; not built.
+
+**What changes.** The town has two springs and two quarters, west and east. Each fountain, bath and house belongs to one quarter. The town's rule now reads: **each quarter's fountains run before any bath or house in that quarter**, whichever spring the water comes from. The west spring stands high above the west quarter; the east spring is lower and closer to the east fountain. The commissioner decides which spring serves which quarter, where channels **split** to feed two outlets, and where they may **join**: joining two springs' water above a quarter's fountains is fine, but joining it below them lets one quarter's water reach the other quarter's houses past their fountain. The learning is the same order constraint over a network with two sources: the rule is about each quarter's fountains, so the commissioner checks every path into a quarter, from either spring.
+
+**The reading taken (the open decision's question).** The open decision asked whether *fountains first* holds for each spring's water separately or for all of it together. This definition takes a third reading, **per quarter**, and records why:
+- **All together** (every bath and house after every fountain, town-wide) makes this slope unsolvable: the west quarter's lower fountain F2 and the east fountain F3 stand at the same height, so no falling chain can pass both, and the enumeration finds **no** working plan. On slopes where a joint chain does exist, the second spring can only join at or above the top fountain, so the least plan never needs it.
+- **Each spring separately** (a spring's baths and houses wait only for the fountains that spring's water happens to reach) has a loophole: lay the second spring straight to a house and never to a fountain, and the house drinks first on a dry day with nothing to wait for.
+- **Per quarter** has neither problem. Where a fountain stands decides whose water must pass it, so no plan can dodge it, and each quarter can have its own spring. At levels 1–3 every point is in one quarter, so the rule there is unchanged.
+
+This is the definition's default, reversible before the build (see *Open decisions*).
+
+### Points and slots
+
+| Point | Kind | Quarter | Height | (x, y) |
+| --- | --- | --- | --- | --- |
+| S1 | spring | none | 9 | (2, 0) |
+| A | basin | none | 8 | (4.5, 1) |
+| S2 | spring | none | 7 | (6.5, 2) |
+| F1 | fountain | west | 7 | (0.5, 2.5) |
+| E | basin | none | 6 | (4, 3.5) |
+| F2 | fountain | west | 5 | (1.5, 5) |
+| F3 | fountain | east | 5 | (5.5, 4.5) |
+| D | basin | none | 3 | (3.5, 7) |
+| B | bath | west | 3 | (0, 7.5) |
+| H1 | house | west | 2 | (1.5, 9) |
+| H2 | house | east | 1 | (5.5, 9.5) |
+
+Springs and basins belong to no quarter: water passes through them.
+
+Seventeen slots: S1–F1, S1–A, A–F1, A–E, S2–E, S2–F3, F1–F2, E–F2, E–F3, F2–F3 (flat), F2–B, F2–D, F3–D, F3–H2, D–H1, D–H2, B–H1.
+
+The least plan, 7 channels: **S1–F1, F1–F2, F2–B, F2–D, D–H1** from the west spring, and **S2–F3, F3–H2** from the east spring. The traps:
+- **S2–E, E–F2** joins the east spring's water into the west chain below F1, so the bath and the west house can drink before F1.
+- **F2–D, D–H2** (or **F3–D, D–H2**) joins at basin D below the fountains: west water reaches the east house past F3.
+- **F3–D, D–H1** feeds the west house from the east quarter, past F1 and F2.
+- **F2–F3** is flat: the joint-reading try of hanging the east fountain below the west one.
+- **B–H1** asks a bath to pass water on.
+- **S1–A, A–E, E–F3** works, but serves the east fountain from the west spring in three channels where the east spring needs one.
+
+The layout passes every check in *Layout* above (no crossings, 0.6 point–slot clearance, 1.3 point spacing, 0.8 midpoint spacing, higher drawn higher), checked by script while writing this, for the mirrored layout too. The build keeps the same freedom to stretch, shift or mirror and pins it in the layout test. F1 at the left keeps the home corner clear unmirrored, as level 3's A does; the mirrored layout puts S2 there and shifts it as levels 1–2 shift their corner points.
+
+### Rule changes (`logic.ts`), level 4 only in effect
+
+- **Quarters.** Each outlet gains an optional `quarter`; points without one (levels 1–3) share a single quarter, so nothing changes there.
+- **Springs.** `wet`, `reachable` and the drop walk start from every spring. A spring passes water on like a basin, and no slot carries water into a spring.
+- **Fountains first,** per quarter: for every bath or house X and every reachable fountain F **in X's quarter**, every path of laid, falling channels **from any spring** to X passes through F. The test is to remove F and check that no bath or house of F's quarter is still wet.
+- **Dry day.** As at levels 1–3, the town gets exactly as many drops as there are reachable fountains (three at level 4), now one shared pool: each drop may come from either spring. The dry-day condition is: no bath or house drinks while a fountain of its own quarter is not full. The per-quarter rule is that condition exactly. A path from either spring that avoids F passes at most the other two fountains, so all three drops can come from that spring, fill those two and reach X before F is full. Conversely, a drop passes F only once F is full.
+- **`fault`.** The order is unchanged (`dry`, then `first`). `first` scans the springs from higher to lower and, for each, the fountains from highest to lowest, and names the first fountain some path from that spring skips, with the first bath or house of that fountain's quarter that the path reaches, in the case's outlet order. `first` gains a `spring` field so the pet can point at where the water comes from.
+- **`least`, `verdict`** enumerate the 2^17 = 131,072 channel subsets as before. There are no signs at level 4.
+- **`channelHint`**: the "water order" of rule 1 walks the least plan from the higher spring first (S1–F1, F1–F2, F2–B, F2–D, D–H1), then from the lower spring (S2–F3, F3–H2), breadth first, ties broken by slot order. Rule 2 and the pinned property (the symmetric difference with the least plan shrinks by exactly one with every followed hint) are unchanged.
+
+### Facts proved by exhaustive enumeration (checked by script while writing this, over all 2^17 = 131,072 channel subsets; pin by test)
+
+The script first reproduced the published counts for levels 1 and 3 (68 and 1,008 working plans, and the brute-force agreement on 276 and 6,448 plans).
+
+| | Level 4 |
+| --- | --- |
+| Unreachable outlets | none |
+| Plans that wet every outlet | 5,220 |
+| Working plans | 268 |
+| Working plans by size | 7:1, 8:10, 9:41, 10:80, 11:81, 12:43, 13:11, 14:1 |
+| Least size, and how many | 7, exactly 1 (uses both springs) |
+| Working plans that use no channel from the east spring | 12, the shortest 9 channels (2 such plans) |
+| Working plans that use no channel from the west spring | none (F1 is out of the east spring's reach) |
+| Working plans above the least where **no single channel can be lifted** | exactly 5: S1–A, A–F1 in place of S1–F1; S1–A, A–E, E–F3 in place of S2–F3; S2–E, E–F3 in place of S2–F3; the first swap with each of the other two |
+| Every slot laid | fails *fountains first* at F1 (the bath and the west house, from the west spring via A–E–F2) |
+| Brute-force dry day (three drops, each from either spring, every way they could fork) agrees with the per-quarter rule | on all 5,220 plans that wet every outlet |
+| Under the joint reading (every fountain before every bath and house) | no working plan |
+
+The traps give these results, pinned by test:
+
+| Plan | Result |
+| --- | --- |
+| the least plan | works, finish |
+| the least plan with S2–E and E–F2 added | `first` at F1, from the east spring: bath and the west house |
+| S1–F1, F1–F2, F2–B, F2–D, D–H1, D–H2, S2–F3 | `first` at F3, from the west spring: the east house |
+| the least plan with F3–D and D–H2 in place of F3–H2 | `first` at F3, from the west spring: the east house |
+| S1–F1, F1–F2, F2–B, S2–F3, F3–H2, F3–D, D–H1 | `first` at F1, from the east spring: the west house |
+| the least plan with F2–F3 and F3–H2 in place of S2–F3 | `dry`, F3 (the flat channel) |
+| the least plan with B–H1 in place of F2–D, D–H1 | `dry`, H1 |
+| the least plan with S1–A, A–E, E–F3 in place of S2–F3 | works, stuck: "A shorter plan takes a different way" |
+| the least plan with S2–E, E–F3 added | works, `extra` |
+
+### Screen, voice and how-to
+
+- **The quarters on screen.** Never by colour alone: every fountain, bath and house carries its quarter's pennant (west a triangle, east a swallowtail), and a faint low wall runs down the lower slope between the quarters. The wall is drawing only; channels cross it, and the build places it so it crosses no point and no slot mark, pinned in the layout test. Tapping a point speaks its quarter: "Fountain, height five, east quarter."
+- **Two springs** share the day's three drops, drawn in a row between them. On opening, each drop leaves from a spring whose water, in her plan, reaches the highest fountain not yet full (ties in the case's point order; the higher spring when both reach it) and is routed to that fountain, so a working plan's dry day shows only fountains filling, as at levels 1–3. When *fountains first* fails, the first drop instead leaves from the spring `fault` names along the path it names, so she sees the bath or house drink early.
+- **The `first` explanation** points at the skipped fountain, the outlet and the spring the water came from. New line: "On a dry day, this could drink before its own quarter's fountain." The other fault, hint and works-with-extras lines are unchanged.
+- **Voice lines** (new, in `voice.ts`; unrendered, like level 3's): the level 4 instruction the pet repeats, "Two springs. Each quarter's fountains run before its own baths and houses."; the quarter names "west quarter" and "east quarter" for point taps; the `first` line above; the level 4 finish line, "Fewest channels. Each quarter's fountains run first."
+- **How-to card** level 4: "Two springs, two quarters. Each quarter's fountains must run before its own bath and houses. Join channels above the fountains, never below."
+- **`describeLevel(4)`**: `"Two springs: serve two quarters with the fewest channels, each quarter's fountains before its own baths and houses"`.
+- **Bands.** `grownup` 1–4 (`TOP = 4`). No school access change.
+- **Ghost finger, level 4.** Lay S1–F1, F1–F2, F2–B, F2–D, D–H1, D–H2 and S2–F3, then open the spring: the `first` miss at F3 for the east house, west water having joined at D. Lift D–H2, lay F3–H2 and open again to finish. The how-to card's ghost plays the clean version: the least plan in water order, then Open.
+
+### Check tier (for the build)
+
+A new level on the existing interaction, with no new control (the pennants and wall are drawing): typecheck; the game folder's unit tests with the level-4 enumeration, the brute-force dry day, the joint-reading count, the trap faults, hints from the empty, all-slots and trap plans, and the layout with the wall; levels 1–3 counts unchanged; one filtered scripted play of level 4 (`watercommissioner` suite) with one wrong opening and one works-with-extras opening; one upright phone screenshot (390 × 844); `fingerdemo` at level 4; `npm run game-docs`.
+
 ## Open decisions
 
 - **School access.** The default is `grownup` only. If the lands test and a read-through suggest level 1 is within reach of an older school child, the build may add `school` level 1, a one-line change, and say so.
-- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll). Two springs and a seeded generator stay later; each needs its own enumeration test proving one least plan and its stuck-plan count. Two springs also needs a decision first: whether *fountains first* holds for each spring's water separately (two districts) or for all of it together, since under the joint reading the second spring can only join at or above the top fountain and the least plan would never use it.
+- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll) and two springs as [level 4](#level-4-two-springs-case-quarters). A seeded generator stays later; it needs its own enumeration test proving one least plan and its stuck-plan count for every case it emits.
+- **The two-springs reading.** Level 4 takes the per-quarter reading, for the reasons given in its section. It is reversible before the build: the joint reading would need a different slope (this one has no working plan under it), and the per-spring reading would need a rule against a spring that feeds a house without passing any fountain.
 - **The one historical line.** It is kept only if the build's source check supports it.
