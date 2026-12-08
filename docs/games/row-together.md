@@ -2,9 +2,9 @@
 
 <!-- generated: from src/games/row-together; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `row-together` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `row-together` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** Notice how a tap moves the raft, Row in time with a partner, Choose left or right to steer, Look ahead and steer around a lily pad, Match a picture to a sign and steer to it
+**Skills:** Notice how a tap moves the raft, Row in time with a partner, Choose left or right to steer, Look ahead and steer around a lily pad, Match a picture to a sign and steer to it, Count on to find how many more, and steer to that crate
 
 | Band | Levels, easiest first |
 | --- | --- |
@@ -12,6 +12,7 @@
 | toddler | 2–3 |
 | preschool | 3–4 |
 | pre-K | 4–5 |
+| school | 5–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,12 +21,13 @@
 | 3 | Row to the jetty |
 | 4 | Lily pads |
 | 5 | Follow the picture |
+| 6 | Just enough |
 
 <!-- end generated -->
 
 **Starts as:** Tap anywhere to dip both oars, splash and play a note as a log raft carries a picnic to a friend.
 
-**Grows into:** Row one oar each with a grown-up or the pet, then choose the oar opposite the jetty to steer there, then steer around a floating lily pad, then match a picture on a board to the sign at one of two jetties.
+**Grows into:** Row one oar each with a grown-up or the pet, then choose the oar opposite the jetty to steer there, then steer around a floating lily pad, then match a picture on a board to the sign at one of two jetties, then count on to the crate of apples that makes the order.
 
 ## Design notes
 
@@ -39,3 +41,5 @@
 - Level 5, *Follow the picture* (pre-K 4 to 5): the river splits round a sandy island into two channels, each ending at a jetty with a sign (star, shell, crab or feather). A picture board stands on a post on the island, where the river splits, and says which sign gets the basket; the basket carries a small picture tag too. The board is not on the start dock as the definition said, because a 120-unit board below the raft collides with the two 200-unit oar pads on phones. Board 96 and signs 104 scene units stay at least 70 view units at the smallest scale (`upright.test.ts`); signs sit beside the friend on each jetty.
 - Four authored trips with a seeded round mirror. A miss is reaching the island's nose after rowing into the wrong channel, once per trip, with a spoken explanation; the other friend shakes its sign and the raft drifts round to the right jetty. Watching is never a miss. After two misses, each new trip starts with the board and matching sign pulsing, a dotted line into the channel and the steering oar glowing, counted as one hint per trip.
 - The four picture names are device speech with the name passed as plain slot text, not separate voice lines. The dock arrow between trips shows the next trip's board and signs while it waits. The ghost finger touches at 0.5, 1.3 and 2.1 seconds, then the arrow.
+- Level 6, *Just enough* (school 5 to 6): the level 5 island fork with a floating crate of apples moored in each channel. An order card and slot row say how many the far friend wants, and a load tag shows what the raft carries; she counts on to the crate that makes the order. Four authored trips: the first two stay within ten, the last two cross ten. Every trip waits at the start dock with the arrow, and the trip's instruction plays when the arrow appears so she counts while it waits. The round finishes right after the fourth delivery is settled at the jetty, with no extra arrow tap.
+- A miss is rowing into the wrong crate, once per trip. The pet corrects it at the jetty: if short, the pet counts on and hands the missing apples over; if too many, the extras hop back to the pet. Watching is never a miss. After two misses, each trip starts with the pet counting on in the slot row, the right crate pulsing, a dotted channel and the oar glowing, counted as one hint. `sfx.pop` needs an integer step. Screenshots: `docs/screenshots/row-together-6/`.

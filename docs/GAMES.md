@@ -82,7 +82,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Row Together
 
-*lap–pre-K* · [Row Together](games/row-together.md)
+*lap–school* · [Row Together](games/row-together.md)
 
 ## Music Mountain
 
