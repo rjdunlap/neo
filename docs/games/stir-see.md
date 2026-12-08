@@ -29,7 +29,7 @@
 
 ## Design notes
 
-Built from [the definition](../definitions/stir-and-see.md) (levels 1–5); level 6, How many spoons?, waits on its science reviewer and IDs from 6 are kept for it.
+Built from [the definition](../definitions/stir-and-see.md) (levels 1–5); level 6, How many spoons?, is [defined](../definitions/stir-and-see-spoons.md) with its solubility sources cited, not yet built.
 
 - **The model** (`logic.ts`): an authored outcome table for six materials, and `stir()`, which keeps a vanished thing as a shimmer, grows a heap in spoons and keeps a floater in one piece. The water level is not state.
 - **Level 3 accounting:** a wrong cup is one miss, counted once per question per cup (the same wrong cup again shows it again but counts nothing). Every wrong tap gives the clue for the outcome asked for; the second wrong tap makes the right cup glow and counts one hint; the third is a supported finish (the pet taps the right cup). With only two wrong cups per question, "third wrong tap" counts repeats.
