@@ -1,0 +1,36 @@
+// What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
+// No line says anything died out (docs/deep-dives/subjects/deep-time.md, decision 3).
+export const VOICE = {
+  'game.time-zoom': ['Time zoom!'],
+  'timezoom.instruct': ['Zoom in to the piece of the line where it lived, then hang it.'],
+  'timezoom.earth': [
+    "This line is all of Earth's story, from Earth forming, about 4 and a half billion years ago, to now.",
+  ],
+  'timezoom.card.stromatolites': [
+    'Stromatolites, the oldest known fossils of living things, about 3 and a half billion years ago.',
+  ],
+  'timezoom.card.anomalocaris': ['Anomalocaris, 510 to 505 million years ago.'],
+  'timezoom.card.stegosaurus': ['Stegosaurus, 152 to 145 million years ago.'],
+  'timezoom.card.iguanodon': ['Iguanodon, 140 to 110 million years ago.'],
+  'timezoom.card.tyrannosaurus': ['Tyrannosaurus, 68 to 66 million years ago.'],
+  'timezoom.view': ['From {from} to {to} years ago.'],
+  'timezoom.viewNow': ['From {from} years ago to now.'],
+  'timezoom.older': ['{name} lived {dates}. This piece is {piece}, {how}.'],
+  'timezoom.younger': ['{name} lived {dates}. This piece is {piece}, not long enough ago.'],
+  'timezoom.pickFirst': ['Tap the piece where it lived first.'],
+  'timezoom.hang': ['Now it has room. Drag the card onto the line where it lived, then tap Hang it.'],
+  'timezoom.dragFirst': ['Drag the card onto the line first.'],
+  'timezoom.nearer': ['{name} lived {dates}. That is nearer now than the {mark} mark.'],
+  'timezoom.olderMark': ['{name} lived {dates}. That is older than the {mark} mark.'],
+  'timezoom.glowPiece': ['Look, the glowing piece holds its dates.'],
+  'timezoom.glowLine': ['Look, the glowing part of the line is where it goes.'],
+  'timezoom.hung': ['{name}, {dates}. It fits here.'],
+  'timezoom.next': ["Back to Earth's whole line. Here is another card."],
+  'timezoom.finish.dino': [
+    "{name} is in this thin end of Earth's story. Most of Earth's story came before the dinosaurs.",
+  ],
+  'timezoom.finish.anomalocaris': ["Most of Earth's story came before Anomalocaris too."],
+  'timezoom.finish.stromatolites': ["Stromatolites are near the start of Earth's story."],
+  'timezoom.finish2': ['{older} lived long, long before {younger}.'],
+  'timezoom.birds': ['Birds are dinosaurs too, the ones living today.'],
+};

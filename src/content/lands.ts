@@ -414,6 +414,7 @@ export const LANDS: readonly Land[] = [
       'orbit-garden',
       'roll-table',
       'zoom-walk',
+      'time-zoom',
     ],
   },
   {

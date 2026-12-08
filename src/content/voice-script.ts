@@ -202,6 +202,7 @@ import { VOICE as thoughtBubblesVoice } from '../games/thought-bubbles/voice.ts'
 import { VOICE as tideLineVoice } from '../games/tide-line/voice.ts';
 import { VOICE as tideTablesVoice } from '../games/tide-tables/voice.ts';
 import { VOICE as tilePairsVoice } from '../games/tile-pairs/voice.ts';
+import { VOICE as timeZoomVoice } from '../games/time-zoom/voice.ts';
 import { VOICE as timelineTrailVoice } from '../games/timeline-trail/voice.ts';
 import { VOICE as toyDrawerVoice } from '../games/toy-drawer/voice.ts';
 import { VOICE as trackwayTalesVoice } from '../games/trackway-tales/voice.ts';
@@ -940,6 +941,7 @@ export const SCRIPT = {
   ...tideLineVoice,
   ...tideTablesVoice,
   ...tilePairsVoice,
+  ...timeZoomVoice,
   ...timelineTrailVoice,
   ...toyDrawerVoice,
   ...trackwayTalesVoice,

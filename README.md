@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (18), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (35) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (18), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (36) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 230 games; the 194 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 197 games, and "grown-up" (13 and up) is played by 83 games: the 36 grown-up puzzles and 47 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 231 games; the 195 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 198 games, and "grown-up" (13 and up) is played by 84 games: the 36 grown-up puzzles and 48 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -269,6 +269,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 6 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 | [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
 | [Zoom Walk](docs/games/zoom-walk.md) | school–grown-up | Tinker Lab | 7 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
+| [Time Zoom](docs/games/time-zoom.md) | school–grown-up | Tinker Lab | 2 | Earth's whole story on one long line, from Earth forming (about 4.5 billion years ago) to now. A painted card's dates are thinner than the card at that scale, so she taps the piece that holds them and presses Zoom in, does it again in the opened billion years, then drags the card onto the 200-million-year close view and presses Hang it. |
 
 <!-- end generated -->
 

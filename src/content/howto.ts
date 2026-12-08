@@ -203,6 +203,7 @@ import { HOW_TO as thoughtBubblesHowTo } from '../games/thought-bubbles/howto.ts
 import { HOW_TO as tideLineHowTo } from '../games/tide-line/howto.ts';
 import { HOW_TO as tideTablesHowTo } from '../games/tide-tables/howto.ts';
 import { HOW_TO as tilePairsHowTo } from '../games/tile-pairs/howto.ts';
+import { HOW_TO as timeZoomHowTo } from '../games/time-zoom/howto.ts';
 import { HOW_TO as timelineTrailHowTo } from '../games/timeline-trail/howto.ts';
 import { HOW_TO as toyDrawerHowTo } from '../games/toy-drawer/howto.ts';
 import { HOW_TO as trackwayTalesHowTo } from '../games/trackway-tales/howto.ts';
@@ -450,6 +451,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'tide-line': tideLineHowTo,
   'tide-tables': tideTablesHowTo,
   'tile-pairs': tilePairsHowTo,
+  'time-zoom': timeZoomHowTo,
   'timeline-trail': timelineTrailHowTo,
   'toy-drawer': toyDrawerHowTo,
   'trackway-tales': trackwayTalesHowTo,
