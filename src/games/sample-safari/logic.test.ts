@@ -7,6 +7,8 @@ import {
   SafariRound,
   WINDOWS,
   allLayouts,
+  branchCases,
+  branchPositions,
   doubledOf,
   judge,
   marksOf,
@@ -52,6 +54,7 @@ const plan2 = (layout: Layout, claim: ClaimId): RoundPlan => ({
   pip: null,
   chips: [],
   twice: null,
+  covered: [],
 });
 const plan3 = (layout: Layout, side: 'sun' | 'shade', truth: ClaimId): RoundPlan => ({
   level: 3,
@@ -61,6 +64,7 @@ const plan3 = (layout: Layout, side: 'sun' | 'shade', truth: ClaimId): RoundPlan
   pip: side,
   chips: [pipClaim(side), side === 'sun' ? 'sun-every-leaf' : 'shade-every-star', truth],
   twice: null,
+  covered: [],
 });
 const plan4 = (layout: Layout, side: 'sun' | 'shade'): RoundPlan => ({
   level: 4,
@@ -70,6 +74,7 @@ const plan4 = (layout: Layout, side: 'sun' | 'shade'): RoundPlan => ({
   pip: side,
   chips: ['meadow-most-leaf', 'meadow-most-star', 'meadow-half-leaf'],
   twice: doubledOf(layout, side === 'sun' ? 'leaf' : 'star'),
+  covered: [],
 });
 /** Every level 4 case: both mirrors, both marks, eight layouts each. */
 const CASES4 = MIRRORS.flatMap((m) =>
@@ -475,7 +480,7 @@ describe('planRound', () => {
       kinds.add(sideOfClaim(planRound(2, new Rng(seed)).claims[0]) === 'meadow' ? 'meadow' : 'side');
     expect(kinds.size).toBe(2);
     expect(planRound(0, new Rng(5)).level).toBe(1);
-    expect(planRound(9, new Rng(5)).level).toBe(5);
+    expect(planRound(9, new Rng(5)).level).toBe(6);
   });
 });
 
@@ -621,6 +626,7 @@ const plan5 = (layout: Layout): RoundPlan => ({
   pip: 'path',
   chips: [],
   twice: null,
+  covered: [],
 });
 
 describe('level 5, A path report that turns out right', () => {
@@ -738,6 +744,169 @@ describe('level 5, A path report that turns out right', () => {
         { stamp: 'yes' },
       ]);
       expect([r.hints, r.misses]).toEqual([5, 0]);
+    }
+  });
+});
+
+/** Every level 6 case: both mirrors, 48 each (Pip's side, branch row, covered odd card, the other side's odd card). */
+const CASES6 = MIRRORS.flatMap((m) => branchCases(m));
+const plan6 = (c: (typeof CASES6)[number]): RoundPlan => ({
+  level: 6,
+  layout: c.layout,
+  claims: [c.side === 'sun' ? 'sun-every-leaf' : 'shade-every-star'],
+  windows: [...WINDOWS],
+  pip: c.side,
+  chips: [],
+  twice: null,
+  covered: branchPositions(c.layout.sunLeft, c.side, c.row),
+});
+const otherSide = (side: 'sun' | 'shade') => (side === 'sun' ? 'shade' : 'sun');
+const claimsOf = (side: 'sun' | 'shade') =>
+  side === 'sun'
+    ? { every: 'sun-every-leaf', most: 'sun-most-leaf', some: 'sun-some-star' }
+    : { every: 'shade-every-star', most: 'shade-most-star', some: 'shade-some-leaf' };
+
+describe('level 6, A window that changes', () => {
+  it("has 96 cases, the branch on a non-path row of Pip's side with the side's odd card under it", () => {
+    expect(CASES6).toHaveLength(96);
+    expect(new Set(CASES6.map((c) => JSON.stringify(c))).size).toBe(96);
+    for (const c of CASES6) {
+      const covered = branchPositions(c.layout.sunLeft, c.side, c.row);
+      expect(covered).toHaveLength(2);
+      for (const p of covered) {
+        expect(onPath(p)).toBe(false);
+        expect(sideOf(c.layout.sunLeft, p)).toBe(c.side);
+      }
+      const marks = marksOf(c.layout);
+      const mark: Mark = c.side === 'sun' ? 'leaf' : 'star';
+      const four = sidePositions(c.layout.sunLeft, c.side).filter((p) => !covered.includes(p));
+      expect(
+        four.every((p) => marks[p] === mark),
+        "Pip's four all carry Pip's mark",
+      ).toBe(true);
+      expect(covered.filter((p) => marks[p] !== mark)).toHaveLength(1);
+    }
+  });
+
+  it('planRound(6) draws only from the case set, deterministically, and reaches every case', () => {
+    const keys = new Set(CASES6.map((c) => JSON.stringify([c.layout, c.side, plan6(c).covered])));
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 400; seed++) {
+      const p = planRound(6, new Rng(seed));
+      expect(planRound(6, new Rng(seed))).toEqual(p);
+      expect(p.claims).toEqual([p.pip === 'sun' ? 'sun-every-leaf' : 'shade-every-star']);
+      const k = JSON.stringify([p.layout, p.pip, p.covered]);
+      expect(keys.has(k), k).toBe(true);
+      seen.add(k);
+    }
+    expect(seen.size).toBeGreaterThan(80);
+    for (let seed = 0; seed < 200; seed++) expect(planRound(6, new Rng(seed)).covered).toHaveLength(2);
+  });
+
+  it("judge matches the definition's table in all 96 cases", () => {
+    for (const c of CASES6) {
+      const { sunLeft } = c.layout;
+      const marks = marksOf(c.layout);
+      const covered = branchPositions(sunLeft, c.side, c.row);
+      const four = sidePositions(sunLeft, c.side).filter((p) => !covered.includes(p));
+      const ids = claimsOf(c.side);
+      const j = (id: string, extra: WindowId[]) => {
+        const seen = new Set([...four, ...seenBy(sunLeft, extra)].filter((p) => !covered.includes(p)));
+        return judge(id as ClaimId, marks, seen, sunLeft);
+      };
+      for (const extra of [[], ['path'], [otherSide(c.side)], ['path', otherSide(c.side)]] as WindowId[][]) {
+        expect(j(ids.every, extra)).toBe('cant');
+        expect(j(ids.most, extra)).toBe('yes');
+        expect(j(ids.some, extra)).toBe('cant');
+      }
+      for (const id of [...CLAIM_IDS].filter((i) => CLAIMS[i].scope !== c.side))
+        expect(j(id, []), id).toBe('cant');
+      const whole = new Set(sidePositions(sunLeft, c.side));
+      expect(judge(ids.every as ClaimId, marks, whole, sunLeft)).toBe('no');
+      expect(judge(ids.most as ClaimId, marks, whole, sunLeft)).toBe('yes');
+      expect(judge(ids.some as ClaimId, marks, whole, sunLeft)).toBe('yes');
+    }
+  });
+
+  it("Pip's look counts only four cards; Pip's window is offered again only after the branch moves", () => {
+    for (const c of CASES6) {
+      const r = new SafariRound(plan6(c));
+      const covered = r.plan.covered;
+      expect(r.seen.size).toBe(4);
+      for (const p of covered) expect(r.seen.has(p)).toBe(false);
+      expect(r.branchDown).toBe(true);
+      expect(r.phase).toBe('stamp');
+      expect(r.openWindows).toEqual([]);
+      r.stamp('cant');
+      expect(r.branchDown).toBe(false);
+      expect(r.seen.size).toBe(4);
+      for (const p of covered) expect(r.seen.has(p)).toBe(false);
+      expect(r.openWindows).toEqual([...WINDOWS]);
+    }
+  });
+
+  it("step 1: Can't tell yet is free and moves the branch; Yes and No are one miss each naming the branch", () => {
+    for (const c of CASES6) {
+      const r = new SafariRound(plan6(c));
+      expect(r.branchMiss('yes')).toEqual({ line: 'sample.miss.branch' });
+      expect(r.branchMiss('no')).toEqual({ line: 'sample.miss.branch' });
+      expect(r.stamp('yes')).toMatchObject({ kind: 'miss', answer: 'cant' });
+      expect(r.stamp('no')).toMatchObject({ kind: 'miss', answer: 'cant', glow: true });
+      expect(r.branchDown).toBe(true);
+      expect(r.stamp('cant')).toEqual({ kind: 'right', stamp: 'cant', next: 'look' });
+      expect(r.misses).toBe(2);
+    }
+  });
+
+  it("step 2: after the path or the other side Can't tell yet is free; Yes and No name the two the branch hid", () => {
+    for (const c of CASES6)
+      for (const w of ['path', otherSide(c.side)] as WindowId[]) {
+        const r = new SafariRound(plan6(c));
+        r.stamp('cant');
+        expect(r.look(w).kind).toBe('looked');
+        expect(r.answer).toBe('cant');
+        expect(r.branchMiss('yes')).toEqual({ line: 'sample.miss.hidtwo' });
+        expect(r.branchMiss('no')).toEqual({ line: 'sample.miss.hidtwo' });
+        expect(r.stamp('no')).toMatchObject({ kind: 'miss' });
+        expect(r.stamp('yes')).toMatchObject({ kind: 'miss' });
+        expect(r.stamp('cant')).toMatchObject({ kind: 'right', next: 'look' });
+        expect(r.misses).toBe(2);
+        expect(r.openWindows).toEqual(WINDOWS.filter((x) => x !== w));
+      }
+  });
+
+  it("step 3: through Pip's window No finishes once; Yes and Can't tell yet are one miss each with their reasons", () => {
+    for (const c of CASES6) {
+      const r = new SafariRound(plan6(c));
+      r.stamp('cant');
+      r.look('path');
+      r.stamp('cant');
+      r.look(c.side);
+      for (const p of sidePositions(c.layout.sunLeft, c.side)) expect(r.seen.has(p)).toBe(true);
+      expect(r.answer).toBe('no');
+      expect(r.branchMiss('yes')).toEqual({ line: 'sample.miss.seen' });
+      expect(r.branchMiss('cant')).toEqual({ line: 'sample.miss.all' });
+      const n = r.seenCounts(c.side);
+      expect(c.side === 'sun' ? [n.leaf, n.star] : [n.star, n.leaf]).toEqual([5, 1]);
+      expect(r.stamp('yes')).toMatchObject({ kind: 'miss', answer: 'no' });
+      expect(r.stamp('cant')).toMatchObject({ kind: 'miss', answer: 'no' });
+      expect(r.stamp('no')).toEqual({ kind: 'right', stamp: 'no', next: 'done' });
+      expect(r.stamp('no').kind).toBe('refused');
+      expect(r.misses).toBe(2);
+    }
+  });
+
+  it("hints (and the ghost finger, which follows them) finish within three: Can't tell yet, Pip's window, No", () => {
+    for (const c of CASES6) {
+      const r = new SafariRound(plan6(c));
+      const seq: HintTarget[] = [];
+      while (r.phase !== 'done') {
+        const t = r.takeHint()!;
+        seq.push(t);
+        expect(apply(r, t)).toBe(true);
+      }
+      expect(seq).toEqual([{ stamp: 'cant' }, { window: c.side }, { stamp: 'no' }]);
+      expect([r.hints, r.misses]).toEqual([3, 0]);
     }
   });
 });
