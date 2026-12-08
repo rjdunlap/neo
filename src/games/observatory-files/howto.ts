@@ -5,9 +5,9 @@ export const HOW_TO: GameHowTo = {
   goal: 'Set an invented model until it agrees with every record.',
   steps: [
     { from: 1, to: 3, text: 'The arrows turn the sky one step; the land stays put.' },
-    { from: 6, to: 6, text: 'The arrows turn the sky one step; the land stays put.' },
+    { from: 6, to: 7, text: 'The arrows turn the sky one step; the land stays put.' },
     { from: 1, to: 3, text: 'Dock or hilltop changes what the tree and hill hide.' },
-    { from: 6, to: 6, text: 'Dock or hilltop changes what the tree and hill hide.' },
+    { from: 6, to: 7, text: 'Dock or hilltop changes what the tree and hill hide.' },
     {
       from: 4,
       to: 4,
@@ -41,12 +41,17 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'A new file each round: can’t tell while two fit, then pick the one question that tells them apart.',
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'A new file each round: can’t tell while two fit, and the face-down drawing turns over.',
+    },
   ],
   finish: [
     { from: 4, to: 4, text: 'The one age that fits every snapshot, claimed with the tick.' },
     { from: 5, to: 5, text: 'The one setting that fits every photo, claimed with the tick.' },
     { from: 1, to: 3, text: 'The one setting that fits every drawing, claimed with the tick.' },
-    { from: 6, to: 6, text: 'The one setting that fits every drawing, claimed with the tick.' },
+    { from: 6, to: 7, text: 'The one setting that fits every drawing, claimed with the tick.' },
   ],
   note: [
     {
@@ -66,7 +71,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 6,
-      to: 6,
+      to: 7,
       text: 'Claiming a setting a drawing rules out is one miss, and that drawing is outlined. A setting that might fit, or a question that would not help, is free. Two misses or Show a hint glow the next step: one hint per case. Nothing here is a real star.',
     },
   ],

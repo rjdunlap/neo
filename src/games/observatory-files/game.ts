@@ -1,5 +1,5 @@
-// Observatory Files levels 1–6 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
-// watcher stood until one lettered setting fits every drawing (level 6 seeds a new file each round); at level 4, set an invented cluster's age until it fits
+// Observatory Files levels 1–7 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// watcher stood until one lettered setting fits every drawing (levels 6 and 7 seed a new file each round); at level 4, set an invented cluster's age until it fits
 // every snapshot; at level 5, set a dust cloud and switch between eye and infrared views until one setting fits every photo.
 // Never import ./index from here (G3c).
 import { Container, Graphics, Rectangle } from 'pixi.js';
@@ -49,6 +49,7 @@ const INSTRUCT: Record<number, LineId> = {
   4: 'observatory.instruct.4',
   5: 'observatory.instruct.5',
   6: 'observatory.instruct.6',
+  7: 'observatory.instruct.7',
 };
 /** The cluster file's reply to a Look closer that does not help: the look both surviving ages share. */
 const SAME: Record<Look, LineId> = {
