@@ -1,1 +1,0 @@
-**Define `harbor-orders` a fourth workshop** (docs only; from [Harbor Orders](../../definitions/harbor-orders.md#build-batches)' later proposals): a grown-up level with four workshops, which needs its own layout check on the phone views (four rows of squares, signs and the controls above the caption band) and its own case rules.
