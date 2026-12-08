@@ -1,0 +1,7 @@
+# 2026-12-08 — Define Water Commissioner level 5, A new slope (PR #2997)
+
+**Changed:** docs only. [The Water Commissioner definition](../definitions/water-commissioner.md#level-5-a-new-slope-seeded-slopes) gains level 5, *A new slope*: a seeded generator of one- and two-spring slopes, its draw order, its rejection rule, a pinned bank of 16 one-spring and 8 two-spring seeds, and two replay slopes (seeds 379 and 1737) point for point. Its *More cases* open decision is updated, the ancient-mediterranean study's AM5 row notes the definition, and the pick-list line became a build line (`3239`).
+
+**Ran:** a throwaway generator and enumeration script (not committed), run as a temporary vitest file against the game's own `works`, `wet`, `fault` and `commissionerLayout`. It scanned seeds 1–1,499 (one spring, 25 s) and 1–2,942 (two springs, 82 s). For every accepted seed it found exactly one least plan, at most 3 stuck plans and at least one same-size trap, and recorded the counts in the definition's tables. A layout check passed at every upright and landscape view in both mirrors. A second script confirmed the seven trap faults the definition names for the replay slopes. `node scripts/check-links.mjs` and `git diff --check`.
+
+**Not run:** typecheck, unit tests, build and browser suites: docs only, nothing to run them on. The wall clearance was checked in grid units only; the build's upright test checks it in pixels.
