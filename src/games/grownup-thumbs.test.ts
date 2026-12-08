@@ -220,6 +220,7 @@ import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 import { planRound as stackPlan, stackLayout } from './word-stack/logic';
 import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
 import { routeLayout as packRouteLayout } from './pack-unpack/logic';
+import { safariLayout } from './sample-safari/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -816,6 +817,16 @@ const MEASURE: Record<string, () => Size[]> = {
       ['bow, scissors and Undo', 120 * f.s],
     ];
   },
+  'sample-safari': () => {
+    const base = safariLayout(v, false)!;
+    const fix = safariLayout(v, true)!;
+    return [
+      ...base.cards.map((r): Size => ['card', side(r)]),
+      ...Object.values(base.windows).map((r): Size => ['window', side(r)]),
+      ...Object.values(base.stamps).map((r): Size => ['stamp', side(r)]),
+      ...fix.chips.map((r): Size => ['fix chip', side(r)]),
+    ];
+  },
   'snowball-merge': () => [
     ['arrow', 100],
     ['button', 100],
@@ -1058,6 +1069,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   rainbreak: { px: 50.8, what: 'cloud' },
   'relay-woods': { px: 50.8, what: 'button' },
   'ribbon-workshop': { px: 49.8, what: 'bow, scissors and Undo' },
+  'sample-safari': { px: 53.3, what: 'fix chip' },
   'snowball-merge': { px: 50.8, what: 'arrow' },
   'sorting-machine': { px: 52.8, what: 'machine button' },
   'species-comeback': { px: 44.7, what: 'turtle card' },
