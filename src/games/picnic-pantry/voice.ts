@@ -29,9 +29,8 @@ export const VOICE = {
     '{menu} need {sum} {ingredient} and {sum2} {ingredient2} together. The pantry has {n} and {n2}.',
   ],
   // Level 3, Two wishes (docs/definitions/picnic-pantry-wishes.md): two friends each wish for one ingredient. A wish is always
-  // something a friend would like, never something to avoid. The slot-free instruction ships as pantrywish.instruct on device
-  // speech until its clip is rendered (the clips test wants a clip for every slot-free pantry.* line).
-  'pantrywish.instruct': [
+  // something a friend would like, never something to avoid.
+  'pantry.wish.instruct': [
     'Four friends are coming, and two of them have a wish. Pick two dishes that keep both wishes and that the pantry can make.',
   ],
   'pantry.wish.friend': ['{friend} would like something with {ingredient}.'],

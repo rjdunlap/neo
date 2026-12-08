@@ -185,10 +185,10 @@ class PicnicPantry implements Game {
     return this.n === 3;
   }
 
-  /** The instruction the pet repeats. Level 3's ships as `pantrywish.instruct` on device speech until its clip is rendered. */
+  /** The instruction the pet repeats. */
   private get instruction() {
     return this.wishers.length
-      ? 'pantrywish.instruct'
+      ? 'pantry.wish.instruct'
       : this.batches
         ? 'pantry.batch.instruct'
         : 'pantry.instruct';
