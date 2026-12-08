@@ -1,5 +1,7 @@
 # Puddle Lens, level 12: Move the slide (definition)
 
+**Built:** level 12 (PR #2962, 2026-12-08); to change it, read “Accounting, help and finishing”, then `src/games/puddle-lens/levels12.test.ts`.
+
 **Defined:** 2026-12-07, grown-up band, docs only. Level 12 is the fourth Slide Files rung, after [level 11](puddle-lens.md#slide-files-levels-911-definition-2026-11-16) *Open cases*. It answers [open item 5](puddle-lens.md#open-items-for-slide-files) (a staged slide, the study's "power and stage") and the [study's grown-up row](../deep-dives/subjects/cells-microbes.md#an-answer-for-every-audience) ("pick the next power and stage until only one candidate survives"). Written against the built game (`src/games/puddle-lens/files.ts` via `logic.ts`: `FILE_SAMPLES`, `survivors`, `judgeCase`, `OPEN_CASE_IDS`, `helpFor`, `lensLayout`, `LEVELS.grownup = {9,11}`). No code, voice line, band or save field changes in this definition. The build widens `grownup` to `{9,12}`; nothing is renumbered.
 
 ## Why this rung
