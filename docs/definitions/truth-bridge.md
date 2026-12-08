@@ -123,7 +123,7 @@ The ghost finger follows the solver's own steps on the seeded board and taps Cro
 Later proposals, not in these batches:
 - [a school opening at the top of `school`](truth-bridge-school.md) (the study's M audience), with its own layout and wording check (built 2026-12-06, PR #2862);
 - four islanders, which do not fit an upright phone;
-- islanders who sometimes speak straight and sometimes do not (Smullyan's "normals");
+- [islanders who sometimes speak straight and sometimes do not (Smullyan's "normals")](truth-bridge-normals.md) (defined 2026-12-08 as `grownup` level 5 *Either way*, not yet built);
 - a question the player asks the islanders.
 
 ## Source check
