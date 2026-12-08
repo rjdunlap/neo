@@ -184,7 +184,7 @@ export function claimArt(
   id: ClaimId,
   w: number,
   h: number,
-  opts: { pip?: boolean; text: string; tally?: PipTally; look?: WindowId },
+  opts: { pip?: boolean; text: string; tally?: PipTally; look?: WindowId; branch?: boolean },
 ): Container {
   const c = CLAIMS[id];
   const node = new Container();
@@ -219,6 +219,12 @@ export function claimArt(
       const lg = new Graphics();
       placeShape(lg, opts.look, -w / 2 + h * 0.26, h * 0.12, h * 0.34);
       node.addChild(lg);
+    }
+    if (opts.branch) {
+      // Level 6: the branch still lies across two of the cards Pip's look meant to show.
+      const b = branchArt(h * 0.42, h * 0.2);
+      b.position.set(-w / 2 + h * 0.26, h * 0.16);
+      node.addChild(b);
     }
   }
   return node;
@@ -348,6 +354,32 @@ export function meadowArt(m: Box, cards: Box[], sunLeft: boolean): Graphics {
   g.roundRect(x0 + 6, mid.y - mid.h / 2 - 6, m.w - 12, mid.h + 12, 18)
     .fill(PATH)
     .stroke({ width: 3, color: PATH_LINE });
+  return g;
+}
+
+/**
+ * Level 6's fallen branch, centred on 0 and `w` × `h`: a brown bough with a twig and two leaves. A drawing, never a
+ * target; it lies across the two cards it hides.
+ */
+export function branchArt(w: number, h: number): Graphics {
+  const g = new Graphics();
+  const c = swatch.brown;
+  const t = h * 0.42;
+  g.roundRect(-w / 2, -t / 2, w, t, t / 2)
+    .fill(c.fill)
+    .stroke({ width: 4, color: c.line });
+  g.moveTo(-w * 0.32, -t * 0.05)
+    .lineTo(w * 0.28, t * 0.05)
+    .stroke({ width: 3, color: c.line, cap: 'round' });
+  g.moveTo(w * 0.12, -t / 2)
+    .lineTo(w * 0.2, -h / 2 + 4)
+    .stroke({ width: t * 0.3, color: c.line, cap: 'round' });
+  for (const [x, y, rot] of [
+    [w * 0.24, -h / 2 + 6, -0.9],
+    [-w * 0.3, t * 0.55, 0.5],
+  ]) {
+    leafShape(g, x, y, h * 0.3, rot);
+  }
   return g;
 }
 
