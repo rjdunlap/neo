@@ -7,9 +7,9 @@ import type { Rng } from '../../engine/random';
  */
 export type Cell = readonly [number, number];
 
-export type ToyKind = 'train' | 'bear' | 'ball' | 'car' | 'book' | 'blocks' | 'ladder';
+export type ToyKind = 'train' | 'bear' | 'ball' | 'car' | 'book' | 'blocks' | 'ladder' | 'boot';
 
-/** Each kind's footprint in columns × rows, before any turn. */
+/** Each kind's footprint in columns × rows before any turn; for a kind in `TOY_CELLS`, its bounding box. */
 export const TOY_SIZE: Record<ToyKind, { w: number; h: number }> = {
   train: { w: 3, h: 1 },
   bear: { w: 2, h: 2 },
@@ -18,7 +18,25 @@ export const TOY_SIZE: Record<ToyKind, { w: number; h: number }> = {
   book: { w: 2, h: 1 },
   blocks: { w: 2, h: 2 },
   ladder: { w: 1, h: 3 },
+  boot: { w: 2, h: 3 },
 };
+
+/**
+ * The cells of a kind that is not a full `w × h` block (level 6): the rain boot is an L, a shaft three cells tall with a
+ * foot one cell to the side at the bottom, leaving a corner inside its bounding box where another toy can tuck in.
+ */
+export const TOY_CELLS: Partial<Record<ToyKind, readonly Cell[]>> = {
+  boot: [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+  ],
+};
+
+/** How many cells a kind covers (the boot's 4, not its bounding box's 6). */
+export const cellCount = (kind: ToyKind): number =>
+  TOY_CELLS[kind]?.length ?? TOY_SIZE[kind].w * TOY_SIZE[kind].h;
 
 export interface Toy {
   /** Stable within a round: the kind, plus a number when a case holds two of one kind. */
@@ -61,8 +79,8 @@ const toyOf = (puzzle: Puzzle, id: string): Toy => {
 /** A toy's cells for `turns` quarter-turns clockwise, normalized to the origin. */
 export function footprint(kind: ToyKind, turns: number): Cell[] {
   const { w, h } = TOY_SIZE[kind];
-  let cells: Cell[] = [];
-  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cells.push([r, c]);
+  let cells: Cell[] = TOY_CELLS[kind] ? [...TOY_CELLS[kind]] : [];
+  if (!cells.length) for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) cells.push([r, c]);
   for (let t = 0; t < ((turns % 4) + 4) % 4; t++) {
     const maxR = Math.max(...cells.map(([r]) => r));
     cells = cells.map(([r, c]) => [c, maxR - r] as Cell);
@@ -185,15 +203,25 @@ export const complete = (puzzle: Puzzle, state: State): boolean => puzzle.toys.e
 export const spareCells = (puzzle: Puzzle): number =>
   puzzle.rows * puzzle.cols -
   (puzzle.blocked?.length ?? 0) -
-  puzzle.toys.reduce((n, t) => n + TOY_SIZE[t.kind].w * TOY_SIZE[t.kind].h, 0);
+  puzzle.toys.reduce((n, t) => n + cellCount(t.kind), 0);
 
-/** Each distinct footprint a toy can take: one turn for a square, two for a rectangle, four otherwise. */
-function turnChoices(kind: ToyKind, canTurn: boolean): number[] {
+/** Each distinct footprint a toy can take, by turns 0–3: one for a square, two for a rectangle, four for the boot. */
+export function turnChoices(kind: ToyKind, canTurn: boolean): number[] {
   if (!canTurn) return [0];
-  const { w, h } = TOY_SIZE[kind];
-  if (w === h) return [0];
-  return [0, 1];
+  let out = TURNS.get(kind);
+  if (!out) {
+    const seen = new Set<string>();
+    out = [0, 1, 2, 3].filter((t) => {
+      const k = JSON.stringify(footprint(kind, t));
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    TURNS.set(kind, out);
+  }
+  return out;
 }
+const TURNS = new Map<ToyKind, number[]>();
 
 /** Fills the toys in `todo` (by index) into the free cells by backtracking; returns the placements or null. */
 function pack(
@@ -222,7 +250,7 @@ function pack(
   return null;
 }
 
-const area = (t: Toy) => TOY_SIZE[t.kind].w * TOY_SIZE[t.kind].h;
+const area = (t: Toy) => cellCount(t.kind);
 
 /**
  * A complete legal packing that keeps as many of the current placements as it can, or null. The kept toys stay exactly
@@ -438,12 +466,25 @@ export const PLANS: LevelPlan[] = [
       },
     ],
   },
+  {
+    // docs/definitions/toy-drawer.md#level-6-a-toy-with-a-corner-school: one spare cell, and in every packing another
+    // toy reaches into the boot's corner.
+    name: 'A toy with a corner: fit the rain boot',
+    canTurn: true,
+    cases: [
+      { rows: 3, cols: 4, toys: ['boot', 'train', 'bear'] },
+      { rows: 4, cols: 3, toys: ['boot', 'bear', 'ball', 'car'] },
+      { rows: 3, cols: 5, toys: ['boot', 'train', 'bear', 'ladder'] },
+      { rows: 4, cols: 3, toys: ['boot', 'train', 'train', 'ball'] },
+      { rows: 3, cols: 5, toys: ['boot', 'train', 'train', 'bear'] },
+    ],
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
-  school: { min: 2, max: 5 },
+  school: { min: 2, max: 6 },
 };
 
 export const planFor = (level: number): LevelPlan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
@@ -454,11 +495,51 @@ const DESCRIPTIONS = [
   'The Turn button: a toy has to be turned to fit',
   'Toys already in the drawer, one waiting: take one out and move it to make room',
   'An odd-shaped drawer: a built-in box or wall, fit the toys around it',
+  'A rain boot shaped like an L: turn it and tuck a toy into its corner',
 ];
 export const describeLevel = (level: number): string =>
   DESCRIPTIONS[Math.min(Math.max(level, 1), DESCRIPTIONS.length) - 1];
 
 /** The round's puzzle: a seeded pick from the level's cases, its toys named (a second of a kind gets a number). */
+/**
+ * The outline of a set of cells (one piece, no holes) as a flat list of corner points, `[x0, y0, x1, y1, …]`, in units
+ * of `size` from the cells' origin, pushed out by `margin` on every side. For a rectangle it is the rectangle; for the
+ * boot it follows the L, so a ring or hit area never covers its empty corner.
+ */
+export function outlinePoints(cells: readonly Cell[], size: number, margin = 0): number[] {
+  const has = new Set(cells.map(([r, c]) => key(r, c)));
+  // Each side that borders a cell outside the set, clockwise on screen (x right, y down), keyed by its start corner.
+  const next = new Map<string, [number, number]>();
+  const add = (x0: number, y0: number, x1: number, y1: number) => next.set(`${x0},${y0}`, [x1, y1]);
+  for (const [r, c] of cells) {
+    if (!has.has(key(r - 1, c))) add(c, r, c + 1, r);
+    if (!has.has(key(r, c + 1))) add(c + 1, r, c + 1, r + 1);
+    if (!has.has(key(r + 1, c))) add(c + 1, r + 1, c, r + 1);
+    if (!has.has(key(r, c - 1))) add(c, r + 1, c, r);
+  }
+  const loop: [number, number][] = [];
+  const first = [...next.keys()].sort()[0].split(',').map(Number) as [number, number];
+  let at = first;
+  do {
+    loop.push(at);
+    at = next.get(`${at[0]},${at[1]}`)!;
+  } while (at[0] !== first[0] || at[1] !== first[1]);
+  // Keep the corners only, each pushed out along both of its sides' outward normals.
+  const out: number[] = [];
+  const n = loop.length;
+  for (let i = 0; i < n; i++) {
+    const [px, py] = loop[(i + n - 1) % n];
+    const [x, y] = loop[i];
+    const [nx, ny] = loop[(i + 1) % n];
+    const din = [Math.sign(x - px), Math.sign(y - py)];
+    const dout = [Math.sign(nx - x), Math.sign(ny - y)];
+    if (din[0] === dout[0] && din[1] === dout[1]) continue;
+    // Clockwise on screen, a side heading (dx, dy) faces outward along (dy, -dx).
+    out.push(x * size + margin * (din[1] + dout[1]), y * size + margin * (-din[0] - dout[0]));
+  }
+  return out;
+}
+
 export function makePuzzle(level: number, rng: Rng): Puzzle {
   const plan = planFor(level);
   return puzzleOf(rng.pick(plan.cases), plan.canTurn);

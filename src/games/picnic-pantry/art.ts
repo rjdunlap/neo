@@ -179,8 +179,9 @@ export function cardArt(c: Case, dish: Dish): Container {
   const picture = dishArt(c, dish, 92);
   picture.position.set(-64, -8);
   const name = label(dish.name, 22, ink);
-  name.position.set(48, -50);
-  name.scale.set(Math.min(1, 124 / name.width));
+  // The whole strip right of the picture (it ends at -18), so a long name such as "Sunny Squares" stays over 10 px upright.
+  name.position.set(49, -50);
+  name.scale.set(Math.min(1, 132 / name.width));
   out.addChild(back, picture, name);
   let i = 0;
   const total = dish.cost[0] + dish.cost[1] + dish.cost[2];
