@@ -55,7 +55,7 @@ describe('Where does it go? (level 12)', () => {
   });
 
   it('closes the preschool, pre-K and school ladders, leaving the lap and toddler ones alone', () => {
-    expect(levelsInOrder(stampStudio.levels('preschool'))).toEqual([3, 4, 5, 6, 12]);
+    expect(levelsInOrder(stampStudio.levels('preschool'))).toEqual([3, 17, 4, 5, 6, 12]);
     // Level 13 (Next to, between, above) follows 12 from pre-K up.
     expect(levelsInOrder(stampStudio.levels('prek'))).toEqual([4, 5, 6, 12, 13, 14]);
     expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14, 15, 16]);
