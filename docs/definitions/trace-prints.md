@@ -101,7 +101,7 @@ A new interaction inside an existing game (a new `Game` class, a new kind of mar
 
 Each has a default the build uses; none blocks it.
 
-1. **Bands.** Default: level 8 lap only, level 9 toddler only. Alternatives: level 8 also first in toddler; a preschool comparison step ("which foot made this print?") later, which would be a checked answer and needs its own definition and accounting. **Defined 2026-12-08** as Stamp Studio level 17 ([definition](stamp-studio-which-foot.md)).
+1. **Bands.** Default: level 8 lap only, level 9 toddler only. Alternatives: level 8 also first in toddler; a preschool comparison step ("which foot made this print?") later, which would be a checked answer and needs its own definition and accounting. **Defined 2026-12-08** as Stamp Studio level 17 ([definition](stamp-studio-which-foot.md)), **built 2026-12-08** ([PR #3003](https://github.com/rjdunlap/neo/pull/3003)).
 2. **Keeping a print picture.** Default: not kept (no `creation`), so no `STAMP_KINDS`, `cleanStamp` or treehouse-board change. Alternative: add `leaf`, `duck`, `paw` kinds (shipped in `STAMP_KINDS` before the art, as the dive's decision 3 orders it) and draw prints on the board's paper.
 3. **Climbing out.** Default: two rounds move her along the order, like every other Stamp Studio level. Alternative: hold a band on its trace level until a grown-up moves it, which needs a shared difficulty rule this study did not authorize.
 4. **The two makers.** Default: an invented cartoon duck foot and cat paw (familiar animals already on the island; no track-anatomy claim). Alternatives: a boot and a wheel, or the companion's own foot (which needs its spec in the game).
