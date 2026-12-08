@@ -2,7 +2,7 @@
 
 Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order), from its [Sample Safari case](../deep-dives/subjects/data-ai-literacy.md#sample-safari-a-bounded-older-investigation) and [candidate row](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions). This is a new game, `sample-safari`, with one authored twelve-card case and three school levels.
 
-**Built:** levels 1–3 (PR #2569), level 4, [*Counted twice*](#level-4-counted-twice-school-defined-2026-12-07) (2026-12-07, PR #2958), level 5, [*A path report that turns out right*](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) (2026-12-08, PR #2970), and level 6, [*A window that changes*](#level-6-a-window-that-changes-school-defined-2026-12-08) (2026-12-08, PR #2982). Every later case in “Open decisions” item 4 is now built. A `grownup` window (“Open decisions” item 1) is being defined on `claude/define-sample-safari-grownup`.
+**Built:** levels 1–3 (PR #2569), level 4, [*Counted twice*](#level-4-counted-twice-school-defined-2026-12-07) (2026-12-07, PR #2958), level 5, [*A path report that turns out right*](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) (2026-12-08, PR #2970), and level 6, [*A window that changes*](#level-6-a-window-that-changes-school-defined-2026-12-08) (2026-12-08, PR #2982). Every later case in “Open decisions” item 4 is now built. A [grown-up window](#grown-up-window-defined-2026-12-08) on levels 3–6 is defined (2026-12-08) and not built yet.
 
 **Fun action and purpose:** a meadow of twelve critters hides under big leaves, half of the meadow sunny and half shady. Each critter wears a made-up mark, a **leaf** or a **star**. She chooses where to take a look (the sunny side, the shady side or the middle path), the leaves lift there, and then she stamps a claim from a friend: **Yes**, **No** or **Can't tell yet**. The sunny side is mostly leaves and the shady side mostly stars, so a look in one place makes a claim about the whole meadow tempting and wrong. The learning goal is the study's: **a conclusion only reaches as far as where you looked**, and "can't tell yet" is an honest answer (CCSS 7.SP.A.1's "generalizations about a population from a sample are valid only if the sample is representative", which the [chance study](../deep-dives/subjects/chance-statistics.md) leaves to this game, brought down to exact claims about twelve cards; the [study's anchors](../deep-dives/subjects/data-ai-literacy.md#anchors-and-evidence-limits)). It is a puzzle about these invented cards: no real species, no real habitats, and no chance or probability words anywhere.
 
@@ -369,11 +369,53 @@ New levels on an existing interaction (stamps and windows are existing controls;
 
 **Expected files:** `src/games/sample-safari/{logic.ts, logic.test.ts, game.ts, art.ts, voice.ts, howto.ts}`, the content barrels and the `samplesafari` browser case. In `logic.ts` the level clamps (`Math.min(5, …)` in `describeLevel` and `planRound`) go to 6, `RoundPlan.level` gains 6 and `covered`, the seen set leaves out covered positions, and Pip's window is un-spent when the branch moves; `game.ts` draws and slides the branch and re-offers the window. At closeout: `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's Built line, the verification entry and coverage row.
 
+## Grown-up window (defined 2026-12-08)
+
+From “Open decisions” item 1, whose default (no window) waited on later cases; levels 4–6 are now built. **Decided:** `grownup` plays the existing levels **3–6**, the four Pip reports, with no new case and no new layout. The objection in item 1 was that three levels of one case is small for Lantern Lodge; there are now six levels and four distinct report slips, and the game stays in Rainbow Meadow, so Lantern Lodge's capacity is not involved.
+
+**Why 3–6, not 4–6 or a new case.** Level 3, *Fix the report*, is the study's central case: Pip looks on one side and claims the whole meadow, the unrepresentative sample of CCSS 7.SP.A.1, aimed at about twelve to thirteen, which is where `grownup` begins. Levels 1–2 are the scaffold (stamp what one look showed; choose a look), which a teenager does not need. Levels 4–6 each add one slip a grown-up can make: a critter counted twice, a report that turns out right although its look could not settle it, and a look that showed fewer cards than its window. A new grown-up case was the other option, but nothing in the study asks for one, and chance or probability words, the obvious grown-up step, stay excluded (item 3); a fresh case would only re-skin these four slips. The window opens on level 3 so its first round has a report to judge, and a grown-up who struggles there replays level 3 instead of dropping to the scaffold.
+
+### What changes
+
+- **Bands and ladder.** `bands: ['school', 'grownup']`; `LEVELS.grownup = { min: 3, max: 6 }` (no `order`). `describeLevel` and the how-to steps are unchanged: the same words already describe levels 3–6, and no line speaks to a child by age. Adaptation is the shell's ordinary rule over 3–6. A grown-up's saved level from before (played through `playBand` at school, 1–6) is clamped into 3–6 by `levelFor`; no level is renumbered.
+- **Stamps** (`goalsFor` over the ladder 3, 4, 5, 6): first round; middle, level **4** or harder; top, level **6**; clean, level 6 with no misses and no hints. Nothing is written by hand.
+- **Today's six.** The game is already in a grown-up's pool as an early-school game without `lap`; with `grownup` in its bands it moves into the grown-up-first slots (`GROWNUP_FIRST`) and plays at `grownup`, so its first grown-up round is level 3 instead of level 1. The build reruns `src/content/daily.test.ts`, whose pinned days (the ready-game and band checks) must still hold; a reshuffled deal on a day the tests do not pin is expected.
+- **Land.** Rainbow Meadow, unchanged. A grown-up already sees every school game there (`visibleIn` keeps games at the person's age or younger), so the land's grown-up page count does not change; the lands test confirms it.
+- **Caption.** A grown-up always sees the written question (`captionShows('grownup')`), as a school child does with the sound off. On every phone view the caption takes a strip under an upright screen or a rail beside a sideways one, and the game lays out in what is left.
+
+### Layout check (64 allowed, 100 kept)
+
+`grownup` allows 64-unit targets, but one layout serves both bands, so it stays at **100**; nothing shrinks. Measured 2026-12-08 with a throwaway vitest file on the real `safariLayout` and `captionPlace(view, true)` (the round's layout and the fix step's):
+
+| View (units) | Caption | Smallest target | Lowest target edge / caption top | Targets under 100 apart or out of view |
+| --- | --- | --- | --- | --- |
+| upright small, 768 × 1366 | strip | 105 | 1120 / 1206 | none |
+| upright tall, 768 × 1498 | strip | 105 | 1220 / 1338 | none |
+| upright phone, 768 × 1662 | strip | 105 | 1295 / 1502 | none |
+| sideways phone, 1662 × 768 | rail | 105 | (rail at the left) | none |
+| sideways notch phone, 1561 × 768 | rail | 105 | (rail at the left) | none |
+| sideways wide, 1366 × 768 | rail | 105 | (rail at the left) | none |
+
+(105 is the fix step's chips; the round's smallest target is 110.) On a 4:3 sideways screen (1024 × 768) the caption is a bubble over the bottom-left of the view, across the grid's lower two rows; that is how the bubble behaves at school with the sound off today, it is not a phone view, and the build's test checks bubble overlap only on upright views, as Box Balance's does.
+
+### Rule tests (added)
+
+1. `registry.test.ts`: a line in the per-game band checks, `bands` equal to `['school', 'grownup']` and `levels('grownup')` equal to `{ min: 3, max: 6 }`.
+2. `upright.test.ts`: every upright and sideways view it already checks, laid out in `captionPlace(view, true).game`, for the round and the fix step: every target at least 100 units, apart, in view and clear of Home and the guide; on an upright view in bubble mode, no target below the bubble's top.
+3. Stamps, in the game's `logic.test.ts`: `goalsFor(LEVELS.grownup)` gives first, middle at 4, top at 6 and clean at 6.
+4. `daily.test.ts` passes unchanged, or any pinned day it changes is re-derived and named in the PR.
+
+### Check tier
+
+New levels on an existing interaction (no new level, only a new band on built ones): typecheck, the game's rule and upright tests, `registry.test.ts`, `daily.test.ts`, the stamps tests, `game-docs` (the Ages line and the README's grown-up count change, through `npm run game-docs`), and one filtered browser play on a grown-up profile (`BROWSER_SUITE=samplesafari` at level 3 with the caption on: one wrong stamp, one hint, through the fix step). No build (no shared files or assets), no world, couch or offline suite.
+
+**Expected files:** `src/games/sample-safari/{logic.ts, index.ts, upright.test.ts}`, `src/games/registry.test.ts`, the `samplesafari` browser case if it needs a grown-up profile, and at closeout `docs/games/sample-safari.md` (with `npm run game-docs`), this packet's Built line and item 1, the verification entry and coverage row.
+
 ## Open decisions
 
 Each has a default; the build takes the defaults unless a check shows otherwise.
 
-1. **Grown-up window.** The study says school to grown-up. Default: none in the first build; three levels of one case is small for Lantern Lodge. A later case (below) would come first.
+1. **Grown-up window.** The study says school to grown-up. The first build had none (three levels of one case was small); [decided 2026-12-08](#grown-up-window-defined-2026-12-08): `grownup` plays levels 3–6, not built yet.
 2. **Name.** *Sample Safari* sits on the map with *Photo Safari*. Default: keep it (different lands, and the study names it); the phone playtest can say if the two confuse.
 3. **Chance samples and probability words.** Excluded. A random-draw window or "likely" language needs the separately reviewed model the study asks for.
 4. **Later cases.** The study's deeper ideas: a report that counts one critter twice (a duplicated observation; [defined as level 4](#level-4-counted-twice-school-defined-2026-12-07) 2026-12-07), a path report ("two and two, so half the meadow!") that turns out right ([defined as level 5](#level-5-a-path-report-that-turns-out-right-school-defined-2026-12-08) 2026-12-08), and a window whose coverage changes ([defined as level 6](#level-6-a-window-that-changes-school-defined-2026-12-08) 2026-12-08). Each is its own level with the same evaluator and a re-run enumeration.
