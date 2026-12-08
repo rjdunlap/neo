@@ -29,12 +29,12 @@ export function patchLayout(view: View, level: number) {
             : flowers([-260, 0, 260], [top + 45])),
         ]
       : level === 1
-      ? flowers([-170, 170], [top + 45])
-      : level === 2
-        ? upright
-          ? flowers([-150, 150], [top, top + 220])
-          : flowers([-345, -115, 115, 345], [top + 45])
-        : flowers(upright ? [-193, 12, 217] : [-333, -133, 67], [top, top + 200]);
+        ? flowers([-170, 170], [top + 45])
+        : level === 2
+          ? upright
+            ? flowers([-150, 150], [top, top + 220])
+            : flowers([-345, -115, 115, 345], [top + 45])
+          : flowers(upright ? [-193, 12, 217] : [-333, -133, 67], [top, top + 200]);
   return {
     flowers: plot,
     flowerRadius: level === 3 ? 70 : 90,

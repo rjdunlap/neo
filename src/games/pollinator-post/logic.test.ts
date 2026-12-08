@@ -1,9 +1,14 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { ALL_KINDS, LEVELS, PollinatorRound, describeLevel, visit, type Flower, type Trip } from './logic';
 import { VOICE } from './voice';
+
+/** A 32-bit FNV-1a fingerprint, to pin a long deal list without storing it. */
+const fingerprint = (text: string) =>
+  [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(16);
+/** Levels 1–3 over seeds 0–199, recorded on main before the level 4 change (2026-12-08). */
+const BEFORE_LEVEL_4 = 'db8bd1d8';
 
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
 const deal = (level: number, seed = 42) => new PollinatorRound(level, new Rng(seed));
@@ -272,7 +277,9 @@ describe('level 4, none here', () => {
         expect(new Set(kinds).size).toBe(3);
         expect(patch.flowers[0]).toEqual({ id: 0, kind: patch.beeKind });
         expect(patch.flowers.map(({ id }) => id)).toEqual([0, 1, 2, 3]);
-        expect(kinds.filter((kind) => kind === patch.beeKind).length).toBe(patch.partner === undefined ? 0 : 1);
+        expect(kinds.filter((kind) => kind === patch.beeKind).length).toBe(
+          patch.partner === undefined ? 0 : 1,
+        );
         if (i) expect(patch.beeKind).not.toBe(round.patches[i - 1].beeKind);
       });
     }
@@ -324,7 +331,9 @@ describe('level 4, none here', () => {
         expect(round.nextPatch()).toBe(true);
       }
       expect(round.readyToFinish).toBe(true);
-      const helped = round.patches.filter(({ partner }) => partner !== undefined).map(({ beeKind }) => beeKind);
+      const helped = round.patches
+        .filter(({ partner }) => partner !== undefined)
+        .map(({ beeKind }) => beeKind);
       expect(round.flowers.slice(1).map(({ kind }) => kind)).toEqual(helped);
       expect(round.trip.helped).toEqual(round.flowers.slice(1).map(({ id }) => id));
       expect(round.finish()).toBeDefined();
@@ -393,10 +402,7 @@ describe('level 4, none here', () => {
         out.push([r.flowers, r.source, r.partner, r.plans, r.winningPlan]);
       }
     }
-    // Recorded on main before the level 4 change (2026-12-08).
-    expect(createHash('sha256').update(JSON.stringify(out)).digest('hex')).toBe(
-      'b9ad0c842abfa3140a8c5b0d32c03fcbafd15a55b800d9b589450456c406e857',
-    );
+    expect(fingerprint(JSON.stringify(out))).toBe(BEFORE_LEVEL_4);
   });
 
   it('has every level 4 line in voice.ts', () => {

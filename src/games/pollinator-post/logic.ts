@@ -192,7 +192,10 @@ export class PollinatorRound {
       return;
     }
     // Every patch is done: the later picture shows the round's helped flowers, after a hidden source slot at 0.
-    this.dealt = [{ id: 0, kind: this.patches[0].beeKind }, ...this.helpedKinds.map((kind, i) => ({ id: i + 1, kind }))];
+    this.dealt = [
+      { id: 0, kind: this.patches[0].beeKind },
+      ...this.helpedKinds.map((kind, i) => ({ id: i + 1, kind })),
+    ];
     this.dealtSource = this.dealtPartner = undefined;
     this.currentTrip = { load: [], helped: this.dealt.slice(1).map(({ id }) => id) };
     this.accepted = true;

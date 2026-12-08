@@ -10,13 +10,14 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–3 |
+| school | 2–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Visit two flowers |
 | 2 | Which flower can it help? |
 | 3 | Two bees, two plans |
+| 4 | None here |
 
 <!-- end generated -->
 

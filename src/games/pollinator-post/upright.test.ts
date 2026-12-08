@@ -58,7 +58,7 @@ it('keeps the comparison cards above the caption bubble on a short portrait phon
   for (const card of layout.cards) expect(card.y + layout.cardHeight / 2).toBeLessThan(place.band!.y);
 });
 
-it('keeps level 4\'s fly on button and came-from tag clear of the caption bubble on a short portrait phone', () => {
+it("keeps level 4's fly on button and came-from tag clear of the caption bubble on a short portrait phone", () => {
   const place = captionPlace(computeView(390, 625, NO_INSETS, true), true);
   const layout = patchLayout(place.game, 4);
   const band = place.band!;
@@ -67,8 +67,7 @@ it('keeps level 4\'s fly on button and came-from tag clear of the caption bubble
     [layout.hive, HIVE],
     [layout.tag, TAG],
   ] as const) {
-    const clear =
-      p.y + size / 2 <= band.y || p.x - size / 2 >= band.x + band.w || p.x + size / 2 <= band.x;
+    const clear = p.y + size / 2 <= band.y || p.x - size / 2 >= band.x + band.w || p.x + size / 2 <= band.x;
     expect(clear).toBe(true);
   }
 });
