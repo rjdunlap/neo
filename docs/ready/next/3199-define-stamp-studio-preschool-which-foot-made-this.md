@@ -1,1 +1,0 @@
-**Define `stamp-studio` preschool *Which foot made this print?*** (docs only; preschool; from [Trace Prints](../../definitions/trace-prints.md#open-decisions)' decision 1): a checked comparison step after level 9's two feet, with its cards, miss and hint rules, accounting, and wording kept off fossils and long ago so the deep-time reviewer is not needed.
