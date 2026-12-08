@@ -24,12 +24,14 @@ export { hangAt };
 /** Earth forms about 4,500 million years ago: the whole line's long-ago post. */
 export const EARTH = 4500;
 export const EARTH_SPAN: Span = { old: EARTH, young: 0 };
+/** The last billion years, the first piece every level-3 card opens; its finish stops here before Earth's line. */
+export const BILLION_SPAN: Span = { old: 1000, young: 0 };
 
-/** The three paths through the zooms: every dinosaur, Anomalocaris, Stromatolites. */
-export type Path = 'dino' | 'anomalocaris' | 'stromatolites';
-export const PATHS: readonly Path[] = ['dino', 'anomalocaris', 'stromatolites'];
+/** The four paths through the zooms: every dinosaur, Arthropleura, Anomalocaris, Stromatolites. */
+export type Path = 'dino' | 'arthropleura' | 'anomalocaris' | 'stromatolites';
+export const PATHS: readonly Path[] = ['dino', 'arthropleura', 'anomalocaris', 'stromatolites'];
 
-/** The five cards, oldest first, with each one's path and accepted pad at the close view. */
+/** The six cards, oldest first, with each one's path and accepted pad at the close view. */
 export interface ZoomCard {
   card: DeepCard;
   path: Path;
@@ -37,7 +39,8 @@ export interface ZoomCard {
 }
 /**
  * The dates (docs/definitions/time-zoom.md#the-dates-and-where-they-come-from): Stromatolites from the NHM and UC Berkeley,
- * Anomalocaris from the Royal Ontario Museum and the NHM, the dinosaurs from Timeline Trail level 8's sources.
+ * Anomalocaris from the Royal Ontario Museum and the NHM, Arthropleura from two NHM pages
+ * (docs/definitions/time-zoom-three-in-a-billion.md#the-new-card-and-its-dates), the dinosaurs from Timeline Trail level 8's sources.
  */
 export const CARDS: readonly ZoomCard[] = [
   {
@@ -55,12 +58,13 @@ export const CARDS: readonly ZoomCard[] = [
     pad: 50,
   },
   { card: deepCard('anomalocaris', 'Anomalocaris', 510, 505), path: 'anomalocaris', pad: WINDOW_PAD },
+  { card: deepCard('arthropleura', 'Arthropleura', 346, 290), path: 'arthropleura', pad: WINDOW_PAD },
   ...DEEP_CARDS.map((card) => ({ card, path: 'dino' as const, pad: WINDOW_PAD })),
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
-export const LEVEL_NAMES = ['Where did it live?', 'Older and older'] as const;
-export const levelName = (level: number) => LEVEL_NAMES[Math.min(2, Math.max(1, level)) - 1];
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
+export const LEVEL_NAMES = ['Where did it live?', 'Older and older', 'Three in one billion'] as const;
+export const levelName = (level: number) => LEVEL_NAMES[Math.min(3, Math.max(1, level)) - 1];
 
 // ——— The three views ———
 
@@ -124,11 +128,18 @@ export const pieceWords = (p: Span) =>
 
 // ——— Dealing ———
 
-/** Level 1's card on a path other than the last round's; level 2's two cards on different paths, in seeded order. */
+/** The three paths level 3 deals, one card each: all open the last billion, then split across neighbouring pieces. */
+export const BILLION_PATHS: readonly Path[] = ['anomalocaris', 'arthropleura', 'dino'];
+
+/**
+ * Level 1's card on a path other than the last round's; level 2's two cards on different paths; level 3's Anomalocaris,
+ * Arthropleura and one dinosaur. Each in seeded order.
+ */
 export function deal(level: number, rng: Rng, last: Path | null): number[] {
   const cardOn = (path: Path) =>
     rng.pick(CARDS.map((z, i) => (z.path === path ? i : -1)).filter((i) => i >= 0));
   if (level <= 1) return [cardOn(rng.pick(PATHS.filter((p) => p !== last)))];
+  if (level >= 3) return rng.shuffle(BILLION_PATHS.map(cardOn));
   const paths = rng.shuffle([...PATHS]).slice(0, 2);
   return paths.map(cardOn);
 }
@@ -279,7 +290,7 @@ export class ZoomRound {
     return true;
   }
 
-  /** Level 2: the first card hung, the next starts on Earth's line. False when there is none. */
+  /** Levels 2–3: a card hung, the next starts on Earth's line. False when there is none (the round is done). */
   next(): boolean {
     if (this.at + 1 >= this.cards.length) {
       this.done = true;
@@ -295,15 +306,20 @@ export class ZoomRound {
   }
 }
 
-/** The finish line's key and names, for the round's cards (oldest first in level 2). */
+/**
+ * The finish line's key and names, for the round's cards: level 1's card's path, level 2's two oldest first, level 3's
+ * three oldest first (Anomalocaris, Arthropleura, then the dinosaur the line names).
+ */
 export function finishLine(cards: readonly number[]): {
-  key: Path | 'two';
-  older?: string;
-  younger?: string;
+  key: Path | 'two' | 'three';
+  names: string[];
 } {
-  if (cards.length === 1) return { key: CARDS[cards[0]].path };
-  const [a, b] = cards.map((i) => CARDS[i].card).sort((x, y) => y.from - x.from);
-  return { key: 'two', older: a.name, younger: b.name };
+  const names = cards
+    .map((i) => CARDS[i].card)
+    .sort((x, y) => y.from - x.from)
+    .map((c) => c.name);
+  if (cards.length === 1) return { key: CARDS[cards[0]].path, names };
+  return { key: cards.length === 2 ? 'two' : 'three', names };
 }
 
 // ——— Layout ———
@@ -417,6 +433,46 @@ export const along = (l: ZoomLayout, s: Span, t: number): Pt => pointOn(l.a, l.b
 export const timeAlong = (l: ZoomLayout, s: Span, p: Pt) => timeOn(l.a, l.b, s, l.wide, p);
 /** Units per million years on the main line at span `s`. */
 export const perOf = (l: ZoomLayout, s: Span) => (l.wide ? l.b.x - l.a.x : l.b.y - l.a.y) / (s.old - s.young);
+
+/** The hung cards' name chips: 22-unit words, each one step further out across the line than the one hung before. */
+export const CHIP = { size: 22, h: 30, off: 52, step: 40 } as const;
+/** A chip's width: the font's widest letters are about 0.62 of its size, so this errs long. */
+export const chipW = (name: string) => Math.ceil(name.length * CHIP.size * 0.62);
+
+/** A point `d` units across the line from `p`: below it sideways, to its right upright. */
+export const acrossFrom = (l: ZoomLayout, p: Pt, d: number): Pt =>
+  l.wide ? { x: p.x, y: p.y + d } : { x: p.x + d, y: p.y };
+
+/**
+ * The hung cards' dots and name chips on span `s`, in hanging order; the `k`th chip stands `k` steps out across the line.
+ * Sideways each chip is centred under its dot, and the steps keep them apart. Upright each starts at its anchor and reads
+ * rightwards, so chips whose dots sit closer than a chip's height are nudged apart along the line, towards long ago
+ * (level 3's three dots on Earth's line are about 30 units apart there).
+ */
+export function dotChips(
+  l: ZoomLayout,
+  s: Span,
+  cards: readonly DeepCard[],
+): { dot: Pt; at: Pt; chip: Rect }[] {
+  const out = cards.map((c, k) => {
+    const dot = along(l, s, hangAt(c));
+    return { dot, at: acrossFrom(l, dot, CHIP.off + k * CHIP.step), w: chipW(c.name) };
+  });
+  if (!l.wide) {
+    const gap = CHIP.h + 4;
+    const up = [...out].sort((a, b) => b.at.y - a.at.y);
+    up.forEach((o, i) => {
+      if (i > 0) o.at = { x: o.at.x, y: Math.min(o.at.y, up[i - 1].at.y - gap) };
+    });
+  }
+  return out.map(({ dot, at, w }) => ({
+    dot,
+    at,
+    chip: l.wide
+      ? { x: at.x - w / 2, y: at.y - CHIP.h / 2, w, h: CHIP.h }
+      : { x: at.x, y: at.y - CHIP.h / 2, w, h: CHIP.h },
+  }));
+}
 
 /** Each piece's hit area: along the line, `ACROSS` across it; Earth's oldest takes in the long-ago post. */
 export function pieceRects(l: ZoomLayout, s: Span): Rect[] {
