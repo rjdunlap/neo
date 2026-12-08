@@ -90,6 +90,7 @@ export const PREFIXES = [
   'attic-finds',
   'kitchen',
   'ps',
+  'psway',
   'swing-pals',
   'wordglue',
   'monster',
