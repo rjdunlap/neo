@@ -14,6 +14,7 @@ import {
   CLAIMS,
   STAMPS,
   markOfSide,
+  pathMiss,
   WINDOWS,
   SafariRound,
   planRound,
@@ -159,7 +160,7 @@ class SampleSafari implements Game {
     const r = this.round;
     this.busy = true;
     this.refresh();
-    if (this.level === 4) {
+    if (this.level === 4 || this.level === 5) {
       await this.sayReport();
       if (this.gone) return;
       await this.instruct();
@@ -182,12 +183,14 @@ class SampleSafari implements Game {
     if (this.level === 1) return this.ctx.instruct('sample.instruct.1', { side: PLACE[plan.windows[0]] });
     if (this.level === 3) return this.ctx.instruct('sample.instruct.3', { side: PLACE[plan.pip!] });
     if (this.level === 4) return this.ctx.instruct('sample.instruct.4');
+    if (this.level === 5) return this.ctx.instruct('sample.instruct.5');
     return this.ctx.instruct('sample.instruct.2');
   }
 
   /** Pip's mark at level 4, as one and as many: what Pip counted once more on the path. */
   private get pipMark() {
-    const mark = markOfSide(this.round.plan.pip ?? 'sun');
+    const pip = this.round.plan.pip;
+    const mark = markOfSide(pip === 'shade' ? 'shade' : 'sun');
     return {
       mark,
       one: mark,
@@ -196,7 +199,9 @@ class SampleSafari implements Game {
     };
   }
 
+  /** Pip's whole report (levels 4–5), spoken at the start and again when the claim card is tapped. */
   private sayReport() {
+    if (this.level === 5) return this.ctx.say('sample.report.path');
     const m = this.pipMark;
     return this.ctx.say('sample.report.twice', { mark: m.one, marks: m.many });
   }
@@ -237,8 +242,8 @@ class SampleSafari implements Game {
     if (this.dead || this.round.phase === 'fix') return;
     this.press(this.claimNode);
     sfx.bell(9, 0.2);
-    // Level 4's claim card holds Pip's whole report, so tapping it repeats the report.
-    void (this.level === 4 ? this.sayReport() : this.sayClaim());
+    // Levels 4–5's claim card holds Pip's whole report, so tapping it repeats the report.
+    void (this.level >= 4 ? this.sayReport() : this.sayClaim());
   }
 
   /** Level 4's second step: the tapped card is the answer to "which critter did Pip count twice?". */
@@ -342,13 +347,17 @@ class SampleSafari implements Game {
     if (this.dead || this.busy) return;
     const r = this.round;
     if (r.phase !== 'stamp') return void this.ctx.say('sample.look.first');
-    const before = { claim: r.claim, onlyPip: this.level === 3 && r.looks.length === 1 };
+    const before = { claim: r.claim, onlyPip: this.level === 3 && r.looks.length === 1, looks: [...r.looks] };
     const out = r.stamp(s);
     this.press(this.stamps[s]);
     if (out.kind === 'miss') {
       sfx.boing();
       if (this.level === 4) void this.ctx.say(s === 'yes' ? 'sample.miss.tie' : 'sample.miss.everywhere');
-      else void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
+      else if (this.level === 5) {
+        // The reason names the look, never the claim's truth: an early Yes is not wrong because Pip is wrong.
+        const why = pathMiss(before.looks, s);
+        void this.ctx.say(why.line, 'side' in why ? { side: PLACE[why.side] } : undefined);
+      } else void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
       this.refresh();
       return;
     }
@@ -445,7 +454,9 @@ class SampleSafari implements Game {
     this.finished = true;
     this.refresh();
     const tally = { misses: this.round.misses, hints: this.round.hints };
-    void this.ctx.say(this.level === 4 ? 'sample.done.twice' : 'sample.done').then(() => {
+    const done: LineId =
+      this.level === 4 ? 'sample.done.twice' : this.level === 5 ? 'sample.done.right' : 'sample.done';
+    void this.ctx.say(done).then(() => {
       if (!this.gone) this.ctx.finish(tally);
     });
   }
@@ -466,6 +477,8 @@ class SampleSafari implements Game {
     const tally = this.level === 4 ? { mark: this.pipMark.mark, extra: this.tallyExtra } : undefined;
     const art = claimArt(id, l.claim.w, l.claim.h, {
       pip: !!this.round.plan.pip,
+      // Level 5: where Pip looked, beside Pip's paw (the claim's own picture stays the meadow).
+      look: this.level === 5 ? 'path' : undefined,
       text: claimWords(id),
       tally,
     });
