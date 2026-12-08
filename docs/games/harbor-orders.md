@@ -23,7 +23,7 @@
 
 **Starts as:** Give two workshops a few mornings to make crates and boats for a waiting order.
 
-**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4). A school level 5, *Three mornings* ([definition](../definitions/harbor-orders-school.md)), tops `school`: two workshops with rates of 1–3, three fixed mornings, an order the best-maker plan never fills; it has no new voice lines and a 100-unit layout with three columns.
+**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4). A school level 5, *Three mornings* ([definition](../definitions/harbor-orders-school.md)), tops `school`: two workshops with rates of 1–3, three fixed mornings, an order the best-maker plan never fills; it has no new voice lines and a 100-unit layout with three columns. A grown-up level 6, *Two boats* ([definition](../definitions/harbor-orders-two-boats.md)), is defined and ready to build: an early boat leaves after the first morning, so the one best plan gives a workshop a different first job.
 
 ## Design notes
 
