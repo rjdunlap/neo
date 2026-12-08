@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 231 games; the 195 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 199 games, and "grown-up" (13 and up) is played by 84 games: the 36 grown-up puzzles and 48 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 231 games; the 195 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 199 games, and "grown-up" (13 and up) is played by 85 games: the 36 grown-up puzzles and 49 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -182,7 +182,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Sprout Shuffle](docs/games/sprout-shuffle.md) | school–grown-up | Rainbow Meadow | 8 | tap or drag one copy tile from each parent plant into a possible sprout, then open every bud |
 | [Seed Travelers](docs/games/seed-travelers.md) | toddler–school | Rainbow Meadow | 7 | tap the bellows and a fluffy seed drifts to the tray |
 | [Pollinator Post](docs/games/pollinator-post.md) | preschool–school | Rainbow Meadow | 4 | Tap two flowers and watch a bee carry pollen between them. |
-| [Sample Safari](docs/games/sample-safari.md) | school | Rainbow Meadow | 6 | twelve critters hide under leaves in a meadow, half sunny and half shady. At level 1 she lifts the leaves on one side and stamps two claims about it Yes or No ("Most sunny critters have leaves."): a conclusion reaches only as far as where she looked. |
+| [Sample Safari](docs/games/sample-safari.md) | school–grown-up | Rainbow Meadow | 6 | twelve critters hide under leaves in a meadow, half sunny and half shady. At level 1 she lifts the leaves on one side and stamps two claims about it Yes or No ("Most sunny critters have leaves."): a conclusion reaches only as far as where she looked. |
 | [Life Story Lab](docs/games/life-story-lab.md) | toddler–school | Rainbow Meadow | 4 | slide a big time ribbon under a milkweed and watch one butterfly's life play out: an egg, a caterpillar that grows and sheds its skin, a chrysalis and a butterfly opening its wings. Each new stage is named once; nothing can be wrong. |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |

@@ -175,6 +175,37 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await tap('stamps', 'no');
     await finished('sample-safari');
     assert.deepEqual(await score(), [1, 1], 'level 6 saved 1 miss, 1 hint');
+
+    // Grown-up profile at level 3 with the caption on: one wrong stamp, one hint, through the fix step.
+    await launch('sample-safari', 3, 'Mia', 'grownup');
+    s = await state();
+    assert.deepEqual([s.phase, s.answer], ['stamp', 'cant']);
+    const captionShown = await page.evaluate(() => !!neo.scene.caption?.visible);
+    assert.equal(captionShown, true, 'grownup shows the caption');
+    await tap('stamps', 'yes');
+    assert.equal((await state()).misses, 1, 'grownup wrong stamp is one miss');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.deepEqual([s.hints, s.hint], [1, { stamp: 'cant' }], 'grownup hint lights Cant tell yet');
+    await tap('stamps', 'cant');
+    await ready();
+    s = await state();
+    await tap('windows', s.openWindows[0] === 'path' ? s.openWindows[1] : s.openWindows[0]);
+    await ready();
+    if ((await state()).answer === 'cant') {
+      await tap('stamps', 'cant');
+      s = await state();
+      await tap('windows', s.openWindows[0]);
+      await ready();
+    }
+    assert.equal((await state()).answer, 'no');
+    await tap('stamps', 'no');
+    await ready();
+    s = await state();
+    assert.equal(s.phase, 'fix');
+    await tap('chip', s.trueChips.indexOf(true));
+    await finished('sample-safari');
+    assert.deepEqual(await score(), [1, 1], 'grownup level 3 saved 1 miss, 1 hint');
   }
   return { sampleSafariPlay };
 }

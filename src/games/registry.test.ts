@@ -303,6 +303,14 @@ describe('game registry', () => {
     for (const l of [1, 8, 2]) expect(nextLevel(l, [], lap)).toBe(l);
   });
 
+  it('opens Sample Safari to grownup at levels 3–6 while keeping school at 1–6', () => {
+    const g = gameById('sample-safari')!;
+    expect(g.bands).toEqual(['school', 'grownup']);
+    expect(g.levels('school')).toEqual({ min: 1, max: 6 });
+    expect(g.levels('grownup')).toEqual({ min: 3, max: 6 });
+    expect(nextLevel(1, [], g.levels('grownup'))).toBe(3);
+  });
+
   it('has unique ids and a spoken title for every game', () => {
     expect(new Set(GAMES.map((g) => g.id)).size).toBe(GAMES.length);
     for (const g of GAMES) expect(SCRIPT[g.titleLine]).toBeDefined();
