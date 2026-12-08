@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| toddler | 1 |
+| toddler | 15, 1 |
 | preschool | 1–5 |
 | pre-K | 3–9 |
 | school | 8, 12, 13, 9, 10, 11, 14 |
@@ -29,6 +29,7 @@
 | 12 | Same time: match hour and half-hour clocks |
 | 13 | Same total: two groups of dots and the number they make |
 | 14 | Same share: equal fractions with different pieces |
+| 15 | Four cards face up: two picture pairs |
 
 <!-- end generated -->
 

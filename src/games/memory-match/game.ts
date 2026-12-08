@@ -29,6 +29,7 @@ import {
   cardLabel,
   fraction,
   hintPartner,
+  isFaceUp,
   knownMismatch,
   boardLayout,
   makeDeck,
@@ -47,7 +48,10 @@ class MemoryMatch implements Game {
   cards: MemoryCard[];
   readonly views: CardView[] = [];
   readonly seen = new Set<number>();
-  private plan: { pairs: number; mode: MemoryMode; name: string };
+  private plan: { pairs: number; mode: MemoryMode; name: string; faceUp?: boolean };
+  /** Level 15: every card dealt face up, a first tap lifts it, and a miss only clears the choice (nothing flips). */
+  private readonly faceUp: boolean;
+  private readonly lift = new Graphics();
   private readonly letters: string[];
   pictures: readonly MemoryPicture[];
   readonly dots: readonly DotSpot[][];
@@ -90,6 +94,7 @@ class MemoryMatch implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
+    this.faceUp = !ctx.couch?.course && isFaceUp(planFor(ctx.level));
     this.versus = !!ctx.couch?.versus;
     const run = ctx.couch?.course;
     if (run && isMemoryCourse(run.id)) {
@@ -119,10 +124,12 @@ class MemoryMatch implements Game {
     this.squares = this.plan.mode === 'fractions' ? selectFractionSquares(ctx.rng) : [];
     this.sums = this.plan.mode === 'totals' ? selectSums(ctx.rng) : [];
     this.remaining = this.plan.pairs;
-    ctx.stage.addChild(this.background, this.hint, this.ring, this.board);
+    ctx.stage.addChild(this.background, this.hint, this.lift, this.ring, this.board);
     this.ring.eventMode = 'none';
+    this.lift.eventMode = 'none';
     this.board.eventMode = 'none';
     this.buildCards();
+    if (this.faceUp) this.cards.forEach((_, i) => this.seen.add(i));
   }
 
   /** One node per card, built again for each table of a course. */
@@ -139,9 +146,10 @@ class MemoryMatch implements Game {
         split.visible = false;
         front.addChild(split);
       }
-      front.visible = false;
+      front.visible = this.faceUp;
       const back = tile(140, 140, 'purple');
       back.poly(starPoints(30, 14)).fill(swatch.purple.light);
+      back.visible = !this.faceUp;
       node.addChild(front, back);
       node.hitArea = new Rectangle(-70, -70, 140, 140);
       onTap(node, () => void this.choose(i), { cooldown: 180 });
@@ -314,6 +322,7 @@ class MemoryMatch implements Game {
       void this.ctx.instruct('memory.start');
       return;
     }
+    if (this.faceUp) return void this.ctx.instruct('memfriend.start');
     void this.ctx.instruct(
       this.plan.mode === 'clocks'
         ? 'memory.clock'
@@ -349,6 +358,7 @@ class MemoryMatch implements Game {
       void this.ctx.say('memory.card', { card: contents });
       this.first = i;
       this.seen.add(i);
+      this.drawLift();
       return;
     }
     const first = this.first;
@@ -396,14 +406,23 @@ class MemoryMatch implements Game {
           second: contents,
           bigger: this.labelOf(more),
         });
-      } else if (!this.explainTotals(first, i))
+      } else if (this.faceUp)
+        // Both pictures were in plain sight, so this is always a known miss: name both, and nothing flips.
+        void this.ctx.say('memfriend.wrong', { first: this.labelOf(first), second: contents });
+      else if (!this.explainTotals(first, i))
         void this.ctx.say(known ? 'memory.wrong-cards' : 'memory.explore', {
           first: this.labelOf(first),
           second: contents,
         });
-      await this.ctx.tw.wait(1.2);
-      a.front.visible = view.front.visible = false;
-      a.back.visible = view.back.visible = true;
+      if (this.faceUp) {
+        await this.ctx.tw.wait(0.6);
+        this.first = null;
+        this.drawLift();
+      } else {
+        await this.ctx.tw.wait(1.2);
+        a.front.visible = view.front.visible = false;
+        a.back.visible = view.back.visible = true;
+      }
       // A face-off gives no glowing help: it would favor whoever asked.
       if (this.versus) {
         this.turn = this.turn === 0 ? 1 : 0;
@@ -442,7 +461,7 @@ class MemoryMatch implements Game {
               coarse: coarse.name,
               fine: fine.name,
             });
-          } else void this.ctx.say('memory.hint');
+          } else void this.ctx.say(this.faceUp ? 'memfriend.hint' : 'memory.hint');
           this.drawHint();
           this.drawSplits();
         }
@@ -450,6 +469,7 @@ class MemoryMatch implements Game {
     }
     this.seen.add(i);
     this.first = null;
+    this.drawLift();
     if (!this.remaining && this.course) {
       this.doneBoards.push(this.boardFlips);
       this.report(true);
@@ -482,6 +502,7 @@ class MemoryMatch implements Game {
       node.position.copyFrom(L.cards[i]);
     });
     this.drawHint();
+    this.drawLift();
     this.board.position.copyFrom(L.board);
     this.drawBoard();
   }
@@ -561,6 +582,18 @@ class MemoryMatch implements Game {
     return target < 0
       ? null
       : { tap: { on: this.views[target].node }, pause: this.first === null ? 0.3 : 0.55 };
+  }
+
+  /** Level 15's chosen picture: lifted a little and ringed, until the second tap. */
+  private drawLift() {
+    this.lift.clear();
+    if (!this.faceUp) return;
+    const base = this.cardSize / 140;
+    this.views.forEach((v, i) => v.node.scale.set(i === this.first ? base * 1.08 : base));
+    if (this.first === null) return;
+    const c = this.views[this.first].node,
+      s = this.cardSize * 1.08 + 14;
+    this.lift.roundRect(c.x - s / 2, c.y - s / 2, s, s, 24).stroke({ width: 8, color: swatch.teal.line });
   }
 
   private drawHint() {
