@@ -298,11 +298,8 @@ export const clueById = (id: string): Clue => {
 /** A clue as a printed sentence: a full stop, unless it is the picture clue's question. */
 export const printed = (c: Clue) => (c.words.endsWith('?') ? c.words : `${c.words}.`);
 
-/**
- * A clue's own spoken line; the picture clue's two forms share one, so speech never tells them apart. Level 6's lines are
- * `jarhalf.*` on device speech until their clips are rendered (a `jarclues.*` line needs a clip).
- */
-export const clueLine = (c: Clue) => (c.kind === 'picture' ? 'jarhalf.clue' : `jarclues.clue.${c.id}`);
+/** A clue's own spoken line; the picture clue's two forms share one (`jarclues.clue.jar`), so speech never tells them apart. */
+export const clueLine = (c: Clue) => (c.kind === 'picture' ? 'jarclues.clue.jar' : `jarclues.clue.${c.id}`);
 /** The lines a clue speaks in turn: its own, or the one-of-two lead line and then its two clues. */
 export const clueLines = (c: Clue): string[] =>
   c.pair ? ['jarclues.clue.either', ...c.pair.map(clueLine)] : [clueLine(c)];
@@ -632,10 +629,10 @@ export function fault(b: Board, shown: number, m: Marks): Fault | null {
 }
 
 /** The jar's reading, spoken: "The jar is more than half full." */
-const readingLine = (c: Clue) => (c.id === 'jar-more' ? 'jarhalf.more' : 'jarhalf.less');
+const readingLine = (c: Clue) => (c.id === 'jar-more' ? 'jarclues.reading.more' : 'jarclues.reading.less');
 
 export const faultLine = (f: Fault) => {
-  if (f.clue?.kind === 'picture') return f.n === HALF ? 'jarhalf.on-mark' : readingLine(f.clue);
+  if (f.clue?.kind === 'picture') return f.n === HALF ? 'jarclues.fault.on-mark' : readingLine(f.clue);
   if (f.picture) return readingLine(f.picture);
   return f.clue?.pair ? 'jarclues.fault.either' : `jarclues.fault.${f.kind}`;
 };

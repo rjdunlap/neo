@@ -1,6 +1,6 @@
 # Jar Clues, Half full?: the picture clue, level 6 (definition)
 
-**Built:** level 6 (PR #2974); nothing further to build here except the voice-clip rename and render (see Voice).
+**Built:** level 6 (PR #2974) and its voice clips (PR #2981); nothing further to build here.
 
 **Status:** defined 2026-12-08 (READY line 2989, docs only, branch `claude/nightly-define-jar-clues-picture-clue`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a clue about the picture itself ("more than half full"), which would make the eye part of the deduction". It is one new grown-up level of `jar-clues`, not a new game. Built in PR #2974 (READY line 3009); see [the game page](../games/jar-clues.md) and [its verification entry](../verification/2026-12-08-jar-clues-level-6-half-full.md).
 
@@ -64,7 +64,7 @@ The explanation never names the count, as before. The row hint is unchanged: it 
 
 - **Layout:** levels 3–4's exactly (64-unit cells, ten across, the strip above the board). The picture clue's card is the same size as any clue card; its little jar drawing sits where a clue's text would start, with the sentence beside it. No layout constant changes.
 - **Art:** the half mark (an etched line with end notches, the glass's own outline colour) and the card's small jar outline, both Pixi `Graphics` in palette colours. A unit test checks, over sampled seeds and every allowed count, that the pile's visible surface (every surface pebble's top) stands at least 20 units from the half mark on the count's side.
-- **Voice:** new lines under the existing `jarclues.*` prefix, whole lines with no slots, rendered as clips: the clue line ("Look at the jar. Is it more or less than half full?"), two reading lines for faults and hints ("The jar is more than half full." "The jar is less than half full."), and one fault line for 30 ("That number would put the pebbles right on the half mark."). `voice.test.ts` gains the level 6 clue and its fault and hint lines. The caption carries the numbers, as at levels 1–4.
+- **Voice:** new lines under the existing `jarclues.*` prefix, whole lines with no slots, rendered as clips: the clue line ("Look at the jar. Is it more or less than half full?"), two reading lines for faults and hints ("The jar is more than half full." "The jar is less than half full."), and one fault line for 30 ("That number would put the pebbles right on the half mark."). `voice.test.ts` gains the level 6 clue and its fault and hint lines. The caption carries the numbers, as at levels 1–4. Level 6 first shipped these as `jarhalf.*` on device speech; the voice pass of 2026-12-08 named them `jarclues.clue.jar`, `jarclues.reading.more`, `jarclues.reading.less` and `jarclues.fault.on-mark` and rendered all four clips.
 - **How-to card** (level 6 only; avoid "later", "earlier" and "levels", which `howto.test` forbids): the jar with its half mark beside a board whose top three rows are swept off, and the note "The jar holds 60 to the brim, so the half mark stands for 30. Above it means more than 30, below it fewer than 30."
 - **`describeLevel(6)`:** "Half full?: four clues, one of them read from the jar itself, more or less than half full, with no more-than or fewer-than clues".
 

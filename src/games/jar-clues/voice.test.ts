@@ -17,9 +17,9 @@ import { VOICE } from './voice';
 const has = (key: string) => key in VOICE;
 
 describe('Jar Clues voice', () => {
-  it('has the closed list: one line per clue, the fault, hint and stage lines, and no slots', () => {
+  it('has the closed list: one line per clue, the either and picture-clue lines, the fault, hint and stage lines, and no slots', () => {
     const keys = Object.keys(VOICE);
-    expect(keys.filter((k) => k.startsWith('jarclues.clue.')).length).toBe(CLUES.length + 1);
+    expect(keys.filter((k) => k.startsWith('jarclues.clue.')).length).toBe(CLUES.length + 2);
     for (const k of [
       'game.jar-clues',
       'jarclues.start',
@@ -28,6 +28,10 @@ describe('Jar Clues voice', () => {
       'jarclues.fault.crossed',
       'jarclues.fault.either',
       'jarclues.clue.either',
+      'jarclues.clue.jar',
+      'jarclues.reading.more',
+      'jarclues.reading.less',
+      'jarclues.fault.on-mark',
       'jarclues.hint.holds',
       'jarclues.last',
       'jarclues.holds',

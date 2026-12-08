@@ -27,12 +27,12 @@ const fixed = {
 const clues: Record<string, string[]> = {};
 for (const c of CLUES) clues[clueLine(c)] = [`${c.words}.`];
 
-// Level 6, Half full?: on device speech as jarhalf.* until a voice pass renames them jarclues.* and renders the clips.
+// Level 6, Half full?: the picture clue, the jar's two readings and the fault for a number right on the half mark.
 const half = {
   [clueLine(PICTURES[0])]: [`${PICTURES[0].words}`],
-  'jarhalf.more': ['The jar is more than half full.'],
-  'jarhalf.less': ['The jar is less than half full.'],
-  'jarhalf.on-mark': ['That number would put the pebbles right on the half mark.'],
+  'jarclues.reading.more': ['The jar is more than half full.'],
+  'jarclues.reading.less': ['The jar is less than half full.'],
+  'jarclues.fault.on-mark': ['That number would put the pebbles right on the half mark.'],
 };
 
 export const VOICE = { ...fixed, ...clues, ...half };
