@@ -1,0 +1,5 @@
+# 2026-12-08 — Define Fence the Field level 7, Count the runs (PR #2975)
+
+**Changed:** Defined Fence the Field level 7, *Count the runs* ([definition](../definitions/fence-the-field-count-the-runs.md)), from Next ten line 2979 (docs only): a grown-up middle-game field where only some safe rails win, checked by the solver (after a right safe rail the pet lays the first give with a long run open; after a wrong one she does). A scratch probe against `logic.ts` on `origin/main` (seed 77, 30,000 tries) found 544 passing classes at 12–15 open rails, solves under 11 ms cold, replays of 4–13 rails from a wrong safe rail, and a true hint line on 549 of 550 hinted turns; it also showed levels 2, 4 and 6 reach such turns, so the new line is level 7's only. The grown-up ladder skips the school-only levels 5–6 with `order: [1, 2, 3, 4, 7]`. Incidental: the docs map's link to the levels 5–6 packet sat in the Key It Out row; moved to Fence the Field's.
+**Ran:** the scratch probe (not committed), `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** code checks (docs only).
