@@ -313,7 +313,7 @@ New level on the existing interaction plus one new control (the tag): typecheck;
 
 ## Level 4, *Two springs* (case `quarters`)
 
-Defined 2026-12-08 from the *More cases* open decision below ([PR #2986](https://github.com/rjdunlap/neo/pull/2986), branch `claude/define-water-commissioner-two-springs`). Docs only; not built.
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2986](https://github.com/rjdunlap/neo/pull/2986), branch `claude/define-water-commissioner-two-springs`). Docs only. **Build claimed 2026-12-08** on branch `claude/water-commissioner-two-springs`.
 
 **What changes.** The town has two springs and two quarters, west and east. Each fountain, bath and house belongs to one quarter. The town's rule now reads: **each quarter's fountains run before any bath or house in that quarter**, whichever spring the water comes from. The west spring stands high above the west quarter; the east spring is lower and closer to the east fountain. The commissioner decides which spring serves which quarter, where channels **split** to feed two outlets, and where they may **join**: joining two springs' water above a quarter's fountains is fine, but joining it below them lets one quarter's water reach the other quarter's houses past their fountain. The learning is the same order constraint over a network with two sources: the rule is about each quarter's fountains, so the commissioner checks every path into a quarter, from either spring.
 
