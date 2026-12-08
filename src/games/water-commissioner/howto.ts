@@ -18,7 +18,7 @@ export const HOW_TO: GameHowTo = {
       to: 3,
     },
     {
-      text: 'Two springs, two quarters. Each quarter’s fountains must run before its own bath and houses. Join channels above the fountains, never below.',
+      text: 'Each quarter’s fountains run before its bath and houses: join above them, never below.',
       from: 4,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
