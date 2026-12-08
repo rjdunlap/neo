@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import { label } from '../../ui/text';
-import type { Kind } from './logic';
+import type { Kind, Quarter } from './logic';
 
 /** Water, stone and the hillside, from the shared palette. */
 export const WATER = swatch.blue;
@@ -11,8 +11,16 @@ export const CHANNEL = { laid: 0x9c8a6a, mark: 0xc9b896 };
 /**
  * A point's stone, by kind: never told apart by colour alone. The spring is a rock with a falling line, a basin a plain
  * ring, a fountain a bowl with a jet, the bath a long pool with steps, a house a roof. Its height numeral sits below.
+ * At level 4 a fountain, bath or house flies its quarter's pennant at the top left: west a triangle, east a swallowtail.
  */
-export function pointArt(kind: Kind, height: number, size: number, style = 0, fill = 0): Container {
+export function pointArt(
+  kind: Kind,
+  height: number,
+  size: number,
+  style = 0,
+  fill = 0,
+  quarter?: Quarter,
+): Container {
   const c = new Container();
   const r = size / 2;
   const g = new Graphics();
@@ -53,6 +61,7 @@ export function pointArt(kind: Kind, height: number, size: number, style = 0, fi
     g.rect(-6, 8, 12, 16).fill(fill ? WATER.fill : STONE.line);
   }
   c.addChild(g);
+  if (quarter) c.addChild(pennantArt(quarter, r));
   const n = label(String(height), 26, ink);
   n.position.set(r - 18, r - 18);
   const badge = new Graphics()
@@ -61,6 +70,24 @@ export function pointArt(kind: Kind, height: number, size: number, style = 0, fi
     .stroke({ width: 3, color: STONE.line });
   c.addChild(badge, n);
   return c;
+}
+
+/** A quarter's pennant on a short pole at a stone's top left: never told apart by colour alone. */
+export function pennantArt(quarter: Quarter, r: number): Graphics {
+  const g = new Graphics();
+  const x = -r + 16;
+  const y = -r + 4;
+  g.moveTo(x, y + 30)
+    .lineTo(x, y - 6)
+    .stroke({ width: 4, color: STONE.line, cap: 'round' });
+  if (quarter === 'west') g.poly([x, y - 6, x + 26, y + 3, x, y + 12]);
+  else g.poly([x, y - 6, x + 28, y - 6, x + 18, y + 3, x + 28, y + 12, x, y + 12]);
+  g.fill(quarter === 'west' ? swatch.orange.fill : swatch.purple.fill).stroke({
+    width: 3,
+    color: ink,
+    join: 'round',
+  });
+  return g;
 }
 
 /**
