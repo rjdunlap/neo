@@ -587,7 +587,7 @@ class RowTogether implements Game {
     for (let n = 1; n <= got; n++) {
       if (n <= load.want) this.slotState.filled = n;
       else this.slotState.extra = n - load.want;
-      sfx.pop(Math.min(12, 4 + n / 2));
+      sfx.pop(Math.min(12, 4 + Math.floor(n / 2)));
       await wait(110);
       if (!live()) return;
     }
