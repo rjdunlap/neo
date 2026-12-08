@@ -13,7 +13,7 @@ export const HOW_TO: GameHowTo = {
       to: 2,
     },
     {
-      text: 'A fountain higher than the spring can never run. Hang its dry sign, then lay the fewest channels for the rest.',
+      text: 'A fountain above the spring can’t run. Hang its dry sign, then lay the fewest channels.',
       from: 3,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
