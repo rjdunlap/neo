@@ -1,1 +1,0 @@
-**Define `shadow-play` school opening** (docs only; from [Shadow Play](../../definitions/shadow-play.md#build-batches)’s later proposals): a school opening at the top of `school`, with whole-number scales only and the lamp lit, with its own layout and wording check.
