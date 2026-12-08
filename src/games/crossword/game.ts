@@ -44,7 +44,7 @@ const INSTRUCT: Record<number, LineId> = {
   2: 'cw.two',
   3: 'cw.three',
   4: 'cw.four',
-  7: 'cwclue.seven',
+  7: 'cw.seven',
 };
 
 const SQ = 100;

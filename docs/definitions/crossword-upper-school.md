@@ -67,7 +67,7 @@ The children's rules (levels 1–4), not the grown-ups' whole-grid check:
 
 ## Speech, how-to and ghost finger
 
-- **New slot-free line:** `cw.seven`, the instruction (`ctx.instruct`): "Tap a square to hear its clue, then fill in the word." `cw` is in `scripts/voice-clips/clips.mjs`'s `PREFIXES`, so it needs a rendered clip; the build shipped it as `cwclue.seven` on device speech, since scheduled runs cannot run the voice model, and Next ten line 2759 renames it back and renders the clip.
+- **New slot-free line:** `cw.seven`, the instruction (`ctx.instruct`): "Tap a square to hear its clue, then fill in the word." `cw` is in `scripts/voice-clips/clips.mjs`'s `PREFIXES`, so it needs a rendered clip; the build shipped it as `cwclue.seven` on device speech, and it was renamed back and its clip rendered on 2026-12-08.
 - **Slotted lines (device speech, no clip):** the clue reading reuses `cw.clue` (`{clue}`); the miss line is a new slotted line such as `cw.wrong.7` ("That spells {spelled}. Listen again: {clue}"). The build may add more slotted lines without a render.
 - **How-to card (level 7):** tap a square to hear its clue; drag the letters in; every letter is in two words. **Ghost finger:** `autotouch()` taps a square, waits for the clue, then drags each right tile into the active word through the real controls; it never edits the grid or calls `finish`.
 - **Grown-ups' page wording:** "reads short written clues and spells the answers, using crossing letters to check"; no school or brain claim.
