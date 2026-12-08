@@ -34,8 +34,12 @@ export const distanceAt = (rail: RailRow, x: number) =>
  * Where everything sits, boxes by their centres. Upright: the cloth screen beside Home, then the three rail rows and
  * Help and Light, all above the caption bubble a short phone shows (it starts 806 units down). Sideways: the screen on
  * the left above the caption bubble, and the rails with Help and Light in a column on the right.
+ *
+ * `school` (levels 6–7, shadow-play-school.md): every handle is 100 wide, since a tap on it steps its cut-out and that
+ * tap is how a school player reaches every mark. Sideways the chip, only a label there, shrinks to 52 with no gap before
+ * the lamp, so the wider handle still fits between the chip and the row's end.
  */
-export function shadowLayout({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>) {
+export function shadowLayout({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>, school = false) {
   const rail = (
     x0: number,
     y: number,
@@ -57,7 +61,7 @@ export function shadowLayout({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'
     return {
       sq,
       screen: box(w / 2 + 58, 12 + drop * 0.4 + (GRID_H * sq) / 2, GRID_W * sq, GRID_H * sq),
-      rails: [0, 1, 2].map((i) => rail(12, 382 + drop + i * 110, w - 24, 108, 100, 26, 96)),
+      rails: [0, 1, 2].map((i) => rail(12, 382 + drop + i * 110, w - 24, 108, 100, 26, school ? 100 : 96)),
       help: box(w / 2 - 170, 706 + drop * 1.3, 250, 100),
       light: box(w / 2 + 130, 706 + drop * 1.3, 330, 100),
       upright: true,
@@ -70,7 +74,7 @@ export function shadowLayout({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'
   return {
     sq,
     screen: box(left + 384, 30 + (GRID_H * sq) / 2, GRID_W * sq, GRID_H * sq),
-    rails: [0, 1, 2].map((i) => rail(x0, 100 + i * 168, 362, 164, 64, 0, 64)),
+    rails: [0, 1, 2].map((i) => rail(x0, 100 + i * 168, 362, 164, school ? 52 : 64, 0, school ? 100 : 64)),
     help: box(x0 + 86, 660, 168, 100),
     light: box(x0 + 268, 660, 184, 100),
     upright: false,

@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/shadow-play; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `shadow-play` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `shadow-play` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** how a point of light scales a shadow with distance, reading a joined outline back into its parts, how turning a cut-out changes its shadow’s width
 
 | Band | Levels, easiest first |
 | --- | --- |
+| school | 6–7 |
 | grown-up | 1–5 |
 
 | Level | Plays like |
@@ -17,12 +18,14 @@
 | 3 | Turn it: use the height to find the mark and turn a cut-out to make its shadow half as wide |
 | 4 | Which goes where?: swap cut-outs between rails, then set their marks and turns to fill the outline |
 | 5 | A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline |
+| 6 | Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps |
+| 7 | Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch |
 
 <!-- end generated -->
 
 **Starts as:** a lit lamp, a cloth screen and three flat cut-outs on rails; slide each cut-out nearer the lamp or the screen until its shadow fills the outline of tonight's skyline.
 
-**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow.
+**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow. At school, levels 6–7 keep the lamp lit and step a cut-out one mark nearer the lamp with a tap.
 
 ## Design notes
 
@@ -36,4 +39,4 @@ Light on a wrong arrangement shows the real shadow over the dashed outline, with
 
 Level 5, *A second lamp*, puts two lamps one square each side of centre, so each cut-out at mark *d* casts two shadows whose centres sit shifted 12 ÷ *d* − 1 squares each way (nearly together at mark 6, ten squares apart at mark 2). Where both lamps are blocked the screen is a dark core; where one is blocked it is a hatched pale half-shadow. The outline is dashed outside and dotted around the core, and Light lights both lamps. It keeps levels 2–3's set mark and turn (512 arrangements each), the lamps out until Light, and the same miss and hint accounting. Its pool is the 17,928 level-3 boards whose both shadows lie wholly on the screen, each with one answer; the rule test re-derives it. Its `shadowtwo.*` voice lines are unrendered, so they stay silent until the clips are made. Sliding works at levels 2–5 and the turn handle at levels 3–5, as before. [Definition](../definitions/shadow-play-second-lamp.md)
 
-A school opening, levels 6–7 with the lamp lit and every cut-out face-on, is [defined](../definitions/shadow-play-school.md) (2026-12-08) and not built yet; it needs a school layout with 100-unit handles and a tap on the handle that steps it one mark nearer the lamp.
+Levels 6–7 open the game to the top of `school` (about 11 and up) with the lamp lit and every cut-out face-on: level 6 *Near and far* plays level 1's 44,496 apart boards and level 7 *Joined skyline* level 2's 30,516 joined boards, two boards a round, each finishing by itself when the shadow fills the outline. Nothing can be a miss; Help gives level 1–2's worked mark hint and counts once. `rulesOf` maps 6 and 7 to levels 1 and 2's rules and `litAt` keeps the lamp lit, so no turn, swap or Light reaches them. A school layout widens every handle to 100 units (sideways the chip becomes a 52-unit label with the lamp right after it), and a tap anywhere on a handle steps its cut-out one mark nearer the lamp (6 → 4 → 3 → 2, then back to 6), so every mark is reachable through a 100-unit target; a row tap outside the handle still goes to the nearest mark. A 6 or 7 carried into `grownup` starts that band at level 1 (`entryLevels`). The new `shadowschool.start` line takes an unrendered prefix (as `shadowtwo.*` does, since `shadow` is a rendered clip prefix), so it plays on device speech until its clip is made. [Definition](../definitions/shadow-play-school.md)

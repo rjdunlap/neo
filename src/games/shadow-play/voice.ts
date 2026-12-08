@@ -63,6 +63,9 @@ export const VOICE = {
   'game.shadow-play': ['Shadow Play!'],
   'shadow.start.lit': ['Slide the cut-outs until the shadow fills the outline.'],
   'shadow.start.dark': ['Set the cut-outs, then light the lamp.'],
+  'shadowschool.start': [
+    'Slide each cut-out, or tap it to move it one mark nearer the lamp, until the shadow fills the outline.',
+  ],
   'shadow.start.turn': [
     'Set the marks, then tap a cut-out to turn it and halve its shadow’s width. Tap Light to check.',
   ],
