@@ -17,4 +17,12 @@ export const VOICE = {
   'pollen.later': ['Later, a flower that got pollen from its own kind can start to make seeds.'],
   'pollen.done.steady': ['This bee made more visits with pollen that fit. It helped more flowers.'],
   'pollen.hive': ['Tap the hive when you’re done.'],
+  'pollen.ask.none': ['This bee has {kind} pollen. Can it help a flower here?'],
+  'pollen.came': ['This pollen came from a {kind} flower next door.'],
+  'pollen.flyon': ['No {kind} flowers here. The bee flies on to find some.'],
+  'pollen.miss.flyon': ['Look again. One flower here has the same shape as the dots.'],
+  'pollen.key4': [
+    'Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers.',
+  ],
+  'pollen.done.none': ['Pollen only helps flowers of its own kind. Sometimes the right answer is none here.'],
 };
