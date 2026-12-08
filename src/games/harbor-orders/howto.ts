@@ -17,8 +17,10 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Tap a square to pick crates or boats. Watch the order card fill.' },
     { from: 5, to: 5, text: 'Tap Send it when both goods are ready.' },
     { from: 6, text: 'Tap a square to pick crates or boats. Watch both halves of the order card fill.' },
-    { from: 6, text: 'The early boat takes what the first morning makes. The last boat takes the rest.' },
-    { from: 6, text: 'Add or take away mornings. A workshop can make one good first and another after.' },
+    {
+      from: 6,
+      text: 'The early boat takes what the first morning makes, the last boat the rest. Add or take away mornings.',
+    },
     { from: 6, text: 'Tap Send it when both boats are ready.' },
   ],
   finish: [
