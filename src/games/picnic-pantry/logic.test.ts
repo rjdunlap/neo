@@ -839,7 +839,7 @@ describe('Picnic Pantry level 3: Two wishes', () => {
 
   it('wish lines name a wish, never a need to avoid something', () => {
     const lines = Object.entries(VOICE)
-      .filter(([id]) => id.startsWith('pantry.wish') || id.startsWith('pantrywish'))
+      .filter(([id]) => id.startsWith('pantry.wish'))
       .flatMap(([, v]) => v);
     expect(lines.length).toBe(3);
     for (const line of lines)

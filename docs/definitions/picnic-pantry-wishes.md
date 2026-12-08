@@ -1,6 +1,6 @@
 # Picnic Pantry, level 3: Two wishes (definition)
 
-**Status:** defined 2026-12-08 ([PR #2985](https://github.com/rjdunlap/neo/pull/2985)); **built 2026-12-08** ([PR #2989](https://github.com/rjdunlap/neo/pull/2989)) as below, with two build choices: `explain` keeps its level 1 shape and a new `reasonFor` gives the single reason (a missed wish or a shortage), and the slot-free instruction ships as `pantrywish.instruct` on device speech until its clip is rendered.
+**Status:** defined 2026-12-08 ([PR #2985](https://github.com/rjdunlap/neo/pull/2985)); **built 2026-12-08** ([PR #2989](https://github.com/rjdunlap/neo/pull/2989)) as below, with two build choices: `explain` keeps its level 1 shape and a new `reasonFor` gives the single reason (a missed wish or a shortage), and the slot-free instruction first shipped as `pantrywish.instruct` on device speech; it was renamed to `pantry.wish.instruct` and its clip rendered 2026-12-08 ([PR #3000](https://github.com/rjdunlap/neo/pull/3000)).
 
 *Game `picnic-pantry` · `school` and `grownup` (`{ 1, 3 }` each) · from rung 3 of [Picnic Pantry's What comes next](picnic-pantry.md#what-comes-next) and the [cooking study's older ladder](../deep-dives/subjects/cooking-recipes.md#picnic-pantry-first-case-and-older-ladder) ("combine two explicit pictured guest preferences while preserving alternatives"). Levels 1 and 2, their cases, tests and pins stay unchanged; this page names only what level 3 adds or changes, and [the level 1 definition](picnic-pantry.md) still holds everywhere it is silent.*
 
