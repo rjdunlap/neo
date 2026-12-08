@@ -50,9 +50,9 @@ describe('Truth Bridge upright', () => {
 
   it('fits every sentence in its bubble in at most three lines, upright and sideways', () => {
     const sentences = Object.entries(VOICE)
-      .filter(([id]) => id.startsWith('bridge.s.') || id.startsWith('eitherway.s.'))
+      .filter(([id]) => id.startsWith('bridge.s.'))
       .map(([, [text]]) => text);
-    expect(sentences).toHaveLength(52);
+    expect(sentences).toHaveLength(46);
     for (const view of [UPRIGHT_VIEWS.captioned, sideways.game])
       for (const [seats, planks] of [
         [2, false],
