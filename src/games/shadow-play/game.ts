@@ -34,14 +34,18 @@ import {
   hintLine,
   lampShift,
   lampsAt,
+  litAt,
   missLine,
   nearestMark,
   part,
   partHeight,
+  rulesOf,
   shadowHeight,
   sizeLine,
   slide,
+  steppingAt,
   swap,
+  tappedMark,
   turnCutout,
   type Arrangement,
   type Board,
@@ -138,8 +142,12 @@ class Round implements Game {
   private readonly heard = new Set<string>();
   private at = 0;
   private arr: Arrangement;
-  /** The lamp: always lit at level 1; at the dark levels, lit by Light until the next move. */
+  /** The lamp: always lit at levels 1, 6 and 7; at the dark levels, lit by Light until the next move. */
   private lit: boolean;
+  /** Levels 6–7 play levels 1–2's rules (`rulesOf`), lit, with the school layout and a stepping handle. */
+  private readonly rules: number;
+  private readonly alwaysLit: boolean;
+  private readonly school: boolean;
   private hint: Step | null = null;
   private hintedAt: string | null = null;
   private wrong: Wrong | null = null;
@@ -156,8 +164,11 @@ class Round implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.layout = shadowLayout(this.view);
     const { level } = ctx;
+    this.rules = rulesOf(level);
+    this.alwaysLit = litAt(level);
+    this.school = steppingAt(level);
+    this.layout = shadowLayout(this.view, this.school);
     if (ctx.demo) this.boards = [demoBoard(level)];
     else {
       this.boards = [];
@@ -168,7 +179,7 @@ class Round implements Game {
       }
     }
     this.arr = this.boards[0].start;
-    this.lit = level === 1;
+    this.lit = this.alwaysLit;
     this.backdrop.eventMode = this.screen.eventMode = this.table.eventMode = 'none';
     this.root.addChild(this.backdrop, keepFlat(this.screen), this.table);
     this.rows = [0, 1, 2].map((rail) => {
@@ -247,7 +258,7 @@ class Round implements Game {
           const at = Math.min(markX(r, 6), Math.max(markX(r, 2), x));
           node.position.set(at, r.row.y);
           this.sliding = { rail, distance: distanceAt(r, at) };
-          if (this.ctx.level === 1) this.drawScreen();
+          if (this.alwaysLit) this.drawScreen();
         },
         onDrop: () => {
           const from = this.sliding;
@@ -257,10 +268,11 @@ class Round implements Game {
             this.render();
             return true;
           }
-          const mark = nearestMark(
-            from && !drag.tapped ? from.distance : distanceAt(this.layout.rails[rail], downX),
-          );
-          if (drag.tapped && level >= 3) {
+          const mark =
+            from && !drag.tapped
+              ? nearestMark(from.distance)
+              : tappedMark(level, this.arr[rail].mark, distanceAt(this.layout.rails[rail], downX));
+          if (drag.tapped && this.rules >= 3) {
             this.change(turnCutout(this.arr, rail));
             sfx.marimba(this.arr[rail].turned ? 4 : 6);
           } else if (mark !== this.arr[rail].mark) this.move(rail, mark);
@@ -277,7 +289,7 @@ class Round implements Game {
     this.lightButton = button(this.root, () => this.light());
     this.helpButton.text.text = 'Help';
     this.lightButton.text.text = 'Light';
-    this.lightButton.node.visible = level > 1;
+    this.lightButton.node.visible = !this.alwaysLit;
     ctx.stage.addChild(this.root);
     this.render();
   }
@@ -288,8 +300,9 @@ class Round implements Game {
 
   start() {
     const { level } = this.ctx;
-    const instruction =
-      level === 1
+    const instruction = this.school
+      ? 'shadowschool.start'
+      : level === 1
         ? 'shadow.start.lit'
         : level === 2
           ? 'shadow.start.dark'
@@ -339,12 +352,12 @@ class Round implements Game {
 
   /** A move puts the lamp out again at the dark levels, and clears the hint and the last explanation. */
   private dark() {
-    this.lit = this.ctx.level === 1;
+    this.lit = this.alwaysLit;
     this.hint = null;
     this.wrong = null;
   }
 
-  /** Sliding is always free; nothing is refused. At level 1 the board finishes by itself when the shadow fills the outline. */
+  /** Sliding is always free; nothing is refused. With the lamp lit the board finishes by itself when the shadow fills the outline. */
   private move(rail: number, mark: Mark) {
     if (this.busy) return;
     if (this.arr[rail].mark === mark) {
@@ -353,7 +366,7 @@ class Round implements Game {
     }
     this.change(slide(this.arr, rail, mark));
     sfx.marimba(MARKS.indexOf(mark) * 2);
-    if (this.ctx.level === 1 && accepted(this.board, this.arr)) void this.win();
+    if (this.alwaysLit && accepted(this.board, this.arr)) void this.win();
   }
 
   private key() {
@@ -388,7 +401,7 @@ class Round implements Game {
 
   /** Light checks a worked answer: the real shadow shows over the outline, and a wrong one names its first rail. */
   private light() {
-    if (this.settling() || this.ctx.level === 1) return;
+    if (this.settling() || this.alwaysLit) return;
     this.speechTurn++;
     this.selectedChip = null;
     this.lit = true;
@@ -435,7 +448,7 @@ class Round implements Game {
       this.arr = this.board.start;
       this.windows = 0;
       this.hintedAt = null;
-      this.lit = ctx.level === 1;
+      this.lit = this.alwaysLit;
       this.busy = false;
       this.render();
       void ctx.say('shadow.next');
@@ -624,7 +637,7 @@ class Round implements Game {
   }
 
   private render() {
-    this.layout = shadowLayout(this.view);
+    this.layout = shadowLayout(this.view, this.school);
     const { layout } = this;
     const { screen, sq } = layout;
     this.backdrop
@@ -664,7 +677,7 @@ class Round implements Game {
       MARKS.forEach((mark, i) => {
         const x = markX(r, mark);
         const target = pointed && this.hint?.kind === 'mark' && this.hint.mark === mark;
-        if (this.ctx.level >= 3) {
+        if (this.rules >= 3) {
           g.moveTo(x, at.y)
             .lineTo(x, at.numbers - 10)
             .stroke({ color: wood.line, width: 2 });
@@ -694,7 +707,7 @@ class Round implements Game {
       place(this.chips[rail], chip);
 
       const diagnostic = this.diagnostics[rail];
-      diagnostic.visible = (broken && this.ctx.level >= 3) || (pointed && this.hint?.kind === 'swap');
+      diagnostic.visible = (broken && this.rules >= 3) || (pointed && this.hint?.kind === 'swap');
       diagnostic.position.set((markX(r, 6) + r.handle.w / 2 + r.screenX) / 2, row.y);
       if (diagnostic.visible && this.wrong) {
         const got = part(this.wrong.placed);
@@ -714,7 +727,7 @@ class Round implements Game {
       place(this.rows[rail], row);
       // At turning levels the handle takes taps above the numbered marks. The row takes the taps on the numbers.
       const touch =
-        this.ctx.level >= 3
+        this.rules >= 3
           ? turnArea(r, layout.upright)
           : { x: -r.handle.w / 2, y: -r.handle.h / 2, ...r.handle };
       handle.node.hitArea = new Rectangle(touch.x, touch.y, touch.w, touch.h);
@@ -775,7 +788,7 @@ class Round implements Game {
   autotouch(): TouchIntent | null {
     if (this.busy || this.handles.some((h) => h.drag.dragging)) return null;
     const next = hintFor(this.board, this.arr);
-    if (!next) return this.ctx.level > 1 ? { tap: { on: this.lightButton.node } } : null;
+    if (!next) return this.alwaysLit ? null : { tap: { on: this.lightButton.node } };
     if (next.kind === 'turn') return { tap: { on: this.handles[next.rail].node } };
     if (next.kind === 'swap') {
       const selected = this.selectedChip;

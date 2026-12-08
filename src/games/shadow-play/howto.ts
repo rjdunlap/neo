@@ -3,7 +3,8 @@ import type { GameHowTo } from '../types';
 export const HOW_TO: GameHowTo = {
   goal: 'Fill the outline with the cut-outs’ shadows. Shadow size is cut-out size times 12 divided by its mark.',
   steps: [
-    'Drag a cut-out along its rail or tap a numbered mark.',
+    { from: 1, to: 5, text: 'Drag a cut-out along its rail or tap a numbered mark.' },
+    { from: 6, to: 7, text: 'Drag a cut-out along its rail, or tap it to step it one mark nearer the lamp.' },
     'Read sizes from the grid. The first touch of a cut-out says its size.',
     { from: 1, to: 2, text: 'Tap the cut-out where it stands to hear its size again.' },
     {
@@ -15,6 +16,16 @@ export const HOW_TO: GameHowTo = {
       from: 2,
       to: 2,
       text: 'With the lamp out, work from the outline: 6 is 3 times 2, so a cut-out 2 tall casts a shadow 6 tall at mark 4.',
+    },
+    {
+      from: 6,
+      to: 7,
+      text: 'The lamp is lit, so the shadow follows every slide. Tap a cut-out to move it one mark nearer the lamp; from mark 2 it goes back to mark 6.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'The parts of the skyline touch. Slide until each part of the shadow is as tall as its part of the outline.',
     },
     {
       from: 3,
@@ -34,6 +45,11 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 6,
+      to: 7,
+      text: 'Each of the two skylines finishes by itself when the shadow fills the outline.',
+    },
+    {
       from: 1,
       to: 1,
       text: 'Each of the two skylines finishes by itself when the shadow fills the outline.',
@@ -46,6 +62,11 @@ export const HOW_TO: GameHowTo = {
   ],
   note: [
     { from: 1, to: 1, text: 'Sliding is always free. Help works out one rail’s mark.' },
+    {
+      from: 6,
+      to: 7,
+      text: 'Sliding is always free. Help works out one rail’s mark. At school (about 11 and up): the lamp stays lit and nothing turns.',
+    },
     {
       from: 2,
       to: 5,
