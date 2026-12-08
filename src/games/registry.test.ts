@@ -822,6 +822,7 @@ describe('game registry', () => {
       'tide-line',
       'tide-tables',
       'tile-pairs',
+      'time-zoom',
       'timeline-trail',
       'toy-drawer',
       'trackway-tales',

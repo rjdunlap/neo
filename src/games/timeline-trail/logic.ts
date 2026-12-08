@@ -20,6 +20,16 @@
 import { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
+import {
+  DEEP_CARDS,
+  deepCard,
+  hangAt,
+  pointOn,
+  timeOn,
+  WINDOW_PAD,
+  windowOf,
+  type DeepCard,
+} from '../../learning/deep-time/cards';
 
 // ——— Places and stages ———
 
@@ -972,47 +982,16 @@ export const overlaps = (a: Rect, b: Rect) =>
 
 // ——— Levels 8 and 9: the long lines ———
 
-/** The cards, oldest first: level 8's three dinosaurs, level 9's Triceratops, Basilosaurus and Woolly mammoth. */
-export type DeepId =
-  'stegosaurus' | 'iguanodon' | 'tyrannosaurus' | 'triceratops' | 'basilosaurus' | 'mammoth';
-export interface DeepCard {
-  id: DeepId;
-  name: string;
-  /** When it lived, in millions of years ago: `from` the older end, `to` the younger. */
-  from: number;
-  to: number;
-  /** The card's big numbers ("152–145") and the words under them, in the unit the dates are read in. */
-  face: string;
-  unit: 'million' | 'thousand';
-  /** The dates said aloud ("152 to 145 million years ago"). */
-  dates: string;
-}
-const card = (id: DeepId, name: string, from: number, to: number): DeepCard => ({
-  id,
-  name,
-  from,
-  to,
-  face: `${from}–${to}`,
-  unit: 'million',
-  dates: `${from} to ${to} million years ago`,
-});
-/**
- * The Natural History Museum's Dino Directory dates (opened 2026-11-30), each checked against a second museum source
- * (docs/definitions/deep-time-window.md and its verification entry).
- */
-export const DEEP_CARDS: readonly DeepCard[] = [
-  card('stegosaurus', 'Stegosaurus', 152, 145),
-  card('iguanodon', 'Iguanodon', 140, 110),
-  card('tyrannosaurus', 'Tyrannosaurus', 68, 66),
-];
+export type { DeepCard, DeepId } from '../../learning/deep-time/cards';
+export { DEEP_CARDS, hangAt, WINDOW_PAD, windowOf } from '../../learning/deep-time/cards';
 /**
  * Level 9's cards (docs/definitions/timeline-trail-second-long-line.md): NHM and Britannica for Triceratops,
  * Britannica and the Smithsonian for Basilosaurus, AMNH and Britannica for the woolly mammoth, whose dates are read
  * in thousands (400 thousand to 4 thousand years ago, 0.4 to 0.004 million).
  */
 export const DEEP_CARDS_2: readonly DeepCard[] = [
-  card('triceratops', 'Triceratops', 68, 66),
-  card('basilosaurus', 'Basilosaurus', 41, 34),
+  deepCard('triceratops', 'Triceratops', 68, 66),
+  deepCard('basilosaurus', 'Basilosaurus', 41, 34),
   {
     id: 'mammoth',
     name: 'Woolly mammoth',
@@ -1027,8 +1006,6 @@ export const DEEP_CARDS_2: readonly DeepCard[] = [
 export const DEEP_SPAN = 200;
 /** The numbered marks, every 50 million years; the other end is the *now* post. */
 export const DEEP_MARKS: readonly number[] = [200, 150, 100, 50];
-/** A card is accepted this many million years either side of its dates. */
-export const WINDOW_PAD = 12;
 /** A drop counts as on the line when the card's centre is within this of it, across the line. */
 export const DEEP_BAND = 120;
 /** The close-up window shows this many million years, at 12 units each. */
@@ -1096,11 +1073,6 @@ export const DEEP_PLANS: readonly DeepPlan[] = [
 /** The long line for a level: 9's for 9 and up, else 8's. */
 export const deepPlan = (level: number): DeepPlan => (level >= 9 ? DEEP_PLANS[1] : DEEP_PLANS[0]);
 
-/** Where a card hangs: the middle of its dates. */
-export const hangAt = (c: DeepCard) => (c.from + c.to) / 2;
-/** A card's accepted window: its dates widened by the plan's pad (`WINDOW_PAD` on level 8) at each end. */
-export const windowOf = (c: DeepCard, pad: number = WINDOW_PAD) => ({ old: c.from + pad, young: c.to - pad });
-
 /** The round's answer, at every edge of the dates: the shortest far-to-near gap and the longest near-to-today one. */
 export function deepGaps(plan: DeepPlan = DEEP_PLANS[0]) {
   const far = plan.cards[plan.far],
@@ -1141,15 +1113,10 @@ export interface DeepLayout {
 }
 
 /** The point on the line at `t` million years ago. */
-export function along(l: DeepLayout, t: number): Pt {
-  const k = (l.plan.span - t) / l.plan.span;
-  return { x: l.a.x + (l.b.x - l.a.x) * k, y: l.a.y + (l.b.y - l.a.y) * k };
-}
+export const along = (l: DeepLayout, t: number): Pt => pointOn(l.a, l.b, { old: l.plan.span, young: 0 }, t);
 /** The time on the line at `p` (not clamped), and how far `p` is from the line across it. */
-export function timeAt(l: DeepLayout, p: Pt): { t: number; off: number } {
-  const s = l.wide ? (p.x - l.a.x) / l.per : (p.y - l.a.y) / l.per;
-  return { t: l.plan.span - s, off: l.wide ? p.y - l.a.y : p.x - l.a.x };
-}
+export const timeAt = (l: DeepLayout, p: Pt): { t: number; off: number } =>
+  timeOn(l.a, l.b, { old: l.plan.span, young: 0 }, l.wide, p);
 
 /** A rectangle `w` × `h` centred on `p`. */
 const around = (p: Pt, w: number, h: number): Rect => ({ x: p.x - w / 2, y: p.y - h / 2, w, h });

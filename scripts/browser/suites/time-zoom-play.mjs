@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+
+/**
+ * Time Zoom by touch (docs/definitions/time-zoom.md). Level 1 on a phone held upright: Zoom in with nothing lit counts
+ * nothing, a wrong piece is one miss, Show a hint is one hint (twice still one), then real taps and a real drag, read
+ * from the ghost finger's plan, finish the round (1 miss, 1 hint). Level 2 sideways: two cards on different paths, played
+ * the same way with no mistakes (0/0), both dots on Earth's line at the end.
+ */
+export function createSuite({ page, launch, finished, screenshot }) {
+  async function timeZoomPlay() {
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        const r = g.round;
+        return {
+          step: r.step,
+          lit: r.lit,
+          right: r.right,
+          at: r.at,
+          cards: r.cards.length,
+          misses: r.t.misses,
+          hints: r.t.hints,
+          done: r.done,
+          busy: g.busy,
+          dots: g.dots.length,
+        };
+      });
+    const ready = () =>
+      page.waitForFunction(() => neo.scene.finished || (neo.scene.game && !neo.scene.game.busy), null, {
+        timeout: 30000,
+      });
+    /** A point on a display object as a canvas point in CSS pixels. */
+    const cssOf = (fn) =>
+      page.evaluate((src) => {
+        const g = neo.scene.game;
+        const [on, x, y] = new Function('g', `return ${src}`)(g);
+        const p = on.toGlobal({ x: x ?? 0, y: y ?? 0 });
+        const c = document.querySelector('canvas').getBoundingClientRect();
+        return [(p.x * c.width) / neo.pixi.screen.width, (p.y * c.height) / neo.pixi.screen.height];
+      }, fn);
+    const tapAt = async (src) => {
+      await ready();
+      const [x, y] = await cssOf(src);
+      await page.evaluate(([x, y]) => kit.tap(x, y), [x, y]);
+      await page.waitForTimeout(250);
+    };
+    /** Does what the ghost finger would, with a real tap or drag. False when it has nothing to do yet. */
+    const act = async () => {
+      await ready();
+      const kind = await page.evaluate(() => {
+        const i = neo.scene.game?.autotouch?.();
+        if (!i) return null;
+        neo.__tz = i;
+        return 'drag' in i ? 'drag' : 'tap';
+      });
+      if (!kind) return false;
+      if (kind === 'tap') await tapAt('[neo.__tz.tap.on, neo.__tz.tap.x, neo.__tz.tap.y]');
+      else {
+        const a = await cssOf('[neo.__tz.drag.on, 0, 0]');
+        const b = await cssOf('[neo.__tz.to.on, neo.__tz.to.x, neo.__tz.to.y]');
+        await page.evaluate(([a, b]) => kit.drag(kit.line(a, b, 12)), [a, b]);
+        await page.waitForTimeout(400);
+      }
+      return true;
+    };
+    const playOut = async (shotAtClose) => {
+      for (let k = 0; k < 40; k++) {
+        if (await page.evaluate(() => neo.scene.finished)) return;
+        await ready();
+        await page.waitForTimeout(shotAtClose ? 300 : 0);
+        const s = await state();
+        if (s.done) return;
+        if (shotAtClose && s.step === 2) {
+          await screenshot(shotAtClose);
+          shotAtClose = null;
+        }
+        if (!(await act())) await page.waitForTimeout(400);
+      }
+    };
+    const score = () =>
+      page.evaluate(() => {
+        const r = kit.store.stats('time-zoom').history.at(-1);
+        return [r.misses, r.hints];
+      });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+
+    // Level 1, upright.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('time-zoom', 1, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    let s = await state();
+    assert.equal(s.step, 0);
+    assert.equal(s.cards, 1);
+    await tapAt('[g.button, 0, 0]');
+    assert.equal((await state()).misses, 0, 'Zoom in with nothing lit counts nothing');
+    const wrong = s.right === 0 ? 1 : 0;
+    await tapAt(
+      `[g.pieceNodes[${wrong}], g.pieceNodes[${wrong}].hitArea.x + g.pieceNodes[${wrong}].hitArea.width / 2, g.pieceNodes[${wrong}].hitArea.y + g.pieceNodes[${wrong}].hitArea.height / 2]`,
+    );
+    assert.equal((await state()).lit, wrong, 'a tap lights the piece');
+    await tapAt('[g.button, 0, 0]');
+    assert.equal((await state()).misses, 1, 'a wrong piece is one miss');
+    await tapAt('[g.button, 0, 0]');
+    assert.equal((await state()).misses, 1, 'the same wrong piece again counts nothing');
+    await screenshot('time-zoom-1-earth-phone');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint counts once per step');
+    await playOut('time-zoom-1-close-phone');
+    await finished('time-zoom');
+    assert.deepEqual(await score(), [1, 1], 'level 1 saved 1 miss, 1 hint');
+
+    // Level 2, sideways: two cards on different paths.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(600);
+    await launch('time-zoom', 2, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.cards, 2);
+    await screenshot('time-zoom-2-earth');
+    await playOut('time-zoom-2-close');
+    s = await state();
+    assert.equal(s.dots, 2, "both cards are dots on Earth's line");
+    assert.equal(await page.evaluate(() => neo.scene.game.trayNode), null, 'no card is left in the tray');
+    await finished('time-zoom');
+    assert.deepEqual(await score(), [0, 0], 'level 2 saved no miss, no hint');
+  }
+  return { timeZoomPlay };
+}

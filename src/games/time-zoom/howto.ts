@@ -1,0 +1,14 @@
+import type { GameHowTo } from '../types';
+
+/** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
+export const HOW_TO: GameHowTo = {
+  goal: "Zoom into Earth's whole line, twice, to the piece where a card's animal lived, then hang the card there.",
+  steps: [
+    "Tap the piece of the line that holds the card's dates, then tap Zoom in.",
+    'Do it again in the opened piece.',
+    'Now the card has room: drag it onto the line where it lived and tap Hang it.',
+    { from: 2, to: 2, text: "Then the line zooms back out to Earth's story and a second card comes." },
+  ],
+  finish: "The line zooms back out and the card shrinks to a dot on Earth's story.",
+  note: 'About 10 and up. Dates from the Natural History Museum, NASA, UC Berkeley and the Royal Ontario Museum. Lighting a piece, dragging and Back out are free. Zoom in on a wrong piece, or Hang it outside the dates, is a miss; after two on a step its answer glows (a hint).',
+};

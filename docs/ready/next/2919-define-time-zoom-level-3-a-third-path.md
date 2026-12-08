@@ -1,0 +1,1 @@
+**Define `time-zoom` level 3, a third path** (docs only; from [Time Zoom](../../definitions/time-zoom.md#later)'s Later note): Dimetrodon (about 295–272 million years ago) as a path through 400–200 million, with its dates sourced from two pages that load, or another sourced card on a new path; or the grown-up level that asks her to choose the zoom's piece size.
