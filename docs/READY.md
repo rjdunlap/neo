@@ -104,6 +104,8 @@ Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `tr
 
 Refilled 2026-12-08 after Define `picnic-pantry` level 3: queued its build, `picnic-pantry` level 3 *Two wishes* (`3129`).
 
+Refilled 2026-12-08 after Define `silly-scene` level 4 *Fix it*: queued its build (`silly-scene` level 4 *Fix it*) plus four unclaimed study-backed `Define` lines from the definitions' open proposals (`sum-crates` younger two-fruit opening, `word-code` pre-K opening with spoken letters, `animal-charades` level 2 *An animal with an action*, `dream-cards` pre-K opening), each checked unclaimed against `LEVELS` on `origin/main`, open PRs, branches and recent commits.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
