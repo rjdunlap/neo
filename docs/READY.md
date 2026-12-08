@@ -94,6 +94,8 @@ Refilled 2026-12-07 after Define `observatory-files` seeded cluster and dust-clo
 
 Refilled 2026-12-08 (night) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `sample-safari` level 4, `pollinator-post` level 4, `harbor-orders` two orders on different mornings, `memory-desk` grown-up older cases and `puddle-lens` a staged slide (`2769`–`2809`).
 
+Refilled 2026-12-07 after `time-zoom` levels 1–2 were built, with three routine-eligible lines left: Define `time-zoom` level 3, a third path, from its definition's Later note (checked against `LEVELS` on `origin/main` and the open pull requests).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

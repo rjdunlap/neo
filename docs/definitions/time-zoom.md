@@ -1,6 +1,6 @@
 # Time Zoom (definition)
 
-Defined 2026-12-07 from [Timeline Trail level 8's Later note](deep-time-window.md#later), [level 9's "Why this option"](timeline-trail-second-long-line.md) and the [deep-time study](../deep-dives/subjects/deep-time.md#build-slices-in-order)'s *Deep Time Window* row: a zoom from the whole of Earth's history down to the scale of level 8's interval. **It earns its own game**, `time-zoom` (Time Zoom), in Tinker Lab, school levels 1–2 ([why](#who-owns-it)). Not built.
+Defined 2026-12-07 from [Timeline Trail level 8's Later note](deep-time-window.md#later), [level 9's "Why this option"](timeline-trail-second-long-line.md) and the [deep-time study](../deep-dives/subjects/deep-time.md#build-slices-in-order)'s *Deep Time Window* row: a zoom from the whole of Earth's history down to the scale of level 8's interval. **It earns its own game**, `time-zoom` (Time Zoom), in Tinker Lab, school levels 1–2 ([why](#who-owns-it)). **Built 2026-12-07** ([game page](../games/time-zoom.md), [verification](../verification/2026-12-07-time-zoom-levels-1-2.md)).
 
 **ID.** No game, folder or open pull request uses `time-zoom` (checked 2026-12-07 against `src/games/` and the open PRs). It sits beside [Zoom Walk](../games/zoom-walk.md), which zooms through *sizes* with a slider and never draws a number; Time Zoom zooms a *dated line* by choosing a piece of it, and its numbers are the lesson.
 
