@@ -24,6 +24,7 @@ import {
   Misses,
   botGuess,
   clueLines,
+  printed,
   fault,
   faultLine,
   fresh,
@@ -532,7 +533,7 @@ class JarClues implements Game {
     if (this.phase === 'guess') return NOTE_GUESS;
     const earlier = this.board.clues.slice(0, this.shown - 1);
     if (!earlier.length) return NOTE_CLUE;
-    const lines = earlier.map((c, i) => `${i + 1}. ${c.words}.`);
+    const lines = earlier.map((c, i) => `${i + 1}. ${printed(c)}`);
     return drop > 0 ? ['…', ...lines.slice(drop)].join('\n') : lines.join('\n');
   }
 
@@ -591,7 +592,7 @@ class JarClues implements Game {
         this.phase === 'guess'
           ? 'About how many?'
           : this.phase === 'clues'
-            ? `${this.current.words}.`
+            ? printed(this.current)
             : 'Which one?';
       const textBox = { ...cb, y: cb.y + 8, h: cb.h - 26 };
       if (this.phase === 'clues' && this.current?.kind === 'picture') {

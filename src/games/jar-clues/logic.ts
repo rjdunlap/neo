@@ -295,6 +295,9 @@ export const clueById = (id: string): Clue => {
   if (!c) throw new Error(`no clue ${id}`);
   return c;
 };
+/** A clue as a printed sentence: a full stop, unless it is the picture clue's question. */
+export const printed = (c: Clue) => (c.words.endsWith('?') ? c.words : `${c.words}.`);
+
 /**
  * A clue's own spoken line; the picture clue's two forms share one, so speech never tells them apart. Level 6's lines are
  * `jarhalf.*` on device speech until their clips are rendered (a `jarclues.*` line needs a clip).
