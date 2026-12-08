@@ -105,7 +105,7 @@ describe('level 12 judging', () => {
           if (viewAt(s, stop, spot) !== 'clear') continue;
           for (const a of answersOf(s)) {
             const v = judgeStaged(s, stop, spot, a);
-            expect(v.line, `${s.case.id} ${stop} ${spot} ${a}`).toBe('lens.file.see.clear');
+            expect(v.line, `${s.case.id} ${stop} ${spot} ${a}`).toBe('lensstage.clear');
             expect(v.result).toBe(a === 'cant-tell' && stop === 4 ? 'miss' : 'free');
           }
         }
@@ -213,7 +213,7 @@ describe('level 12 help', () => {
     // Bubble: stop 3 in the middle is plain water, free; move right; the bubble card closes it at stop 3.
     expect(judgeStaged(bubble, 3, 'middle', 'bubble')).toEqual({
       result: 'free',
-      line: 'lens.file.see.clear',
+      line: 'lensstage.clear',
     });
     expect(stepSpot('middle', 'right')).toBe('right');
     const close = judgeStaged(bubble, 3, 'right', 'bubble');

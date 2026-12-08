@@ -105,14 +105,14 @@ export const VOICE = {
     'Living plant cells: thick walls, and something inside each one. The colour was never the clue.',
   ],
   'lens.file.yes.open': ["Right. Even this close, two cards fit. This lens can't settle it."],
-  'lens.file.instruct.stage': [
+  'lensstage.instruct': [
     "What is on this slide? It isn't in the middle. Move the slide to find it, then look closer.",
   ],
-  'lens.file.see.clear': ['Look: nothing in this part of the slide. Move the slide and look again.'],
-  'lens.file.stage.left': ['The slide is at the left.'],
-  'lens.file.stage.middle': ['The slide is in the middle.'],
-  'lens.file.stage.right': ['The slide is at the right.'],
-  'lens.file.stage.end': ['This is the end of the slide.'],
+  'lensstage.clear': ['Look: nothing in this part of the slide. Move the slide and look again.'],
+  'lensstage.left': ['The slide is at the left.'],
+  'lensstage.middle': ['The slide is in the middle.'],
+  'lensstage.right': ['The slide is at the right.'],
+  'lensstage.end': ['This is the end of the slide.'],
   'lens.file.instruct.size': [
     'How long is it? Find the view that shows both ends beside the bar. A micrometre is a thousandth of a millimetre.',
   ],

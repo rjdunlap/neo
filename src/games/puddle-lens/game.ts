@@ -192,7 +192,7 @@ const INSTRUCT: Record<number, LineId> = {
   9: 'lens.file.instruct.name',
   10: 'lens.file.instruct.size',
   11: 'lens.file.instruct.open',
-  12: 'lens.file.instruct.stage',
+  12: 'lensstage.instruct',
 };
 
 class StopButton extends Container {
@@ -802,7 +802,7 @@ class PuddleLens implements Game {
     const strip = spotStripArt(SPOTS.indexOf(this.spot));
     strip.position.set(x, Math.max(y + r + 30, a.y + a.h / 2));
     strip.hitArea = new Rectangle(-66, -50, 132, 100);
-    onTap(strip, () => void this.say(`lens.file.stage.${this.spot}`), { cooldown: 300 });
+    onTap(strip, () => void this.say(`lensstage.${this.spot}`), { cooldown: 300 });
     this.board.addChild(strip);
   }
 
@@ -815,7 +815,7 @@ class PuddleLens implements Game {
     const to = stepSpot(this.spot, dir);
     if (!to) {
       sfx.boing();
-      return void this.say('lens.file.stage.end');
+      return void this.say('lensstage.end');
     }
     this.spot = to;
     this.pointTo = null;
@@ -823,7 +823,7 @@ class PuddleLens implements Game {
     sfx.whoosh();
     if (this.lensView) this.ctx.tw.kill(this.lensView);
     this.build();
-    void this.say(`lens.file.stage.${to}`);
+    void this.say(`lensstage.${to}`);
     const v = this.lensView;
     const r = this.layout?.lens.r ?? 0;
     if (v && r) {
@@ -1562,7 +1562,7 @@ class PuddleLens implements Game {
     // A stage move meanwhile (it rebuilds the view) leaves the hint to the new spot.
     if (!this.alive || e !== this.epoch || this.finished || spot !== this.spot) return;
     this.pointTo = toward;
-    void this.say('lens.file.see.clear');
+    void this.say('lensstage.clear');
   }
 
   /** Level 12: the arrow Show a hint (or two misses) points at, until the slide moves. */

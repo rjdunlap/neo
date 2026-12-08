@@ -181,9 +181,9 @@ export function caseSeeLine(c: FileCase, stop: Stop): FileSeeLine {
 
 export type FileAnswer = FileCardId | 'cant-tell';
 export type FileVerdict =
-  | { result: 'free'; line: 'lens.could-be' | 'lens.right-for-now' | 'lens.file.see.clear' }
+  | { result: 'free'; line: 'lens.could-be' | 'lens.right-for-now' | 'lensstage.clear' }
   | { result: 'right'; line: `lens.file.yes.${Exclude<FileUnknownId, 'tiny-dot'> | 'open'}` }
-  | { result: 'miss'; line: 'lens.file.can-tell-now' | 'lens.file.see.clear' | FileSeeLine };
+  | { result: 'miss'; line: 'lens.file.can-tell-now' | 'lensstage.clear' | FileSeeLine };
 
 /**
  * A card the view has ruled out is a miss at any stop. While more than one card stands, below the closest stop, naming any of them
@@ -319,8 +319,8 @@ export function survivorsAt(s: Staged, stop: Stop, spot: Spot): FileCardId[] {
  */
 export function judgeStaged(s: Staged, stop: Stop, spot: Spot, answer: FileAnswer): FileVerdict {
   if (viewAt(s, stop, spot) !== 'clear') return judgeCase(s.case, stop, answer);
-  if (answer === 'cant-tell' && stop === 4) return { result: 'miss', line: 'lens.file.see.clear' };
-  return { result: 'free', line: 'lens.file.see.clear' };
+  if (answer === 'cant-tell' && stop === 4) return { result: 'miss', line: 'lensstage.clear' };
+  return { result: 'free', line: 'lensstage.clear' };
 }
 
 /** The stop to scan the slide at: the first microscope stop, which sees the most of it. */
