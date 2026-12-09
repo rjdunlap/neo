@@ -168,6 +168,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `sprout-shuffle` | 65.0 | lens close button | Levels 7–8, the conservatory (grown-up band added 2026-11-29). |
 | `common-ground` | 55.9 | piece, 110 units | Level 3 easel and drum (floor cells 160, request cards 140, buttons 112 units). |
 | `crossword` | 35.0 | QWERTY key, 69 units | Ten keys fit across the upright phone. Board squares and clue controls at this viewport are 88 units (44.7 px). |
+| `down-we-go` | 55.9 | ledge and lantern, 110 units | Levels 2 and 8 (grown-up band added 2026-12-09); knot tap areas are 120 units (61.0). |
 | `domino-pond` | 50.8 | tray and buttons, 100 units | Board cells are 108 units (54.8). |
 | `frog-hop` | 52.8 | lily pad, 104 units | Grown-up levels 13, 14, 15 and 20 (from 2026-11-28): the pads of 13 and 20 (level 20's tap box takes in the offset marker under the numeral), level 14's hop buttons (110 units or more) and level 15's 190-unit placing band. |
 | `gem-swap` | 44.7 | button, 88 units high | Gems are 49.8 at the largest tray. |
@@ -201,7 +202,11 @@ The upright `grownup` games below are measured from its own layout function at t
 | `letter-bumpers` | 60.9 | tilt arrow, 120 units | Levels 4–5, added 2026-12-03: the grown-up rung keeps the school table, so the launch pads (160 units, 81.4) and Shoot (140 units, 71.1) are larger than the tilt arrows. |
 | `rhyme-rally` | 76.2 | line card, 150 units | Level 4, added 2026-12-03: three whole-line cards stacked full width; the drum, Play and Next are 150 units too. |
 | `word-herd` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-03: the grown-up rung keeps the school layout with an eight-tile rack, so the bells and stumps are larger than the tiles; the back arrow is 110 units. |
+| `word-kitchen` | 52.8 | tray slot, 104 units | Level 4, added 2026-12-04: the grown-up rung has a thirteen- or fourteen-tile rack, three rows of five upright; tiles and tray slots are both 104 units. |
+| `pack-unpack` | 56.9 | Go, 112 units | Level 4, added 2026-12-04: the grown-up rung's six stop tiles are 172 × 135 units in a 2 × 3 grid; Go, 112 units tall, is the smallest target. |
+| `word-stack` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-04: the grown-up rung has a twelve-tile rack and one deck per gap; sideways the tiles may take three rows. |
 | `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
+| `animal-charades` | 54.0 | board card, 106 units | Level 4 (*Family charades*, added 2026-12-09): eighteen board cards six across; the hand cards are 200 units and the round buttons 112. |
 
 Most games are at about 44 pixels or more (`pond-conga`, `block-garden` and the Sudoku Garden buttons and 6 × 6 beds were fixed 2026-11-18, as were the buttons of `island-bridges`, `marble-jump` and `word-search`, the 10 × 10 grids of `word-search` and the seas of `island-bridges`). Marble Jump’s holes grew to 44.7 pixels on 2026-11-19. Sudoku Garden keeps its 42.7 px 9 × 9 bed.
 

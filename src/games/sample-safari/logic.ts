@@ -7,14 +7,17 @@ import type { BandLevels } from '../../progress/difficulty';
  * judged over every way the cards she has not seen could be. Pure, so the tests can enumerate every layout.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 6 }, grownup: { min: 3, max: 6 } };
 
 const DESCRIPTIONS = [
   'Look on one side of the meadow, then stamp claims about it yes or no',
   'Choose where to look before stamping a claim about one side or the whole meadow',
   "Check a friend's report against where they looked, then fix the claim",
+  "Find the critter a friend's report counted twice, then fix the claim",
+  "Check a friend's claim that turns out true, stamping it only once the looks can tell",
+  "Check a friend's claim from a look that missed some critters, then look again once the whole side shows",
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(3, Math.max(1, level)) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(6, Math.max(1, level)) - 1];
 
 export type Mark = 'leaf' | 'star';
 export type WindowId = 'sun' | 'shade' | 'path';
@@ -141,25 +144,201 @@ export function seenBy(sunLeft: boolean, looks: readonly WindowId[]): Set<number
 /** Pip's report at level 3: which side Pip looked on, and the claim Pip made about the whole meadow. */
 export const pipClaim = (side: 'sun' | 'shade'): ClaimId =>
   side === 'sun' ? 'meadow-most-leaf' : 'meadow-most-star';
+/** Level 4's three chips: Pip's claim, the other "most" claim (both No on six and six) and the true half claim. */
+const TWICE_CHIPS: ClaimId[] = ['meadow-most-leaf', 'meadow-most-star', 'meadow-half-leaf'];
+/** The mark a Pip side stands for: Pip's sunny report is about leaves, the shady one about stars. */
+export const markOfSide = (side: 'sun' | 'shade'): Mark => (side === 'sun' ? 'leaf' : 'star');
+
+/**
+ * Level 4's authored cases for one mirror and Pip's mark: the path holds exactly one critter of that mark, so it is the
+ * only one Pip can have counted twice. Leaves: the sunny star on the path (side indices 2 and 3 are its path row) and the
+ * shady leaf off it; stars: the mirror image. 2 × 4 = 8 each.
+ */
+export function twiceCases(sunLeft: boolean, mark: Mark): Layout[] {
+  const onRow = [2, 3],
+    offRow = [0, 1, 4, 5];
+  const out: Layout[] = [];
+  for (const a of onRow)
+    for (const b of offRow)
+      out.push(
+        mark === 'leaf' ? { sunLeft, sunStar: a, shadeLeaf: b } : { sunLeft, sunStar: b, shadeLeaf: a },
+      );
+  return out;
+}
+
+/** The critter Pip counted twice: the path's one card of Pip's mark (null if the path holds more or none). */
+export function doubledOf(layout: Layout, mark: Mark): number | null {
+  const marks = marksOf(layout);
+  const ps = windowPositions(layout.sunLeft, 'path').filter((p) => marks[p] === mark);
+  return ps.length === 1 ? ps[0] : null;
+}
+
+/**
+ * Pip's level 4 tally, the report's own record (shown and spoken, never used for an answer): each side's look as the
+ * cards are, then the path's critter of Pip's mark once more, so thirteen sightings for twelve critters.
+ */
+export function pipTally(plan: RoundPlan): { leaf: number; star: number } {
+  const out = { leaf: 0, star: 0 };
+  for (const m of marksOf(plan.layout)) out[m]++;
+  if (plan.level === 4 && (plan.pip === 'sun' || plan.pip === 'shade')) out[markOfSide(plan.pip)]++;
+  return out;
+}
+
+/**
+ * Level 5's authored cases for one mirror: the layouts whose path shows two leaves and two stars, so Pip's "half"
+ * matches what Pip saw. That is the sunny star and the shady leaf both on the path (4) or both off it (16): 20 a mirror.
+ */
+export function pathCases(sunLeft: boolean): Layout[] {
+  return allLayouts(sunLeft).filter((l) => {
+    const marks = marksOf(l);
+    return windowPositions(sunLeft, 'path').filter((p) => marks[p] === 'leaf').length === 2;
+  });
+}
+
+/** Level 5's one claim: Pip's "half the meadow critters have leaves", true on the cards but not settled by Pip's look. */
+export const PATH_CLAIM: ClaimId = 'meadow-half-leaf';
+
+/** Level 5's spoken reason for a wrong stamp: it names the look, never the claim's truth. */
+export type PathMiss =
+  | { line: 'sample.miss.path' }
+  | { line: 'sample.miss.notyet'; side: 'sun' | 'shade' }
+  | { line: 'sample.miss.half' }
+  | { line: 'sample.miss.seenall' };
+
+/**
+ * Before a side is seen, any Yes or No is answered with where Pip looked; after one side, with the side still hidden;
+ * with every card seen, No gets "exactly half" and Can't tell yet gets "we looked everywhere".
+ */
+export function pathMiss(looks: readonly WindowId[], stamped: Stamp): PathMiss {
+  const hidden = (['sun', 'shade'] as const).filter((w) => !looks.includes(w));
+  if (hidden.length === 2) return { line: 'sample.miss.path' };
+  if (hidden.length === 1) return { line: 'sample.miss.notyet', side: hidden[0] };
+  return stamped === 'cant' ? { line: 'sample.miss.seenall' } : { line: 'sample.miss.half' };
+}
+
+/** Level 6: one case, a Pip side and the branch's row on it (side indices 0–1 are the top row, 4–5 the bottom). */
+export interface BranchCase {
+  layout: Layout;
+  side: 'sun' | 'shade';
+  row: 'top' | 'bottom';
+}
+
+/** The side indices a branch row covers. */
+export const branchIndices = (row: 'top' | 'bottom') => (row === 'top' ? [0, 1] : [4, 5]);
+
+/** The positions under the branch: two cards of Pip's side, on a row off the path. */
+export function branchPositions(sunLeft: boolean, side: 'sun' | 'shade', row: 'top' | 'bottom'): number[] {
+  const ps = sidePositions(sunLeft, side);
+  return branchIndices(row).map((i) => ps[i]);
+}
+
+/**
+ * Level 6's authored cases for one mirror: Pip's side, the branch's row, which of its two cards is the side's odd one
+ * (so Pip's four all carry Pip's mark), then the other side's odd card anywhere. 2 × 2 × 2 × 6 = 48 a mirror.
+ */
+export function branchCases(sunLeft: boolean): BranchCase[] {
+  const out: BranchCase[] = [];
+  for (const side of ['sun', 'shade'] as const)
+    for (const row of ['top', 'bottom'] as const)
+      for (const odd of branchIndices(row))
+        for (let other = 0; other < 6; other++)
+          out.push({
+            side,
+            row,
+            layout:
+              side === 'sun'
+                ? { sunLeft, sunStar: odd, shadeLeaf: other }
+                : { sunLeft, sunStar: other, shadeLeaf: odd },
+          });
+  return out;
+}
+
+/** Level 6's spoken reason for a wrong stamp: it names the look (the branch, then the two it hid), never the claim's truth. */
+export type BranchMiss =
+  | { line: 'sample.miss.branch' }
+  | { line: 'sample.miss.hidtwo' }
+  | { line: 'sample.miss.seen' }
+  | { line: 'sample.miss.all' };
+
 /** Level 3's too-strong chip and its two true ones (one shown a round). */
 const TOO_STRONG: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-every-leaf', shade: 'shade-every-star' };
 const SCOPED: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-most-leaf', shade: 'shade-most-star' };
 
 export interface RoundPlan {
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
   layout: Layout;
   /** The claims stamped in turn (level 1: two; level 2: one; level 3: Pip's). */
   claims: ClaimId[];
   /** The windows offered (level 1: the claims' side only). */
   windows: WindowId[];
-  /** Level 3: the side Pip looked on. */
-  pip: 'sun' | 'shade' | null;
-  /** Level 3's fix chips, in their shown order. */
+  /**
+   * Level 3: the side Pip looked on. Level 4: the side whose mark Pip counted (sunny for leaves, shady for stars).
+   * Level 5: the path, the one place Pip looked. Level 6: the side Pip looked on, with the branch across two of its cards.
+   */
+  pip: WindowId | null;
+  /** Levels 3–4: the fix chips, in their shown order. */
   chips: ClaimId[];
+  /** Level 4: the position of the critter Pip counted twice; null at levels 1–3. */
+  twice: number | null;
+  /** Level 6: the two positions under the branch while it lies there; empty at levels 1–5. */
+  covered: number[];
 }
 
 export function planRound(level: number, rng: Rng): RoundPlan {
-  const lv = Math.min(3, Math.max(1, Math.round(level))) as 1 | 2 | 3;
+  const lv = Math.min(6, Math.max(1, Math.round(level))) as RoundPlan['level'];
+  if (lv === 6) {
+    // Seeded in the definition's order: the mirror, Pip's side, the branch's row, which covered card is the odd one,
+    // then the other side's odd card.
+    const sunLeft = rng.chance(0.5);
+    const side: 'sun' | 'shade' = rng.chance(0.5) ? 'sun' : 'shade';
+    const row: 'top' | 'bottom' = rng.chance(0.5) ? 'top' : 'bottom';
+    const odd = rng.pick(branchIndices(row));
+    const other = rng.int(0, 5);
+    const layout: Layout =
+      side === 'sun'
+        ? { sunLeft, sunStar: odd, shadeLeaf: other }
+        : { sunLeft, sunStar: other, shadeLeaf: odd };
+    return {
+      level: 6,
+      layout,
+      claims: [TOO_STRONG[side]],
+      windows: [...WINDOWS],
+      pip: side,
+      chips: [],
+      twice: null,
+      covered: branchPositions(sunLeft, side, row),
+    };
+  }
+  if (lv === 5) {
+    // Seeded in the definition's order: the mirror, then one of its twenty two-and-two layouts.
+    const sunLeft = rng.chance(0.5);
+    return {
+      level: 5,
+      layout: rng.pick(pathCases(sunLeft)),
+      claims: [PATH_CLAIM],
+      windows: [...WINDOWS],
+      pip: 'path',
+      chips: [],
+      twice: null,
+      covered: [],
+    };
+  }
+  if (lv === 4) {
+    // Seeded in the definition's order: the mirror, Pip's mark, then one of that mark's eight layouts.
+    const sunLeft = rng.chance(0.5);
+    const side: 'sun' | 'shade' = rng.chance(0.5) ? 'sun' : 'shade';
+    const layout = rng.pick(twiceCases(sunLeft, markOfSide(side)));
+    return {
+      level: 4,
+      layout,
+      claims: [pipClaim(side)],
+      windows: [...WINDOWS],
+      pip: side,
+      chips: rng.shuffle([...TWICE_CHIPS]),
+      twice: doubledOf(layout, markOfSide(side)),
+      covered: [],
+    };
+  }
   const layout: Layout = { sunLeft: rng.chance(0.5), sunStar: rng.int(0, 5), shadeLeaf: rng.int(0, 5) };
   const side: 'sun' | 'shade' = rng.chance(0.5) ? 'sun' : 'shade';
   if (lv === 1)
@@ -170,11 +349,22 @@ export function planRound(level: number, rng: Rng): RoundPlan {
       windows: [side],
       pip: null,
       chips: [],
+      twice: null,
+      covered: [],
     };
   if (lv === 2) {
     const claim =
       rng.next() < 2 / 3 ? rng.pick([...SIDE_CLAIMS.sun, ...SIDE_CLAIMS.shade]) : rng.pick(MEADOW_CLAIMS);
-    return { level: 2, layout, claims: [claim], windows: [...WINDOWS], pip: null, chips: [] };
+    return {
+      level: 2,
+      layout,
+      claims: [claim],
+      windows: [...WINDOWS],
+      pip: null,
+      chips: [],
+      twice: null,
+      covered: [],
+    };
   }
   const truth = rng.chance(0.5) ? SCOPED[side] : 'meadow-half-leaf';
   return {
@@ -184,20 +374,24 @@ export function planRound(level: number, rng: Rng): RoundPlan {
     windows: [...WINDOWS],
     pip: side,
     chips: rng.shuffle([pipClaim(side), TOO_STRONG[side], truth]),
+    twice: null,
+    covered: [],
   };
 }
 
-export type Phase = 'look' | 'stamp' | 'fix' | 'done';
+export type Phase = 'look' | 'stamp' | 'twice' | 'fix' | 'done';
 
 export type Outcome =
   | { kind: 'refused' }
   | { kind: 'looked'; window: WindowId }
   | { kind: 'right'; stamp: Stamp; next: Phase }
   | { kind: 'miss'; answer: Stamp | 'chip'; glow: boolean }
+  | { kind: 'found'; card: number }
+  | { kind: 'wrongCard'; why: 'offpath' | 'othermark'; glow: boolean }
   | { kind: 'finished' };
 
 /** What a hint lights: a window to look in, a stamp, or a chip. */
-export type HintTarget = { window: WindowId } | { stamp: Stamp } | { chip: number };
+export type HintTarget = { window: WindowId } | { stamp: Stamp } | { chip: number } | { card: number };
 
 /**
  * One round's state: the looks, the claim being stamped, misses and hints. The scene draws it and the tests drive it.
@@ -212,11 +406,18 @@ export class SafariRound {
   hints = 0;
   /** Misses on the current claim (or the fix step): two light its answer. */
   claimMisses = 0;
+  /** Level 6: the positions under the branch while it lies there (never seen, whatever window lifted them). */
+  covered: number[];
+  /** Level 6: cards a look showed that stay face up after its window is offered again (Pip's four). */
+  kept: number[] = [];
 
   constructor(readonly plan: RoundPlan) {
     this.marks = marksOf(plan.layout);
-    // Pip has already looked: Pip's side is face up and Pip's claim waits for a stamp.
-    if (plan.pip) this.looks.push(plan.pip);
+    this.covered = [...plan.covered];
+    // Pip has already looked: Pip's side (level 5: the path) is face up (level 4: every window) and Pip's claim waits
+    // for a stamp.
+    if (plan.level === 4) this.looks.push(...WINDOWS);
+    else if (plan.pip) this.looks.push(plan.pip);
     this.phase = plan.pip ? 'stamp' : 'look';
   }
 
@@ -227,7 +428,14 @@ export class SafariRound {
     return this.plan.claims[this.claimIndex];
   }
   get seen(): Set<number> {
-    return seenBy(this.sunLeft, this.looks);
+    const out = seenBy(this.sunLeft, this.looks);
+    for (const p of this.kept) out.add(p);
+    for (const p of this.covered) out.delete(p);
+    return out;
+  }
+  /** Level 6: the branch still lies across two of Pip's cards. */
+  get branchDown(): boolean {
+    return this.covered.length > 0;
   }
   /** The right stamp for the current claim from the looks so far. */
   get answer(): Stamp {
@@ -266,7 +474,13 @@ export class SafariRound {
       return { kind: 'miss', answer, glow: this.claimMisses === 2 };
     }
     if (answer === 'cant') {
-      // Right, and free: the windows come back for another look.
+      // Right, and free: the windows come back for another look. Level 6's first one moves the branch: Pip's four stay
+      // face up and Pip's window is offered again, now able to show all six.
+      if (this.branchDown) {
+        this.kept = [...this.seen];
+        this.covered = [];
+        this.looks = this.looks.filter((w) => w !== this.plan.pip);
+      }
       this.phase = 'look';
       return { kind: 'right', stamp: s, next: 'look' };
     }
@@ -275,8 +489,25 @@ export class SafariRound {
       this.claimIndex++;
       return { kind: 'right', stamp: s, next: 'stamp' };
     }
-    this.phase = this.plan.level === 3 ? 'fix' : 'done';
+    this.phase = this.plan.level === 3 ? 'fix' : this.plan.level === 4 ? 'twice' : 'done';
     return { kind: 'right', stamp: s, next: this.phase };
+  }
+
+  /**
+   * Level 4's second step: the card she taps is her answer to "which critter did Pip count twice?". The doubled one
+   * moves on to the fix; any other is one miss with its reason (off the path first, then the other mark).
+   */
+  pickCard(p: number): Outcome {
+    if (this.phase !== 'twice' || p < 0 || p >= CARDS || this.plan.twice === null) return { kind: 'refused' };
+    if (p === this.plan.twice) {
+      this.claimMisses = 0;
+      this.phase = 'fix';
+      return { kind: 'found', card: p };
+    }
+    this.misses++;
+    this.claimMisses++;
+    const why = !onPath(p) ? 'offpath' : 'othermark';
+    return { kind: 'wrongCard', why, glow: this.claimMisses === 2 };
   }
 
   chip(i: number): Outcome {
@@ -292,7 +523,8 @@ export class SafariRound {
 
   /**
    * The next helpful touch: before a look, the deciding window (the claim's own side; for a meadow claim the side not yet
-   * seen, sunny before shady); with a stamp due, the right stamp; at the fix step, the first true chip.
+   * seen, sunny before shady); with a stamp due, the right stamp; at level 4's second step, the card Pip counted twice; at the fix step,
+   * the first true chip.
    */
   hintTarget(): HintTarget | null {
     if (this.phase === 'look') {
@@ -302,6 +534,7 @@ export class SafariRound {
       return w ? { window: w } : null;
     }
     if (this.phase === 'stamp') return { stamp: this.answer };
+    if (this.phase === 'twice') return this.plan.twice === null ? null : { card: this.plan.twice };
     if (this.phase === 'fix') {
       const i = this.plan.chips.findIndex((_, k) => this.chipTrue(k));
       return i >= 0 ? { chip: i } : null;
@@ -314,6 +547,19 @@ export class SafariRound {
     const t = this.hintTarget();
     if (t) this.hints++;
     return t;
+  }
+
+  /**
+   * Level 6's reason for a wrong stamp: while the branch lies there, what Pip's look showed; before Pip's window is
+   * looked through again, the two it hid; with the whole side seen, level 1's count (Yes) or "we looked at every" (Can't
+   * tell yet).
+   */
+  branchMiss(stamped: Stamp): BranchMiss {
+    if (this.branchDown) return { line: 'sample.miss.branch' };
+    const seen = this.seen;
+    const side = CLAIMS[this.claim].scope;
+    if (!scopePositions(this.sunLeft, side).every((p) => seen.has(p))) return { line: 'sample.miss.hidtwo' };
+    return stamped === 'cant' ? { line: 'sample.miss.all' } : { line: 'sample.miss.seen' };
   }
 
   /** Counts of each mark among the seen cards in a scope (for spoken reasons). */

@@ -1,12 +1,14 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { ink, swatch, type ColorName } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { drawGarden } from './garden';
 import { BUTTON, bunnyLayout } from './layout';
 import {
   boardKey,
@@ -22,21 +24,11 @@ import {
   type Hint,
 } from './logic';
 import { bunnyShape } from './common';
-
-/** Six patch looks: a colour and a pattern together, so no patch rests on hue alone. */
-const LOOKS: {
-  color: ColorName;
-  pattern: 'dots' | 'stripes' | 'checks' | 'clover' | 'slants' | 'rings' | 'posts';
-}[] = [
-  { color: 'green', pattern: 'dots' },
-  { color: 'yellow', pattern: 'stripes' },
-  { color: 'pink', pattern: 'checks' },
-  { color: 'blue', pattern: 'clover' },
-  { color: 'orange', pattern: 'slants' },
-  { color: 'purple', pattern: 'rings' },
-  // Level 4's seventh patch.
-  { color: 'teal', pattern: 'posts' },
-];
+import { LOOKS, pattern } from './patch-art';
+import { MeadowShelf } from './shelf';
+import { PAR_MEADOWS, type ParMeadow } from './par-meadows';
+import { meadowHintCount } from '../../content/finished-meadows';
+import { tally } from '../../progress/coach';
 
 const CLASH_LINE: Record<
   ClashKind,
@@ -58,42 +50,6 @@ function leaf(g: Graphics, x: number, y: number, s: number) {
   g.ellipse(x, y, 7 * s, 3.5 * s).fill({ color: swatch.green.line, alpha: 0.55 });
 }
 
-function pattern(g: Graphics, kind: (typeof LOOKS)[number]['pattern'], size: number, color: number) {
-  const a = 0.5;
-  const lo = -size / 2 + 12;
-  const hi = size / 2 - 12;
-  const step = (hi - lo) / 3;
-  if (kind === 'dots') {
-    for (let i = 0; i <= 3; i++)
-      for (let j = 0; j <= 3; j++)
-        if ((i + j) % 2 === 0) g.circle(lo + i * step, lo + j * step, 5).fill({ color, alpha: a });
-  } else if (kind === 'stripes') {
-    for (let i = 0; i <= 3; i++) g.rect(lo, lo + i * step - 3, hi - lo, 6).fill({ color, alpha: a });
-  } else if (kind === 'checks') {
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 3; j++)
-        if ((i + j) % 2 === 0) g.rect(lo + i * step, lo + j * step, step, step).fill({ color, alpha: a });
-  } else if (kind === 'clover') {
-    for (const [x, y] of [
-      [-14, 0],
-      [14, 0],
-      [0, -14],
-      [0, 14],
-    ])
-      g.circle(x, y, 10).fill({ color, alpha: a });
-  } else if (kind === 'slants') {
-    for (let i = 0; i <= 3; i++)
-      g.moveTo(lo + i * step, hi)
-        .lineTo(Math.min(hi, lo + i * step + 24), hi - 24)
-        .stroke({ width: 6, color, alpha: a });
-  } else if (kind === 'posts') {
-    for (let i = 0; i <= 3; i++) g.rect(lo + i * step - 3, lo, 6, hi - lo).fill({ color, alpha: a });
-  } else {
-    g.circle(0, 0, size / 3).stroke({ width: 6, color, alpha: a });
-    g.circle(0, 0, size / 6).stroke({ width: 6, color, alpha: a });
-  }
-}
-
 const LAMP_KEY = 'bunny-patches.lamp';
 const readLamp = (level: number) => {
   try {
@@ -112,9 +68,15 @@ const writeLamp = (level: number, on: boolean) => {
 
 class Round implements Game {
   private readonly root = new Container();
-  readonly board: Board;
+  private readonly play = new Container();
+  board: Board;
+  private meadow: ParMeadow | undefined;
+  private readonly shelf: MeadowShelf | undefined;
+  private readonly hintTally = label('', 29, ink);
   private readonly looks: (typeof LOOKS)[number][];
   private readonly ground = new Graphics();
+  /** The lawn and the bed's wooden frame round the board (scenery only). */
+  private readonly garden = new Graphics();
   private readonly over = new Graphics();
   private readonly bunnyLayer = new Container();
   private readonly markLayer = new Graphics();
@@ -143,7 +105,8 @@ class Round implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.board = makeBoard(ctx.level, ctx.rng);
-    this.looks = ctx.rng.shuffle([...LOOKS]);
+    if (ctx.level === 5) this.meadow = PAR_MEADOWS[0];
+    this.looks = this.meadow ? LOOKS : ctx.rng.shuffle(LOOKS.slice(0, 7));
     if (this.board.given !== undefined) this.bunnies.push(this.board.given);
     this.lamp = ctx.level >= 3 && readLamp(ctx.level);
     const n = this.board.n;
@@ -161,27 +124,57 @@ class Round implements Game {
     this.root.addChildAt(this.ground, 0);
     this.root.addChild(this.markLayer, this.over, this.bunnyLayer);
     for (const [node, text, action] of [
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
+      [this.hintButton, 'Hint', () => this.askForHint?.()],
       [this.lampButton, '', () => this.toggleLamp()],
     ] as const) {
       node.addChild(tile(BUTTON.w, BUTTON.h, 'purple'));
       node.hitArea = new Rectangle(-BUTTON.w / 2, -BUTTON.h / 2, BUTTON.w, BUTTON.h);
-      if (text) node.addChild(label(text, 26, ink));
+      if (text) node.addChild(toolFace('hint', text, BUTTON.w, BUTTON.h, 24));
       onTap(node, action);
     }
     this.lampButton.addChild(this.lampText);
     this.lampButton.visible = ctx.level >= 3;
-    ctx.stage.addChild(this.root, this.heading, this.hintButton, this.lampButton);
+    this.garden.eventMode = 'none';
+    this.play.addChild(this.garden, this.root, this.heading, this.hintButton, this.lampButton);
+    if (this.meadow) this.play.addChild(this.hintTally);
+    ctx.stage.addChild(this.play);
+    if (this.meadow && !ctx.demo && ctx.finishedMeadows && Object.keys(ctx.finishedMeadows).length) {
+      this.play.visible = false;
+      this.shelf = new MeadowShelf(
+        ctx.finishedMeadows,
+        (meadow) => this.openMeadow(meadow),
+        (browsing) => void ctx.instruct(browsing ? 'bunny.meadow-shelf' : 'bunny.meadow-menu'),
+        ctx.view,
+      );
+      ctx.stage.addChild(this.shelf.root);
+    }
     if (this.board.given !== undefined) this.addBunny(this.board.given, false);
     this.resize(ctx.view);
   }
 
   start() {
-    void this.ctx.instruct(this.board.given !== undefined ? 'bunny.start-given' : 'bunny.start');
+    if (!this.play.visible) {
+      void this.ctx.instruct(this.shelf?.hasNext ? 'bunny.meadow-menu' : 'bunny.meadow-shelf');
+    } else if (this.ctx.demo && this.meadow) {
+      this.glow = hintFor(this.board, []);
+      this.draw();
+    } else {
+      void this.ctx.instruct(this.board.given !== undefined ? 'bunny.start-given' : 'bunny.start');
+    }
+  }
+
+  private openMeadow(meadow: ParMeadow) {
+    if (this.play.visible || !this.ctx.alive) return;
+    this.meadow = meadow;
+    this.board = meadow.board;
+    this.shelf!.root.visible = false;
+    this.play.visible = true;
+    this.resize(this.ctx.view);
+    this.start();
   }
 
   private tapSquare(at: number) {
-    if (this.finished || !this.ctx.alive || at === this.board.given) return;
+    if (!this.play.visible || this.finished || !this.ctx.alive || at === this.board.given) return;
     const had = this.bunnies.includes(at);
     const marked = this.marks.has(at);
     this.glow = null;
@@ -240,7 +233,12 @@ class Round implements Game {
         kind: 'dot',
       });
       this.draw();
-      void this.ctx.say('bunny.done');
+      if (this.meadow) {
+        void this.ctx.say('bunny.meadow-done', {
+          hints: meadowHintCount(this.hints),
+          par: String(this.meadow.par),
+        });
+      } else void this.ctx.say('bunny.done');
       this.finishIn = 1.6;
       return;
     }
@@ -262,16 +260,18 @@ class Round implements Game {
     void this.ctx.say(
       h.kind === 'remove'
         ? 'bunny.hint-remove'
-        : h.why === 'patch'
-          ? 'bunny.hint-patch'
-          : h.why === 'row'
-            ? 'bunny.hint-row'
-            : 'bunny.hint-column',
+        : this.meadow && h.reservations?.length
+          ? 'bunny.hint-reserved'
+          : h.why === 'patch'
+            ? 'bunny.hint-patch'
+            : h.why === 'row'
+              ? 'bunny.hint-row'
+              : 'bunny.hint-column',
     );
   }
 
-  askForHint() {
-    if (!this.finished) this.showHint();
+  get askForHint() {
+    return this.play.visible && !this.finished ? () => this.showHint() : undefined;
   }
 
   private toggleLamp() {
@@ -282,9 +282,11 @@ class Round implements Game {
     this.draw();
   }
 
+  private first = { x: 0, y: 0 };
+
   private cellCenter(at: number) {
     const n = this.board.n;
-    const { first } = bunnyLayout(this.ctx.view, n);
+    const { first } = this;
     return { x: first.x + (at % n) * this.cell, y: first.y + Math.floor(at / n) * this.cell };
   }
 
@@ -310,6 +312,7 @@ class Round implements Game {
       if (bad.has(at)) o.circle(p.x, p.y, c * 0.46).stroke({ width: 6, color: swatch.red.line });
     }
     if (this.glow) {
+      if (this.meadow && this.glow.kind === 'place') this.drawReservations(o, this.glow);
       const p = this.cellCenter(this.glow.cell);
       o.roundRect(p.x - c / 2 + 3, p.y - c / 2 + 3, c - 6, c - 6, 14).stroke({
         width: 8,
@@ -317,6 +320,42 @@ class Round implements Game {
       });
     }
     this.lampText.text = this.lamp ? 'Lamp on' : 'Lamp off';
+    if (this.meadow) this.hintTally.text = `Hints ${meadowHintCount(this.hints)} · par ${this.meadow.par}`;
+  }
+
+  private drawReservations(g: Graphics, hint: Extract<Hint, { kind: 'place' }>) {
+    const { n } = this.board;
+    const c = this.cell;
+    const left = this.first.x - c / 2;
+    const top = this.first.y - c / 2;
+    const reservations = hint.reservations ?? [];
+    const excluded = new Set(reservations.flatMap(({ crossedOut }) => crossedOut));
+    const marked = new Set(reservations.flatMap(({ candidates }) => candidates));
+    for (const { axis, lines } of reservations) {
+      for (const line of lines) {
+        const row = axis === 'row';
+        g.rect(
+          left + (row ? 0 : line * c) + 4,
+          top + (row ? line * c : 0) + 4,
+          (row ? n * c : c) - 8,
+          (row ? c : n * c) - 8,
+        ).stroke({ width: 4, color: swatch.blue.line });
+      }
+    }
+    for (const at of marked) {
+      if (excluded.has(at)) continue;
+      const p = this.cellCenter(at);
+      g.circle(p.x, p.y, c * 0.27).stroke({ width: 4, color: swatch.purple.line });
+    }
+    for (const at of excluded) {
+      const p = this.cellCenter(at);
+      const d = c * 0.18;
+      g.moveTo(p.x - d, p.y - d)
+        .lineTo(p.x + d, p.y + d)
+        .moveTo(p.x + d, p.y - d)
+        .lineTo(p.x - d, p.y + d)
+        .stroke({ width: 4, color: ink });
+    }
   }
 
   private drawGround() {
@@ -371,7 +410,10 @@ class Round implements Game {
       for (const [, node] of this.bunnyNodes) node.y -= Math.sin(this.time * 12) * 40 * dt;
       if (this.finishIn < 0 && this.ctx.alive) {
         this.finishIn = -1;
-        this.ctx.finish({ misses: this.tallyCount.misses, hints: this.tallyCount.hints });
+        this.ctx.finish({
+          ...tally(this.tallyCount),
+          ...(this.meadow && !this.ctx.demo ? { meadowId: this.meadow.id } : {}),
+        });
       }
     }
     // Bunnies in a clash wobble.
@@ -390,10 +432,30 @@ class Round implements Game {
     const n = this.board.n;
     const lay = bunnyLayout(view, n);
     this.cell = lay.cell;
+    this.first = lay.first;
+    this.shelf?.resize(view);
     this.heading.position.set(lay.heading.x, lay.heading.y);
     this.heading.style.fontSize = view.upright ? 28 : 30;
+    if (this.meadow) {
+      this.heading.text = `Meadow ${this.meadow.id}`;
+      this.hintTally.position.set(lay.tally.x, lay.tally.y);
+    }
     this.hintButton.position.set(lay.hint.x, lay.hint.y);
     this.lampButton.position.set(lay.lamp.x, lay.lamp.y);
+    const half = (n * lay.cell) / 2;
+    const cx = lay.first.x + half - lay.cell / 2;
+    const cy = lay.first.y + half - lay.cell / 2;
+    const board = { left: cx - half, top: cy - half, right: cx + half, bottom: cy + half };
+    const buttonsTop = Math.min(lay.hint.y, lay.lamp.y) - BUTTON.h / 2 - 16;
+    drawGarden(
+      this.garden,
+      view,
+      board,
+      lay.heading.y,
+      view.upright && buttonsTop - board.bottom > 60
+        ? { left: 30, top: board.bottom + 36, right: view.w - 30, bottom: buttonsTop }
+        : null,
+    );
     this.cells.forEach((node, at) => {
       const p = this.cellCenter(at);
       node.position.set(p.x, p.y);
@@ -412,21 +474,22 @@ class Round implements Game {
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
-    return this.autotouch();
+    // This rung's tally is exactly what the player sees. Its manual hints and two-miss glow use the same count.
+    return this.meadow ? null : this.autotouch();
   }
 
   autotouch(): TouchIntent | null {
-    if (this.finished || this.finishIn >= 0) return null;
+    if (this.finished || this.finishIn >= 0 || (this.ctx.demo && this.meadow && this.time < 3)) return null;
+    if (!this.play.visible) return this.shelf?.autoTouch() ?? null;
     const h = hintFor(this.board, this.bunnies);
     if (!h) return null;
     return { tap: { on: this.cells[h.cell] }, pause: 0.55 };
   }
 
   destroy() {
-    this.root.destroy({ children: true });
-    this.heading.destroy();
-    this.hintButton.destroy({ children: true });
-    this.lampButton.destroy({ children: true });
+    this.play.destroy({ children: true });
+    this.shelf?.destroy();
+    if (!this.meadow) this.hintTally.destroy();
   }
 }
 

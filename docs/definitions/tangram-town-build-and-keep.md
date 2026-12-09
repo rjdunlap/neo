@@ -1,6 +1,6 @@
 # Tangram Town, level 12: Build and keep (definition)
 
-*Game `tangram-town` · school top · defined 2026-12-03 from [dive slice 7](../deep-dives/tangram-town.md#build-slices-in-order) and [decision 2 (2026-10-23)](../deep-dives/tangram-town.md#decisions-for-the-developer) · [PR #2708](https://github.com/rjdunlap/neo/pull/2708).* **Definition only; no game code, creation schema, voice clip, or save is delivered by this packet.**
+*Game `tangram-town` · school top · defined 2026-12-03 from [dive slice 7](../deep-dives/tangram-town.md#build-slices-in-order) and [decision 2 (2026-10-23)](../deep-dives/tangram-town.md#decisions-for-the-developer) · [PR #2708](https://github.com/rjdunlap/neo/pull/2708).* **Built 2026-12-03 ([PR #2710](https://github.com/rjdunlap/neo/pull/2710)); see the [game page](../games/tangram-town.md). Built as defined, except that the finish line reuses the rendered "Look at your picture!". The other three lines shipped on device speech as `tangrambuild.*` and got their clips under these names on 2026-12-07 ([PR #2914](https://github.com/rjdunlap/neo/pull/2914)).**
 
 **Fun action and learning purpose.** She gets a blank board and a tray of colored shape stacks. She drags shapes onto the board, moves or removes placed shapes, quarter-turns and flips them freely, feels shapes snap gently along matching edges or corners when brought close, and taps the green arrow when she likes what she built—then may choose to hang it on the treehouse picture board. Learning purpose: open-ended spatial composition—combining, turning, mirroring, and aligning geometric shapes into a self-chosen figure without a prescribed template. Nothing she builds is wrong, and nothing is scored.
 
@@ -124,7 +124,7 @@ export interface TangramCreation {
 
 ## Speech, how-to card, and ghost finger
 
-- **Voice lines (`src/games/tangram-town/voice.ts`, device speech fallback until next Kokoro batch):**
+- **Voice lines (`src/games/tangram-town/voice.ts`; rendered clips since 2026-12-07):**
   - `tangram.build`: `['Build any picture you like! Drag shapes onto the board, turn or flip them, then tap the green arrow.']`
   - `tangram.build-more`: `['Put at least two shapes on the board to make your picture!']`
   - `tangram.build-full`: `['Your board is full! Move or remove a shape, or tap the green arrow to finish.']`

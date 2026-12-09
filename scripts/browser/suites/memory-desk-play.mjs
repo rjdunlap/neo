@@ -27,8 +27,9 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
 
-    // MEMORY_DESK_LEVELS=4 runs only the grown-up level, picture hatches, on an upright touch phone.
-    if (process.env.MEMORY_DESK_LEVELS === '4') {
+    // MEMORY_DESK_LEVELS=4 or 5 runs only that grown-up level (picture hatches, old pictures) on an upright touch phone.
+    const grownLevel = Number(process.env.MEMORY_DESK_LEVELS);
+    if (grownLevel === 4 || grownLevel === 5) {
       await page.setViewportSize({ width: 390, height: 844 });
       const idle = async () => {
         await page.waitForFunction(
@@ -44,9 +45,11 @@ export function createSuite({ page, launch, finished, screenshot }) {
       const desk = () =>
         page.evaluate(async () => {
           const g = neo.scene.game;
-          const { solutions } = await import('/src/games/memory-desk/logic.ts');
+          const { oldSign, solutions } = await import('/src/games/memory-desk/logic.ts');
           return {
             bi: g.bi,
+            steps: g.brief.queue.length,
+            old: oldSign(g.brief).filter(Boolean).length,
             hatches: [...g.hatches],
             kinds: [...(g.brief.kinds ?? [])],
             answer: solutions(g.brief)[0],
@@ -61,10 +64,12 @@ export function createSuite({ page, launch, finished, screenshot }) {
           if (d.hatches[i] !== v) await tapOn(`neo.scene.game.hatchNodes[${i}]`);
         await idle();
       };
-      await launch('memory-desk', 4, 'Mia', 'grownup');
+      await launch('memory-desk', grownLevel, 'Mia', 'grownup');
       await idle();
       let d = await desk();
       assert.equal(d.kinds.length, 4, 'four picture hatches');
+      assert.equal(d.steps, grownLevel === 5 ? 8 : 6, 'six steps at level 4, eight at level 5');
+      assert.equal(d.old > 0, grownLevel === 5, 'only level 5 marks old pictures on the sign row');
       assert.deepEqual(d.hatches, [false, false, false, false], 'every hatch starts shut');
       await tapOn('neo.scene.game.checkButton');
       await idle();
@@ -87,9 +92,9 @@ export function createSuite({ page, launch, finished, screenshot }) {
       await idle();
       d = await desk();
       assert.deepEqual([d.tally, d.glowing], [[2, 1], true], 'a second miss glows a hatch: one hint');
-      await screenshot('memory-desk-4-phone-glow');
+      await screenshot(`memory-desk-${grownLevel}-phone-glow`);
       await setTo(d.answer);
-      await screenshot('memory-desk-4-phone-set');
+      await screenshot(`memory-desk-${grownLevel}-phone-set`);
       await tapOn('neo.scene.game.checkButton');
       await page.waitForFunction(() => neo.scene.game.bi === 1 && !neo.scene.game.busy, null, {
         timeout: 20000,
@@ -104,7 +109,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
         const r = kit.store.stats('memory-desk').history.at(-1);
         return [r.level, r.misses, r.hints];
       });
-      assert.deepEqual(r4, [4, 2, 1], 'level 4: two misses and the one glow');
+      assert.deepEqual(r4, [grownLevel, 2, 1], `level ${grownLevel}: two misses and the one glow`);
       return;
     }
 

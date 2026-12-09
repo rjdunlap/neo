@@ -21,6 +21,7 @@ export type SafariMode =
   | 'mystery'
   | 'field'
   | 'night'
+  | 'garden'
   | 'frame'
   | 'pasted';
 export type Animal = 'cat' | 'dog' | 'bunny' | 'pig' | 'duck' | 'bear';
@@ -91,6 +92,15 @@ export const NIGHT_PLAN: SafariPlan = {
   name: 'Night Safari: photograph the Moon, the cloud, the star, then the brightest light',
 };
 
+/** Level 21, Night Garden (docs/definitions/night-garden.md): level 18's night meadow with night friends for its cast. */
+export const GARDEN_LEVEL = 21;
+export const GARDEN_PLAN: SafariPlan = {
+  mode: 'garden',
+  photos: 4,
+  animals: 3,
+  name: 'Night Garden: photograph the owl, the bat and the fireflies, then the friend who is asleep',
+};
+
 export const FRAME_LEVEL = 19;
 const FRAME_PLAN: SafariPlan = {
   mode: 'frame',
@@ -111,9 +121,10 @@ export const PASTED_PLAN: SafariPlan = {
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: NIGHT_LEVEL, order: [BIG_LEVEL, 1, 2, NIGHT_LEVEL] },
   // "Who is sleeping?" (12) is the toddler step after naming; younger players never hear a false claim (9 is school only).
-  toddler: { min: 1, max: NIGHT_LEVEL, order: [1, 2, 12, NIGHT_LEVEL] },
-  preschool: { min: 2, max: NIGHT_LEVEL, order: [2, 3, 4, NIGHT_LEVEL] },
-  prek: { min: 3, max: NIGHT_LEVEL, order: [3, 4, 5, NIGHT_LEVEL] },
+  // Night Garden (21) follows Night Safari; lap stays out, since its asleep round is a checked answer.
+  toddler: { min: 1, max: GARDEN_LEVEL, order: [1, 2, 12, NIGHT_LEVEL, GARDEN_LEVEL] },
+  preschool: { min: 2, max: GARDEN_LEVEL, order: [2, 3, 4, NIGHT_LEVEL, GARDEN_LEVEL] },
+  prek: { min: 3, max: GARDEN_LEVEL, order: [3, 4, 5, NIGHT_LEVEL, GARDEN_LEVEL] },
   school: {
     min: 4,
     max: PASTED_LEVEL,
@@ -170,6 +181,7 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [MYSTERY_LEVEL]: MYSTERY_PLAN,
   [BEST_LEVEL]: BEST_PLAN,
   [NIGHT_LEVEL]: NIGHT_PLAN,
+  [GARDEN_LEVEL]: GARDEN_PLAN,
   [FRAME_LEVEL]: FRAME_PLAN,
   [PASTED_LEVEL]: PASTED_PLAN,
   [16]: {
@@ -1026,6 +1038,70 @@ export const nightMoon = (rng: Rng): MoonLook => rng.pick<MoonLook>(['full', 'ha
 
 /** The spoken ask's `{what}`. */
 export const nightAsk = (r: NightRound): string => (r.brightest ? BRIGHTEST : SKY_WORDS[r.things[r.target]]);
+
+/*
+ * Level 21, Night Garden (docs/definitions/night-garden.md): the same night meadow, ask and snap, with the night's own
+ * friends. Rounds 1–3 ask for the owl, the bat and the fireflies once each in a seeded order, all three showing; round 4
+ * shows the owl, the bat and one meadow friend curled up asleep, and asks for the friend who is asleep. No fact about any
+ * of them is said: the game names them, and the picture (eyes shut) shows who is asleep.
+ */
+export type GardenThing = 'owl' | 'bat' | 'fireflies' | 'sleeper';
+/** The three meadow friends level 18 already draws asleep on the hills; one of them is round 4's sleeper. */
+export type Sleeper = 'cat' | 'bunny' | 'bear';
+export const SLEEPERS: readonly Sleeper[] = ['cat', 'bunny', 'bear'];
+/** What each night friend is called in an ask (`{what}` of `safari.ask`). */
+export const GARDEN_ASK: Record<GardenThing, string> = {
+  owl: 'the owl',
+  bat: 'the bat',
+  fireflies: 'the fireflies',
+  sleeper: 'the friend who is asleep',
+};
+/** What a miss calls it (`{desc}` of `safari.thatis`): "That is a glow of fireflies!". */
+export const GARDEN_MISS: Record<GardenThing, string> = {
+  owl: 'the owl',
+  bat: 'the bat',
+  fireflies: 'a glow of fireflies',
+  sleeper: 'the friend who is asleep',
+};
+/** In round 4 the owl and the bat are the wakeful ones. */
+export const GARDEN_AWAKE_MISS: Partial<Record<GardenThing, string>> = {
+  owl: 'the owl, wide awake',
+  bat: 'the bat, wide awake',
+};
+
+export interface GardenRound {
+  /** Left to right. */
+  things: GardenThing[];
+  target: number;
+  /** Round 4: "the friend who is asleep". */
+  asleep: boolean;
+  /** Seeds this round's places, as level 18's rounds do. */
+  seed: number;
+}
+
+export interface GardenLevel {
+  rounds: GardenRound[];
+  /** Who curls up asleep in round 4. */
+  sleeper: Sleeper;
+}
+
+export function gardenRounds(rng: Rng): GardenLevel {
+  const asks = rng.shuffle<GardenThing>(['owl', 'bat', 'fireflies']);
+  const rounds: GardenRound[] = asks.map((ask) => {
+    const things = rng.shuffle<GardenThing>(['owl', 'bat', 'fireflies']);
+    return { things, target: things.indexOf(ask), asleep: false, seed: rng.int(1, 2 ** 30) };
+  });
+  const last = rng.shuffle<GardenThing>(['owl', 'bat', 'sleeper']);
+  rounds.push({ things: last, target: last.indexOf('sleeper'), asleep: true, seed: rng.int(1, 2 ** 30) });
+  return { rounds, sleeper: rng.pick(SLEEPERS) };
+}
+
+/** The spoken ask's `{what}`. */
+export const gardenAsk = (r: GardenRound): string => GARDEN_ASK[r.things[r.target]];
+
+/** A miss's `{desc}`: round 4 says the owl or the bat is wide awake. */
+export const gardenMiss = (r: GardenRound, thing: GardenThing): string =>
+  (r.asleep && GARDEN_AWAKE_MISS[thing]) || GARDEN_MISS[thing];
 
 /** A sky thing's radius: drawn and tapped (each at least 120 units across, its touch circle a little wider). */
 export const SKY_R = 70;

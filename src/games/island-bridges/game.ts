@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { ink, swatch, wood } from '../../art/palette';
+import { cream, ink, swatch, toward, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { HeldDirection, idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
@@ -19,6 +19,8 @@ import {
   isSolved,
   islandToward,
   makePuzzles,
+  MOLECULE_SEAS,
+  moleculePuzzle,
   otherEnd,
   planFor,
   planksAt,
@@ -28,6 +30,7 @@ import {
   trouble,
   touchLayout,
   waterOf,
+  type ElementSymbol,
   type Slot,
   type BridgePlan,
   type Forced,
@@ -39,6 +42,14 @@ import { SEA, SEA_LINE, SAND, SAND_LINE } from './common';
 
 const DONE_FILL = 0xcdeccb;
 const DONE_LINE = 0x4a9a35;
+
+/** Subtle ball-and-stick palette tints for molecule seas; `ink` contrast stays readable at 64 and 86 units. */
+const ATOM_STYLE: Record<ElementSymbol, { fill: number; accent: number }> = {
+  H: { fill: swatch.white.light, accent: swatch.white.line },
+  O: { fill: swatch.red.light, accent: toward(swatch.red.line, 0xffffff, 0.25) },
+  N: { fill: swatch.blue.light, accent: swatch.blue.line },
+  C: { fill: toward(0xf0ece4, ink, 0.18), accent: toward(ink, 0xffffff, 0.35) },
+};
 
 type Mode = 'move' | 'add' | 'remove';
 /** A finger has to travel this far on a sliding sea before the touch is a slide and not a tap. */
@@ -99,7 +110,7 @@ class IslandBridges implements Game {
   } | null = null;
   private readonly clipMask = new Graphics();
   private readonly frame = new Graphics();
-  private readonly slideNote = label('', 18, ink, '500');
+  private readonly slideNote = label('', 20, ink, '500');
 
   private readonly puzzles: Puzzle[];
   private readonly board = new Container();
@@ -108,7 +119,8 @@ class IslandBridges implements Game {
   private readonly islands = new Container();
   private readonly glow = new Graphics();
   private readonly tally = label('', 26, ink, '500');
-  private numbers: ReturnType<typeof label>[] = [];
+  private numbers: Container[] = [];
+  banner: string | null = null;
   private cell = 60;
   /** The sea's corner before any sliding. */
   private origin = { x: 0, y: 0 };
@@ -142,7 +154,10 @@ class IslandBridges implements Game {
       this.carry = run.resume.attempts;
       this.assisted = run.resume.assisted;
     } else {
-      this.puzzles = makePuzzles(this.plan, ctx.rng);
+      this.puzzles =
+        ctx.demo && this.plan.molecules
+          ? [moleculePuzzle(MOLECULE_SEAS[0])]
+          : makePuzzles(this.plan, ctx.rng);
       this.course = null;
     }
     for (const part of [this.board, this.water, this.bridges, this.islands, this.glow, this.tally])
@@ -335,7 +350,12 @@ class IslandBridges implements Game {
       g.roundRect(s.x, s.y + down, s.w, s.h, 14)
         .fill(s.kind === 'take' && this.taking ? sw.fill : sw.light)
         .stroke({ width: 3, color: sw.line });
-      const t = label(text, 22, ink);
+      let t = label(text, 22, ink);
+      // A narrow button (sideways phone) breaks its words onto two lines rather than shrinking them past reading.
+      if (t.width > s.w - 14 && text.includes(' ')) {
+        t.destroy();
+        t = label(text.replace(' ', '\n'), 22, ink);
+      }
       if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
       t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
       this.buttonText.addChild(t);
@@ -348,21 +368,39 @@ class IslandBridges implements Game {
   }
 
   private buildNumbers() {
-    this.islands.removeChildren().forEach((c) => c.destroy());
-    this.numbers = this.layout.islands.map((il) => {
-      const t = label(String(il.n), 30, ink);
-      t.eventMode = 'none';
-      this.islands.addChild(t);
-      return t;
+    this.islands.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const mol = this.puzzle.molecule;
+    this.numbers = this.layout.islands.map((il, i) => {
+      const box = new Container();
+      box.eventMode = 'none';
+      if (mol) {
+        box.addChild(label(mol.symbols[i], 20, ink), label(String(il.n), 20, ink));
+      } else {
+        box.addChild(label(String(il.n), 30, ink));
+      }
+      this.islands.addChild(box);
+      return box;
     });
   }
 
   private layoutNumbers() {
-    // Two digits (up to 12 on a three-plank sea) a little smaller, so they sit inside the island.
-    this.numbers.forEach((t, i) => {
+    // Two digits (up to 12 on a three-plank sea) a little smaller, so they sit inside the island;
+    // molecule islands stack the element symbol above the bond number rather than side-by-side (`C4`).
+    const mol = this.puzzle.molecule;
+    this.numbers.forEach((box, i) => {
       const p = this.at(i);
-      t.style.fontSize = Math.round(this.cell * (this.layout.islands[i].n >= 10 ? 0.38 : 0.46));
-      t.position.set(p.x, p.y + 1);
+      box.position.set(p.x, p.y);
+      if (mol) {
+        const [sym, num] = box.children as ReturnType<typeof label>[];
+        sym.style.fontSize = Math.round(this.cell * 0.24);
+        sym.position.set(0, -0.14 * this.cell);
+        num.style.fontSize = Math.round(this.cell * 0.28);
+        num.position.set(0, 0.16 * this.cell);
+      } else {
+        const [num] = box.children as ReturnType<typeof label>[];
+        num.style.fontSize = Math.round(this.cell * (this.layout.islands[i].n >= 10 ? 0.38 : 0.46));
+        num.position.set(0, 1);
+      }
     });
   }
 
@@ -409,18 +447,21 @@ class IslandBridges implements Game {
       }
     });
     const bad = new Set(trouble(this.layout, this.planks));
+    const mol = this.puzzle.molecule;
     this.layout.islands.forEach((il, i) => {
       const p = this.at(i),
         have = planksAt(this.layout, this.planks, i),
-        done = have === il.n;
+        done = have === il.n,
+        atom = mol ? ATOM_STYLE[mol.symbols[i]] : null;
       g.circle(p.x, p.y, rad)
-        .fill(done ? DONE_FILL : SAND)
+        .fill(done ? DONE_FILL : (atom?.fill ?? SAND))
         .stroke({ width: 4, color: bad.has(i) ? 0xc23a40 : done ? DONE_LINE : SAND_LINE });
+      if (atom) g.circle(p.x, p.y, rad - 4).stroke({ width: 2.5, color: atom.accent, alpha: 0.75 });
     });
     this.tally.text = this.touch
       ? `Planks: ${this.entries}`
       : `${this.entries} ${this.entries === 1 ? 'plank' : 'planks'} laid`;
-    if (this.touch) this.tally.style.fontSize = 20;
+    if (this.touch) this.tally.style.fontSize = 22;
   }
 
   /** A row of small dots along a stretch of water between two islands. */
@@ -536,6 +577,8 @@ class IslandBridges implements Game {
     this.report();
     if (this.spoken) return;
     this.spoken = true;
+    if (this.puzzle.molecule)
+      return this.ctx.instruct(this.touch && this.win ? 'bridgesmol.go-slide' : 'bridgesmol.go');
     if (this.plan.maxPlanks)
       return this.ctx.instruct(
         this.touch ? (this.win ? 'bridges.go-three-slide' : 'bridges.go-three-touch') : 'bridges.go-three',
@@ -560,6 +603,38 @@ class IslandBridges implements Game {
     });
   }
 
+  /** Show a brief banner over the board (couch course score or completed molecule name), optionally speaking a line while it stays up. */
+  private async showBanner(text: string, line?: LineId, pill = false) {
+    const phone = this.touch && this.view.w < 1000;
+    const maxW = phone ? this.view.w - 144 : this.view.w - 48;
+    const bx = phone ? 120 + maxW / 2 : this.view.w / 2;
+    const by = phone ? 96 : 52;
+    const box = new Container();
+    const note = label(text, pill ? 30 : 32, ink);
+    if (note.width > maxW - 36) note.scale.set((maxW - 36) / note.width);
+    if (pill) {
+      const pw = note.width + 36,
+        ph = note.height + 20;
+      box.addChild(
+        new Graphics()
+          .roundRect(-pw / 2, -ph / 2, pw, ph, ph / 2)
+          .fill(cream)
+          .stroke({ width: 3, color: SEA_LINE }),
+      );
+    }
+    box.addChild(note);
+    box.position.set(bx, by);
+    box.alpha = 0;
+    this.ctx.stage.addChild(box);
+    this.banner = text;
+    await this.ctx.tw.to(box, { alpha: 1 }, { duration: 0.2 });
+    if (line) await Promise.all([this.ctx.tw.wait(1.3), this.ctx.say(line)]);
+    else await this.ctx.tw.wait(1.3);
+    await this.ctx.tw.to(box, { alpha: 0 }, { duration: 0.25 });
+    this.banner = null;
+    box.destroy({ children: true });
+  }
+
   /** The score for the sea just joined, over the board for a moment. */
   private async seaScore() {
     const best = this.puzzle.par,
@@ -568,14 +643,7 @@ class IslandBridges implements Game {
       this.entries === best
         ? `Sea ${this.index + 1} of ${total}: ${this.entries} planks, the fewest possible!`
         : `Sea ${this.index + 1} of ${total}: ${this.entries} planks (fewest ${best})`;
-    const note = label(text, 32, ink);
-    note.position.set(this.view.w / 2, 52);
-    note.alpha = 0;
-    this.ctx.stage.addChild(note);
-    await this.ctx.tw.to(note, { alpha: 1 }, { duration: 0.2 });
-    await this.ctx.tw.wait(1.3);
-    await this.ctx.tw.to(note, { alpha: 0 }, { duration: 0.25 });
-    note.destroy();
+    await this.showBanner(text);
   }
 
   /** Every island has its planks and they are all one group: the islands bob in turn. */
@@ -622,7 +690,10 @@ class IslandBridges implements Game {
     });
     this.ctx.pet.cheer();
     sfx.sparkle();
+    const mol = this.puzzle.molecule;
     if (this.course) await this.seaScore();
+    else if (mol)
+      await this.showBanner(`${mol.name} (${mol.formula}) — ${mol.summary}`, `bridgesmol.${mol.id}`, true);
     else await this.ctx.say('bridges.joined');
     await this.ctx.tw.to(this.board, { alpha: 0 }, { duration: 0.3 });
     await this.next();

@@ -157,8 +157,8 @@ The ghost finger plants the flag on 30, then at each clue sweeps the ruled-out n
 
 Later proposals, not in these batches:
 - a board to 100 with a jar to match, which needs its own layout check;
-- a school form at the top of `school` with a 1–30 board, two clues and the ten line, which needs its own wording check (the study names Jar Clues "at school level" for ages 11 to 14);
-- a clue about the picture itself ("more than half full"), which would make the eye part of the deduction;
+- a school form at the top of `school` with a 1–30 board, two clues and the ten line: now [built](jar-clues-school.md) (level 5 *Thirty pebbles*);
+- a clue about the picture itself ("more than half full"), which would make the eye part of the deduction: now [defined](jar-clues-picture-clue.md) as level 6 *Half full?*;
 - the player writing clues for someone else's jar, from the off-screen activity.
 
 ## Source check

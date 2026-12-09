@@ -15,7 +15,6 @@ import {
   allLines,
   axisOf,
   brushFor,
-  cellsOf,
   clueDepths,
   clueText,
   CLUE_STEP_X,
@@ -51,10 +50,19 @@ import {
   type Tool,
   type TouchFrame,
 } from './logic';
-import { PAPER, GRID_LINE, GUIDE_LINE, FILL } from './common';
-
-const DONE = 0xa8a294;
-const OVER = 0xc23a40;
+import { FILL } from './common';
+import {
+  clueInk,
+  drawBannerCard,
+  drawCursorRing,
+  drawEdgeStrips,
+  drawGrid,
+  drawHintGlow,
+  drawToolButton,
+  drawTouchPaper,
+  fillSquare,
+  OVER,
+} from './art';
 
 interface Stroke {
   brush: Brush;
@@ -287,18 +295,8 @@ class PictureLogic implements Game {
     this.cell = f.cell;
     ({ x: this.scrollX, y: this.scrollY } = clampSlide(this.scrollX, this.scrollY, f.maxX, f.maxY));
     const { paper, grid } = f;
-    this.paper
-      .clear()
-      .roundRect(paper.x, paper.y, paper.w, paper.h, 16)
-      .fill(PAPER)
-      .stroke({ width: 4, color: GUIDE_LINE });
-    // The strips the clue numbers sit in.
-    this.paper
-      .rect(paper.x + 2, grid.y, f.gutterX - 2, grid.h - 2)
-      .fill({ color: swatch.blue.light, alpha: 0.35 });
-    this.paper
-      .rect(grid.x, paper.y + 2, grid.w - 2, f.gutterY - 2)
-      .fill({ color: swatch.blue.light, alpha: 0.35 });
+    // The paper, with the strips the clue numbers sit in.
+    drawTouchPaper(this.paper, f);
     this.gridMask
       .clear()
       .rect(grid.x, grid.y, grid.w - 2, grid.h - 2)
@@ -416,55 +414,7 @@ class PictureLogic implements Game {
         s.kind === 'fill' || s.kind === 'fill2'
           ? this.colorName(s.kind === 'fill2' ? FILLED_2 : FILLED)
           : null;
-      const sw = pot
-        ? swatch[pot]
-        : s.kind === 'fill'
-          ? swatch.blue
-          : s.kind === 'cross'
-            ? swatch.red
-            : s.kind === 'slide'
-              ? swatch.orange
-              : s.kind === 'hint'
-                ? swatch.yellow
-                : swatch.teal;
-      const on = s.kind === this.tool;
-      const text = pot
-        ? pot[0].toUpperCase() + pot.slice(1)
-        : s.kind === 'fill'
-          ? 'Fill'
-          : s.kind === 'cross'
-            ? 'Cross'
-            : s.kind === 'slide'
-              ? 'Slide'
-              : s.kind === 'hint'
-                ? 'Hint'
-                : 'Start over';
-      const mark =
-        s.kind === 'fill' || s.kind === 'fill2'
-          ? '■'
-          : s.kind === 'cross'
-            ? '✕'
-            : s.kind === 'slide'
-              ? '✥'
-              : s.kind === 'hint'
-                ? '◇'
-                : '↺';
-      g.roundRect(s.x, s.y + 4, s.w, s.h, 14).fill(sw.line);
-      g.roundRect(s.x, s.y + down, s.w, s.h, 14)
-        .fill(on ? sw.fill : sw.light)
-        .stroke({ width: on ? 6 : 3, color: on ? ink : sw.line });
-      const t = label(
-        `${mark} ${text}`,
-        24,
-        on && !pot && s.kind !== 'cross' && s.kind !== 'fill'
-          ? ink
-          : on && (!pot || pot === 'blue')
-            ? 0xffffff
-            : ink,
-      );
-      if (t.width > s.w - 12) t.scale.set((s.w - 12) / t.width);
-      t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
-      this.buttonText.addChild(t);
+      this.buttonText.addChild(drawToolButton(g, s, pot, s.kind === this.tool, down));
     });
   }
 
@@ -474,46 +424,14 @@ class PictureLogic implements Game {
     const f = this.frame,
       g = this.edges.clear();
     if (!f || (f.maxX <= 0 && f.maxY <= 0)) return;
-    const { x, y, w, h } = f.grid,
-      t = 12,
-      col = swatch.orange.fill;
-    const tri = (cx: number, cy: number, dx: number, dy: number) =>
-      g
-        .poly([
-          cx + dx * 7,
-          cy + dy * 7,
-          cx - dy * 8 - dx * 5,
-          cy + dx * 8 - dy * 5,
-          cx + dy * 8 - dx * 5,
-          cy - dx * 8 - dy * 5,
-        ])
-        .fill(col);
-    if (this.scrollX > 1) {
-      g.rect(x, y, t, h - 2).fill({ color: col, alpha: 0.3 });
-      tri(x + t / 2, y + h / 2, -1, 0);
-    }
-    if (this.scrollX < f.maxX - 1) {
-      g.rect(x + w - t - 2, y, t, h - 2).fill({ color: col, alpha: 0.3 });
-      tri(x + w - t / 2 - 2, y + h / 2, 1, 0);
-    }
-    if (this.scrollY > 1) {
-      g.rect(x, y, w - 2, t).fill({ color: col, alpha: 0.3 });
-      tri(x + w / 2, y + t / 2, 0, -1);
-    }
-    if (this.scrollY < f.maxY - 1) {
-      g.rect(x, y + h - t - 2, w - 2, t).fill({ color: col, alpha: 0.3 });
-      tri(x + w / 2, y + h - t / 2 - 2, 0, 1);
-    }
+    drawEdgeStrips(g, f.grid, this.scrollX, this.scrollY, f.maxX, f.maxY);
   }
 
   private showBanner(text: string) {
     this.banner.text = text;
     this.bannerBox.visible = text !== '';
     const g = this.bannerBg.clear();
-    if (text)
-      g.roundRect(0, 0, this.banner.width + 24, this.banner.height + 16, 14)
-        .fill({ color: swatch.yellow.light, alpha: 0.95 })
-        .stroke({ width: 3, color: swatch.yellow.line });
+    if (text) drawBannerCard(g, this.banner.width, this.banner.height);
   }
 
   /** The palette colour of a fill on a two-colour picture, or null on a one-colour one. */
@@ -602,7 +520,6 @@ class PictureLogic implements Game {
   }
 
   private paintClues() {
-    const colorOf = (s: LineStatus) => (s === 'done' ? DONE : s === 'over' ? OVER : ink);
     const twoColours = !!this.puzzle?.colors;
     allLines(this.n).forEach((line, k) => {
       const texts = line.kind === 'row' ? this.rowTexts[line.index] : this.colTexts[line.index],
@@ -613,7 +530,7 @@ class PictureLogic implements Game {
         if (twoColours) {
           t.alpha = s === 'done' ? 0.4 : 1;
           t.style.stroke = s === 'over' ? { color: OVER, width: 5 } : { color: 0xffffff, width: 0 };
-        } else t.style.fill = colorOf(s);
+        } else t.style.fill = clueInk(s);
       }
     });
   }
@@ -621,43 +538,15 @@ class PictureLogic implements Game {
   /** The grid: paper, the guide lines every five, the cursor's row and column, and the marks. */
   private paint() {
     this.dirty = false;
-    const g = this.cells.clear(),
-      n = this.n,
-      cell = this.cell,
-      w = n * cell;
-    g.roundRect(-14, -14, w + 28, w + 28, 14)
-      .fill(PAPER)
-      .stroke({ width: 4, color: GUIDE_LINE });
-    const cr = Math.floor(this.cursor / n),
-      cc = this.cursor % n;
     // The cursor's row and column, so a number far away is easy to follow (by touch, those of the square last touched).
-    if (!this.touch || this.touched) {
-      g.rect(0, cr * cell, w, cell).fill({ color: swatch.blue.fill, alpha: 0.12 });
-      g.rect(cc * cell, 0, cell, w).fill({ color: swatch.blue.fill, alpha: 0.12 });
-    }
-    for (let k = 1; k < n; k++) {
-      const guide = k % 5 === 0;
-      g.moveTo(k * cell, 0)
-        .lineTo(k * cell, w)
-        .stroke({ width: guide ? 3 : 1, color: guide ? GUIDE_LINE : GRID_LINE });
-      g.moveTo(0, k * cell)
-        .lineTo(w, k * cell)
-        .stroke({ width: guide ? 3 : 1, color: guide ? GUIDE_LINE : GRID_LINE });
-    }
-    for (let i = 0; i < this.marks.length; i++) {
-      const { x, y } = this.at(i),
-        m = this.marks[i];
-      if (isFill(m))
-        g.roundRect(x + 2, y + 2, cell - 4, cell - 4, Math.max(3, cell * 0.14)).fill(this.fillColor(m));
-      else if (m === CROSSED) {
-        const a = cell * 0.3;
-        g.moveTo(x + a, y + a)
-          .lineTo(x + cell - a, y + cell - a)
-          .moveTo(x + cell - a, y + a)
-          .lineTo(x + a, y + cell - a)
-          .stroke({ width: Math.max(2, cell * 0.08), color: 0x8a8478, cap: 'round' });
-      }
-    }
+    drawGrid(
+      this.cells.clear(),
+      this.n,
+      this.cell,
+      !this.touch || this.touched ? this.cursor : null,
+      this.marks,
+      (m) => this.fillColor(m),
+    );
     const fills = `${this.fills} ${this.fills === 1 ? 'fill' : 'fills'}`,
       size = `${this.puzzle.par} squares in the picture`;
     // Upright, the tally and the size share one line above the buttons.
@@ -683,31 +572,10 @@ class PictureLogic implements Game {
     const cell = this.cell,
       at = this.at(this.cursor);
     if (this.hinted) {
-      const h = this.hinted,
-        pulse = 5 + 2 * Math.sin(this.clock * 6);
-      if (h.kind !== 'fix') {
-        const line = h.line;
-        const first = this.at(cellsOf(this.n, line)[0]);
-        if (line.kind === 'row')
-          g.roundRect(-6, first.y + 1, this.n * cell + 12, cell - 2, 8).stroke({
-            width: 4,
-            color: swatch.yellow.fill,
-          });
-        else
-          g.roundRect(first.x + 1, -6, cell - 2, this.n * cell + 12, 8).stroke({
-            width: 4,
-            color: swatch.yellow.fill,
-          });
-      }
-      const m = this.at(h.cell);
-      g.roundRect(m.x - 3, m.y - 3, cell + 6, cell + 6, 10).stroke({
-        width: pulse,
-        color: h.kind === 'fix' ? swatch.red.fill : swatch.yellow.fill,
-      });
+      drawHintGlow(g, this.n, cell, this.hinted, 5 + 2 * Math.sin(this.clock * 6));
     }
     // By touch the square under a painting finger is ringed; a couch player's cursor always is.
-    if (!this.touch || this.drag?.mode === 'paint')
-      g.roundRect(at.x, at.y, cell, cell, 8).stroke({ width: 4, color: ink });
+    if (!this.touch || this.drag?.mode === 'paint') drawCursorRing(g, at.x, at.y, cell);
   }
 
   destroy() {
@@ -830,9 +698,7 @@ class PictureLogic implements Game {
       for (let c = 0; c < n; c++) {
         const ch = this.puzzle.rows[r][c];
         if (ch === '.') continue;
-        paintLayer
-          .roundRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4, Math.max(3, cell * 0.14))
-          .fill(swatch[LETTERS[ch] ?? 'blue'].fill);
+        fillSquare(paintLayer, c * cell, r * cell, cell, swatch[LETTERS[ch] ?? 'blue'].fill);
       }
       paintLayer.alpha = 1;
       sfx.bell(3 + (r % 7), 0.2);

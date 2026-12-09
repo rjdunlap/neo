@@ -1036,3 +1036,25 @@ describe('level 9: rescue the bucket', () => {
       }
   });
 });
+
+describe("levels 2 and 3's lessons (docs/definitions/pet-lessons.md)", () => {
+  it('every level-2 sample is two pots poured exactly twice, so the pet pours the row once and she pours it again', async () => {
+    const { paintMixer } = await import('./index');
+    expect(paintMixer.lessons).toEqual([2, 3]);
+    const plan = planFor(2);
+    for (let seed = 1; seed <= 40; seed++)
+      for (const s of makeRound(2, new Rng(seed))) {
+        expect(s.pots).toHaveLength(2);
+        expect(batchesFor(plan, s)).toBe(2);
+      }
+  });
+  it('every level-3 sample is two pots to a line at least two rows deep, so the pet pours rows and leaves her the last', async () => {
+    const plan = planFor(3);
+    for (let seed = 1; seed <= 40; seed++)
+      for (const s of makeRound(3, new Rng(seed))) {
+        expect(s.pots).toHaveLength(2);
+        expect(batchesFor(plan, s)).toBeGreaterThanOrEqual(2);
+        expect(batchesFor(plan, s) * total(s)).toBeLessThanOrEqual(CAP);
+      }
+  });
+});

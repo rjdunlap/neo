@@ -6,7 +6,11 @@ import assert from 'node:assert/strict';
  * with a wrong claim on I, a free "no" question, a shown hint on the one helpful question, and G; then level 4, the
  * cluster file, with the age arrows stopping at 0 and 7, a wrong claim on J, a free Look closer, a shown hint on the
  * middle star, and K; then level 5, the two-view file, with the dust arrows stopping at 0 and 7, switching to infrared,
- * a wrong claim on O, the unhelpful eye look, a shown hint on the infrared look at the heart, and M.
+ * a wrong claim on O, the unhelpful eye look, a shown hint on the infrared look at the heart, and M; then level 6, the
+ * new file, a seeded case played the same way: a wrong claim on its outlier, an unhelpful question, a shown hint, and
+ * the truth; then level 7, the new worked case, a seeded file with drawing 2 face down: a wrong claim on its outlier,
+ * a shown hint on Can't tell, drawing 2 turned over, and the truth; then levels 8 and 9, a seeded cluster file and a
+ * seeded two-view file played as level 6 is.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function observatoryFilesPlay() {
@@ -259,6 +263,136 @@ export function createSuite({ page, launch, finished, screenshot }) {
       await tap('claim');
       await finished(id);
       assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
+    }
+
+    // Level 6, the new file: a seeded sky-chart case, so the letters are read from the round.
+    if (!only || only === 6) {
+      await launch(id, 6, 'Mia', 'grownup');
+      let s = await state();
+      const file = await page.evaluate(() => {
+        const c = neo.scene.game.round.c;
+        return { level: c.level, letters: c.letters, answer: c.answer, questions: c.questions.length };
+      });
+      assert.deepEqual(
+        [file.level, file.letters, file.questions, s.stage, s.open, s.survivors.length],
+        [6, ['P', 'Q', 'R'], 3, 'claim', 2, 2],
+        'a seeded file: P, Q and R, both drawings open, two fit',
+      );
+      const outlier = [0, 1, 2].find((i) => !s.survivors.includes(i));
+      await tap('notches', outlier);
+      await tap('claim');
+      assert.equal((await state()).misses, 1, 'the outlier is one miss against drawing 2');
+      await tap('cant');
+      assert.equal((await state()).stage, 'ask', 'Can’t tell is right while two fit');
+      const helpful = await page.evaluate(() => neo.scene.game.round.hintAction().q);
+      await tap('questions', helpful === 0 ? 1 : 0);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.misses, s.open],
+        ['ask', 1, 2],
+        'an unhelpful question is answered and free',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the one helpful question');
+      await screenshot('observatory-files-6-hint');
+      await tap('questions', helpful);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.survivors],
+        ['claim', 3, [file.answer]],
+        'its answer leaves the truth',
+      );
+      await tap('notches', file.answer);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 6 saved 1 miss, 1 hint');
+    }
+
+    // Level 7, the new worked case: a seeded file with one drawing open and one face down.
+    if (!only || only === 7) {
+      await launch(id, 7, 'Mia', 'grownup');
+      let s = await state();
+      const file = await page.evaluate(() => {
+        const c = neo.scene.game.round.c;
+        return { level: c.level, letters: c.letters, answer: c.answer, questions: c.questions.length };
+      });
+      assert.deepEqual(
+        [file.level, file.letters, file.questions, s.stage, s.open, s.survivors.length],
+        [7, ['U', 'V', 'W'], 0, 'claim', 1, 2],
+        'a seeded worked file: U, V and W, drawing 1 open, two fit',
+      );
+      const outlier = [0, 1, 2].find((i) => !s.survivors.includes(i));
+      await tap('notches', outlier);
+      await tap('claim');
+      s = await state();
+      assert.deepEqual([s.misses, s.open], [1, 1], 'the outlier is one miss against drawing 1');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows Can’t tell and counts one');
+      await screenshot('observatory-files-7-hint');
+      await tap('cant');
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.survivors],
+        ['claim', 2, [file.answer]],
+        'Can’t tell turns drawing 2 over, and it leaves the truth',
+      );
+      await screenshot('observatory-files-7-turned');
+      await tap('notches', file.answer);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 7 saved 1 miss, 1 hint');
+    }
+
+    // Levels 8 and 9, the new cluster and two-view files: seeded, so the letters and answer are read from the round.
+    for (const [level, kind, letters] of [
+      [8, 'cluster', ['S', 'T', 'U']],
+      [9, 'cloud', ['X', 'Y', 'Z']],
+    ]) {
+      if (only && only !== level) continue;
+      await launch(id, level, 'Mia', 'grownup');
+      let s = await state();
+      const file = await page.evaluate(() => {
+        const c = neo.scene.game.round.c;
+        return {
+          level: c.level,
+          kind: c.kind,
+          letters: c.letters,
+          answer: c.answer,
+          questions: c.questions.length,
+        };
+      });
+      assert.deepEqual(
+        [file.level, file.kind, file.letters, file.questions, s.stage, s.open, s.survivors.length],
+        [level, kind, letters, 3, 'claim', 2, 2],
+        `a seeded ${kind} file: ${letters.join(', ')}, both records open, two fit`,
+      );
+      const outlier = [0, 1, 2].find((i) => !s.survivors.includes(i));
+      await tap('notches', outlier);
+      await tap('claim');
+      assert.equal((await state()).misses, 1, 'the outlier is one miss against record 2');
+      await tap('cant');
+      assert.equal((await state()).stage, 'ask', 'Can’t tell is right while two fit');
+      const helpful = await page.evaluate(() => neo.scene.game.round.hintAction().q);
+      await tap('questions', helpful === 0 ? 1 : 0);
+      s = await state();
+      assert.deepEqual([s.stage, s.misses, s.open], ['ask', 1, 2], 'an unhelpful look is answered and free');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the one helpful look');
+      await screenshot(`observatory-files-${level}-hint`);
+      await tap('questions', helpful);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.survivors],
+        ['claim', 3, [file.answer]],
+        'its answer leaves the truth',
+      );
+      await tap('notches', file.answer);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], `level ${level} saved 1 miss, 1 hint`);
     }
   }
   return { observatoryFilesPlay };

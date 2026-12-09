@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { SCRIPT } from '../../content/voice-script';
 import {
   KINDS,
+  TWO_KINDS,
   NAMES,
   PLANKS,
   POOL_IDS,
@@ -34,19 +35,21 @@ function produced() {
   const ids = new Set<string>();
   for (const id of POOL_IDS)
     for (const pattern of pool(id)) {
-      const solution = solutions(pattern)[0];
+      const oneEach = id === 'either';
+      const solution = solutions(pattern, oneEach)[0];
       const states = pattern.reduce<Domain[][]>(
-        (all) => all.flatMap((m) => [null, ...KINDS].map((d) => [...m, d])),
+        (all) => all.flatMap((m) => [null, ...(oneEach ? KINDS : TWO_KINDS)].map((d) => [...m, d])),
         [[]],
       );
       for (const seats of seatings(pattern.length)) {
-        const board: Board = { seats, pattern, solution };
+        const board: Board = { seats, pattern, solution, ...(oneEach ? { oneEach } : {}) };
         pattern.forEach((_, seat) => ids.add(sentenceLine(board, seat)));
         for (const marks of states)
           for (const plank of solution.plank ? [null, ...PLANKS] : [null]) {
             const verdict = check(board, marks, plank);
             if (verdict.kind === 'blank') ids.add(`bridge.blank.${seats[verdict.seat]}`);
             if (verdict.kind === 'choose-plank') ids.add('bridge.blank.plank');
+            if (verdict.kind === 'need-one-each') ids.add('bridge.miss.one-each');
             if (verdict.kind === 'wrong')
               ids.add(missLine(board, verdict.speaker, marks[verdict.speaker] as Kind));
             const hint = hintFor(board, marks, plank);
@@ -62,6 +65,8 @@ it('has a spoken line for every sentence, miss and hint the pools can produce, a
     'game.truth-bridge',
     'bridge.start',
     'bridge.start.planks',
+    'bridge.start.either',
+    'bridge.miss.one-each',
     'bridge.topsy',
     'bridge.next',
     'bridge.hint.done',
@@ -71,7 +76,8 @@ it('has a spoken line for every sentence, miss and hint the pools can produce, a
   const have = Object.keys(VOICE);
   expect([...want].filter((id) => !have.includes(id))).toEqual([]);
   expect(have.filter((id) => !want.has(id))).toEqual([]);
-  expect([...want].filter((id) => id.startsWith('bridge.s.'))).toHaveLength(31);
+  expect([...want].filter((id) => id.startsWith('bridge.s.'))).toHaveLength(46);
+  expect([...want].some((id) => id.startsWith('bridge.hint.') && id.endsWith('.either'))).toBe(true);
   expect([...want].some((id) => id.startsWith('bridge.try.'))).toBe(true);
   expect([...want].some((id) => id.startsWith('bridge.hint.') && id.endsWith('.plank.left'))).toBe(true);
 });

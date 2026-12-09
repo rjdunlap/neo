@@ -54,6 +54,72 @@ Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verificat
 
 Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak, Word Trails and Word Hop, and definitions of Box Balance, Lift Rounds, Mixing Room and the school challenge lines ([entry](verification/2026-12-02-refill-next-ten-from-the-dives-and-studies.md)).
 
+Refilled 2026-12-04 from the definitions' *What comes next* sections, checked against `LEVELS` on `origin/main` and the open pull requests: Define Drift Cards *The wind changes* went to Next ten, and Define Puppet Workshop level 4 was done the same day ([PR #2776](https://github.com/rjdunlap/neo/pull/2776)); Define Puppet Workshop *A second cam shape* went to Next ten when level 4 was built the same day.
+
+Refilled again 2026-12-04 (midday) from the definitions' *What comes next* sections, each checked against the game's level table and `LEVELS` on `origin/main` and the open pull requests: Define Adventure Walk *A longer map* and Define Down We Go *Who glows* went to Next ten. Define Drop's Journey level 4 *Many routes* was done the same day ([PR #2785](https://github.com/rjdunlap/neo/pull/2785)); *Where it waits* follows its build, since both take the next free ID.
+
+Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `puppet-workshop` level 5 to build and added Define Gear Garden 4–5 from its definition's *What comes next* (checked against `LEVELS` on `origin/main` and open PRs) to keep five unclaimed lines in Next ten.
+
+Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider (defined 2026-12-04; its build and *Two worlds, one toss* define moved to Next ten) and Define Bunny Patches' 8 × 8 par rung went to Next ten.
+
+Refilled 2026-12-05 (early) from the definitions' later proposals and *Later* notes, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Workshop Detective 3, Row Together *Lily pads*, Lost Layers 3, Size Parade's second dinosaur pack and Common Ground 5 went to Next ten.
+
+Refilled 2026-12-05 (evening) from the definitions' later proposals and reserved IDs, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Ribbon Workshop 4 *Three halves* and then 5 *Five sixths*, Outcrop Detective 4 *Nothing to change*, Critter Sort *Whose seeds?* and Timeline Trail *A second long line* went to Next ten. After Timeline Trail *A second long line* was defined (2026-12-05), `timeline-trail` level 9 and Define `orbit-garden` *A second starting height* (from its [Later](definitions/orbit-garden.md#later) note, checked unclaimed against `LEVELS` and open PRs) went to Next ten to keep five unclaimed lines.
+
+Refilled 2026-12-08 (evening) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main` and the open pull requests: Define Row Together school counted load, Tide Tables 5 fewest changes, Puppet Stage 7 voices and a stand-in prop, and Stamp Studio *Which foot made this print?* went to Next ten (3169–3199).
+
+Refilled 2026-12-06 (night) from the definitions' later proposals, each checked against `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Jar Clues, Key It Out and Harbor Orders school forms, and Define Shadow Play *A second lamp* (Next ten 2239–2269).
+
+Refilled 2026-12-06 after Define `life-story-lab` school rung: queued `life-story-lab` level 4 *Two kinds of growing* (`2339`), plus Define `seed-travelers` level 7 *What would tell us?* (`2349`, from the life-science study) and Define `size-parade` living bird with long-ago dinosaurs (`2359`, from Size Parade's Later note), each checked against `LEVELS`, open PRs and commits (>24h).
+
+Weekly reconciliation 2026-12-06: checked `docs/ready/next/` against `origin/main` (all nine present lines are still unlanded, with four claimed by open PRs and two blocked/overlapping, leaving fewer than five routine-eligible lines), and added five unclaimed study-backed `Define` lines (`2409`–`2449`: `crossword` 5×5, `two-tablets` level 4, `market-days` level 4, `common-ground` level 6, `recipe-workshop` levels 4–5), each checked against `LEVELS`, open PRs, worktrees and commits (>24h).
+
+Refilled 2026-12-07 after Define `island-bridges` level 8 *Molecule seas*: queued `island-bridges` level 8 (`2519`), plus three unclaimed study-backed `Define` lines (`2529`–`2549`: `pixel-pictures` *Two keys*, `picnic-pantry` level 2, `garden-rows` 4×4 tall flowers), each checked against `LEVELS`, open PRs, worktrees and commits (>48h).
+
+Refilled 2026-12-07 after Define `picnic-pantry` level 2: queued its build, `picnic-pantry` level 2 *Batches for six* (`2579`).
+
+Refilled 2026-12-07 after Define `garden-rows` level 13: queued its build, `garden-rows` level 13 *Four tall flowers* (`2589`).
+
+Refilled 2026-12-07 after Define `down-we-go` level 6: queued its build, `down-we-go` level 6 *Sixteen petals* (`2599`).
+
+Refilled 2026-12-07 after `down-we-go` level 5's voice clips: Define `down-we-go` *Colours fade too*, from its definition's *What comes next*, after level 6 lands (checked against `LEVELS` on `origin/main` and the open pull requests).
+
+Refilled 2026-12-07 (evening) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `toy-drawer` level 5 *An odd-shaped drawer*, `row-together` level 5 *A fork with a picture clue*, `outcrop-detective` level 5 *Two hidden contacts* and `forecast-detective` level 8 *The wind turns overnight* (Next ten 2629–2659).
+
+Refilled 2026-12-07 after Define `forecast-detective` level 8: queued its build, `forecast-detective` level 8 *The wind turns overnight*.
+
+Refilled 2026-12-07 after Define `down-we-go` level 7: queued its build, `down-we-go` level 7 *Colours fade too* (`2619`).
+
+Refilled 2026-12-07 after `forecast-detective` level 8 was built, with four routine-eligible lines left: Define `observatory-files` seeded cluster and dust-cloud files, from its definition's Later note (checked against `LEVELS` on `origin/main` and the open pull requests).
+
+Refilled 2026-12-07 after Define `observatory-files` seeded cluster and dust-cloud files: queued `observatory-files` levels 8–9 (after level 7 lands), plus three unclaimed study-backed `Define` lines (`stir-see` level 6, `deep-time` Earth-history zoom, `water-commissioner` more cases), each checked against `LEVELS` on `origin/main`, open PRs, worktrees and commits (>48h).
+
+Refilled 2026-12-08 (night) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `sample-safari` level 4, `pollinator-post` level 4, `harbor-orders` two orders on different mornings, `memory-desk` grown-up older cases and `puddle-lens` a staged slide (`2769`–`2809`).
+
+Refilled 2026-12-07 after `time-zoom` levels 1–2 were built, with three routine-eligible lines left: Define `time-zoom` level 3, a third path, from its definition's Later note (checked against `LEVELS` on `origin/main` and the open pull requests).
+
+Refilled 2026-12-08 (morning) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps) and the open pull requests: Define `shadow-play` school opening, `fence-the-field` *Count the runs*, `jar-clues` picture clue and `truth-bridge` islanders who sometimes lie (`2969`–`2999`).
+
+Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `truth-bridge` level 5 (`3069`) and added Define `picnic-pantry` level 3 (`3079`) and Define `water-commissioner` two springs (`3089`), checked unclaimed against `LEVELS` on `origin/main`, open PRs and commits (>24h), keeping five routine-eligible lines in Next ten.
+
+Refilled 2026-12-08 after Define `picnic-pantry` level 3: queued its build, `picnic-pantry` level 3 *Two wishes* (`3129`).
+
+Refilled 2026-12-08 after Define `silly-scene` level 4 *Fix it*: queued its build (`silly-scene` level 4 *Fix it*) plus four unclaimed study-backed `Define` lines from the definitions' open proposals (`sum-crates` younger two-fruit opening, `word-code` pre-K opening with spoken letters, `animal-charades` level 2 *An animal with an action*, `dream-cards` pre-K opening), each checked unclaimed against `LEVELS` on `origin/main`, open PRs, branches and recent commits.
+
+Refilled 2026-12-09 (early) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps) and the open pull requests: Define `toy-drawer` level 7 a second L, `two-tablets` seeded case bank, `workshop-detective` scoped claim, `size-parade` mixed line from both dinosaur packs and `time-zoom` free third zoom (`3399`–`3439`). Outcrop Detective's faults and erosion stay out (they wait on the study's model reviewer), and so does Substance Mystery (its Lantern Lake placement is an open decision).
+
+Refilled 2026-12-09 after `animal-charades` level 3 *Four cards* left three unclaimed lines: Define `animal-charades` grown-up family mode and Define `picture-bytes` weights 4, 2, 1 (`3559`–`3569`), from the definitions' later levels, checked against `LEVELS` on `origin/main` and the open pull requests.
+
+Refilled 2026-12-09 after Define `two-tablets` seeded two-step cases: queued its build (`two-tablets` level 6 *Another fresh tablet*) and added Define `down-we-go` grown-up fewest-measurements case from [Down We Go](definitions/down-we-go.md#what-comes-next)'s *What comes next*, checked unclaimed against `LEVELS` on `origin/main`, recent commits (>36 h) and the open pull requests, keeping five routine-eligible lines in Next ten.
+
+Refilled 2026-12-09 after Define `picture-bytes` weights 4, 2, 1 (#3051) left four eligible lines: Define `sorting-machine` level 4 *Either badge* and level 5 *No hat needed* (`3669`–`3679`), from the [how-computers-work study](deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder (IDs 4–7 reserved for them by [Festival Signals](definitions/festival-signals.md)), checked unclaimed against `LEVELS` on `origin/main`, branches and the open pull requests.
+
+Refilled 2026-12-09 (evening) after `sorting-machine` level 4 was built (#3062) left one eligible line: five unclaimed `Define` lines (`3809`–`3849`: `pollinator-post` level 5 *Guess first*, `picnic-pantry` level 4 *One dish for both*, `common-ground` level 7 *Now by the door*, `drops-journey` level 7 *Rain on the leaves*, `forecast-detective` level 9 *Three days of turning wind*), from the definitions' open decisions and later rungs, each checked against the game's level table, `LEVELS` on `origin/main`, branches and the open pull requests.
+
+Refilled 2026-12-09 after Define `common-ground` level 7: queued its build, `common-ground` level 7 *Now by the door* (`3959`).
+
+Refilled 2026-12-09 after Define `picnic-pantry` level 4: queued its build, `picnic-pantry` level 4 *One dish for both* (`3869`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

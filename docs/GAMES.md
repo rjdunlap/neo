@@ -70,15 +70,19 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Down We Go
 
-*pre-K–school* · [Down We Go](games/down-we-go.md)
+*pre-K–grown-up* · [Down We Go](games/down-we-go.md)
 
 ### Stir and See
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Bubble Cannon
+
+*preschool–grown-up* · [Bubble Cannon](games/bubble-cannon.md)
+
 ### Row Together
 
-*lap–toddler* · [Row Together](games/row-together.md)
+*lap–school* · [Row Together](games/row-together.md)
 
 ## Music Mountain
 
@@ -150,7 +154,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Recipe Workshop
 
-*toddler–pre-K* · [Recipe Workshop](games/recipe-workshop.md)
+*toddler–school* · [Recipe Workshop](games/recipe-workshop.md)
 
 ### Gear Garden
 
@@ -224,7 +228,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Animal Charades
 
-*preschool–pre-K* · [Animal Charades](games/animal-charades.md)
+*preschool–pre-K, grown-up* · [Animal Charades](games/animal-charades.md)
 
 ## Counting Cove
 
@@ -450,7 +454,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sample Safari
 
-*school* · [Sample Safari](games/sample-safari.md)
+*school–grown-up* · [Sample Safari](games/sample-safari.md)
 
 ### Life Story Lab
 
@@ -630,7 +634,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Dream Cards
 
-*school* · [Dream Cards](games/dream-cards.md)
+*pre-K–school* · [Dream Cards](games/dream-cards.md)
 
 ### Rainbreak
 
@@ -658,15 +662,15 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Kitchen
 
-*school* · [Word Kitchen](games/word-kitchen.md)
+*school–grown-up* · [Word Kitchen](games/word-kitchen.md)
 
 ### Word Stack
 
-*school* · [Word Stack](games/word-stack.md)
+*school–grown-up* · [Word Stack](games/word-stack.md)
 
 ### Pack & Unpack
 
-*school* · [Pack & Unpack](games/pack-unpack.md)
+*school–grown-up* · [Pack & Unpack](games/pack-unpack.md)
 
 ## Tinker Lab
 
@@ -806,6 +810,14 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *pre-K–school* · [Roll Table](games/roll-table.md)
 
+### Zoom Walk
+
+*school–grown-up* · [Zoom Walk](games/zoom-walk.md)
+
+### Time Zoom
+
+*school–grown-up* · [Time Zoom](games/time-zoom.md)
+
 ## Lantern Lake
 
 ### Snowball Merge
@@ -862,11 +874,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Code
 
-*school–grown-up* · [Word Code](games/word-code.md)
+*pre-K–grown-up* · [Word Code](games/word-code.md)
 
 ### Sum Crates
 
-*school–grown-up* · [Sum Crates](games/sum-crates.md)
+*pre-K–grown-up* · [Sum Crates](games/sum-crates.md)
 
 ### Tide Tables
 
@@ -874,15 +886,15 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Truth Bridge
 
-*grown-up* · [Truth Bridge](games/truth-bridge.md)
+*school–grown-up* · [Truth Bridge](games/truth-bridge.md)
 
 ### Shadow Play
 
-*grown-up* · [Shadow Play](games/shadow-play.md)
+*school–grown-up* · [Shadow Play](games/shadow-play.md)
 
 ### Fence the Field
 
-*grown-up* · [Fence the Field](games/fence-the-field.md)
+*school–grown-up* · [Fence the Field](games/fence-the-field.md)
 
 ### Key It Out
 
@@ -890,11 +902,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Jar Clues
 
-*grown-up* · [Jar Clues](games/jar-clues.md)
+*school–grown-up* · [Jar Clues](games/jar-clues.md)
 
 ### Harbor Orders
 
-*grown-up* · [Harbor Orders](games/harbor-orders.md)
+*school–grown-up* · [Harbor Orders](games/harbor-orders.md)
 
 ### Workshop Detective
 

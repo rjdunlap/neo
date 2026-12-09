@@ -9,8 +9,10 @@ import { RoundButton } from '../../ui/buttons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   againIcon,
-  animalArt,
   animalCard,
+  ballArt,
+  cardArt,
+  leafArt,
   eyeIcon,
   glowRing,
   notYetIcon,
@@ -21,23 +23,30 @@ import {
   swapIcon,
   tickIcon,
 } from './art';
+import { BoardRound } from './board';
 import { charadesLayout } from './layout';
 import {
+  ACTION_PHRASE,
   DOES,
+  DOING,
+  FAMILY_LEVEL,
   MOTION_OF,
   PHRASE,
   actedCard,
+  botCard,
   dealRound,
   guess,
   hintAction,
   petOrder,
   showMe,
   startState,
+  wrongKind,
+  type ActionId,
   type Deal,
   type MotionId,
   type State,
 } from './logic';
-import { MOTION_SECONDS, pose } from './motion';
+import { ACTION_SECONDS, MOTION_SECONDS, actionPose, pose } from './motion';
 
 const CARD = 200;
 type Screen = 'seat' | 'guess' | 'reveal' | 'show' | 'petguess' | 'end';
@@ -50,6 +59,8 @@ interface CardNode {
 }
 interface Perf {
   motion: MotionId;
+  /** Level 2: the action that follows the motion on the same shape. */
+  action?: ActionId;
   node: Container;
   t: number;
   note: number;
@@ -58,6 +69,7 @@ interface Perf {
 class Round implements Game {
   private readonly root = new Container();
   private readonly deal: Deal;
+  private readonly level: number;
   private state: State;
   private readonly t = newTally();
   private readonly seed: number;
@@ -65,6 +77,8 @@ class Round implements Game {
   private readonly stage = new Container();
   private readonly actor = plainPet();
   private readonly guessArt = new Container();
+  private readonly leaf = leafArt();
+  private readonly ball = ballArt();
   private readonly peekRoot = new Container();
   private readonly seatButtons: RoundButton[];
   private readonly againBtn: RoundButton;
@@ -87,10 +101,11 @@ class Round implements Game {
   private layout: ReturnType<typeof charadesLayout>;
 
   constructor(private readonly ctx: GameContext) {
-    this.deal = dealRound(ctx.rng);
+    this.level = Math.min(3, Math.max(1, Math.trunc(ctx.level)));
+    this.deal = dealRound(ctx.rng, this.level);
     this.seed = ctx.rng.int(0, 999);
     this.state = startState(this.deal);
-    this.layout = charadesLayout(ctx.view);
+    this.layout = charadesLayout(ctx.view, this.deal.animals.length);
     const bg = new Graphics();
     bg.eventMode = 'none';
     this.root.addChild(bg);
@@ -101,7 +116,11 @@ class Round implements Game {
     ground.eventMode = 'none';
     this.actor.eventMode = 'none';
     this.guessArt.eventMode = 'none';
-    this.stage.addChild(ground, this.actor, this.guessArt);
+    for (const p of [this.leaf, this.ball]) {
+      p.visible = false;
+      p.eventMode = 'none';
+    }
+    this.stage.addChild(ground, this.leaf, this.actor, this.ball, this.guessArt);
     this.stage.name = 'stage';
     this.stage.visible = false;
 
@@ -116,7 +135,8 @@ class Round implements Game {
     badge.addChild(new Graphics().circle(0, 0, 30).fill(swatch.blue.fill), eyeIcon(true));
     badge.scale.set(0.8);
     badge.position.set(78, -78);
-    this.peekRoot.addChild(back, animalArt(this.deal.animals[this.deal.target], 190), badge);
+    const t = this.deal.target;
+    this.peekRoot.addChild(back, cardArt(this.deal.animals[t], 190, this.deal.actions?.[t]), badge);
     this.peekRoot.visible = false;
     this.peekRoot.eventMode = 'none';
     this.peekRoot.name = 'peek';
@@ -172,7 +192,7 @@ class Round implements Game {
   private addCard(animal: Deal['animals'][number], i: number) {
     const root = new Container();
     root.name = `card-${i}`;
-    const body = animalCard(animal, CARD);
+    const body = animalCard(animal, CARD, this.deal.actions?.[i]);
     const sel = selRing(CARD);
     const glow = glowRing(CARD);
     for (const g of [sel, glow]) {
@@ -187,6 +207,21 @@ class Round implements Game {
 
   private animalName(i: number) {
     return this.deal.animals[i];
+  }
+  /** Levels 2–3: what card `i`'s animal is doing (undefined at level 1). */
+  private actionOf(i: number) {
+    return this.deal.actions?.[i];
+  }
+  /** The pet's performance of the target: its motion, then at levels 2–3 its action. */
+  private performTarget(node: Container = this.actor) {
+    const t = this.deal.target;
+    return this.perform(MOTION_OF[this.animalName(t)], node, this.actionOf(t));
+  }
+  /** The slots for a card's lines: `{a}`, `{does}` and at levels 2–3 `{doing}`. */
+  private slots(i: number) {
+    const a = this.animalName(i);
+    const act = this.actionOf(i);
+    return { a, does: DOES[a], name: this.ctx.childName, ...(act ? { doing: DOING[act] } : {}) };
   }
 
   // ---- the round ------------------------------------------------------------------------------------------------
@@ -215,21 +250,27 @@ class Round implements Game {
       return;
     }
     this.stage.visible = true;
-    await this.perform(MOTION_OF[this.animalName(this.deal.target)], this.actor);
+    await this.performTarget();
     if (!this.ctx.alive) return;
-    void this.ctx.instruct('animal-charades.ask-guess', { name });
+    void this.ctx.instruct(this.level >= 2 ? 'animal-charades.ask-both' : 'animal-charades.ask-guess', {
+      name,
+    });
     this.busy = false;
   }
 
-  /** Plays one motion on `node` with its phrase, resolving when it ends. */
-  private perform(motion: MotionId, node: Container): Promise<void> {
+  /**
+   * Plays one motion on `node` with its phrase, then at levels 2–3 the action with its phrase, resolving when it ends. On the
+   * stage the action also shows its prop (leaf or ball) and closes the shape's eyes; a card already shows its action.
+   */
+  private perform(motion: MotionId, node: Container, action?: ActionId): Promise<void> {
     return new Promise((resolve) => {
-      this.perf = { motion, node, t: 0, note: 0 };
+      this.perf = { motion, action, node, t: 0, note: 0 };
       const base = { x: node.x, y: node.y };
       const stop = () => {
         node.position.set(base.x, base.y);
         node.rotation = 0;
-        node.scale.set(node === this.actor ? 1 : 1);
+        node.scale.set(1);
+        this.setProps(null);
         resolve();
       };
       this.ending = stop;
@@ -237,22 +278,45 @@ class Round implements Game {
   }
   private ending: (() => void) | null = null;
 
+  /** The stage's prop and the shape's eyes for an action pose; null puts both back. */
+  private setProps(o: ReturnType<typeof actionPose> | null) {
+    this.leaf.visible = o?.prop === 'leaf';
+    this.ball.visible = o?.prop === 'ball';
+    if (o) (o.prop === 'leaf' ? this.leaf : this.ball).position.set(o.px, o.py);
+    const closed = !!o?.eyesClosed;
+    const open = this.actor.getChildByLabel('eyes-open');
+    const shut = this.actor.getChildByLabel('eyes-closed');
+    if (open) open.visible = !closed;
+    if (shut) shut.visible = closed;
+  }
+
   update(dt: number) {
     const p = this.perf;
     if (!p) return;
     p.t += dt;
-    const k = Math.min(p.t, MOTION_SECONDS);
-    const o = pose(p.motion, k);
+    const total = MOTION_SECONDS + (p.action ? ACTION_SECONDS : 0);
+    const act =
+      p.action && p.t >= MOTION_SECONDS
+        ? actionPose(p.action, Math.min(p.t - MOTION_SECONDS, ACTION_SECONDS))
+        : null;
+    const o = act ?? pose(p.motion, Math.min(p.t, MOTION_SECONDS));
     p.node.position.set(o.x, o.y);
     p.node.rotation = o.rot;
     p.node.scale.set(o.sx, o.sy);
+    if (p.node === this.actor && act) this.setProps(act);
     this.stage.y = this.layout.stageC.y + o.shake;
-    const phrase = PHRASE[p.motion];
+    // The motion's phrase, then the action's phrase offset by the motion's length.
+    const phrase = p.action
+      ? [
+          ...PHRASE[p.motion],
+          ...ACTION_PHRASE[p.action].map(([t, step]): [number, number] => [t + MOTION_SECONDS, step]),
+        ]
+      : PHRASE[p.motion];
     while (p.note < phrase.length && p.t >= phrase[p.note][0]) {
       sfx.marimba(phrase[p.note][1], 0.4);
       p.note++;
     }
-    if (p.t >= MOTION_SECONDS) {
+    if (p.t >= total) {
       this.perf = null;
       this.stage.y = this.layout.stageC.y;
       const end = this.ending;
@@ -264,9 +328,7 @@ class Round implements Game {
   private again() {
     if (this.screen !== 'guess' || this.busy || this.two || this.perf) return;
     this.busy = true;
-    void this.perform(MOTION_OF[this.animalName(this.deal.target)], this.actor).then(
-      () => (this.busy = false),
-    );
+    void this.performTarget().then(() => (this.busy = false));
   }
 
   // ---- taps ------------------------------------------------------------------------------------------------------
@@ -306,12 +368,19 @@ class Round implements Game {
     sfx.boing();
     await this.ctx.tw.to(this.cards[i].body, { alpha: 0.4 }, { duration: 0.2 });
     if (!this.ctx.alive) return;
-    const a = this.animalName(i);
     this.cards[i].glow.visible = false;
-    void this.ctx.say('animal-charades.wrong', { a, does: DOES[a], name });
+    // Level 2 says which clue to watch again: what it does (the same animal) or how it moves (the same action).
+    const kind = wrongKind(this.deal, i);
+    const line =
+      kind === 'doing'
+        ? 'animal-charades.wrong-doing'
+        : kind === 'who'
+          ? 'animal-charades.wrong-who'
+          : 'animal-charades.wrong';
+    void this.ctx.say(line, { ...this.slots(i), name });
     if (hintAction(this.state)?.kind === 'card') this.glowTarget();
     this.refresh();
-    if (!this.two) await this.perform(MOTION_OF[this.animalName(this.deal.target)], this.actor);
+    if (!this.two) await this.performTarget();
     else await this.ctx.tw.wait(1);
     if (this.ctx.alive) this.busy = false;
   }
@@ -366,12 +435,16 @@ class Round implements Game {
       { duration: 0.4 },
     );
     const shown = this.state.shown;
-    void this.ctx.say(shown ? 'animal-charades.show-me' : 'animal-charades.reveal', {
-      a,
-      does: DOES[a],
-      name,
-    });
-    await this.perform(MOTION_OF[a], card.body);
+    const both = this.level >= 2;
+    const line = shown
+      ? both
+        ? 'animal-charades.show-me-both'
+        : 'animal-charades.show-me'
+      : both
+        ? 'animal-charades.reveal-both'
+        : 'animal-charades.reveal';
+    void this.ctx.say(line, { ...this.slots(this.deal.target), name });
+    await this.perform(MOTION_OF[a], card.body, this.actionOf(this.deal.target));
     if (!this.ctx.alive) return;
     this.busy = false;
     this.refresh();
@@ -418,12 +491,13 @@ class Round implements Game {
 
   private async petAsk() {
     this.busy = true;
-    const a = this.animalName(petOrder(this.seed)[this.petIndex]);
+    const i = petOrder(this.seed, this.deal.animals.length)[this.petIndex];
     this.guessArt.removeChildren().forEach((c) => c.destroy());
-    this.guessArt.addChild(animalArt(a, 220));
+    this.guessArt.addChild(cardArt(this.animalName(i), 220, this.actionOf(i)));
     this.stage.visible = true;
     this.actor.visible = false;
-    await this.ctx.say('animal-charades.pet-guess', { a, name: this.ctx.childName });
+    const line = this.level >= 2 ? 'animal-charades.pet-guess-both' : 'animal-charades.pet-guess';
+    await this.ctx.say(line, this.slots(i));
     if (this.ctx.alive) this.busy = false;
   }
 
@@ -437,20 +511,21 @@ class Round implements Game {
   private async notYet() {
     if (this.busy || this.screen !== 'petguess') return;
     this.petIndex++;
-    if (this.petIndex < 3) {
+    if (this.petIndex < this.deal.animals.length) {
       await this.petAsk();
       return;
     }
     this.busy = true;
-    const a = this.animalName(actedCard(this.deal));
-    await this.ctx.say('animal-charades.pet-reveal', { a, name: this.ctx.childName });
+    const line = this.level >= 2 ? 'animal-charades.pet-reveal-both' : 'animal-charades.pet-reveal';
+    await this.ctx.say(line, this.slots(actedCard(this.deal)));
     if (this.ctx.alive) await this.reveal2();
   }
 
   /** After the acting turn: the card she acted turns forward and moves; only Finish remains. Never a miss. */
   private async reveal2() {
     this.busy = true;
-    const a = this.animalName(actedCard(this.deal));
+    const acted = actedCard(this.deal);
+    const a = this.animalName(acted);
     this.stage.visible = false;
     this.actor.visible = true;
     this.setScreen('reveal');
@@ -461,8 +536,9 @@ class Round implements Game {
       { x: (this.layout.card / CARD) * 1.35, y: (this.layout.card / CARD) * 1.35 },
       { duration: 0.4 },
     );
-    void this.ctx.say('animal-charades.reveal', { a, does: DOES[a], name: this.ctx.childName });
-    await this.perform(MOTION_OF[a], card.body);
+    const line = this.level >= 2 ? 'animal-charades.reveal-both' : 'animal-charades.reveal';
+    void this.ctx.say(line, this.slots(acted));
+    await this.perform(MOTION_OF[a], card.body, this.actionOf(acted));
     if (!this.ctx.alive) return;
     this.busy = false;
     this.refresh();
@@ -530,7 +606,7 @@ class Round implements Game {
   }
 
   resize(v: View) {
-    this.layout = charadesLayout(v);
+    this.layout = charadesLayout(v, this.deal.animals.length);
     const bg = this.root.getChildAt(0) as Graphics;
     bg.clear().rect(0, 0, v.w, v.h).fill(swatch.green.light);
     this.refresh();
@@ -551,9 +627,7 @@ class Round implements Game {
         return { tap: { on: this.seatButtons[0] } };
       case 'guess': {
         if (this.two) return null;
-        const wrong = [0, 1, 2].find((i) => i !== this.deal.target && !this.state.tried.includes(i));
-        const i = this.state.tried.length === 0 && wrong !== undefined ? wrong : this.deal.target;
-        return { tap: { on: this.cards[i].root } };
+        return { tap: { on: this.cards[botCard(this.deal, this.state.tried)].root } };
       }
       case 'reveal':
         return { tap: { on: this.finishBtn } };
@@ -567,5 +641,6 @@ class Round implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new Round(ctx);
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); level 4's board is `board.ts`. */
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level >= FAMILY_LEVEL ? new BoardRound(ctx) : new Round(ctx);

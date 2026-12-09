@@ -17,4 +17,21 @@ export const VOICE = {
   'nt.which': ['Which number tells how many {things}? Tap it!'],
   'nt.recount': ['Let us count them again together.'],
   'nt.wake': ['Wake up {n} {things}! Count as you tap.'],
+  // Level 5's lesson (the last number counted tells how many) and its see-why: device speech until `ntlesson5` is rendered.
+  'ntlesson5.think': [
+    'Watch how I count {things}: I touch each one and say one number. I never count one twice.',
+  ],
+  'ntlesson5.you': ['Now you count on from there. The last number you say tells how many {things}.'],
+  'ntlesson5.you.all': [
+    'Your turn: touch each one and count. The last number you say tells how many {things}.',
+  ],
+  'ntlesson5.seewhy': ['The last number I said was {n}. That tells how many: {n} {things}.'],
+  // Level 7's lesson (docs/definitions/pet-lessons.md): device speech until `ntlesson` is rendered.
+  'ntlesson.think': ['Before we write {n}, let me show you what it means. I fill a ten-frame first.'],
+  'ntlesson.why': [
+    '{n} is one full ten and {d} more. So we write a 1 for the ten, and a {d} beside it for the ones.',
+  ],
+  'ntlesson.ten': [
+    '{n} is one full ten and no more. So we write a 1 for the ten, and a 0 beside it: no ones.',
+  ],
 } satisfies Record<string, string[]>;

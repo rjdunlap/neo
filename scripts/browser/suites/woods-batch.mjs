@@ -23,6 +23,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           'pixels',
           'bits',
           'bits12',
+          'keys',
+          'beads',
           'night',
           'snack',
           'beat',
@@ -1782,6 +1784,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         (await page.evaluate(async () => (await import('/src/games/market-stall/logic.ts')).PLANS.length));
         level++
       ) {
+        // Level 18, the shelf you cannot pay, is its own round (`shelf.ts`) with no plan or orders; it was verified by its
+        // own scripted play, so this loop, which drives the counter levels, stops before it.
+        const shelf = await page.evaluate(
+          async (l) => (await import('/src/games/market-stall/logic.ts')).PLANS[l - 1].mode === 'shelf',
+          level,
+        );
+        if (shelf) continue;
         const twoBaskets = level === 10;
         const oddCoins = level === 17;
         const stickerCount = await page.evaluate(() => kit.store.data.stickers.length);
@@ -2320,7 +2329,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.setViewportSize({ width: 390, height: 844 });
               await page.waitForTimeout(400);
               await page.evaluate(async () => {
-                const { tagArt } = await import('/src/games/market-stall/index.ts');
+                const { tagArt } = await import('/src/games/market-stall/art.ts');
                 const g = neo.scene.game;
                 const row = new g.goods.constructor();
                 [11, 15, 20].forEach((p, i) => {
@@ -2681,12 +2690,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         // CLOCK_BAND=preschool plays level 1 at preschool: the little model clock shows each target hour from the start.
         await launch('clock-tower', level, 'Mia', process.env.CLOCK_BAND);
         const mode = await page.evaluate(() => neo.scene.game.plan.mode);
-        const copying = await page.evaluate(() => neo.scene.game.copying);
-        assert.equal(
-          copying,
-          process.env.CLOCK_BAND === 'preschool' && level === 1,
-          'the model only at preschool 1',
-        );
+        const { copying, band } = await page.evaluate(() => ({
+          copying: neo.scene.game.copying,
+          band: neo.scene.game.ctx.band,
+        }));
+        // Level 1 opens at preschool unless CLOCK_BAND says otherwise, since preschool is its youngest band.
+        assert.equal(copying, band === 'preschool' && level === 1, 'the model only at preschool 1');
         // U7 R4: a right answer's line (`clock.yay`, `clock.itis`, level 6's example) never holds the tower. Each is
         // stretched to at least 6 s of game time (the chime and sweep run on game time too, so a slow headless frame rate
         // cannot blur them), and the next task must open before the line ends; its instruction is still said (at the
@@ -3326,6 +3335,194 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       );
     }
 
+    if (!only || only === 'keys') {
+      // Level 14, two keys, on an upright phone: the same cards read through the lit key, then through the other one.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('pixel-pictures', 14);
+      const read = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            bits: [...g.bits],
+            target: [...g.target],
+            glowing: g.glowing,
+            decoded: g.decoded,
+            index: g.index,
+            lit: g.litKey,
+            demo: !!g.demo,
+            shown: g.shown,
+          };
+        });
+      const settled = async () => {
+        await page.waitForFunction(
+          () => neo.scene.finished || (!neo.scene.game.run && !neo.scene.game.busy),
+          null,
+          { timeout: 20000 },
+        );
+        await page.waitForTimeout(450);
+      };
+      const press = async (what) => {
+        await tap(`neo.scene.game.${what}`);
+        await settled();
+      };
+      const flip = async (i) => {
+        await tap(`neo.scene.game.cards[${i}]`);
+        await page.waitForTimeout(140);
+      };
+      const makeRow = async () => {
+        const { bits, target } = await read();
+        for (let i = 0; i < 4; i++) if (bits[i] !== target[i]) await flip(i);
+        const before = await counts();
+        await press('arrow');
+        const seen = await read();
+        assert.ok(seen.decoded, 'the arrow shows the row the cards make');
+        assert.deepEqual(await counts(), before, 'flips and the arrow are never misses');
+        await tap('neo.scene.game.check');
+      };
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.rows.map((r) => r.lit)),
+        ['B', 'A', 'B'],
+        'the new key, the familiar key, the new key again',
+      );
+      // Row 1, key B: 0000 is four squares in the zero color, never the row; two checks, then the glow.
+      await idle(0);
+      assert.equal((await read()).lit, 'B');
+      const first = (await read()).target.indexOf(true);
+      await press('check');
+      assert.deepEqual(await counts(), [1, 0]);
+      await press('check');
+      assert.deepEqual(await counts(), [2, 1]);
+      assert.equal((await read()).glowing, first, 'the first card that differs glows');
+      await screenshot('pixel-pictures-14-two-keys-glow');
+      await makeRow();
+      // After a right row the same cards are read again through the other key; no tap waits on it.
+      await page.waitForFunction(
+        () => {
+          const g = neo.scene.game;
+          return g.demo && g.litKey === 'A' && g.shown === 4;
+        },
+        null,
+        { timeout: 20000 },
+      );
+      await page.waitForTimeout(300);
+      await screenshot('pixel-pictures-14-other-key');
+      assert.deepEqual(await counts(), [2, 1], 'the other-key run is never a miss');
+      // Row 2, key A: let the run play out to the shelf.
+      await idle(1);
+      assert.equal((await read()).lit, 'A');
+      await screenshot('pixel-pictures-14-key-a');
+      await makeRow();
+      // A card flip during the run ends it at once, and counts on the next row.
+      await page.waitForFunction(() => !!neo.scene.game.demo, null, { timeout: 20000 });
+      await flip(2);
+      const skipped = await read();
+      assert.equal(skipped.index, 2, 'a flip ends the run and moves to the next row');
+      assert.equal(skipped.demo, false);
+      assert.deepEqual(skipped.bits, [false, false, true, false], 'the flip counts on the new row');
+      assert.equal(skipped.lit, 'B');
+      await idle(2);
+      await makeRow();
+      await finished('pixel-pictures');
+      assert.deepEqual(await score('pixel-pictures'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pixel Pictures 14 (two keys): upright, lit keys B, A, B, failed checks under key B as misses, the glow, the other-key run (never a miss), a flip ending it onto the next row, saved score and sticker passed',
+      );
+    }
+
+    if (!only || only === 'beads') {
+      // Level 15, Bead cups, on an upright phone: three cards write a row; then the same cards tip their cups into the jar.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('pixel-pictures', 15);
+      const read = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            bits: [...g.bits],
+            target: [...g.target],
+            glowing: g.glowing,
+            decoded: g.decoded,
+            index: g.index,
+            demo: !!g.demo,
+            beadKey: g.beadKey,
+            jar: g.jarBeads,
+            table: g.tableShown,
+            n: g.cards.length,
+          };
+        });
+      const settled = async () => {
+        await page.waitForFunction(
+          () => neo.scene.finished || (!neo.scene.game.run && !neo.scene.game.busy),
+          null,
+          { timeout: 20000 },
+        );
+        await page.waitForTimeout(450);
+      };
+      const press = async (what) => {
+        await tap(`neo.scene.game.${what}`);
+        await settled();
+      };
+      const flip = async (i) => {
+        await tap(`neo.scene.game.cards[${i}]`);
+        await page.waitForTimeout(140);
+      };
+      const beadsOf = (bits) => bits.reduce((sum, b, i) => sum + (b ? [4, 2, 1][i] : 0), 0);
+      const makeRow = async () => {
+        const { bits, target } = await read();
+        for (let i = 0; i < 3; i++) if (bits[i] !== target[i]) await flip(i);
+        const before = await counts();
+        await press('arrow');
+        assert.ok((await read()).decoded, 'the arrow shows the row the cards make');
+        assert.deepEqual(await counts(), before, 'flips and the arrow are never misses');
+        await tap('neo.scene.game.check');
+      };
+      const rows = await page.evaluate(() => neo.scene.game.rows.map((r) => r.bits.map(Number).join('')));
+      assert.equal(rows.length, 3);
+      assert.ok(rows.includes('100') && rows.includes('001'), 'every round has 100 and 001');
+      assert.equal((await read()).n, 3, 'three cards');
+      // Row 1: two failed checks (two misses, one glow).
+      await idle(0);
+      await press('check');
+      await press('check');
+      assert.deepEqual(await counts(), [2, 1]);
+      assert.notEqual((await read()).glowing, null, 'the first card that differs glows');
+      const want = beadsOf((await read()).target);
+      await makeRow();
+      // The bead run: the bead key lights and the jar fills with the row's beads; no tap waits on it.
+      await page.waitForFunction(
+        (w) => {
+          const g = neo.scene.game;
+          return g.demo && g.beadKey && g.jarBeads === w;
+        },
+        want,
+        { timeout: 20000 },
+      );
+      await page.waitForTimeout(300);
+      await screenshot('pixel-pictures-15-bead-run');
+      assert.deepEqual(await counts(), [2, 1], 'the bead run is never a miss');
+      // Row 2: a card flip during the run ends it at once and counts on the next row.
+      await idle(1);
+      await makeRow();
+      await page.waitForFunction(() => !!neo.scene.game.demo, null, { timeout: 20000 });
+      await flip(1);
+      const skipped = await read();
+      assert.equal(skipped.index, 2, 'a flip ends the run and moves to the next row');
+      assert.equal(skipped.demo, false);
+      assert.equal(skipped.beadKey, false);
+      assert.deepEqual(skipped.bits, [false, true, false], 'the flip counts on the new row');
+      // Row 3: the run plays out, then the table of all eight patterns.
+      await idle(2);
+      await makeRow();
+      await page.waitForFunction(() => neo.scene.game.tableShown === 8, null, { timeout: 30000 });
+      await screenshot('pixel-pictures-15-table');
+      await finished('pixel-pictures');
+      assert.deepEqual(await score('pixel-pictures'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pixel Pictures 15 (bead cups): upright, three cards, 100 and 001 in the round, failed checks as misses, the glow, the bead run filling the jar (never a miss), a flip ending it onto the next row, the eight-line table, saved score and sticker passed',
+      );
+    }
+
     if (!only || only === 'bits12') {
       // Level 12, a whole picture, on an upright phone: the same four cards write two pictures a row at a time.
       await page.setViewportSize({ width: 390, height: 844 });
@@ -3927,7 +4124,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         } else if (mode === 'match') {
           const pairs = await page.evaluate(async () => {
             const L = await import('/src/games/animal-snack/logic.ts');
-            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food)]);
+            const present = neo.scene.game.friends.map((f) => f.name);
+            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food, present)]);
           });
           const others = await page.evaluate(() => neo.scene.game.friends.map((f) => f.name));
           const [food0, eater0] = pairs[0];
@@ -4170,9 +4368,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
-    // The pet's turn at the end (dive slice 9): with a friend saved, the finale waits for one touch, an apple goes to
-    // the corner guide and the round ends with nothing counted. The levels above ran without a friend, so they
-    // covered the skip.
+    // The pet's turn at the end (dive slice 9): with a friend saved, the pet walks in (the guide is otherwise off game
+    // scenes), the finale waits for one touch, an apple goes to the pet, it walks off and the round ends with nothing
+    // counted. The levels above ran without a friend, so they covered the skip.
     if (((!only || only === 'snack') && process.env.TO_LEVEL === undefined) || process.env.SNACK_PET) {
       const before = await page.evaluate(() => {
         const was = kit.store.data.creatures;
@@ -4182,11 +4380,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               id: 'pip0',
               species: 'sprout',
               name: 'Clover',
-              look: { color: 'pink', worn: [] },
+              look: { color: 'pink', worn: [], form: null },
               metAt: 'start',
             },
           ],
           companion: 'pip0',
+          forms: [],
         };
         return was;
       });
@@ -4204,6 +4403,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         false,
         "the round waits for the pet's turn",
       );
+      assert.ok(
+        await page.evaluate(() => neo.scene.pet.visible && neo.scene.pet.parent !== null),
+        'the pet walks in for its turn',
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(300);
       await page.evaluate(() => kit.tap(innerWidth * 0.6, innerHeight * 0.45));
@@ -4213,6 +4416,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       await finished('animal-snack');
       assert.deepEqual(await score('animal-snack'), [0, 0], "the pet's turn counts nothing");
+      assert.equal(
+        await page.evaluate(() => neo.scene.pet?.visible ?? false),
+        false,
+        'the pet walked off again',
+      );
       await page.evaluate((was) => {
         kit.store.data.creatures = was;
       }, before);
@@ -5065,6 +5273,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             });
           for (let n = 0; n < 2; n++) {
             await idle(n);
+            // The pair's instruction waits behind the last pair's lesson line (U7 R4); a Go before it is heard only hears it.
+            await page.waitForFunction(() => !neo.scene.game.waiting, null, { timeout: 20000 });
             if (n === 0) {
               await page.evaluate(() => {
                 const g = neo.scene.game,
@@ -5101,10 +5311,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await touch(0, 'ramp');
               // A guess on the side the taller-goes-farther rule says, placed in the guess zone.
               await page.evaluate(async () => {
-                const R = await import('/src/games/ramp-race/logic.ts');
+                const { shelfLayout } = await import('/src/games/ramp-race/layout.ts');
                 const g = neo.scene.game;
                 const side = g.lanes[0].setup.height > g.records[0].setup.height ? 'past' : 'before';
-                const z = R.shelfLayout(neo.view, g.records[0].stop).guess[side];
+                const z = shelfLayout(neo.view, g.records[0].stop, g.lanes.length).guess[side];
                 const p = g.guessHit.toGlobal({ x: z.x + z.w / 2, y: g.lanes[0].floorY - 40 });
                 kit.tap(p.x, p.y);
               });
@@ -5350,6 +5560,84 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.waitForTimeout(600);
               await screenshot('critter-sort-16-reveal');
             }
+            await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
+              timeout: 20000,
+            });
+            continue;
+          }
+          if (level === 17) {
+            // Whose seeds?: sort four plants by the big plant's two signs, then tap the look-alike from its seeds.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              return {
+                places: g.sorters.map((s) => L.placeOf(s.c, g.round.rules)),
+                answer: L.seedAnswer(g.round),
+                other: g.round.packets.find((i) => i !== L.seedAnswer(g.round)),
+              };
+            });
+            assert.deepEqual(
+              info.places.filter((p) => p === 'both').length,
+              2,
+              'two look-alikes belong in the middle',
+            );
+            if (n === 0) {
+              // Two wrong drops in a row glow the plant and its place.
+              await dropTo(info.answer, 'out');
+              await dropTo(info.answer, 'left');
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], info.answer),
+                true,
+                'two wrong drops glow the plant',
+              );
+            }
+            for (const [i, place] of info.places.entries()) await dropTo(i, place);
+            await page.waitForFunction(() => neo.scene.game.packetCheck && !neo.scene.game.busy, null, {
+              timeout: 30000,
+            });
+            assert.equal(
+              await page.evaluate(() => neo.scene.game.sorters.every((s) => !s.drag && !s.node.visible)),
+              true,
+              'the sorting board and its drag handles are gone',
+            );
+            const tapCard = async (i) => {
+              await page.evaluate((i) => {
+                const card = neo.scene.game.cards.find((c) => c.i === i);
+                const p = card.node.toGlobal({ x: 0, y: -60 });
+                kit.tap(p.x, p.y);
+              }, i);
+              await page.waitForTimeout(400);
+              await settle();
+            };
+            if (n === 0) {
+              await page.waitForTimeout(1500);
+              await screenshot('critter-sort-17-packets-phone');
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [3, 1]);
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [4, 2]);
+              assert.equal(
+                await page.evaluate(() => neo.scene.game.packetHint),
+                true,
+                'two misses glow the packet',
+              );
+              await screenshot('critter-sort-17-hint-phone');
+              // A turn keeps the packet check, its cards and their packets.
+              const look = () =>
+                page.evaluate(() => [
+                  neo.scene.game.packetCheck,
+                  neo.scene.game.index,
+                  neo.scene.game.cards.map((c) => c.i),
+                ]);
+              const before = await look();
+              await page.setViewportSize({ width: 844, height: 390 });
+              await page.waitForTimeout(800);
+              assert.deepEqual(await look(), before, 'a turn keeps the round and packets');
+              await page.setViewportSize({ width: 390, height: 844 });
+              await page.waitForTimeout(800);
+            }
+            await tapCard(info.answer);
             await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
               timeout: 20000,
             });
@@ -5726,11 +6014,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           }
         }
         await finished('critter-sort');
-        assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
+        assert.deepEqual(await score('critter-sort'), level === 17 ? [4, 2] : level === 15 ? [3, 1] : [2, 1]);
         log(
-          mode === 'which'
-            ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
-            : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
+          level === 17
+            ? `Critter Sort 17 (Whose seeds?): two wrong drops glow a plant, four plants sorted, the board turns to two packet cards, two neighbour taps glow the packet, a turn keeps the packet check, the big plant's seedling tapped in two rounds, saved score and sticker passed`
+            : mode === 'which'
+              ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
+              : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );
       }
 

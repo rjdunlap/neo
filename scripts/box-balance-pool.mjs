@@ -1,4 +1,5 @@
-// Writes src/games/box-balance/pool.ts: Box Balance's level 4 prebuilt pool (at least 40 three-seesaw cases).
+// Writes src/games/box-balance/pool.ts: Box Balance's prebuilt pools, level 4 (48 three-seesaw cases) and level 5
+// (48 two-seesaw cases that need Double; docs/definitions/box-balance-double.md).
 // Reproducible: node scripts/box-balance-pool.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,8 +14,18 @@ const server = await createServer({
 });
 try {
   const { Rng } = await server.ssrLoadModule('/src/engine/random.ts');
-  const { drawCase, fewest, maxReachablePiles, positionKey, ROWS, searchStops, shapeProblems, start } =
-    await server.ssrLoadModule('/src/games/box-balance/logic.ts');
+  const {
+    drawCase,
+    fewest,
+    maxReachablePiles,
+    needsDouble,
+    optionsFor,
+    positionKey,
+    ROWS,
+    searchStops,
+    shapeProblems,
+    start,
+  } = await server.ssrLoadModule('/src/games/box-balance/logic.ts');
 
   const TARGET = 48;
   const SEED = 20261203;
@@ -38,19 +49,47 @@ try {
     cases.push(c);
   }
 
-  const lines = cases.map((c) => `  ${JSON.stringify(c)},`).join('\n');
+  const stops4 = searchStops.count;
+
+  const SEED_5 = 20261206;
+  const rng5 = new Rng(SEED_5);
+  const seen5 = new Set();
+  const cases5 = [];
+  let draws5 = 0;
+  while (cases5.length < TARGET) {
+    draws5++;
+    const c = drawCase(3, rng5);
+    if (needsDouble(c) === null) continue;
+    const most = maxReachablePiles(c, undefined, optionsFor(5));
+    if (most === null || most > 3) continue;
+    const key = `${c.weights.join(',')}:${positionKey(start(c))}`;
+    if (seen5.has(key)) continue;
+    seen5.add(key);
+    cases5.push(c);
+  }
+
+  const list = (cs) => cs.map((c) => `  ${JSON.stringify(c)},`).join('\n');
   writeFileSync(
     new URL('../src/games/box-balance/pool.ts', import.meta.url),
     `import type { Case } from './logic';
 
-// Written by scripts/box-balance-pool.mjs (seed ${SEED}, ${draws} draws, ${searchStops.count} search stops); do not edit by hand.
+// Written by scripts/box-balance-pool.mjs (seed ${SEED}, ${draws} draws, ${stops4} search stops); do not edit by hand.
 // Every case passes shapeProblems(4), has fewest in 6–8, and never puts more than three piles on a tray in any reachable position.
 export const LEVEL_4_POOL: readonly Case[] = [
-${lines}
+${list(cases)}
+];
+
+// Written by scripts/box-balance-pool.mjs (seed ${SEED_5}, ${draws5} draws); do not edit by hand.
+// Every case passes shapeProblems(3), has no finish without Double (limits lifted, depth 14), has fewest with Double in
+// 6–9, and never puts more than three piles on a tray in any reachable position with Double.
+export const LEVEL_5_POOL: readonly Case[] = [
+${list(cases5)}
 ];
 `,
   );
-  console.log(`Wrote ${cases.length} level 4 cases from ${draws} draws (${searchStops.count} search stops).`);
+  console.log(
+    `Wrote ${cases.length} level 4 cases from ${draws} draws and ${cases5.length} level 5 cases from ${draws5} draws.`,
+  );
 } finally {
   await server.close();
 }

@@ -47,7 +47,7 @@ import {
 import { numeralArt } from './common';
 
 /** Write how many (level 5) counts and chooses a card before the trace; the other levels start at the trace. */
-type Phase = 'count' | 'cards' | 'trace' | 'show' | 'wake' | 'done';
+type Phase = 'count' | 'cards' | 'trace' | 'show' | 'wake' | 'done' | 'lesson';
 
 /** A sleeping thing is tinted this pale blue, with a small z, until she wakes it. */
 const ASLEEP = 0xc5cdea;
@@ -87,6 +87,7 @@ class NumberTrails implements Game {
   private size = 420;
   private view: View;
   private busy = false;
+  private destroyed = false;
   private misses = 0;
   private hints = 0;
   private wrong = 0;
@@ -199,8 +200,8 @@ class NumberTrails implements Game {
   }
 
   /** A counting tap: the next number, said aloud and written small above the thing. Never wrong; a second tap only bounces. */
-  private countThing(t: Container) {
-    if (this.phase !== 'count' || this.busy) return;
+  private countThing(t: Container, byPet = false) {
+    if (this.phase !== 'count' || (this.busy && !byPet)) return;
     void this.ctx.tw
       .to(t.scale, { x: 1.15, y: 1.15 }, { duration: 0.15, ease: ease.outBack })
       .then(() => this.ctx.tw.to(t.scale, { x: 1, y: 1 }, { duration: 0.15 }));
@@ -307,7 +308,8 @@ class NumberTrails implements Game {
         await this.ctx.say('nt.count', { n: i + 1 });
       }
       if (!this.recounting) return;
-      await this.ctx.say('nt.made', { n: this.n, things: thingWord(this.thing, this.n) });
+      // See why (level 5's lesson idea): the last number said is how many.
+      await this.ctx.say('ntlesson5.seewhy', { n: this.n, things: thingWord(this.thing, this.n) });
     }
     if (!this.recounting || this.phase !== 'cards') return;
     this.recounting = false;
@@ -592,6 +594,111 @@ class NumberTrails implements Game {
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
 
+  /**
+   * Level 7's lesson (docs/definitions/pet-lessons.md), school (explain): before she writes her teen number, the pet shows
+   * what its two digits mean on that number's own things. Ten fill a ten-frame and are said as one ten; the rest are counted
+   * on in the second frame; the heading reads 10 + 3 = 13, and the pet says why the 1 stands for the ten and the 3 for the
+   * ones beside it. The things go, and she writes it. Nothing in it is a miss or a hint. Played again from "Show me how"
+   * only before her first stroke, so it never wipes her ink.
+   */
+  showLesson() {
+    if (this.asking) {
+      if (this.phase === 'count' && !this.busy && this.n > 0 && this.counted.size === 0)
+        void this.teachCount();
+      return;
+    }
+    if (!this.teens || this.phase !== 'trace' || this.busy) return;
+    if (this.digit > 0 || this.stroke > 0 || this.progress > 0 || this.attempt > 0) return;
+    void this.teachTeens();
+  }
+
+  /**
+   * Level 5's lesson (docs/definitions/pet-lessons.md): the last number counted tells how many. Guided (pre-K): the pet says
+   * how it counts (touch each one, one number each, never one twice) and counts the first two of her own group, which get
+   * their count marks as her taps would, and hands over: she counts on, and the last number she says tells how many. After a
+   * wrong card the recount ends on the same rule (see why). A group under three is only explained. Played again from "Show
+   * me how" only before her first count. Nothing in it is a miss or a hint.
+   */
+  private async teachCount() {
+    const alive = () => this.phase === 'count' && !this.destroyed;
+    const things = this.thing.plural;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!alive()) return;
+    await this.ctx.say('ntlesson5.think', { things });
+    if (!alive()) return;
+    if (this.n >= 3) {
+      for (const t of this.things.slice(0, 2)) {
+        this.countThing(t, true);
+        await this.ctx.tw.wait(1);
+        if (!alive()) return;
+      }
+    }
+    await this.ctx.say(this.n >= 3 ? 'ntlesson5.you' : 'ntlesson5.you.all', { things });
+    if (!alive()) return;
+    await this.ctx.teach?.(false);
+    if (!alive()) return;
+    this.busy = false;
+  }
+
+  private async teachTeens() {
+    const alive = () => this.phase === 'lesson' && !this.destroyed;
+    const ones = this.digits[1];
+    this.phase = 'lesson';
+    this.busy = true;
+    this.handle.enabled = false;
+    this.canvas.visible = false;
+    await this.ctx.teach?.(true);
+    if (!alive()) return;
+    this.pile.addChild(this.frameArt);
+    this.things = Array.from({ length: this.n }, () => {
+      const t = drawThing(this.thing.id);
+      t.eventMode = 'none';
+      t.scale.set(0);
+      this.pile.addChild(t);
+      return t;
+    });
+    this.placeFrames();
+    const s = this.frameScale(this.frames!.cell);
+    await this.ctx.say('ntlesson.think', { n: this.n });
+    if (!alive()) return;
+    for (const [i, t] of this.things.slice(0, 10).entries()) {
+      sfx.marimba(i % 8, 0.35);
+      void this.ctx.tw.to(t.scale, { x: s, y: s }, { duration: 0.3, ease: ease.outBack });
+      await this.ctx.tw.wait(0.14);
+    }
+    if (!alive()) return;
+    await this.ctx.say('nt.ten', { things: this.thing.plural });
+    for (const [i, t] of this.things.slice(10).entries()) {
+      if (!alive()) return;
+      sfx.marimba(i % 8, 0.4);
+      void this.ctx.tw.to(t.scale, { x: s, y: s }, { duration: 0.35, ease: ease.outBack });
+      await this.ctx.say('nt.count', { n: 11 + i });
+    }
+    if (!alive()) return;
+    this.heading.text = `10 + ${ones} = ${this.n}`;
+    // Ten itself has no ones: the 0 beside the 1 says so.
+    await this.ctx.say(ones === 0 ? 'ntlesson.ten' : 'ntlesson.why', { n: this.n, d: ones });
+    if (!alive()) return;
+    await Promise.all(this.things.map((t) => this.ctx.tw.to(t.scale, { x: 0, y: 0 }, { duration: 0.25 })));
+    if (!alive()) return;
+    for (const t of this.things) t.destroy({ children: true });
+    this.things = [];
+    this.frames = null;
+    this.frameArt.clear();
+    this.pile.removeChild(this.frameArt);
+    this.heading.text = `${this.n}`;
+    this.canvas.visible = true;
+    await this.ctx.teach?.(false);
+    if (!alive()) return;
+    this.phase = 'trace';
+    this.busy = false;
+    this.handle.enabled = true;
+    this.draw();
+    this.placeFirefly();
+    void this.ctx.instruct('nt.teen', { n: this.n, d: ones });
+  }
+
   /** Write how many's ending: the group she counted comes back beside the numeral she wrote, all at once. */
   private async showWritten() {
     this.phase = 'show';
@@ -774,6 +881,14 @@ class NumberTrails implements Game {
   }
 
   async start() {
+    if (this.teens && this.ctx.lesson && !this.ctx.demo) {
+      void this.teachTeens();
+      return;
+    }
+    if (this.asking && this.n > 0 && this.ctx.lesson && !this.ctx.demo) {
+      void this.teachCount();
+      return;
+    }
     if (this.teens) {
       void this.ctx.instruct('nt.teen', { n: this.n, d: this.digits[1] });
       return;
@@ -853,6 +968,7 @@ class NumberTrails implements Game {
   }
 
   destroy() {
+    this.destroyed = true;
     this.handle.destroy();
   }
 }

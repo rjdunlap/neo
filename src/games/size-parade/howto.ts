@@ -59,7 +59,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 18,
-      to: 18,
+      to: 21,
       text: 'Drag each painted dinosaur to the glowing lane, nose to the post: shortest first, then a second line longest first.',
     },
   ],
@@ -75,7 +75,7 @@ export const HOW_TO: GameHowTo = {
     { from: 13, to: 13, text: 'The round ends when the gate opens on both lines, four friends then five.' },
     { from: 14, to: 14, text: 'The round ends after four pairs, the taller friend found in each.' },
     { from: 15, to: 15, text: 'The round ends when both lines are done, darkest first and lightest first.' },
-    { from: 18, to: 18, text: 'The round ends when both lines are done, shortest first and longest first.' },
+    { from: 18, to: 21, text: 'The round ends when both lines are done, shortest first and longest first.' },
   ],
   note: [
     {
@@ -133,6 +133,21 @@ export const HOW_TO: GameHowTo = {
       from: 18,
       to: 18,
       text: "Drawn to one scale from the Natural History Museum's lengths. A wrong dinosaur rolls in, then home (a miss); after two the right one glows. Another lane or a tap is never a miss.",
+    },
+    {
+      from: 19,
+      to: 19,
+      text: "A second set, drawn to one scale from the Natural History Museum's lengths. A wrong dinosaur rolls in, then home (a miss); after two the right one glows. Another lane or a tap is never a miss.",
+    },
+    {
+      from: 20,
+      to: 20,
+      text: 'A living swan and three dinosaurs, drawn to one scale from museum and bird-guide lengths. A wrong cutout rolls in, then home (a miss); after two the right one glows. Another lane or a tap is never a miss.',
+    },
+    {
+      from: 21,
+      to: 21,
+      text: 'Both sets mixed, a new four each round, all drawn to one scale. A wrong dinosaur rolls in, then home (a miss); after two the right one glows. Another lane or a tap is never a miss.',
     },
   ],
 };

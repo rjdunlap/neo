@@ -14,7 +14,7 @@ export const game: GameModule = {
   region: 'rainbow-meadow',
   challenge: 'logic',
   skills: ['choosing where to look', 'claims and evidence', 'most, every and some'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,

@@ -5,6 +5,7 @@ import { idle, type CouchControls } from '../../engine/controller';
 import { onTap, palmOnGlass } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolIcon } from '../../art/tool-icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { COURSES, courseMinimum, coursePonds, isCongaCourse } from './course';
 import {
@@ -320,15 +321,30 @@ class PondConga implements Game {
   /** Hint and Start over, each a tile that sinks while it is pressed. */
   private paintButtons() {
     const g = this.buttons.clear();
-    this.buttonText.removeChildren().forEach((c) => c.destroy());
+    this.buttonText.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.slots.forEach((s, k) => {
       const down = this.pressed?.slot === k && this.clock < this.pressed.until ? 3 : 0;
       // The art test's two paper buttons: a warm yellow Hint and a sky-blue Start over.
       g.roundRect(s.x, s.y + down, s.w, s.h, 14).fill(s.kind === 'hint' ? 0xffc43d : 0x8ecae6);
-      const t = label(s.kind === 'hint' ? 'Hint ◇' : 'Start over ↺', 24, ink);
-      if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
-      t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
-      this.buttonText.addChild(t);
+      // Each carries a cut-paper picture on a cream badge: a light bulb for Hint, a green arrow coming round for Start over.
+      // A wide button puts the word beside it; a narrow one stacks the word under a smaller picture.
+      const icon = toolIcon(s.kind === 'hint' ? 'hint' : 'again', Math.min(54, s.h * 0.6));
+      const t = label(s.kind === 'hint' ? 'Hint' : 'Start over', 22, ink);
+      const cx = s.x + s.w / 2,
+        cy = s.y + s.h / 2 + down;
+      if (s.w >= s.h * 2) {
+        const room = s.w - icon.width - 34;
+        if (t.width > room) t.scale.set(room / t.width);
+        const span = icon.width + 10 + t.width;
+        icon.position.set(cx - span / 2 + icon.width / 2, cy);
+        t.position.set(cx - span / 2 + icon.width + 10 + t.width / 2, cy);
+      } else {
+        icon.scale.set(Math.min(icon.scale.x, (s.h * 0.48) / 56));
+        if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
+        icon.position.set(cx, cy - s.h * 0.17);
+        t.position.set(cx, cy + s.h * 0.3);
+      }
+      this.buttonText.addChild(icon, t);
     });
   }
 

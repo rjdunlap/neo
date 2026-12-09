@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Polygon, Rectangle } from 'pixi.js';
 import { cream, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -13,12 +13,15 @@ import {
   cellsAt,
   complete,
   copyState,
+  footprint,
   makePuzzle,
   nearestAnchor,
   nextHint,
+  outlinePoints,
   sizeAt,
   solve,
   startState,
+  TOY_CELLS,
   turnToy,
   type Cell,
   type Hint,
@@ -71,7 +74,7 @@ class ToyDrawer implements Game {
     this.puzzle = makePuzzle(ctx.level, ctx.rng);
     this.state = startState(this.puzzle);
     this.layout = drawerLayout(ctx.view, this.puzzle.rows, this.puzzle.cols);
-    this.drawer = drawerArt(this.puzzle.rows, this.puzzle.cols, CELL);
+    this.drawer = drawerArt(this.puzzle.rows, this.puzzle.cols, CELL, this.puzzle.blocked);
     ctx.stage.addChild(this.bg, this.tray, this.drawer);
     for (const toy of this.puzzle.toys) {
       const node = new Container();
@@ -146,11 +149,31 @@ class ToyDrawer implements Game {
     this.ctx.tw.kill(p.body.scale);
     if (secs <= 0) p.body.scale.set(to);
     else void this.ctx.tw.to(p.body.scale, { x: to, y: to }, { duration: secs });
-    const s = sizeAt(this.toy(p.id).kind, this.state.turns[p.id] ?? 0);
+    const kind = this.toy(p.id).kind;
+    const turns = this.state.turns[p.id] ?? 0;
+    const s = sizeAt(kind, turns);
     const size = to * CELL;
+    if (TOY_CELLS[kind] && this.placed(p)) {
+      // In the drawer the boot answers only over its own cells, so a tap on the toy in its corner reaches that toy
+      // (docs/definitions/toy-drawer.md#level-6-a-toy-with-a-corner-school). In the tray its slot answers.
+      const pts = outlinePoints(footprint(kind, turns), size);
+      p.node.hitArea = new Polygon(pts.map((v, i) => v - ((i % 2 ? s.h : s.w) * size) / 2));
+      return;
+    }
     const hw = Math.max(s.w * size, 100) / 2;
     const hh = Math.max(s.h * size, 100) / 2;
     p.node.hitArea = new Rectangle(-hw, -hh, hw * 2, hh * 2);
+  }
+
+  /** The piece's outline at its current turn and scale, `margin` outside its cells: a ring that follows the boot's L. */
+  private outlineOf(p: Piece, margin: number): number[] {
+    const kind = this.toy(p.id).kind;
+    const turns = this.state.turns[p.id] ?? 0;
+    const s = sizeAt(kind, turns);
+    const k = p.body.scale.x * CELL;
+    const x0 = p.node.x - (s.w * k) / 2;
+    const y0 = p.node.y - (s.h * k) / 2;
+    return outlinePoints(footprint(kind, turns), k, margin).map((v, i) => v + (i % 2 ? y0 : x0));
   }
 
   /** Puts every toy where the state says: placed ones on their cells, the rest in rows on the tray. */
@@ -218,33 +241,14 @@ class ToyDrawer implements Game {
       );
     this.ring.clear();
     const sel = this.pieces.find((p) => p.id === this.selected);
-    if (sel && !this.done) {
-      const s = sizeAt(this.toy(sel.id).kind, this.state.turns[sel.id] ?? 0);
-      const k = sel.body.scale.x * CELL;
-      this.ring
-        .roundRect(
-          sel.node.x - (s.w * k) / 2 - 8,
-          sel.node.y - (s.h * k) / 2 - 8,
-          s.w * k + 16,
-          s.h * k + 16,
-          18,
-        )
-        .stroke({ width: 6, color: swatch.blue.line });
-    }
+    if (sel && !this.done)
+      this.ring.poly(this.outlineOf(sel, 8)).stroke({ width: 6, color: swatch.blue.line, join: 'round' });
     const pulse = this.pieces.find((p) => p.id === this.pulse);
     if (pulse) {
-      const s = sizeAt(this.toy(pulse.id).kind, this.state.turns[pulse.id] ?? 0);
-      const k = pulse.body.scale.x * CELL;
       const grow = 8 + 5 * Math.sin(this.clock * 6);
       this.ring
-        .roundRect(
-          pulse.node.x - (s.w * k) / 2 - grow,
-          pulse.node.y - (s.h * k) / 2 - grow,
-          s.w * k + grow * 2,
-          s.h * k + grow * 2,
-          20,
-        )
-        .stroke({ width: 8, color: swatch.yellow.line });
+        .poly(this.outlineOf(pulse, grow))
+        .stroke({ width: 8, color: swatch.yellow.line, join: 'round' });
     }
     if (this.lidH.h > 0) {
       const d = this.layout.drawer;
@@ -440,7 +444,17 @@ class ToyDrawer implements Game {
 
   start() {
     void this.ctx.instruct(
-      this.puzzle.start ? 'toy-drawer.make-room' : this.puzzle.canTurn ? 'toy-drawer.turn' : 'toy-drawer.fit',
+      this.puzzle.blocked
+        ? 'toy-drawer.odd-shape'
+        : this.puzzle.start
+          ? 'toy-drawer.make-room'
+          : this.puzzle.toys.filter((t) => TOY_CELLS[t.kind]).length > 1
+            ? 'toy-drawer.pair'
+            : this.puzzle.toys.some((t) => TOY_CELLS[t.kind])
+              ? 'toy-drawer.corner'
+              : this.puzzle.canTurn
+                ? 'toy-drawer.turn'
+                : 'toy-drawer.fit',
     );
   }
 
@@ -491,7 +505,15 @@ class ToyDrawer implements Game {
     });
     if (stuck) {
       const t = this.layout.tray;
-      return { drag: { on: stuck.node }, to: { on: this.tray, x: t.x + t.w / 2, y: t.y + t.h / 2 } };
+      // Grab it over one of its own cells: the boot's bounding-box centre lies on its edge, outside its hit area.
+      const kind = this.toy(stuck.id).kind;
+      const turns = this.state.turns[stuck.id] ?? 0;
+      const s = sizeAt(kind, turns);
+      const [r, c] = footprint(kind, turns)[0];
+      return {
+        drag: { on: stuck.node, x: (c + 0.5 - s.w / 2) * CELL, y: (r + 0.5 - s.h / 2) * CELL },
+        to: { on: this.tray, x: t.x + t.w / 2, y: t.y + t.h / 2 },
+      };
     }
     const p = this.pieces.find((q) => !this.placed(q));
     if (!p) return null;

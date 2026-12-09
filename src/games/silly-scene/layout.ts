@@ -1,7 +1,9 @@
 import type { View } from '../../engine/view';
-import type { Backdrop, Slot } from './logic';
+import { zonesFor, type Backdrop, type PlaceZone, type Slot } from './logic';
 
 export const TARGET = 120;
+/** Level 4's home zones: a wide paper picture each, and the drop box around it. */
+export const ZONE_TARGET = 130;
 
 export function layout(view: View, backdrop: Backdrop) {
   const { w, h, upright } = view;
@@ -37,5 +39,18 @@ export function layout(view: View, backdrop: Backdrop) {
     rock: { x: x(upright ? 205 : 850), y: upright ? 398 : landing + 119 },
     sand: { x: x(upright ? 594 : 780), y: landing + 82 },
     horizon: upright ? (backdrop === 'beach' ? 330 : 432) : 205,
+    zones: zoneSpots(view, backdrop, x),
   };
+}
+
+/**
+ * Level 4's three home zones sit in one row along the bottom of the play area: right of the pet, under the caption
+ * bubble and below every slot on all the supported views.
+ */
+function zoneSpots(view: View, backdrop: Backdrop, x: (value: number) => number) {
+  const xs = view.upright ? [244, 436, 628] : [330, 546, 762];
+  const y = view.h - 95;
+  return Object.fromEntries(zonesFor(backdrop).map((zone, i) => [zone, { x: x(xs[i]), y }])) as Partial<
+    Record<PlaceZone, { x: number; y: number }>
+  >;
 }

@@ -4,6 +4,9 @@ export const VOICE = {
   'recipe.instruct.1': ['Make a bowl for {pet}! Tap a pot to put some in. The spoon mixes it.'],
   'recipe.instruct.2': ['Make the bowl on the card: one of each, then mix.'],
   'recipe.instruct.3': ['Make a bowl for each friend: one of each, mix, then their topping on top.'],
+  'recipe.instruct.4': [
+    "{friend} made this bowl, but it doesn't match the card yet. The pictures show what was done. Can you mend it?",
+  ],
   'recipe.request.berries': ['One spoon of berries, one spoon of yogurt, then mix.'],
   'recipe.request.apple': ['One spoon of apple, one spoon of yogurt, then mix.'],
   'recipe.request.orange': ['One spoon of orange, one spoon of yogurt, then mix.'],
@@ -32,4 +35,10 @@ export const VOICE = {
   'recipe.hint.bowl': ['Try the glowing bowl.'],
   'recipe.served': ['Here it is!'],
   'recipe.all': ['A bowl for everyone!'],
+  // Level 5, Same ingredients, different result.
+  'recipe.instruct.5': ['Same pots, two different bowls. Make each one look like its picture.'],
+  'recipe.stirred': ['That got stirred in, so the stripes are gone. Undo steps back.'],
+  'recipe.mixfirst': ['The bottom gets stirred before the top goes on. Undo steps back.'],
+  'recipe.order': ['The stripes are in a different order. Undo steps back.'],
+  'recipe.compare': ['Same pots, different bowls! Stirring made one new color. Leaving them made stripes.'],
 } satisfies Record<string, string[]>;

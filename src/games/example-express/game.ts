@@ -1,11 +1,9 @@
-import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { voice } from '../../audio/voice';
 import type { LineId } from '../../content/voice-script';
-import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
-import { finish } from '../../ui/buttons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   Round,
@@ -29,56 +27,22 @@ import {
   type Action,
 } from './logic';
 import { layout, type Box } from './layout';
-import { dockArt, parcelArt, ruleArt, featureArt } from './art';
+import { dockArt, parcelArt, ruleArt } from './art';
+import {
+  Button,
+  addExample,
+  addLessonMini,
+  addRequest4,
+  addShapeRequest,
+  clear,
+  dockFrame4,
+  fitMark,
+  icon,
+  lessonCard4,
+  miniRule,
+  text,
+} from './parts';
 
-function text(value: string, size = 23) {
-  const t = new Text({
-    text: value,
-    style: {
-      fontFamily: 'Nunito, sans-serif',
-      fontSize: size,
-      fontWeight: '800',
-      fill: ink,
-      align: 'center',
-    },
-  });
-  t.anchor.set(0.5);
-  t.eventMode = 'none';
-  return t;
-}
-function clear(c: Container) {
-  for (const n of c.removeChildren()) n.destroy({ children: true });
-}
-class Button extends Container {
-  readonly face = new Container();
-  readonly pic = new Container();
-  readonly caption: Text;
-  readonly ring = new Graphics();
-  constructor(label: string, fn: () => void, w = 140, h = 100) {
-    super();
-    this.addChild(finish({ w, h, corner: 18 }, swatch.blue, cream), this.face, this.ring);
-    this.caption = text(label, 21);
-    this.caption.y = h / 2 - 22;
-    this.face.addChild(this.pic, this.caption);
-    this.pic.y = -15;
-    this.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
-    onTap(this, () => {
-      this.face.y = 4;
-      fn();
-    });
-    this.ring.eventMode = 'none';
-    this.face.eventMode = 'none';
-  }
-  outline(on: boolean) {
-    this.ring.clear();
-    if (on) {
-      const r = this.hitArea as Rectangle;
-      this.ring
-        .roundRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6, 16)
-        .stroke({ color: swatch.orange.line, width: 6 });
-    }
-  }
-}
 type Panel = 'main' | 'shelf' | 'tray' | 'tools';
 interface Run {
   kind: 'test' | 'check' | 'intro';
@@ -496,49 +460,6 @@ export class ExampleExpress implements Game {
   private put(b: Button, box: Box) {
     b.position.set(box.x, box.y);
   }
-  private icon(b: Button, kind: string) {
-    clear(b.pic);
-    const g = new Graphics();
-    const stroke = { color: ink, width: 4 };
-    if (kind === 'test' || kind === 'send') g.poly([-20, -19, 22, 0, -20, 19]).fill(ink);
-    else if (kind === 'stop') g.rect(-18, -18, 36, 36).fill(ink);
-    else if (kind === 'check')
-      g.rect(-27, -25, 54, 48).stroke(stroke).moveTo(-14, 0).lineTo(-3, 12).lineTo(20, -13).stroke(stroke);
-    else if (kind === 'finish')
-      g.moveTo(-26, 0).lineTo(-5, 20).lineTo(28, -20).stroke({ color: swatch.green.line, width: 7 });
-    else if (kind === 'back' || kind === 'prev')
-      g.moveTo(22, 0).lineTo(-22, 0).lineTo(-5, -18).moveTo(-22, 0).lineTo(-5, 18).stroke(stroke);
-    else if (kind === 'next')
-      g.moveTo(-22, 0).lineTo(22, 0).lineTo(5, -18).moveTo(22, 0).lineTo(5, 18).stroke(stroke);
-    else if (kind === 'undo' || kind === 'reset')
-      g.arc(0, 0, 25, 0.4, 5.1).lineTo(0, -24).moveTo(10, -23).lineTo(12, -7).stroke(stroke);
-    else if (kind === 'remove')
-      g.rect(-24, -6, 48, 24)
-        .stroke(stroke)
-        .moveTo(0, 5)
-        .lineTo(0, -26)
-        .lineTo(-10, -16)
-        .moveTo(0, -26)
-        .lineTo(10, -16)
-        .stroke(stroke);
-    else if (kind === 'help')
-      g.circle(0, -14, 8)
-        .fill(ink)
-        .moveTo(0, -5)
-        .lineTo(0, 20)
-        .moveTo(-14, 5)
-        .lineTo(0, 14)
-        .lineTo(16, -2)
-        .stroke(stroke);
-    else if (kind === 'sound')
-      g.poly([-25, -9, -12, -9, 0, -22, 0, 22, -12, 9, -25, 9])
-        .fill(ink)
-        .moveTo(10, -16)
-        .quadraticCurveTo(30, 0, 10, 16)
-        .stroke(stroke);
-    else for (const x of [-23, 0, 23]) g.roundRect(x - 7, -17, 14, 34, 4).stroke(stroke);
-    b.pic.addChild(g);
-  }
   private draw() {
     if (this.destroyed) return;
     const l = this.boxes;
@@ -562,24 +483,7 @@ export class ExampleExpress implements Game {
       this.draw5(l, show);
       return;
     }
-    const req = text('Request: circles to the tree • squares to the house', 25);
-    req.position.set(l.request.x, l.request.y - 47);
-    this.pictures.addChild(req);
-    for (const [i, shape] of ['circle', 'square'].entries()) {
-      const x = l.request.x + (i ? 140 : -140),
-        s = featureArt('shape', shape, 18),
-        d = dockArt(i ? 'house' : 'tree', 20);
-      s.position.set(x - 45, l.request.y);
-      d.position.set(x + 45, l.request.y);
-      this.pictures.addChild(
-        s,
-        d,
-        new Graphics()
-          .moveTo(x - 15, l.request.y)
-          .lineTo(x + 15, l.request.y)
-          .stroke({ color: ink, width: 3 }),
-      );
-    }
+    addShapeRequest(this.pictures, l.request);
     const r = this.round.rule,
       cap = text(r === null ? 'Needs examples' : `Sorter used ${RULES[r][0]}`, 22);
     cap.position.set(l.rule.x, l.rule.y - 45);
@@ -590,7 +494,7 @@ export class ExampleExpress implements Game {
       this.pictures.addChild(art);
     }
     show(this.replayButton, l.replay, !this.busy);
-    this.icon(this.replayButton, 'sound');
+    icon(this.replayButton, 'sound');
     if (this.panel === 'main') {
       this.slots.forEach((b, i) => {
         show(b, l.slots[i], !this.busy);
@@ -605,18 +509,7 @@ export class ExampleExpress implements Game {
                 ? 'Example'
                 : 'Open slot';
         if (e) {
-          const p = parcelArt(e.id, 27);
-          p.x = -23;
-          b.pic.addChild(p);
-          if (e.dock) {
-            const d = dockArt(e.dock, 19);
-            d.position.set(35, 8);
-            b.pic.addChild(d);
-          } else {
-            const q = text('?', 29);
-            q.x = 37;
-            b.pic.addChild(q);
-          }
+          addExample(b.pic, e);
           if (e.dock !== null && r !== null && predict(r, e.id) !== e.dock) {
             const warn = text('↔', 25);
             warn.position.set(0, -42);
@@ -643,7 +536,7 @@ export class ExampleExpress implements Game {
           this.round.level === 2 ? l.docks[0] : l.lesson[0],
           !this.busy && this.round.surpriseSeen,
         );
-        this.icon(this.examplesButton, 'examples');
+        icon(this.examplesButton, 'examples');
         this.examplesButton.outline(!!glow && this.inserts(glow));
         if (this.round.level === 2 && this.selectedParcel !== null) {
           const p = parcelArt(this.selectedParcel, 34);
@@ -658,10 +551,10 @@ export class ExampleExpress implements Game {
         show(b, l.controls[i], !this.busy && (i !== 1 || this.round.surpriseSeen)),
       );
       this.checkButton.caption.text = this.round.qualified ? 'All delivered' : 'Check';
-      this.icon(this.testButton, 'test');
-      this.icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
-      this.icon(this.toolsButton, 'tools');
-      this.icon(this.helpButton, 'help');
+      icon(this.testButton, 'test');
+      icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
+      icon(this.toolsButton, 'tools');
+      icon(this.helpButton, 'help');
       // A glowing example to take out is reached through Change.
       this.toolsButton.outline(!!glow && glow.example === null && glow.slot === this.selectedSlot);
     } else if (this.panel === 'shelf') {
@@ -686,7 +579,7 @@ export class ExampleExpress implements Game {
       caption.position.set(l.request.x, lesson ? l.shelfCaption.y : l.docks[0].y);
       this.pictures.addChild(caption);
       show(this.backButton, l.controls[2], !this.busy);
-      this.icon(this.backButton, 'back');
+      icon(this.backButton, 'back');
     } else if (this.panel === 'tools') {
       [this.undoButton, this.resetButton, this.removeButton, this.backButton].forEach((b, i) =>
         show(b, l.tools[i], !this.busy),
@@ -701,10 +594,10 @@ export class ExampleExpress implements Game {
       this.removeButton.outline(
         removable && this.round.glow?.example === null && this.round.glow.slot === this.selectedSlot,
       );
-      this.icon(this.undoButton, 'undo');
-      this.icon(this.resetButton, 'reset');
-      this.icon(this.removeButton, 'remove');
-      this.icon(this.backButton, 'back');
+      icon(this.undoButton, 'undo');
+      icon(this.resetButton, 'reset');
+      icon(this.removeButton, 'remove');
+      icon(this.backButton, 'back');
     } else {
       const trace = this.run?.traces[this.run.index] ?? this.reaction;
       const id = trace?.id ?? this.testTray[this.testIndex];
@@ -741,13 +634,13 @@ export class ExampleExpress implements Game {
       );
       show(this.prevButton, l.prev, !this.busy && this.round.surpriseSeen);
       show(this.nextButton, l.next, !this.busy && this.round.surpriseSeen);
-      this.icon(this.prevButton, 'prev');
-      this.icon(this.nextButton, 'next');
+      icon(this.prevButton, 'prev');
+      icon(this.nextButton, 'next');
       show(this.sendButton, l.controls[1], !this.opening);
       show(this.backButton, l.controls[2], !this.busy);
       this.sendButton.caption.text = this.busy ? 'Stop' : 'Send';
-      this.icon(this.sendButton, this.busy ? 'stop' : 'send');
-      this.icon(this.backButton, 'back');
+      icon(this.sendButton, this.busy ? 'stop' : 'send');
+      icon(this.backButton, 'back');
     }
     this.mover.visible = !!this.run;
     this.finger.visible = !!this.helpRun;
@@ -755,42 +648,11 @@ export class ExampleExpress implements Game {
       this.checkButton.visible = false;
       show(this.sendButton, l.controls[1]);
       this.sendButton.caption.text = 'Stop';
-      this.icon(this.sendButton, 'stop');
+      icon(this.sendButton, 'stop');
     }
   }
   private draw4(l: ReturnType<typeof layout>, show: (b: Button, box: Box, enabled?: boolean) => void) {
-    const req = text('Request: blue or circle → tree • rest → house', 24);
-    req.position.set(l.request.x, l.request.y - 47);
-    this.pictures.addChild(req);
-    const reqPairs: readonly {
-      color: 'blue' | 'yellow';
-      shape: 'circle' | 'square';
-      dock: Dock;
-      dx: number;
-    }[] = [
-      { color: 'blue', shape: 'square', dock: 'tree', dx: -185 },
-      { color: 'yellow', shape: 'circle', dock: 'tree', dx: 0 },
-      { color: 'yellow', shape: 'square', dock: 'house', dx: 185 },
-    ];
-    for (const item of reqPairs) {
-      const x = l.request.x + item.dx,
-        col = swatch[item.color],
-        g = new Graphics();
-      if (item.shape === 'circle')
-        g.circle(x - 42, l.request.y, 16)
-          .fill(col.fill)
-          .stroke({ color: col.line, width: 3 });
-      else
-        g.roundRect(x - 58, l.request.y - 16, 32, 32, 4)
-          .fill(col.fill)
-          .stroke({ color: col.line, width: 3 });
-      g.moveTo(x - 16, l.request.y)
-        .lineTo(x + 12, l.request.y)
-        .stroke({ color: ink, width: 3 });
-      const d = dockArt(item.dock, 19);
-      d.position.set(x + 42, l.request.y);
-      this.pictures.addChild(g, d);
-    }
+    addRequest4(this.pictures, l.request);
     const r = this.round.rule,
       cap = text(r === null ? 'Choose a lesson below' : `Sorter used ${RULES[r][0]}`, 22);
     cap.position.set(l.rule.x, l.rule.y - 45);
@@ -801,7 +663,7 @@ export class ExampleExpress implements Game {
       this.pictures.addChild(art);
     }
     show(this.replayButton, l.replay, !this.busy && r !== null);
-    this.icon(this.replayButton, 'sound');
+    icon(this.replayButton, 'sound');
 
     // Stage area: live trace, finished trace summary, or the chosen lesson's three training cards.
     const activeTrace = this.run ? (this.run.traces[this.run.index] ?? null) : null;
@@ -815,30 +677,13 @@ export class ExampleExpress implements Game {
         this.pictures.addChild(p);
       }
       (['tree', 'house'] as const).forEach((dock, i) => {
-        const box = l.docks4[i],
-          frame = new Container();
-        frame.position.set(box.x, box.y);
-        frame.addChild(finish({ w: box.w, h: box.h, corner: 18 }, swatch.blue, cream));
-        const d = dockArt(dock, 28);
-        d.y = -13;
-        const lbl = text(dock === 'tree' ? 'Tree dock' : 'House dock', 20);
-        lbl.y = box.h / 2 - 22;
-        frame.addChild(d, lbl);
-        if (stageTrace?.actual === dock) {
-          frame.addChild(
-            new Graphics()
-              .roundRect(-box.w / 2 + 3, -box.h / 2 + 3, box.w - 6, box.h - 6, 16)
-              .stroke({ color: swatch.orange.line, width: 6 }),
-          );
-        } else if (!this.run && stageTrace?.required === dock && stageTrace.actual !== stageTrace.required) {
-          frame.addChild(
-            new Graphics()
-              .roundRect(-box.w / 2 + 3, -box.h / 2 + 3, box.w - 6, box.h - 6, 16)
-              .stroke({ color: swatch.green.line, width: 4 }),
-          );
-        }
-        frame.eventMode = 'none';
-        this.pictures.addChild(frame);
+        const ring =
+          stageTrace?.actual === dock
+            ? 'sent'
+            : !this.run && stageTrace?.required === dock && stageTrace.actual !== stageTrace.required
+              ? 'wanted'
+              : null;
+        this.pictures.addChild(dockFrame4(l.docks4[i], dock, ring));
       });
       traces.forEach((tr, i) => {
         const current = this.run && i === this.run.index;
@@ -879,22 +724,7 @@ export class ExampleExpress implements Game {
       }
     } else if (this.round.selectedLesson !== null) {
       const examples = LESSONS4[this.round.selectedLesson].examples;
-      examples.forEach((e, i) => {
-        const box = l.cards4[i],
-          card = new Container();
-        card.position.set(box.x, box.y);
-        card.addChild(finish({ w: box.w, h: box.h, corner: 16 }, swatch.blue, cream));
-        const p = parcelArt(e.id, 26);
-        p.position.set(-28, -10);
-        const arrow = new Graphics().moveTo(-2, -10).lineTo(14, -10).stroke({ color: ink, width: 3 });
-        const d = dockArt(e.dock, 19);
-        d.position.set(36, -6);
-        const lbl = text(e.dock === 'tree' ? 'Tree' : 'House', 19);
-        lbl.y = box.h / 2 - 20;
-        card.addChild(p, arrow, d, lbl);
-        card.eventMode = 'none';
-        this.pictures.addChild(card);
-      });
+      examples.forEach((e, i) => this.pictures.addChild(lessonCard4(l.cards4[i], e)));
     } else {
       const prompt = text('Choose one of the three lessons below', 23);
       prompt.position.set(l.parcel4.x, l.parcel4.y + 15);
@@ -905,14 +735,7 @@ export class ExampleExpress implements Game {
     this.lessonButtons.forEach((b, i) => {
       show(b, l.lessons4[i], !this.busy);
       clear(b.pic);
-      LESSONS4[i].examples.forEach((e, j) => {
-        const ox = (j - 1) * 52,
-          p = parcelArt(e.id, 13),
-          d = dockArt(e.dock, 8);
-        p.position.set(ox - 8, -2);
-        d.position.set(ox + 12, 5);
-        b.pic.addChild(p, d);
-      });
+      addLessonMini(b.pic, LESSONS4[i].examples);
       const count = this.round.testedCounts[i];
       b.caption.style.fontSize = 19;
       b.caption.text = count !== null ? `Lesson ${i + 1} • ${count}/8` : `Lesson ${i + 1}`;
@@ -922,7 +745,7 @@ export class ExampleExpress implements Game {
     if (this.run) {
       show(this.sendButton, l.controls[1], !this.opening);
       this.sendButton.caption.text = 'Stop';
-      this.icon(this.sendButton, 'stop');
+      icon(this.sendButton, 'stop');
     } else {
       show(this.testButton, l.controls[0], !this.busy);
       if (this.round.selectedLesson === null) this.testButton.alpha = 0.65;
@@ -930,9 +753,9 @@ export class ExampleExpress implements Game {
       show(this.helpButton, l.controls[3], !this.busy);
       this.checkButton.caption.text = this.round.qualified ? 'All delivered' : 'Check';
       this.checkButton.outline(!!glow4?.check || (!!this.helpRun && this.helpRun.action.slot === -1));
-      this.icon(this.testButton, 'test');
-      this.icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
-      this.icon(this.helpButton, 'help');
+      icon(this.testButton, 'test');
+      icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
+      icon(this.helpButton, 'help');
     }
 
     this.mover.visible = !!this.run;
@@ -941,7 +764,7 @@ export class ExampleExpress implements Game {
       this.checkButton.visible = false;
       show(this.sendButton, l.controls[1]);
       this.sendButton.caption.text = 'Stop';
-      this.icon(this.sendButton, 'stop');
+      icon(this.sendButton, 'stop');
     }
   }
   update(dt: number) {
@@ -1311,47 +1134,8 @@ export class ExampleExpress implements Game {
     if (shelf) return this.backButton;
     return g.kind === 'slot' ? this.slots[2] : this.docks[g.dock === 'tree' ? 0 : 1];
   }
-  private miniRule(rule: number) {
-    const c = new Container(),
-      [feature, first] = RULES[rule],
-      other = RULES[rule ^ 1][1];
-    for (const [i, value] of [first, other].entries()) {
-      const x = i ? 58 : -58,
-        f = featureArt(feature, value, 15),
-        d = dockArt(i ? 'house' : 'tree', 15);
-      f.x = x - 30;
-      d.x = x + 28;
-      c.addChild(
-        f,
-        d,
-        new Graphics()
-          .moveTo(x - 10, 0)
-          .lineTo(x + 8, 0)
-          .stroke({ color: ink, width: 3 }),
-      );
-    }
-    c.eventMode = 'none';
-    return c;
-  }
   private draw5(l: ReturnType<typeof layout>, show: (b: Button, box: Box, enabled?: boolean) => void) {
-    const req = text('Request: circles to the tree • squares to the house', 25);
-    req.position.set(l.request.x, l.request.y - 47);
-    this.pictures.addChild(req);
-    for (const [i, shape] of ['circle', 'square'].entries()) {
-      const x = l.request.x + (i ? 140 : -140),
-        f = featureArt('shape', shape, 18),
-        d = dockArt(i ? 'house' : 'tree', 20);
-      f.position.set(x - 45, l.request.y);
-      d.position.set(x + 45, l.request.y);
-      this.pictures.addChild(
-        f,
-        d,
-        new Graphics()
-          .moveTo(x - 15, l.request.y)
-          .lineTo(x + 15, l.request.y)
-          .stroke({ color: ink, width: 3 }),
-      );
-    }
+    addShapeRequest(this.pictures, l.request);
     const r = this.round.rule,
       glow = this.glowOn5(this.round.glow5),
       run = this.run,
@@ -1388,7 +1172,7 @@ export class ExampleExpress implements Game {
         b.outline(b === glow);
       });
       show(this.backButton, l.controls[2], !this.busy);
-      this.icon(this.backButton, 'back');
+      icon(this.backButton, 'back');
       this.backButton.outline(this.backButton === glow);
     } else if (this.panel === 'tools') {
       [this.undoButton, this.resetButton, this.removeButton, this.backButton].forEach((b, i) =>
@@ -1397,10 +1181,10 @@ export class ExampleExpress implements Game {
       const removable = !this.busy && !!this.round.board[2];
       this.removeButton.eventMode = removable ? 'static' : 'none';
       this.removeButton.alpha = removable ? 1 : 0.4;
-      this.icon(this.undoButton, 'undo');
-      this.icon(this.resetButton, 'reset');
-      this.icon(this.removeButton, 'remove');
-      this.icon(this.backButton, 'back');
+      icon(this.undoButton, 'undo');
+      icon(this.resetButton, 'reset');
+      icon(this.removeButton, 'remove');
+      icon(this.backButton, 'back');
     } else {
       // The two tied cards, each with a tick or cross per labelled example; the depot's card is marked.
       const labelled = this.round.board.filter((e) => e && e.dock !== null);
@@ -1408,25 +1192,11 @@ export class ExampleExpress implements Game {
         const rule = CARDS5[i];
         show(b, l.cards5[i], !this.busy);
         clear(b.pic);
-        const art = this.miniRule(rule);
+        const art = miniRule(rule);
         art.y = -12;
         b.pic.addChild(art);
         labelled.forEach((e, j) => {
-          const ok = predict(rule, e!.id) === e!.dock,
-            x = (j - (labelled.length - 1) / 2) * 34,
-            g = new Graphics();
-          if (ok)
-            g.moveTo(x - 9, 24)
-              .lineTo(x - 2, 31)
-              .lineTo(x + 10, 17)
-              .stroke({ color: swatch.green.line, width: 5 });
-          else
-            g.moveTo(x - 8, 17)
-              .lineTo(x + 8, 33)
-              .moveTo(x + 8, 17)
-              .lineTo(x - 8, 33)
-              .stroke({ color: swatch.orange.line, width: 5 });
-          b.pic.addChild(g);
+          b.pic.addChild(fitMark((j - (labelled.length - 1) / 2) * 34, predict(rule, e!.id) === e!.dock));
         });
         b.caption.text = r === rule ? `${this.cardName(rule)} • depot uses` : this.cardName(rule);
         b.outline(r === rule);
@@ -1464,18 +1234,7 @@ export class ExampleExpress implements Game {
                 ? 'Choose dock'
                 : 'Example';
         if (e) {
-          const p = parcelArt(e.id, 27);
-          p.x = -23;
-          b.pic.addChild(p);
-          if (e.dock) {
-            const d = dockArt(e.dock, 19);
-            d.position.set(35, 8);
-            b.pic.addChild(d);
-          } else {
-            const q = text('?', 29);
-            q.x = 37;
-            b.pic.addChild(q);
-          }
+          addExample(b.pic, e);
         }
         b.outline(b === glow);
       });
@@ -1524,16 +1283,16 @@ export class ExampleExpress implements Game {
       if (run) {
         show(this.sendButton, l.controls[1], !this.opening);
         this.sendButton.caption.text = 'Stop';
-        this.icon(this.sendButton, 'stop');
+        icon(this.sendButton, 'stop');
       } else {
         [this.testButton, this.checkButton, this.toolsButton, this.helpButton].forEach((b, i) =>
           show(b, l.controls[i], !this.busy),
         );
         this.checkButton.caption.text = this.round.qualified ? 'All delivered' : 'Check';
-        this.icon(this.testButton, 'test');
-        this.icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
-        this.icon(this.toolsButton, 'tools');
-        this.icon(this.helpButton, 'help');
+        icon(this.testButton, 'test');
+        icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
+        icon(this.toolsButton, 'tools');
+        icon(this.helpButton, 'help');
         for (const b of [this.testButton, this.checkButton]) b.outline(b === glow);
       }
     }
@@ -1543,7 +1302,7 @@ export class ExampleExpress implements Game {
       this.checkButton.visible = false;
       show(this.sendButton, l.controls[1]);
       this.sendButton.caption.text = 'Stop';
-      this.icon(this.sendButton, 'stop');
+      icon(this.sendButton, 'stop');
     }
   }
   private update5(dt: number) {

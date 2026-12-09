@@ -72,6 +72,44 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('silly-scene');
     assert.deepEqual(await savedScore(), [2, 1]);
     assert.equal((await state()).stickers, first.stickers + 2);
+
+    // Level 4, Fix it: tap a thing to pick it up, then tap a home spot (the tap-to-place half of the drag).
+    await launch('silly-scene', 4, 'Mia', 'school');
+    assert.equal((await state()).backdrop, 'kitchen');
+    const zoneAt = (zone) =>
+      page.evaluate((zone) => {
+        const { node } = neo.scene.game.zones.find((item) => item.zone === zone);
+        const p = node.toGlobal({ x: 0, y: 0 });
+        const canvas = document.querySelector('canvas').getBoundingClientRect();
+        return { x: p.x + canvas.left, y: p.y + canvas.top };
+      }, zone);
+    const move = async (art, zone) => {
+      await tapAt(art);
+      const point = zone ? await zoneAt(zone) : { x: 300, y: 560 };
+      await page.touchscreen.tap(point.x, point.y);
+      await page.waitForTimeout(650);
+    };
+    await move('cookie');
+    assert.deepEqual((await state()).score, [0, 0], 'a drop away from the spots is free');
+    await move('cookie', 'table');
+    assert.deepEqual((await state()).score, [1, 0], 'a fine thing on a spot is a miss');
+    await move('loafInSink', 'fridge');
+    let fix = await state();
+    assert.deepEqual(fix.score, [2, 1], 'the wrong spot brings the second miss and a hint');
+    assert.ok(fix.glowing, 'a silly thing glows');
+    const glowZone = await page.evaluate(() => neo.scene.game.glowing.fix.to);
+    await screenshot('silly-scene-4-upright');
+    await move('kitchenCat', 'sink');
+    assert.deepEqual((await state()).score, [3, 1], 'the possible decoy is a miss');
+    await move(fix.glowing, glowZone);
+    await ready();
+    fix = await state();
+    assert.deepEqual(fix.found, [fix.found[0]]);
+    const other = fix.found[0] === 'loafInSink' ? ['milkOnStove', 'fridge'] : ['loafInSink', 'table'];
+    await move(...other);
+    await finished('silly-scene');
+    assert.deepEqual(await savedScore(), [3, 1]);
+    assert.equal((await state()).stickers, first.stickers + 3);
   }
   return { sillyScenePlay };
 }

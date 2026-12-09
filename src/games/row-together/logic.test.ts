@@ -2,7 +2,32 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { isSmooth, isStruggle, levelsInOrder } from '../../progress/difficulty';
-import { farSide, initialState, LEVELS, needsGlow, newTrip, outcome, planFor, step } from './logic';
+import {
+  delivered,
+  describeLevel,
+  farSide,
+  FIRST_LOAD,
+  goalOf,
+  loadRound,
+  loadTrip,
+  FORK_TRIPS,
+  forkMiss,
+  forkTrip,
+  FORK_DEAD,
+  NOSE_Y,
+  TIP_Y,
+  initialState,
+  LEAF_RADIUS,
+  LEVELS,
+  LILY_TRIPS,
+  needsGlow,
+  newTrip,
+  openSide,
+  outcome,
+  planFor,
+  step,
+  sweepTouches,
+} from './logic';
 
 type Trip = ReturnType<typeof newTrip>;
 type Input = Parameters<typeof step>[1][number];
@@ -314,4 +339,750 @@ it('counts two missed berths then two displayed glows as a struggling round', ()
   expect(isStruggle(record)).toBe(true);
   expect(isSmooth(record)).toBe(false);
   for (const level of [1, 2]) expect(needsGlow(planFor(level), tally)).toBe(false);
+});
+
+describe('Row Together level 4, Lily pads', () => {
+  const plan = planFor(4);
+  const rng = new Rng(1);
+  const segmentDistance = (
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+    c: { x: number; y: number },
+  ) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = dx * dx + dy * dy;
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len));
+    return Math.hypot(a.x + t * dx - c.x, a.y + t * dy - c.y);
+  };
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let previous = { x: 0, y: 0 };
+    let minDistance = Infinity;
+    let contacts = 0;
+    const xs: number[] = [];
+    for (let frame = 0; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      step(state, inputs(frame), plan, trip);
+      minDistance = Math.min(minDistance, segmentDistance(previous, state, trip.pad!));
+      previous = { x: state.x, y: state.y };
+      if (state.leafTouched) contacts++;
+      xs.push(state.x);
+    }
+    return { state, minDistance, contacts, xs };
+  }
+  const at =
+    (frames: readonly number[], side: Side): StrokeList =>
+    (frame) =>
+      frames.includes(frame) ? [side] : [];
+  const pads = [0, 1, 2, 3].map((i) => LILY_TRIPS[i]);
+
+  it('has four authored pads with the open side opposite the steering oar', () => {
+    expect(levelsInOrder(LEVELS.preschool!)).toEqual([3, 4]);
+    expect(plan.trips).toBe(4);
+    expect(pads.map((t) => t.pad)).toEqual([
+      { x: 75, y: 260 },
+      { x: -75, y: 260 },
+      { x: 65, y: 310 },
+      { x: -65, y: 310 },
+    ]);
+    for (const trip of pads) {
+      expect(trip.berth).toBeNull();
+      expect(farSide(trip)).toBe(trip.pad!.x > 0 ? 'right' : 'left');
+      expect(openSide(trip)).toBe(opposite(farSide(trip)!));
+    }
+    expect(LEAF_RADIUS).toBe(91);
+  });
+
+  it('docks every trip with no strokes, and watching only touches the leaf as watched', () => {
+    for (const trip of pads) {
+      const { state, contacts } = trace(trip, () => []);
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBe('watched');
+      expect(contacts).toBe(1);
+      expect(outcome(state, plan)).toBe('direct');
+    }
+  });
+
+  it('docks every trip for 500 seeded stroke patterns with at most one contact', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const trip = pads[seed % 4];
+      const { state, contacts } = trace(trip, seededInputs(seed));
+      expect(state.phase, String(seed)).toBe('docked');
+      expect(contacts, String(seed)).toBeLessThanOrEqual(1);
+      expect(contacts === 1, String(seed)).toBe(state.leaf !== null);
+    }
+  });
+
+  it('clears every pad by 20 units when the steering oar taps at 0.4, 1.2 and 2.0 seconds', () => {
+    for (const trip of pads) {
+      const { state, minDistance, contacts } = trace(trip, at([24, 72, 120], farSide(trip)!));
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBeNull();
+      expect(contacts).toBe(0);
+      expect(minDistance - LEAF_RADIUS).toBeGreaterThanOrEqual(20);
+      expect(outcome(state, plan)).toBe('direct');
+    }
+  });
+
+  it('counts the wrong oar rowed three times as a miss that still docks', () => {
+    for (const trip of pads) {
+      const { state } = trace(trip, at([24, 72, 120], openSide(trip)!));
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBe('miss');
+      expect(outcome(state, plan)).toBe('miss');
+    }
+  });
+
+  it.each([
+    [0, 1],
+    [2, 3],
+  ])('mirrors trips %i and %i: mirrored x and the same leaf result', (a, b) => {
+    expect(pads[b].pad).toEqual({ x: -pads[a].pad!.x, y: pads[a].pad!.y });
+    for (let seed = 1; seed <= 100; seed++) {
+      const list = seededInputs(seed);
+      const first = trace(pads[a], list);
+      const second = trace(pads[b], (f) => list(f).map(mirror));
+      expect(second.xs.length).toBe(first.xs.length);
+      first.xs.forEach((x, i) => expect(second.xs[i] + x).toBeCloseTo(0, 9));
+      expect(second.state.leaf, String(seed)).toBe(first.state.leaf);
+    }
+  });
+
+  it('counts tangency and a segment that passes through between frames', () => {
+    const c = { x: 0, y: 100 };
+    expect(sweepTouches({ x: 91, y: 0 }, { x: 91, y: 200 }, c, 91)).toBe(true);
+    expect(sweepTouches({ x: 91.01, y: 0 }, { x: 91.01, y: 200 }, c, 91)).toBe(false);
+    expect(sweepTouches({ x: 0, y: 0 }, { x: 0, y: 300 }, c, 10)).toBe(true);
+    expect(sweepTouches({ x: 0, y: 0 }, { x: 0, y: 50 }, c, 10)).toBe(false);
+    expect(sweepTouches({ x: 5, y: 5 }, { x: 5, y: 5 }, c, 91)).toBe(false);
+    expect(sweepTouches({ x: 0, y: 100 }, { x: 0, y: 100 }, c, 0)).toBe(true);
+  });
+
+  const nearPad = (trip: Trip) => {
+    const state = initialState();
+    state.x = trip.pad!.x;
+    state.y = trip.pad!.y - 50;
+    return state;
+  };
+
+  it('scores a stroke on the contact frame as a miss, and a watched touch as watched', () => {
+    const trip = pads[0];
+    const hit = nearPad(trip);
+    step(hit, ['left'], plan, trip);
+    expect(hit.leafTouched).toBe(true);
+    expect(hit.leaf).toBe('miss');
+    const quiet = nearPad(trip);
+    step(quiet, [], plan, trip);
+    expect(quiet.leafTouched).toBe(true);
+    expect(quiet.leaf).toBe('watched');
+  });
+
+  it('keeps a watched touch watched after a later stroke and never touches twice', () => {
+    const trip = pads[0];
+    const state = nearPad(trip);
+    step(state, [], plan, trip);
+    expect(state.leaf).toBe('watched');
+    let touches = 0;
+    for (let frame = 0; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      step(state, frame % 10 === 0 ? [INPUTS[frame % 3]] : [], plan, trip);
+      if (state.leafTouched) touches++;
+      expect(state.leaf).toBe('watched');
+    }
+    expect(touches).toBe(0);
+    expect(outcome(state, plan)).toBe('direct');
+  });
+
+  it('never sets the leaf from a bank bump', () => {
+    for (const trip of pads) {
+      for (const side of [-1, 1]) {
+        const state = initialState();
+        state.x = 209 * side;
+        let bumped = false;
+        for (let frame = 0; frame < 20; frame++) {
+          step(state, [side > 0 ? 'left' : 'right'], plan, trip);
+          bumped ||= state.bump;
+          expect(state.leafTouched).toBe(false);
+        }
+        expect(bumped).toBe(true);
+        expect(state.leaf).toBeNull();
+      }
+    }
+  });
+
+  it('counts two misses then two glowing trips as a struggling round', () => {
+    const tally = newTally();
+    const glowing: boolean[] = [];
+    for (const [index, trip] of pads.entries()) {
+      const glow = needsGlow(plan, tally);
+      glowing.push(glow);
+      if (glow) hinted(tally);
+      const side = index < 2 ? openSide(trip)! : farSide(trip)!;
+      const { state } = trace(trip, at([24, 72, 120], side));
+      expect(state.phase).toBe('docked');
+      if (outcome(state, plan) === 'miss') missEvery(tally);
+    }
+    expect(glowing).toEqual([false, false, true, true]);
+    expect(tally).toEqual({ misses: 2, hints: 2 });
+    expect(isStruggle({ level: 4, seconds: 30, at: 0, ...tally })).toBe(true);
+  });
+
+  it('replays the same four trips in order whatever the rng', () => {
+    const first = [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 5), i));
+    const again = [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 900), i));
+    expect(first).toEqual(again);
+    expect(first).toEqual(pads);
+    expect(newTrip(plan, rng, 0)).toEqual(newTrip(plan, rng, 0));
+  });
+
+  it.each([1, 2, 3])('never sets the leaf at level %i', (level) => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const trip = roundTrips(level, seed)[0];
+      const { state } = play(level, trip, seededInputs(seed));
+      expect(state.leaf).toBeNull();
+      expect(state.leafTouched).toBe(false);
+    }
+    expect(needsGlow(planFor(level), { misses: 0 })).toBe(false);
+  });
+});
+
+describe('Row Together level 5, Follow the picture', () => {
+  const plan = planFor(5);
+  const FPS = 60;
+  const at = (frames: readonly number[], input: Input): StrokeList => {
+    const set = new Set(frames);
+    return (frame) => (set.has(frame) ? [input] : []);
+  };
+  const mirrored =
+    (inputs: StrokeList): StrokeList =>
+    (frame) =>
+      inputs(frame).map(mirror);
+  const sign = (side: Side) => (side === 'left' ? -1 : 1);
+
+  /** Run a trip frame by frame, recording the invariants the wall and the nose promise. */
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let forks = 0;
+    let forkX = NaN;
+    let wallOk = true;
+    let crossed = false;
+    let channelChanged = false;
+    let taken: Side | null = null;
+    let rowing = 0;
+    let drift = 0;
+    let frame = 0;
+    for (; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      if (state.phase === 'rowing') rowing++;
+      else drift++;
+      step(state, inputs(frame), plan, trip);
+      if (state.forked) {
+        forks++;
+        forkX = state.x;
+      }
+      if (state.channel) {
+        if (taken && taken !== state.channel) channelChanged = true;
+        taken = state.channel;
+        if (state.phase === 'rowing' && state.y > NOSE_Y && state.y <= TIP_Y) {
+          const wall = Math.min(150, 2 * (state.y - NOSE_Y));
+          wallOk &&= state.x * sign(state.channel) >= wall - 1e-6;
+        }
+        if (state.y >= NOSE_Y && state.y <= TIP_Y && state.x * sign(state.channel) < -1e-9) crossed = true;
+      }
+    }
+    return { state, forks, forkX, wallOk, crossed, channelChanged, rowing, drift, trip };
+  }
+
+  const trips = (m: boolean) => [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 1), i, [], m));
+  const allTrips = [...trips(false), ...trips(true)];
+  const farStrokes = (trip: Trip, frames: readonly number[]) => at(frames, farSide(trip)!);
+  const nearStrokes = (trip: Trip, frames: readonly number[]) => at(frames, trip.berth!);
+
+  it('has four trips, the pre-K window and its title', () => {
+    expect(plan).toEqual({ level: 5, trips: 4 });
+    expect(LEVELS.prek).toEqual({ min: 4, max: 5 });
+    expect(describeLevel(5)).toBe('Follow the picture');
+    expect(LEVELS.preschool).toEqual({ min: 3, max: 4 });
+    expect(LEVELS.toddler).toEqual({ min: 2, max: 3 });
+    expect(LEVELS.lap).toEqual({ min: 1, max: 2 });
+  });
+
+  it('is deterministic whatever the rng, and replays the same trips', () => {
+    for (const m of [false, true]) {
+      expect(trips(m)).toEqual([0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i * 77 + 9), i, ['left'], m)));
+    }
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const trip of allTrips) {
+        const a = play(5, trip, seededInputs(seed));
+        const b = play(5, trip, seededInputs(seed));
+        expect(b.state).toEqual(a.state);
+      }
+    }
+  });
+
+  it('mirrors every side, friend and trajectory', () => {
+    for (let i = 0; i < 4; i++) {
+      const a = forkTrip(i, false);
+      const b = forkTrip(i, true);
+      expect(b.berth).toBe(opposite(a.berth!));
+      expect(b.signs!.left).toEqual(a.signs!.right);
+      expect(b.signs!.right).toEqual(a.signs!.left);
+      expect(b.picture).toBe(a.picture);
+      expect(b.friend).toBe(a.friend);
+      for (let seed = 1; seed <= 30; seed++) {
+        const inputs = seededInputs(seed);
+        const x = play(5, a, inputs).state;
+        const y = play(5, b, mirrored(inputs)).state;
+        expect(y.x).toBeCloseTo(-x.x, 9);
+        expect(y.y).toBeCloseTo(x.y, 9);
+        expect(y.channel).toBe(x.channel && opposite(x.channel));
+        expect(y.rowedAtFork).toBe(x.rowedAtFork);
+        expect(outcome(y, plan, b)).toBe(outcome(x, plan, a));
+      }
+    }
+  });
+
+  it('takes the picture channel for any single far-side stroke by 3 s', () => {
+    for (const trip of allTrips) {
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const r = trace(trip, farStrokes(trip, [f]));
+        expect(r.state.channel).toBe(trip.berth);
+        expect(r.state.phase).toBe('docked');
+        expect(r.state.direct).toBe(true);
+        expect(outcome(r.state, plan, trip)).toBe('direct');
+      }
+    }
+  });
+
+  it('takes the other channel for any single near-side stroke by 3 s, scored once', () => {
+    for (const trip of allTrips) {
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const r = trace(trip, nearStrokes(trip, [f]));
+        expect(r.state.channel).toBe(opposite(trip.berth!));
+        expect(r.forks).toBe(1);
+        expect(forkMiss(r.state, trip)).toBe(true);
+        expect(outcome(r.state, plan, trip)).toBe('miss');
+        expect(r.state.phase).toBe('docked');
+        expect(r.state.x).toBe(sign(trip.berth!) * 170);
+      }
+    }
+  });
+
+  it('docks directly for 2-3 far-side strokes, first at 0-5 s, 0.6-1.0 s apart', () => {
+    for (const trip of allTrips) {
+      for (let first = 0; first <= 5 * FPS; first += 15) {
+        for (const gap of [36, 42, 48, 54, 60]) {
+          for (const count of [2, 3]) {
+            const frames = Array.from({ length: count }, (_, k) => first + k * gap);
+            const r = trace(trip, farStrokes(trip, frames));
+            expect(r.state.channel).toBe(trip.berth);
+            expect(r.state.direct).toBe(true);
+            expect(outcome(r.state, plan, trip)).toBe('direct');
+            expect(r.drift).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
+  it('sends a watched trip and same-frame both oars down the picture channel with no miss', () => {
+    for (const trip of allTrips) {
+      const watched = trace(trip, () => []);
+      expect(watched.state.channel).toBe(trip.berth);
+      expect(Math.abs(watched.forkX)).toBeLessThanOrEqual(FORK_DEAD + 2);
+      expect(watched.state.rowedAtFork).toBe(false);
+      expect(outcome(watched.state, plan, trip)).toBe('direct');
+      for (let f = 0; f <= 5 * FPS; f += 10) {
+        for (const frames of [[f], [f, f + 40], [f, f + 40, f + 80, f + 120]]) {
+          const r = trace(trip, at(frames, 'both'));
+          expect(r.state.channel).toBe(trip.berth);
+          // The wall's first push (2 per unit below the nose) may carry the centre a little past the dead zone.
+          expect(Math.abs(r.forkX)).toBeLessThanOrEqual(FORK_DEAD + 2 * 3.5);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).not.toBe('miss');
+        }
+      }
+    }
+  });
+
+  it('never crosses the middle on the island and never changes channel', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      for (const trip of [allTrips[seed % 4], allTrips[4 + (seed % 4)]]) {
+        const r = trace(trip, seededInputs(seed));
+        expect(r.crossed).toBe(false);
+        expect(r.wallOk).toBe(true);
+        expect(r.channelChanged).toBe(false);
+        expect(r.state.channel).not.toBeNull();
+      }
+    }
+  });
+
+  it('arrives within 11.6 s of river travel plus 3.2 s of drift, at a jetty or the picture berth', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const trip of [allTrips[seed % 4], allTrips[4 + (seed % 4)]]) {
+        const r = trace(trip, seededInputs(seed));
+        expect(r.state.phase).toBe('docked');
+        expect(r.rowing).toBeLessThanOrEqual(Math.ceil(11.6 * FPS));
+        expect(r.drift).toBeLessThanOrEqual(Math.ceil(3.2 * FPS));
+        expect(r.state.y).toBe(500);
+        if (r.state.direct) expect(r.state.channel).toBe(trip.berth);
+        else expect(r.state.x).toBe(sign(trip.berth!) * 170);
+        expect(r.state.channel === trip.berth || r.state.direct === false).toBe(true);
+      }
+    }
+  });
+
+  it('counts at most one miss, and strokes after the nose never add one', () => {
+    for (const trip of allTrips) {
+      // Rowing only after the nose is never a miss, whichever oar.
+      for (const side of SIDES) {
+        for (const start of [420, 480, 540]) {
+          const r = trace(trip, at([start, start + 40, start + 80], side));
+          expect(r.forks).toBe(1);
+          expect(r.state.channel).toBe(trip.berth);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).not.toBe('miss');
+        }
+      }
+      // A wrong turn stays one miss, and fixing it later does not undo or repeat it.
+      const wrong = trace(trip, (f) =>
+        f === 20 ? [trip.berth!] : f >= 420 && f % 40 === 0 ? [farSide(trip)!] : [],
+      );
+      expect(wrong.forks).toBe(1);
+      expect(wrong.state.channel).toBe(opposite(trip.berth!));
+      expect(outcome(wrong.state, plan, trip)).toBe('miss');
+    }
+    for (let seed = 1; seed <= 100; seed++) {
+      const trip = allTrips[seed % 8];
+      const r = trace(trip, seededInputs(seed));
+      expect(r.forks).toBe(1);
+    }
+  });
+
+  it('records two misses then two helped trips as a struggling round', () => {
+    for (const m of [false, true]) {
+      const round = trips(m);
+      const tally = newTally();
+      const glowing: boolean[] = [];
+      for (const [index, trip] of round.entries()) {
+        const glow = needsGlow(plan, tally);
+        glowing.push(glow);
+        if (glow) hinted(tally);
+        const frames = [30, 90, 150];
+        const r = trace(trip, index < 2 ? nearStrokes(trip, frames) : farStrokes(trip, frames));
+        expect(r.state.phase).toBe('docked');
+        if (outcome(r.state, plan, trip) === 'miss') missEvery(tally);
+      }
+      expect(glowing).toEqual([false, false, true, true]);
+      expect(tally).toEqual({ misses: 2, hints: 2 });
+      expect(isStruggle({ level: 5, seconds: 30, at: 0, ...tally })).toBe(true);
+    }
+  });
+
+  it('authors the table: no crab with shell, no side three times, friends not tied to a side', () => {
+    expect(FORK_TRIPS).toHaveLength(4);
+    for (const m of [false, true]) {
+      const round = [0, 1, 2, 3].map((i) => forkTrip(i, m));
+      for (const trip of round) {
+        const pics = [trip.signs!.left.picture, trip.signs!.right.picture];
+        expect(pics).not.toContain(undefined);
+        expect(pics.includes('crab') && pics.includes('shell')).toBe(false);
+        expect(trip.picture === 'crab' && pics.includes('shell')).toBe(false);
+        expect(trip.picture === 'shell' && pics.includes('crab')).toBe(false);
+        expect(trip.signs![trip.berth!].picture).toBe(trip.picture);
+        expect(trip.signs![opposite(trip.berth!)].picture).not.toBe(trip.picture);
+        expect(trip.signs!.left.friend).not.toBe(trip.signs!.right.friend);
+        expect(trip.friend).toBe(trip.signs![trip.berth!].friend);
+      }
+      const sides = round.map((t) => t.berth);
+      for (let i = 2; i < sides.length; i++)
+        expect(sides[i] === sides[i - 1] && sides[i] === sides[i - 2]).toBe(false);
+      expect(new Set(sides).size).toBe(2);
+      const friendsBySide = { left: new Set<string>(), right: new Set<string>() };
+      for (const t of round) friendsBySide[t.berth!].add(t.friend);
+      expect(friendsBySide.left.size).toBe(2);
+      expect(friendsBySide.right.size).toBe(2);
+    }
+    expect([0, 1, 2, 3].map((i) => forkTrip(i, false).berth)).toEqual(['right', 'left', 'left', 'right']);
+    expect(forkTrip(0, false).picture).toBe(forkTrip(2, false).signs!.right.picture);
+    expect(forkTrip(4, false)).toEqual(forkTrip(0, false));
+  });
+
+  it('keeps the tip below the nose and the walls to level 5 only', () => {
+    expect(TIP_Y).toBeGreaterThan(NOSE_Y);
+    for (const level of [1, 2, 3, 4]) {
+      const trip = roundTrips(level, 3)[0];
+      const { state } = play(level, trip, seededInputs(3));
+      expect(state.channel).toBeNull();
+      expect(state.forked).toBe(false);
+    }
+  });
+});
+
+describe('Row Together level 6, Just enough', () => {
+  const plan = planFor(6);
+  const FPS = 60;
+  const SEEDS = 2000;
+  const at = (frames: readonly number[], input: Input): StrokeList => {
+    const set = new Set(frames);
+    return (frame) => (set.has(frame) ? [input] : []);
+  };
+  const mirrored =
+    (inputs: StrokeList): StrokeList =>
+    (frame) =>
+      inputs(frame).map(mirror);
+  const rounds = Array.from({ length: SEEDS }, (_, seed) => loadRound(new Rng(seed + 1)));
+
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let forks = 0;
+    let rowing = 0;
+    let drift = 0;
+    for (let frame = 0; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      if (state.phase === 'rowing') rowing++;
+      else drift++;
+      step(state, inputs(frame), plan, trip);
+      if (state.forked) forks++;
+    }
+    return { state, forks, rowing, drift };
+  }
+
+  // Two trips of each side, so every level 6 physics check covers a goal on the left and on the right.
+  const trips = [0, 1, 2, 3].map((i) => loadTrip(loadRound(new Rng(i + 1)), i));
+  const sample = (goal: Side): Trip => {
+    const load =
+      goal === 'right' ? { have: 5, want: 8, left: 2, right: 3 } : { have: 5, want: 8, left: 3, right: 2 };
+    return loadTrip([load], 0);
+  };
+  const allTrips = [...trips, sample('left'), sample('right')];
+  const farStrokes = (trip: Trip, frames: readonly number[]) => at(frames, farSide(trip)!);
+  const nearStrokes = (trip: Trip, frames: readonly number[]) => at(frames, trip.goal!);
+
+  it('has four trips, the school window and its title', () => {
+    expect(plan).toEqual({ level: 6, trips: 4 });
+    expect(LEVELS.school).toEqual({ min: 5, max: 6 });
+    expect(describeLevel(6)).toBe('Just enough');
+    expect(levelsInOrder(LEVELS.school!)).toEqual([5, 6]);
+    expect(describeLevel(5)).toBe('Follow the picture');
+  });
+
+  it('has the right crate fill the gap exactly and the other never', () => {
+    for (const round of rounds) {
+      expect(round).toHaveLength(4);
+      for (const load of round) {
+        const goal = goalOf(load);
+        const other = opposite(goal);
+        expect(load.have + load[goal]).toBe(load.want);
+        expect(load.have + load[other]).not.toBe(load.want);
+      }
+    }
+  });
+
+  it('keeps crates in 1-9 differing by 1 or 2, with the order bands per trip', () => {
+    for (const round of rounds) {
+      for (const [i, load] of round.entries()) {
+        for (const n of [load.left, load.right]) {
+          expect(Number.isInteger(n)).toBe(true);
+          expect(n).toBeGreaterThanOrEqual(1);
+          expect(n).toBeLessThanOrEqual(9);
+        }
+        expect([1, 2]).toContain(Math.abs(load.left - load.right));
+        expect(load.have).toBeGreaterThanOrEqual(2);
+        if (i <= 1) expect(load.want).toBeLessThanOrEqual(10);
+        if (i >= 2) {
+          expect(load.want).toBeGreaterThanOrEqual(11);
+          expect(load.want).toBeLessThanOrEqual(18);
+          expect(load.have).toBeLessThanOrEqual(9);
+        }
+      }
+    }
+  });
+
+  it('makes the right crate the larger on exactly two trips, trip 1 and one other', () => {
+    for (const round of rounds) {
+      const larger = round.map((load) => load[goalOf(load)] > load[opposite(goalOf(load))]);
+      expect(larger.filter(Boolean)).toHaveLength(2);
+      expect(larger[0]).toBe(true);
+    }
+  });
+
+  it('runs two lefts and two rights, never three in a row, trip 1 right', () => {
+    const orders = new Set<string>();
+    for (const round of rounds) {
+      const sides = round.map(goalOf);
+      orders.add(sides.join(' '));
+      expect(sides[0]).toBe('right');
+      expect(sides.filter((s) => s === 'left')).toHaveLength(2);
+      expect(sides.filter((s) => s === 'right')).toHaveLength(2);
+      for (let i = 2; i < 4; i++) expect(sides[i] === sides[i - 1] && sides[i] === sides[i - 2]).toBe(false);
+    }
+    expect(orders.size).toBe(3);
+  });
+
+  it('never repeats a pair of amounts in a round', () => {
+    for (const round of rounds) {
+      expect(new Set(round.map((load) => `${load.have}/${load.want}`)).size).toBe(4);
+    }
+  });
+
+  it('gives the same round for the same seed, starting with the authored trip', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      expect(loadRound(new Rng(seed))).toEqual(loadRound(new Rng(seed)));
+    }
+    for (const round of rounds) expect(round[0]).toEqual(FIRST_LOAD);
+    expect(FIRST_LOAD).toEqual({ have: 5, want: 8, left: 2, right: 3 });
+    expect(new Set(rounds.map((r) => JSON.stringify(r))).size).toBeGreaterThan(100);
+  });
+
+  it('builds trips from the round with the goal, the friend and no berth', () => {
+    for (const round of rounds.slice(0, 200)) {
+      for (let i = 0; i < 4; i++) {
+        const trip = newTrip(plan, new Rng(1), i, [], false, round);
+        expect(trip).toEqual(loadTrip(round, i));
+        expect(trip.berth).toBeNull();
+        expect(trip.load).toEqual(round[i]);
+        expect(trip.goal).toBe(goalOf(round[i]));
+        expect(trip.friend).toBe(i % 2 === 0 ? 'duck' : 'bunny');
+        expect(farSide(trip)).toBe(opposite(trip.goal!));
+      }
+    }
+    expect(newTrip(plan, new Rng(1)).load).toEqual(FIRST_LOAD);
+  });
+
+  it('delivers want for the goal channel and have plus the other crate otherwise', () => {
+    for (const round of rounds) {
+      for (let i = 0; i < 4; i++) {
+        const trip = loadTrip(round, i);
+        const { have, want, left, right } = round[i];
+        expect(delivered(trip, trip.goal!)).toBe(want);
+        expect(delivered(trip, opposite(trip.goal!))).toBe(have + (trip.goal === 'right' ? left : right));
+        expect(delivered(trip, opposite(trip.goal!))).not.toBe(want);
+      }
+    }
+    expect(delivered({ berth: null, friend: 'duck' }, 'left')).toBe(0);
+  });
+
+  it('is deterministic and mirrors every trajectory', () => {
+    for (const trip of allTrips) {
+      const flipped = { ...trip, goal: opposite(trip.goal!) };
+      for (let seed = 1; seed <= 30; seed++) {
+        const inputs = seededInputs(seed);
+        const x = play(6, trip, inputs).state;
+        expect(play(6, trip, inputs).state).toEqual(x);
+        const y = play(6, flipped, mirrored(inputs)).state;
+        expect(y.x).toBeCloseTo(-x.x, 9);
+        expect(y.y).toBeCloseTo(x.y, 9);
+        expect(y.channel).toBe(x.channel && opposite(x.channel));
+        expect(y.rowedAtFork).toBe(x.rowedAtFork);
+        expect(outcome(y, plan, flipped)).toBe(outcome(x, plan, trip));
+      }
+    }
+  });
+
+  it('takes the goal channel for a far-side stroke schedule at 0.5, 1.3 and 2.1 s', () => {
+    for (const trip of allTrips) {
+      const r = trace(trip, farStrokes(trip, [0.5 * FPS, 1.3 * FPS, 2.1 * FPS]));
+      expect(r.state.channel).toBe(trip.goal);
+      expect(r.state.phase).toBe('docked');
+      expect(forkMiss(r.state, trip)).toBe(false);
+      expect(outcome(r.state, plan, trip)).toBe('direct');
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const single = trace(trip, farStrokes(trip, [f]));
+        expect(single.state.channel).toBe(trip.goal);
+        expect(outcome(single.state, plan, trip)).toBe('direct');
+      }
+    }
+  });
+
+  it('takes the other channel for a near-side schedule, scored as one miss', () => {
+    for (const trip of allTrips) {
+      const r = trace(trip, nearStrokes(trip, [0.5 * FPS, 1.3 * FPS, 2.1 * FPS]));
+      expect(r.state.channel).toBe(opposite(trip.goal!));
+      expect(r.forks).toBe(1);
+      expect(forkMiss(r.state, trip)).toBe(true);
+      expect(outcome(r.state, plan, trip)).toBe('miss');
+      expect(r.state.phase).toBe('docked');
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const single = trace(trip, nearStrokes(trip, [f]));
+        expect(single.state.channel).toBe(opposite(trip.goal!));
+        expect(single.forks).toBe(1);
+        expect(outcome(single.state, plan, trip)).toBe('miss');
+      }
+    }
+  });
+
+  it('sends a watched trip and same-frame both oars to the goal channel with no miss', () => {
+    for (const trip of allTrips) {
+      const watched = trace(trip, () => []);
+      expect(watched.state.channel).toBe(trip.goal);
+      expect(watched.state.rowedAtFork).toBe(false);
+      expect(outcome(watched.state, plan, trip)).toBe('direct');
+      for (let f = 0; f <= 5 * FPS; f += 10) {
+        for (const frames of [[f], [f, f + 40], [f, f + 40, f + 80, f + 120]]) {
+          const r = trace(trip, at(frames, 'both'));
+          expect(r.state.channel).toBe(trip.goal);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).toBe('direct');
+        }
+      }
+    }
+  });
+
+  it('never adds a miss for strokes after the nose, and scores at most one per trip', () => {
+    for (const trip of allTrips) {
+      for (const side of SIDES) {
+        for (const start of [420, 480, 540]) {
+          const r = trace(trip, at([start, start + 40, start + 80], side));
+          expect(r.forks).toBe(1);
+          expect(r.state.channel).toBe(trip.goal);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).toBe('direct');
+        }
+      }
+      const wrong = trace(trip, (f) =>
+        f === 20 ? [trip.goal!] : f >= 420 && f % 40 === 0 ? [farSide(trip)!] : [],
+      );
+      expect(wrong.forks).toBe(1);
+      expect(outcome(wrong.state, plan, trip)).toBe('miss');
+    }
+  });
+
+  it('only ever ends direct or miss, and always docks in time', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const trip = allTrips[seed % allTrips.length];
+      const r = trace(trip, seededInputs(seed));
+      expect(r.state.phase).toBe('docked');
+      expect(r.state.channel).not.toBeNull();
+      expect(r.forks).toBe(1);
+      expect(r.rowing).toBeLessThanOrEqual(Math.ceil(11.6 * FPS));
+      expect(['direct', 'miss']).toContain(outcome(r.state, plan, trip));
+      expect(outcome(r.state, plan, trip) === 'miss').toBe(forkMiss(r.state, trip));
+    }
+    expect(outcome(initialState(), plan, trips[0])).toBeNull();
+  });
+
+  it('records two misses then two helped trips as a struggling round', () => {
+    const round = loadRound(new Rng(7));
+    const tally = newTally();
+    const glowing: boolean[] = [];
+    for (let index = 0; index < 4; index++) {
+      const trip = loadTrip(round, index);
+      const glow = needsGlow(plan, tally);
+      glowing.push(glow);
+      if (glow) hinted(tally);
+      const frames = [30, 90, 150];
+      const r = trace(trip, index < 2 ? nearStrokes(trip, frames) : farStrokes(trip, frames));
+      expect(r.state.phase).toBe('docked');
+      if (outcome(r.state, plan, trip) === 'miss') missEvery(tally);
+    }
+    expect(glowing).toEqual([false, false, true, true]);
+    expect(tally).toEqual({ misses: 2, hints: 2 });
+    expect(isStruggle({ level: 6, seconds: 30, at: 0, ...tally })).toBe(true);
+  });
+
+  it('leaves levels 1 to 5 without a goal or load', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const trip = roundTrips(level, 3)[0];
+      expect(trip.goal).toBeUndefined();
+      expect(trip.load).toBeUndefined();
+    }
+  });
 });

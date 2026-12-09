@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
+import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
@@ -10,6 +11,7 @@ import { outcropLayout, type Box } from './layout';
 import {
   answer,
   check,
+  decide,
   decidingLook,
   laterOf,
   fits,
@@ -17,6 +19,7 @@ import {
   hintStep,
   look,
   makeRound,
+  sandLooks,
   obsOf,
   predict,
   restart,
@@ -26,15 +29,29 @@ import {
   type Card,
   type Contact,
   type Cross,
+  type DecideChoice,
   type Deposit,
   type Event,
   type LookId,
   type Reason,
   type Ribbon,
+  type Rock,
   type State,
   whyNot,
 } from './logic';
-import { cardLine, hintLine, hintLine3, playLines, previewLine, whyLine, type OutcropLine } from './voice';
+import {
+  cardLine,
+  hintLine,
+  hintLine3,
+  hintLine4,
+  hintLine5,
+  playLines,
+  previewLine,
+  sureWrong5,
+  whyLine,
+  words,
+  type OutcropLine,
+} from './voice';
 import {
   LAYER_COLOURS,
   DARK,
@@ -101,7 +118,15 @@ function drawCard(g: Graphics, card: Card, w: number, h: number, look: Look) {
 }
 
 /** The lens's close-up: what a look shows. */
-function drawLensView(g: Graphics, r: number, kind: LookId, truth: Contact, look: Look, cross?: Cross) {
+function drawLensView(
+  g: Graphics,
+  r: number,
+  kind: LookId,
+  truth: Contact,
+  look: Look,
+  cross?: Cross,
+  hidden?: Rock,
+) {
   g.circle(0, 0, r + 10)
     .fill(wood.fill)
     .stroke({ color: wood.line, width: 6 });
@@ -122,6 +147,25 @@ function drawLensView(g: Graphics, r: number, kind: LookId, truth: Contact, look
       if (rock === 'X') draw().fill(DARK.fill).stroke({ color: DARK.line, width: 4 });
       else draw().fill(c.light).stroke({ color: c.line, width: 4 });
     }
+    return;
+  }
+  if (kind === 'look-cap') {
+    // Level 5's cap: C lies flat across the hidden rock's top, the rock rising through B below it.
+    band('C', -r * 0.75, r * 0.7);
+    band('B', -r * 0.05, r * 0.8);
+    const c = hidden === 'Y' ? paleOf(look) : { light: DARK.fill, line: DARK.line };
+    g.rect(-r * 0.22, -r * 0.05, r * 0.44, r * 0.8)
+      .fill(c.light)
+      .stroke({ color: c.line, width: 4 });
+    g.moveTo(-r * 0.32, -r * 0.05)
+      .lineTo(r * 0.32, -r * 0.05)
+      .stroke({ color: c.line, width: 5 });
+    return;
+  }
+  if (kind === 'look-gap') {
+    // Level 6: plain A and B running unbroken between the two rocks, with no rock in between.
+    band('B', -r * 0.75, r * 0.75);
+    band('A', 0, r * 0.75);
     return;
   }
   if (kind === 'look-top') {
@@ -154,6 +198,18 @@ function button(root: Container, run: () => void, size = 26) {
 }
 type Button = ReturnType<typeof button>;
 
+/** A ribbon card: like a button, but its touches come through its drag handle. */
+function cardButton(root: Container): Button {
+  const node = new Container();
+  const panel = new Graphics();
+  const text = label('', 22);
+  panel.eventMode = text.eventMode = 'none';
+  text.style.wordWrap = true;
+  node.addChild(panel, text);
+  root.addChild(node);
+  return { node, panel, text };
+}
+
 function place({ node }: Button, { x, y, w, h }: Box) {
   node.position.set(x, y);
   node.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
@@ -172,7 +228,11 @@ const LOOK_LABEL: Record<LookId, string> = {
   'look-low': 'Where it meets A',
   'look-top': 'Top of C',
   'look-cross': 'Where they cross',
+  'look-cap': 'Top of the dark rock',
+  'look-gap': 'Between the rocks',
 };
+const lookLabel = (id: LookId, hidden?: Rock) =>
+  id === 'look-cap' && hidden === 'Y' ? 'Top of the pale rock' : LOOK_LABEL[id];
 
 class Round implements Game {
   private readonly root = new Container();
@@ -185,6 +245,10 @@ class Round implements Game {
   private readonly lens = new Container();
   private readonly lensArt = new Graphics();
   private readonly cards: Button[];
+  /** Each card's drag handle: a still tap goes to `tapCard`, a drag onto another card swaps the two. */
+  private readonly cardDrags: DragHandle[];
+  /** The finger carrying a card was cancelled by the system: its release returns the card. */
+  private dragCancelled = false;
   private readonly play: Button;
   private readonly checkButton: Button;
   private readonly answers: Button[];
@@ -198,7 +262,7 @@ class Round implements Game {
   private playing = false;
   private pulse: Reason | null = null;
   /** What glows: card indices (order steps), an answer, or a look card. */
-  private glow: { card?: Card; slot?: number; answer?: 'yes' | 'unsure'; look?: LookId } = {};
+  private glow: { card?: Card; slot?: number; answer?: 'yes' | 'unsure'; looks?: LookId[] } = {};
   private picked: LookId | null = null;
   /** Another order the pet is playing in the story frame (level 1's wrong Not enough to tell); her ribbon stays. */
   private storyRibbon: Ribbon | null = null;
@@ -215,7 +279,7 @@ class Round implements Game {
     this.s = start(round);
     this.backdrop.eventMode = this.cliff.eventMode = this.story.eventMode = this.sign.eventMode = 'none';
     this.sign.text =
-      round.level === 3
+      round.level >= 3
         ? 'Lower is older. A rock cuts what was already there, even another rock.'
         : 'Lower is older. Dark rock cuts what was already there.';
     this.sign.style.wordWrap = true;
@@ -228,14 +292,35 @@ class Round implements Game {
         return t;
       }),
     );
-    this.cards = round.opening.map((_, i) => button(this.root, () => this.tapCard(i), 22));
+    this.cards = round.opening.map(() => cardButton(this.root));
+    this.cardDrags = this.cards.map((b, i) =>
+      draggable(b.node, ctx.tw, {
+        lift: 0,
+        onDrop: (x, y) => this.dropCard(i, x, y),
+      }),
+    );
+    // Pixi does not pass a cancelled touch on, and the drag ends it as a release: the window is watched first.
+    ctx.listen(
+      window,
+      'pointercancel',
+      () => {
+        if (this.cardDrags.some((d) => d.dragging)) this.dragCancelled = true;
+      },
+      { capture: true },
+    );
     this.play = button(this.root, () => void this.playStory(), 30);
     this.play.text.text = '▶ Play';
     this.checkButton = button(this.root, () => this.check(), 30);
     this.checkButton.text.text = 'Check';
-    this.answers = (['yes', 'unsure'] as const).map((a) => button(this.root, () => this.answer(a), 26));
-    this.answers[0].text.text = 'Yes, only this story';
-    this.answers[1].text.text = 'Not enough to tell';
+    this.answers = (['yes', 'unsure'] as const).map((a, i) =>
+      button(
+        this.root,
+        () => (this.s.step === 'decide' ? this.decide(i ? 'none' : 'look') : this.answer(a)),
+        26,
+      ),
+    );
+    this.answers[0].text.text = words('outcrop.answer.yes');
+    this.answers[1].text.text = words('outcrop.answer.unsure');
     this.lookCards = [0, 1, 2].map((i) => button(this.root, () => this.pick(this.s.round.looks[i]), 18));
     this.lookButton = button(this.root, () => this.commitLook(), 30);
     this.lookButton.text.text = 'Look';
@@ -251,7 +336,19 @@ class Round implements Game {
   start() {
     const level = this.s.round.level;
     void this.ctx.instruct(
-      line(level === 1 ? 'outcrop.start.1' : level === 2 ? 'outcrop.start.2' : 'outcrop3.start'),
+      line(
+        level === 1
+          ? 'outcrop.start.1'
+          : level === 2
+            ? 'outcrop.start.2'
+            : level === 3
+              ? 'outcrop3.start'
+              : level === 4
+                ? 'outcrop4.start'
+                : level === 5
+                  ? 'outcrop5.start'
+                  : 'outcrop6.start',
+      ),
     );
   }
 
@@ -282,6 +379,37 @@ class Round implements Game {
     return this.s.step === 'order' || this.s.step === 'again';
   }
 
+  /** A card came down at (x, y): a still tap is a tap; a drag onto another card on the ribbon swaps the two. */
+  private dropCard(i: number, x: number, y: number): boolean {
+    const cancelled = this.dragCancelled;
+    this.dragCancelled = false;
+    if (this.cardDrags[i].tapped && !cancelled) this.tapCard(i);
+    else if (!cancelled && !this.busy && this.ordering()) {
+      const l = outcropLayout(this.view, this.ribbon.length);
+      const onto = l.cards.findIndex(
+        (b, j) => j !== i && Math.abs(x - b.x) <= b.w / 2 + 12 && Math.abs(y - b.y) <= b.h / 2 + 24,
+      );
+      if (onto >= 0) {
+        this.touched();
+        this.swapCards(i, onto);
+        return true;
+      }
+    }
+    // Anywhere else (or a cancelled touch) the card goes back to its place; a drag is never a miss.
+    this.render();
+    return true;
+  }
+
+  private swapCards(a: number, b: number) {
+    this.s = swap(this.s, a, b);
+    this.lifted = null;
+    this.built = 0;
+    this.glow = {};
+    sfx.marimba(3);
+    void this.ctx.tw.wait(0.12).then(() => this.ctx.alive && sfx.marimba(5));
+    this.render();
+  }
+
   private tapCard(i: number) {
     if (this.busy) return;
     this.touched();
@@ -304,13 +432,7 @@ class Round implements Game {
       this.render();
       return;
     }
-    this.s = swap(this.s, this.lifted, i);
-    this.lifted = null;
-    this.built = 0;
-    this.glow = {};
-    sfx.marimba(3);
-    void this.ctx.tw.wait(0.12).then(() => this.ctx.alive && sfx.marimba(5));
-    this.render();
+    this.swapCards(this.lifted, i);
   }
 
   /** Builds the story's cliff card by card. Free; any touch stops it. */
@@ -323,7 +445,7 @@ class Round implements Game {
     this.lifted = null;
     this.playing = true;
     const ribbon = this.storyRibbon ?? this.ribbon;
-    const lines = playLines(ribbon);
+    const lines = playLines(ribbon, { apart: this.s.round.level === 6 });
     for (let i = 0; i < ribbon.length; i++) {
       if (!this.ctx.alive || turn !== this.turn) return false;
       this.built = i + 1;
@@ -350,8 +472,12 @@ class Round implements Game {
     if (this.ordering()) {
       const step = hintStep(this.ribbon, obsOf(this.s));
       this.glow = step ? { card: step.card, slot: step.slot } : {};
-    } else if (this.s.step === 'sure') this.glow = { answer: rightAnswer(this.s) };
-    else if (this.s.step === 'look') this.glow = { look: decidingLook(this.s.round.level) };
+    } else if (this.s.step === 'sure' || this.s.step === 'decide')
+      this.glow = { answer: rightAnswer(this.s) };
+    else if (this.s.step === 'look')
+      this.glow = {
+        looks: this.s.round.level === 5 ? sandLooks(this.s) : [decidingLook(this.s.round.level)],
+      };
   }
 
   private check() {
@@ -366,7 +492,10 @@ class Round implements Game {
       this.glow = {};
       this.built = this.ribbon.length;
       this.render();
+      if (e.last && this.s.round.level === 5)
+        return void this.close(`outcrop5.close.${this.s.round.hidden!}`);
       if (e.last && this.s.round.level === 3) return void this.close(`outcrop3.close.${this.s.round.cross!}`);
+      if (e.still) return void this.sayAll(['outcrop5.fit.still', 'outcrop.sure']);
       if (e.last)
         return void this.close(this.s.round.truth === 'cut' ? 'outcrop.close.cut' : 'outcrop.close.covers');
       void this.sayAll([this.s.round.level === 1 ? 'outcrop.fit' : 'outcrop.fit.sand', 'outcrop.sure']);
@@ -392,6 +521,10 @@ class Round implements Game {
       this.glow = {};
       this.render();
       if (level === 1) return void this.close('outcrop.sure.right.1');
+      if (level === 4)
+        return void this.close(
+          this.s.round.cross === 'pale-cuts-dark' ? 'outcrop4.close.pale' : 'outcrop4.close.dark',
+        );
       void this.sayAll(['outcrop.sure.right.2']);
       return;
     }
@@ -402,11 +535,18 @@ class Round implements Game {
       // The ribbon is now the other story that fits: play it.
       this.built = 0;
       this.render();
-      const words = level === 3 ? 'outcrop3.sure.wrong' : 'outcrop.sure.wrong.2';
+      const words =
+        level === 6
+          ? 'outcrop6.sure.wrong'
+          : level === 5
+            ? sureWrong5(this.s.round.hidden!, this.s.brushed)
+            : level === 3
+              ? 'outcrop3.sure.wrong'
+              : 'outcrop.sure.wrong.2';
       void this.playStory(turn).then((done) => done && this.sayAll([words], turn));
       return;
     }
-    // Level 1: the pet plays one other order in the story frame (her ribbon stays) and shows where it breaks.
+    // Levels 1 and 4: the pet plays one other order in the story frame (her ribbon stays) and shows where it breaks.
     const other = e.other;
     if (!other) return;
     this.storyRibbon = other;
@@ -414,17 +554,52 @@ class Round implements Game {
       if (!done) return;
       this.pulse = whyNot(other, obsOf(this.s));
       this.render();
-      await this.sayAll(['outcrop.sure.wrong.1'], turn);
+      await this.sayAll([level === 4 ? 'outcrop4.sure.wrong' : 'outcrop.sure.wrong.1'], turn);
     });
   }
 
+  private decide(choice: DecideChoice) {
+    if (this.busy) return;
+    if (choice === 'look' && this.s.round.level === 6 && this.s.looked.length >= this.s.round.looks.length)
+      return;
+    this.touched();
+    const r = decide(this.s, choice);
+    const e = r.events[0];
+    this.apply(r);
+    if (e.kind === 'decide-none') {
+      sfx.bell(8);
+      this.glow = {};
+      this.render();
+      return void this.close('outcrop6.close');
+    }
+    if (e.kind === 'decide-look') {
+      sfx.pluck(6);
+      this.glow = {};
+      this.picked = null;
+      this.render();
+    }
+  }
+
+  /** Level 5: a drift already brushed off, or level 6: a look already committed, is dimmed and no longer a target. */
+  private brushedCard(id: LookId) {
+    return (
+      this.s.round.level === 5 &&
+      (id === 'look-cross' || id === 'look-cap') &&
+      !sandLooks(this.s).includes(id)
+    );
+  }
+
+  private usedLook(id: LookId) {
+    return this.brushedCard(id) || (this.s.round.level === 6 && this.s.looked.includes(id));
+  }
+
   private pick(id: LookId) {
-    if (this.busy || this.s.step !== 'look') return;
+    if (this.busy || this.s.step !== 'look' || this.usedLook(id)) return;
     this.touched();
     this.picked = id;
     sfx.pluck(6);
     this.render();
-    void this.ctx.say(line(previewLine(id, this.s.round.level)));
+    void this.ctx.say(line(previewLine(id, this.s.round.level, this.s.round.hidden)));
   }
 
   private commitLook() {
@@ -440,11 +615,38 @@ class Round implements Game {
     const e = r.events[0];
     this.apply(r);
     this.openLens(id);
+    if (e.kind === 'look-same') {
+      this.picked = null;
+      this.glow = {};
+      this.render();
+      void this.sayAll([e.look === 'look-gap' ? 'outcrop6.result.look-gap' : 'outcrop6.result.same']);
+      return;
+    }
     if (e.kind === 'look-wrong') {
       sfx.boing();
       this.render();
       const which = id as 'look-low' | 'look-top';
-      void this.sayAll([this.s.round.level === 3 ? `outcrop3.result.${which}` : `outcrop.result.${which}`]);
+      const level = this.s.round.level;
+      void this.sayAll([
+        level === 5
+          ? 'outcrop5.result.look-low'
+          : level === 3
+            ? `outcrop3.result.${which}`
+            : `outcrop.result.${which}`,
+      ]);
+      return;
+    }
+    if (e.kind === 'look-cap') {
+      sfx.brush();
+      this.picked = null;
+      this.glow = {};
+      this.built = 0;
+      if (!e.stillFits) this.pulse = whyNot(this.ribbon, obsOf(this.s));
+      this.render();
+      void this.sayAll([
+        `outcrop5.result.look-cap.${e.hidden}`,
+        e.stillFits ? 'outcrop.again.fits' : `outcrop5.again.cap.${e.hidden}`,
+      ]);
       return;
     }
     if (e.kind === 'look-cross') {
@@ -486,7 +688,7 @@ class Round implements Game {
     const l = outcropLayout(this.view, this.ribbon.length);
     const r = Math.min(150, l.cliff.w / 2 - 6);
     this.lensArt.clear();
-    drawLensView(this.lensArt, r, id, this.s.round.truth, this.look, this.s.round.cross);
+    drawLensView(this.lensArt, r, id, this.s.round.truth, this.look, this.s.round.cross, this.s.round.hidden);
     this.lensArt.position.set(l.cliff.x, l.cliff.y);
     this.lens.hitArea = new Rectangle(0, 0, this.view.w, this.view.h);
     this.lens.visible = true;
@@ -519,9 +721,15 @@ class Round implements Game {
       sfx.marimba(5);
       this.render();
       void this.sayAll([
-        this.s.round.level === 3
-          ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
-          : hintLine(e.step, this.s.record, this.s.round.truth),
+        this.s.round.level === 6
+          ? hintLine3(e.step, null)
+          : this.s.round.level === 5
+            ? hintLine5(e.step, this.s.round.hidden!, this.s.brushed)
+            : this.s.round.level === 4
+              ? hintLine4(e.step, this.s.round.cross!)
+              : this.s.round.level === 3
+                ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
+                : hintLine(e.step, this.s.record, this.s.round.truth),
       ]);
       return;
     }
@@ -530,9 +738,31 @@ class Round implements Game {
     const level = this.s.round.level;
     if (step === 'sure')
       void this.sayAll([
-        level === 1 ? 'outcrop.hint.sure.1' : level === 2 ? 'outcrop.hint.sure.2' : 'outcrop3.hint.sure',
+        level === 1
+          ? 'outcrop.hint.sure.1'
+          : level === 2
+            ? 'outcrop.hint.sure.2'
+            : level === 3
+              ? 'outcrop3.hint.sure'
+              : level === 4
+                ? 'outcrop4.hint.sure'
+                : level === 5
+                  ? this.s.brushed.length
+                    ? 'outcrop5.hint.sure.2'
+                    : 'outcrop5.hint.sure.1'
+                  : 'outcrop6.hint.sure',
       ]);
-    else void this.sayAll([level === 3 ? 'outcrop3.hint.look' : 'outcrop.hint.look']);
+    else if (step === 'decide' || level === 6) void this.sayAll(['outcrop6.hint.decide']);
+    else
+      void this.sayAll([
+        level === 5
+          ? this.s.brushed.length
+            ? 'outcrop5.hint.look.2'
+            : 'outcrop5.hint.look.1'
+          : level === 3
+            ? 'outcrop3.hint.look'
+            : 'outcrop.hint.look',
+      ]);
   }
 
   restart() {
@@ -563,7 +793,42 @@ class Round implements Game {
   }
 
   private sectionFor(record: State['record']): Section {
-    const { truth, cross, level } = this.s.round;
+    const { truth, cross, level, hidden } = this.s.round;
+    // Level 6: both rocks cut A and B under C, standing upright apart with no sand.
+    if (level === 6)
+      return {
+        layers: ['A', 'B', 'C'],
+        dark: 2,
+        pale: 2,
+        later: null,
+        apart: true,
+        sand: false,
+        pulse: this.pulse,
+      };
+    // Level 5: both rocks cut A and B under C; one drift hides the crossing, the cap hides the hidden rock's top.
+    if (level === 5) {
+      const crossOff = this.s.brushed.includes('cross');
+      return {
+        layers: ['A', 'B', 'C'],
+        dark: 2,
+        pale: 2,
+        later: crossOff ? laterOf(cross!) : null,
+        sand: !crossOff,
+        cap: this.s.brushed.includes('cap') ? null : hidden,
+        low: true,
+        pulse: this.pulse,
+      };
+    }
+    // Level 4: both rocks cross under sand in B, while one stops under C and the other cuts C.
+    if (level === 4)
+      return {
+        layers: ['A', 'B', 'C'],
+        dark: cross === 'dark-cuts-pale' ? 3 : 2,
+        pale: cross === 'pale-cuts-dark' ? 3 : 2,
+        later: null,
+        sand: true,
+        pulse: this.pulse,
+      };
     // Level 3: both rocks cut A and B under C; the crossing shows once the sand is off.
     if (level === 3)
       return {
@@ -590,6 +855,8 @@ class Round implements Game {
       pale: shown.includes('Y') ? p.paleCuts! : null,
       later: both ? p.later! : null,
       sand: false,
+      low: this.s.round.level === 5,
+      apart: this.s.round.level === 6,
       pulse: this.built === ribbon.length ? this.pulse : null,
     };
   }
@@ -626,12 +893,17 @@ class Round implements Game {
     this.cards.forEach((b, i) => {
       const box = l.cards[i];
       const card = this.ribbon[i];
-      place(b, box);
       const lifted = this.lifted === i;
+      const drag = this.cardDrags[i];
+      drag.enabled = !this.busy;
+      drag.home = { x: box.x, y: box.y - (lifted ? 12 : 0) };
+      // A card under a finger stays there; it is put in its place when it comes down.
+      if (!drag.dragging) place(b, box);
+      else b.node.hitArea = new Rectangle(-box.w / 2, -box.h / 2, box.w, box.h);
       const glow = this.glow.card === card || this.glow.slot === i;
       const helped = this.s.helped.includes(card);
       frame(b, box, glow ? swatch.yellow : lifted ? swatch.teal : swatch.white, glow || lifted);
-      b.node.position.y = box.y - (lifted ? 12 : 0);
+      if (!drag.dragging) b.node.position.y = drag.home.y;
       drawCard(b.panel, card, box.w, box.h, this.look);
       if (helped)
         b.panel
@@ -653,12 +925,24 @@ class Round implements Game {
     frame(this.checkButton, l.check, swatch.teal, true);
 
     const sure = this.s.step === 'sure';
+    const deciding = this.s.step === 'decide';
+    const allLooked = deciding && this.s.looked.length >= this.s.round.looks.length;
     (['yes', 'unsure'] as const).forEach((a, i) => {
       const b = this.answers[i];
-      b.node.visible = sure;
+      b.node.visible = sure || deciding;
+      b.text.text = deciding
+        ? words(i ? 'outcrop6.answer.none' : 'outcrop6.answer.look')
+        : words(i ? 'outcrop.answer.unsure' : 'outcrop.answer.yes');
       place(b, l.answers[i]);
       b.text.style.wordWrapWidth = l.answers[i].w - 20;
-      frame(b, l.answers[i], this.glow.answer === a ? swatch.yellow : swatch.peach, this.glow.answer === a);
+      const dim = deciding && i === 0 && allLooked;
+      frame(
+        b,
+        l.answers[i],
+        this.glow.answer === a ? swatch.yellow : dim ? swatch.white : swatch.peach,
+        this.glow.answer === a,
+      );
+      b.node.alpha = dim ? 0.55 : 1;
     });
 
     const looking = this.s.step === 'look';
@@ -668,8 +952,8 @@ class Round implements Game {
       b.node.visible = looking;
       place(b, box);
       const on = this.picked === id;
-      const glow = this.glow.look === id;
-      const missed = this.s.lookMissed.includes(id);
+      const glow = !!this.glow.looks?.includes(id);
+      const missed = this.s.lookMissed.includes(id) || this.usedLook(id);
       frame(
         b,
         box,
@@ -683,9 +967,10 @@ class Round implements Game {
         .moveTo(15 * k, y + 15 * k)
         .lineTo(30 * k, y + 30 * k)
         .stroke({ color: ink, width: 6 * k, cap: 'round' });
-      if (id === 'look-sand' || id === 'look-cross') b.panel.ellipse(0, y, 14 * k, 8 * k).fill(SAND.fill);
+      if (id === 'look-sand' || id === 'look-cross' || id === 'look-cap')
+        b.panel.ellipse(0, y, 14 * k, 8 * k).fill(SAND.fill);
       b.node.alpha = missed ? 0.6 : 1;
-      b.text.text = LOOK_LABEL[id];
+      b.text.text = lookLabel(id, this.s.round.hidden);
       b.text.style.fontSize = Math.round(18 * Math.max(0.8, k));
       b.text.style.wordWrapWidth = box.w - 12;
       b.text.position.set(0, box.h / 2 - 30 * k);
@@ -741,8 +1026,9 @@ class Round implements Game {
       return { tap: { on: this.cards[step.slot].node } };
     }
     if (s.step === 'sure') return { tap: { on: this.answers[rightAnswer(s) === 'yes' ? 0 : 1].node } };
+    if (s.step === 'decide') return { tap: { on: this.answers[1].node } };
     if (s.step === 'look') {
-      const want = decidingLook(s.round.level);
+      const want = s.round.level === 5 ? sandLooks(s)[0] : decidingLook(s.round.level);
       if (this.picked !== want)
         return { tap: { on: this.lookCards[s.round.looks.indexOf(want)].node }, pause: 0.4 };
       return { tap: { on: this.lookButton.node } };
@@ -752,6 +1038,7 @@ class Round implements Game {
 
   destroy() {
     this.turn++;
+    for (const d of this.cardDrags) d.destroy();
     this.root.destroy({ children: true });
   }
 }

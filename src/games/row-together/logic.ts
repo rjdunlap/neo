@@ -3,16 +3,44 @@ import type { View } from '../../engine/view';
 import { HINT_AFTER } from '../../progress/coach';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { lap: { min: 1, max: 2 }, toddler: { min: 2, max: 3 } };
-const TITLES = ['Row, row', 'One oar each', 'Row to the jetty'];
+export const LEVELS: BandLevels = {
+  lap: { min: 1, max: 2 },
+  toddler: { min: 2, max: 3 },
+  preschool: { min: 3, max: 4 },
+  prek: { min: 4, max: 5 },
+  school: { min: 5, max: 6 },
+};
+const TITLES = [
+  'Row, row',
+  'One oar each',
+  'Row to the jetty',
+  'Lily pads',
+  'Follow the picture',
+  'Just enough',
+];
 export const describeLevel = (level: number) => TITLES[level - 1] ?? TITLES[0];
 
 export const STEP = 1 / 60;
 export const RIVER_LENGTH = 500;
 export const BERTH_X = 170;
 export const PAD_SIZE = 200;
+/** Level 4's dock arrow: drawn 124 units across, tappable over 160. */
+export const ARROW_HIT = 160;
 export const SCENE_W = 600;
 export const SCENE_H = 680;
+/** Level 4: the ripple boundary around a lily pad's centre that the raft's steering centre must not touch. */
+export const LEAF_RADIUS = 91;
+/** Level 5: where the island's nose splits the river, where its tip ends, and the middle band the current decides. */
+export const NOSE_Y = 300;
+export const TIP_Y = 440;
+export const FORK_DEAD = 5;
+/** Level 5's picture cards in scene units: the board on the island, and each jetty's sign (outward of the berth). */
+export const BOARD = { x: SCENE_W / 2, y: 600 - 422, size: 96 };
+export const SIGN = { dx: 52, y: 48, size: 104 };
+/** Level 6: where each channel's crate floats, in river units (± `x` from the middle, `y` from the start dock). */
+export const CRATE = { x: 180, y: 360, size: 110 };
+/** A picture card is this tall for its width. */
+export const CARD_RATIO = 0.86;
 const BANK = 210;
 const PAIR_FRAMES = 24;
 const PET_IDLE = 180;
@@ -22,18 +50,145 @@ const RELAX = Math.exp(-STEP / 1.2);
 export type Side = 'left' | 'right';
 export type Stroke = Side | 'both';
 export type Plan = ReturnType<typeof planFor>;
-export type Trip = { berth: Side | null; friend: 'duck' | 'bunny' };
+export type Point = { x: number; y: number };
+export type Friend = 'duck' | 'bunny';
+export type Picture = 'star' | 'shell' | 'crab' | 'feather';
+export type Sign = { picture: Picture; friend: Friend };
+/** Level 6: apples aboard (`have`), the friend's order (`want`) and each channel's crate. */
+export type Load = { have: number; want: number; left: number; right: number };
+/**
+ * `friend` waits at the berth; level 5 adds the board's `picture` and a picture sign with a friend at each jetty;
+ * level 6 adds the trip's `load` and the `goal` channel whose crate makes just enough (the jetty is full width).
+ */
+export type Trip = {
+  berth: Side | null;
+  friend: Friend;
+  pad?: Point;
+  picture?: Picture;
+  signs?: { left: Sign; right: Sign };
+  load?: Load;
+  goal?: Side;
+};
 export type StrokeResult = { side: Stroke; source: 'player' | 'pet'; together: boolean };
 type Pair = { side: Side; heading: number; frame: number };
 
 export function planFor(level: number) {
-  return { level, trips: level === 3 ? 4 : 2 };
+  return { level, trips: level >= 3 ? 4 : 2 };
 }
 
 export const opposite = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 const direction = (side: Side) => (side === 'left' ? -1 : 1);
 
-export function newTrip(plan: Plan, rng: Rng, index = 0, previous: readonly Side[] = []): Trip {
+/** Level 4's four authored trips, in order on every round: the open water alternates sides. */
+export const LILY_TRIPS: readonly Trip[] = [
+  { berth: null, friend: 'duck', pad: { x: 75, y: 260 } },
+  { berth: null, friend: 'bunny', pad: { x: -75, y: 260 } },
+  { berth: null, friend: 'duck', pad: { x: 65, y: 310 } },
+  { berth: null, friend: 'bunny', pad: { x: -65, y: 310 } },
+];
+
+/** Level 5's four authored trips, in order: the board's picture and the two jetties' signs (left, right). */
+export const FORK_TRIPS: readonly { picture: Picture; left: Sign; right: Sign }[] = [
+  {
+    picture: 'shell',
+    left: { picture: 'star', friend: 'duck' },
+    right: { picture: 'shell', friend: 'bunny' },
+  },
+  {
+    picture: 'crab',
+    left: { picture: 'crab', friend: 'bunny' },
+    right: { picture: 'feather', friend: 'duck' },
+  },
+  {
+    picture: 'star',
+    left: { picture: 'star', friend: 'duck' },
+    right: { picture: 'shell', friend: 'bunny' },
+  },
+  {
+    picture: 'feather',
+    left: { picture: 'crab', friend: 'bunny' },
+    right: { picture: 'feather', friend: 'duck' },
+  },
+];
+
+/** Level 5: the indexed authored trip, mirrored left to right when the round's flag says so. */
+export function forkTrip(index: number, mirror: boolean): Trip {
+  const authored = FORK_TRIPS[index % FORK_TRIPS.length];
+  const signs = mirror
+    ? { left: authored.right, right: authored.left }
+    : { left: authored.left, right: authored.right };
+  const berth: Side = signs.left.picture === authored.picture ? 'left' : 'right';
+  return { berth, friend: signs[berth].friend, picture: authored.picture, signs };
+}
+
+/** Level 6, trip 1 (authored): 5 aboard, Duck wants 8; the right channel's crate of 3 makes just enough. */
+export const FIRST_LOAD: Load = { have: 5, want: 8, left: 2, right: 3 };
+
+/** The channel whose crate makes the order. */
+export const goalOf = (load: Load): Side => (load.have + load.right === load.want ? 'right' : 'left');
+
+/**
+ * Level 6: one round of four loads. Trip 1 is authored; trip 2 wants 6–10 and trips 3–4 cross ten (11–18, at most 9
+ * aboard). The other crate is one or two off the gap; the right crate is the larger on exactly two trips; the sides
+ * run two left and two right, never three in a row; no pair of amounts repeats.
+ */
+export function loadRound(rng: Rng): Load[] {
+  const sides = rng.pick<Side[]>([
+    ['right', 'left', 'left'],
+    ['left', 'right', 'left'],
+    ['left', 'left', 'right'],
+  ]);
+  const larger = rng.int(0, 2);
+  const round: Load[] = [FIRST_LOAD];
+  for (let i = 0; i < 3; i++) {
+    for (let draw = 0; ; draw++) {
+      let have: number;
+      let want: number;
+      if (i === 0) {
+        const gap = rng.int(2, 6);
+        want = rng.int(Math.max(6, gap + 2), 10);
+        have = want - gap;
+      } else {
+        have = rng.int(4, 9);
+        want = rng.int(11, Math.min(18, have + 9));
+      }
+      const gap = want - have;
+      const other = gap + (i === larger ? -1 : 1) * rng.int(1, 2);
+      const repeated = round.some((load) => load.have === have && load.want === want);
+      if ((other < 1 || other > 9 || repeated) && draw < 200) continue;
+      round.push(
+        sides[i] === 'right'
+          ? { have, want, left: other, right: gap }
+          : { have, want, left: gap, right: other },
+      );
+      break;
+    }
+  }
+  return round;
+}
+
+/** Level 6: the indexed trip of a round; Duck waits on trips 1 and 3, Bunny on 2 and 4, in the jetty's middle. */
+export function loadTrip(round: readonly Load[], index: number): Trip {
+  const load = round[index % round.length] ?? FIRST_LOAD;
+  return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny', load, goal: goalOf(load) };
+}
+
+/** Level 6: the apples that reach the jetty after taking `channel`. */
+export function delivered(trip: Trip, channel: Side) {
+  return trip.load ? trip.load.have + trip.load[channel] : 0;
+}
+
+export function newTrip(
+  plan: Plan,
+  rng: Rng,
+  index = 0,
+  previous: readonly Side[] = [],
+  mirror = false,
+  round: readonly Load[] = [FIRST_LOAD],
+): Trip {
+  if (plan.level === 4) return LILY_TRIPS[index % LILY_TRIPS.length];
+  if (plan.level === 5) return forkTrip(index, mirror);
+  if (plan.level === 6) return loadTrip(round, index);
   if (plan.level !== 3) return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny' };
   const last = previous.at(-1);
   const berth =
@@ -45,12 +200,32 @@ export function newTrip(plan: Plan, rng: Rng, index = 0, previous: readonly Side
   return { berth, friend: berth === 'right' ? 'bunny' : 'duck' };
 }
 
+/**
+ * The oar that turns the raft where it should go: toward the berth (levels 3 and 5), around the lily pad (level 4) or
+ * into the goal channel (level 6).
+ */
 export function farSide(trip: Trip): Side | null {
+  if (trip.pad) return trip.pad.x > 0 ? 'right' : 'left';
+  if (trip.goal) return opposite(trip.goal);
   return trip.berth && opposite(trip.berth);
 }
 
+/** Level 4: the side of the river with open water beside the lily pad. */
+export function openSide(trip: Trip): Side | null {
+  return trip.pad ? (trip.pad.x > 0 ? 'left' : 'right') : null;
+}
+
 export function needsGlow(plan: Plan, tally: { misses: number }) {
-  return plan.level === 3 && tally.misses >= HINT_AFTER;
+  return plan.level >= 3 && tally.misses >= HINT_AFTER;
+}
+
+/** Whether the segment from a to b passes within `radius` of `c`, tangency included. */
+export function sweepTouches(a: Point, b: Point, c: Point, radius: number) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const length = dx * dx + dy * dy;
+  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / length));
+  return Math.hypot(a.x + t * dx - c.x, a.y + t * dy - c.y) <= radius + 1e-9;
 }
 
 export function initialState() {
@@ -71,6 +246,16 @@ export function initialState() {
     pendingPet: [] as number[],
     petActive: false,
     petJoined: false,
+    /** Level 4: how the lily pad was first touched this trip (after a stroke is a miss), or null. */
+    leaf: null as 'miss' | 'watched' | null,
+    /** Level 4: true on the one frame the lily pad folds aside. */
+    leafTouched: false,
+    /** Level 5: the channel the raft took at the island's nose, or null before it. */
+    channel: null as Side | null,
+    /** Level 5: true on the one frame the raft reaches the nose. */
+    forked: false,
+    /** Level 5: whether she had rowed by the time the raft reached the nose. */
+    rowedAtFork: false,
   };
 }
 export type State = ReturnType<typeof initialState>;
@@ -120,6 +305,8 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   state.strokes.length = 0;
   state.bump = false;
   state.petJoined = false;
+  state.leafTouched = false;
+  state.forked = false;
   if (state.phase === 'docked') return state;
   if (state.phase === 'drifting') {
     const gap = berthCenter(trip) - state.x;
@@ -145,7 +332,8 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
 
   const radians = (state.heading * Math.PI) / 180;
   const speed = 50 + state.boost;
-  const pull = plan.level === 3 ? 0 : 0.8 * state.x;
+  const pull = plan.level >= 3 ? 0 : 0.8 * state.x;
+  const from = { x: state.x, y: state.y };
   state.x += (speed * Math.sin(radians) - pull) * STEP;
   state.y = Math.min(RIVER_LENGTH, state.y + speed * Math.cos(radians) * STEP);
   if (Math.abs(state.x) > BANK) {
@@ -156,6 +344,12 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
       state.bump = true;
       state.lastBump = state.frame;
     }
+  }
+  const fork = plan.level === 5 ? trip.berth : plan.level === 6 ? (trip.goal ?? null) : null;
+  if (fork) island(state, fork);
+  if (trip.pad && state.leaf === null && sweepTouches(from, state, trip.pad, LEAF_RADIUS)) {
+    state.leaf = state.rowed ? 'miss' : 'watched';
+    state.leafTouched = true;
   }
   state.heading *= RELAX;
   state.boost *= Math.exp(-STEP / 0.6);
@@ -168,8 +362,35 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   return state;
 }
 
-export function outcome(state: State, plan: Plan) {
+/** Levels 5 and 6: take a channel at the nose (the dead zone takes `berth`, the right one), then keep the raft on its side of the island's widening wall. */
+function island(state: State, berth: Side) {
+  if (state.channel === null && state.y >= NOSE_Y) {
+    state.channel = Math.abs(state.x) <= FORK_DEAD ? berth : state.x < 0 ? 'left' : 'right';
+    state.forked = true;
+    state.rowedAtFork = state.rowed;
+  }
+  if (state.channel === null || state.y > TIP_Y) return;
+  const side = direction(state.channel);
+  const wall = Math.min(150, 2 * (state.y - NOSE_Y));
+  if (state.x * side >= wall) return;
+  state.x = side * wall;
+  if (state.heading * side < 0) state.heading += 6 * side;
+  if (state.frame - state.lastBump >= 60) {
+    state.bump = true;
+    state.lastBump = state.frame;
+  }
+}
+
+/** Levels 5 and 6: whether this trip took the other channel after she had rowed (scored once, at the nose). */
+export function forkMiss(state: State, trip: Trip) {
+  return state.channel !== null && state.rowedAtFork && state.channel !== (trip.goal ?? trip.berth);
+}
+
+export function outcome(state: State, plan: Plan, trip?: Trip) {
   if (state.phase === 'rowing') return null;
+  if (plan.level === 4) return state.leaf === 'miss' ? 'miss' : 'direct';
+  if (plan.level === 5) return trip && forkMiss(state, trip) ? 'miss' : state.direct ? 'direct' : 'drift';
+  if (plan.level === 6) return trip && forkMiss(state, trip) ? 'miss' : 'direct';
   if (state.direct) return 'direct';
   return plan.level === 3 && state.rowed ? 'miss' : 'drift';
 }
@@ -183,5 +404,7 @@ export function riverLayout(view: View) {
   const y = (view.h - h - (view.upright ? 230 : 0)) / 2;
   const padY = view.upright ? y + h + 121 : view.h - 280;
   const padX = view.upright ? 252 : 115;
-  return { x, y, scale, pads: { left: { x: padX, y: padY }, right: { x: view.w - padX, y: padY } } };
+  // Level 4's dock arrow sits in the river, 150 units above the start dock (scene y 600).
+  const arrow = { x: x + (SCENE_W / 2) * scale, y: y + 450 * scale };
+  return { x, y, scale, arrow, pads: { left: { x: padX, y: padY }, right: { x: view.w - padX, y: padY } } };
 }

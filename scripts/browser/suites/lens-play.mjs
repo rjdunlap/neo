@@ -54,12 +54,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       await page.setViewportSize({ width: 1024, height: 768 });
       await page.waitForTimeout(800);
     };
-    // LENS_LEVELS=7,8 plays only the wall-clue and why-green levels (9, 10 and 11 the slide files); LENS_LEVELS=lap only the lap level;
+    // LENS_LEVELS=7,8 plays only the wall-clue and why-green levels (9–12 the slide files); LENS_LEVELS=lap only the lap level;
     // LENS_LEVELS=upright only the phone held upright.
     const onlyLap = process.env.LENS_LEVELS === 'lap';
     const onlyUpright = process.env.LENS_LEVELS === 'upright';
-    if (!process.env.LENS_LEVELS || onlyUpright) await upright(auto, settle);
-    if (onlyUpright) return;
+    if (onlyUpright) return upright(auto, settle);
     if (!process.env.LENS_LEVELS || onlyLap) await lap();
     if (onlyLap) return;
     const only = (process.env.LENS_LEVELS ?? '').split(',').filter(Boolean).map(Number);
@@ -286,6 +285,79 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         'Puddle Lens 11: a ruled-out card, free answers at stop 3, cork closed, a named survivor on the open dot (a miss), not enough evidence closes it, a counted hint, a wrong not-enough-evidence, tiny-dot portrait, saved 3/1',
       );
     }
+    // Level 12 (grown-up): move the slide. The thing is never in the middle, so every file needs a stage move first.
+    if (!only.length || only.includes(12)) {
+      const stage = async (dir) => {
+        await page.evaluate((dir) => {
+          const g = neo.scene.game;
+          kit.tapOn(g.stageButtons.find((b) => b.stop === dir));
+        }, dir);
+        await page.waitForTimeout(500);
+      };
+      await launch('puddle-lens', 12);
+      await settle();
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.files.map((f) => [f.case.id, f.at])),
+        [
+          ['N2', 'right'],
+          ['O1', 'left'],
+          ['N1', 'right'],
+        ],
+        'the authored files (S2, S7, S1)',
+      );
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.spot),
+        'middle',
+        'every file starts in the middle',
+      );
+      assert.equal(await page.evaluate(() => neo.scene.game.stageButtons.length), 2, 'two stage arrows');
+      await turn(3);
+      await card('bubble');
+      assert.deepEqual(await tally(), [0, 0], 'a card on plain water is free');
+      await stage('right');
+      assert.equal(await page.evaluate(() => neo.scene.game.spot), 'right', 'the slide moved right');
+      await stage('right');
+      assert.equal(await page.evaluate(() => neo.scene.game.spot), 'right', 'the end of the slide: no move');
+      assert.deepEqual(await tally(), [0, 0], 'and no miss');
+      await card('bubble');
+      await page.waitForFunction(() => neo.scene.game.index === 1, null, { timeout: 8000 });
+      await settle();
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.spot),
+        'middle',
+        'the next file starts in the middle',
+      );
+      await turn(4);
+      await card('cant-tell');
+      assert.deepEqual(await tally(), [1, 0], 'not enough evidence on plain water at stop 4: a miss');
+      await stage('left');
+      await card('cant-tell');
+      await page.waitForFunction(() => neo.scene.game.index === 2, null, { timeout: 8000 });
+      await settle();
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.closed),
+        ['bubble', 'cant-tell'],
+        'the dot closes as not enough evidence on its own spot',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForFunction(() => neo.scene.game.stop === 3, null, { timeout: 5000 });
+      await settle();
+      assert.deepEqual(await tally(), [1, 1], 'Show a hint turns to stop 3 and counts one');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.pointTo),
+        'right',
+        'and the arrow toward the thing glows',
+      );
+      await auto();
+      await finished('puddle-lens');
+      assert.deepEqual(await score(), [1, 1], 'level 12 saved one miss and one hint');
+      log(
+        'Puddle Lens 12: starts in the middle, a free card on plain water, a stage move, the end of the slide (no miss), the bubble closed, the folder on plain water (a miss), the dot closed on its spot, a counted hint that turns to stop 3 and points right, ghost finger finishes, saved 1/1',
+      );
+    }
+    // The phone held upright comes last: a level shows its authored round once per page load (game.ts, authoredShown), and
+    // the levels above check theirs, so playing 4, 9 or 11 upright first would hand them a generated round instead.
+    if (!process.env.LENS_LEVELS) await upright(auto, settle);
   }
   // A phone held upright (390 × 844, touch emulated; chunk 31): no turn prompt, every button and the lens inside the view
   // and off Home, "?" and the guide at the first level, the hand-lens table, the dial and both ends of the grown-up

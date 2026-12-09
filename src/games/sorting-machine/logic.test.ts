@@ -253,7 +253,7 @@ describe('slots', () => {
 
 describe('layout', () => {
   const views = [computeView(1024, 768), computeView(768, 1024)];
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3, 4]) {
     for (const v of views) {
       it(`level ${level} at ${v.w}x${v.h} has full-size, non-overlapping, in-view parts`, () => {
         const l = machineLayout(level, v);
@@ -264,14 +264,14 @@ describe('layout', () => {
           expect(f.h).toBeGreaterThanOrEqual(140);
         }
         expect(l.fixtures).toHaveLength(level === 1 ? 2 : 4);
-        expect(l.sensors).toHaveLength(level === 3 ? 2 : 0);
+        expect(l.sensors).toHaveLength(level >= 3 ? 2 : 0);
         for (const r of l.sensors) {
           // Inside the cabinet, above the gate slot and clear of each other.
           expect(r.x).toBeGreaterThanOrEqual(l.machine.x);
           expect(r.x + r.w).toBeLessThanOrEqual(l.machine.x + l.machine.w);
           expect(r.y + r.h).toBeLessThan(l.slot!.y);
         }
-        if (level === 3) expect(overlaps(l.sensors[0], l.sensors[1])).toBe(false);
+        if (level >= 3) expect(overlaps(l.sensors[0], l.sensors[1])).toBe(false);
         expect(l.door.y + l.door.h).toBeLessThanOrEqual(l.machine.y + l.machine.h);
         if (l.slot) expect(l.door.y).toBeGreaterThanOrEqual(l.slot.y + l.slot.h);
         if (level >= 2) {
@@ -332,8 +332,8 @@ describe('level 3, Both badges', () => {
   const briefs = SEEDS.map((seed) => briefFor(3, new Rng(seed)));
   const mixed = (f: Fixture) => f.p !== f.q;
 
-  it('is the top of the school ladder, named Both badges', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+  it('is the school rung before Either badge, named Both badges', () => {
+    expect(LEVELS.school).toEqual({ min: 1, max: 4 });
     expect(planFor(3).name).toBe('Both badges');
     expect(planFor(2).name).toBe('Choose the sensor');
   });
@@ -431,5 +431,146 @@ describe('level 3, Both badges', () => {
     expect([t.misses, t.hints]).toEqual([1, 0]);
     expect(t.miss()).toBe(true);
     expect([t.misses, t.hints, t.glowing]).toEqual([2, 1, true]);
+  });
+});
+
+describe('level 4, Either badge', () => {
+  const briefs = SEEDS.map((seed) => briefFor(4, new Rng(seed)));
+  const oneBadge = (f: Fixture) => f.p !== f.q;
+  const gateOf = (b: Brief, op: 'AND' | 'OR' | null) => setSlot(b.graph, 0, op);
+
+  it('is named Either badge and is the top school rung', () => {
+    expect(planFor(4).name).toBe('Either badge');
+    expect(LEVELS.school?.max).toBe(4);
+  });
+
+  it('has level 4, two fixed sensors and one empty gate slot offering AND and OR', () => {
+    for (const b of briefs) {
+      expect(b.level).toBe(4);
+      const list = slots(b.graph);
+      expect(list).toEqual([{ index: 0, kind: 'gate', value: null }]);
+      expect(choicesFor(b, list[0])).toEqual([...OPS]);
+      expect(b.props[0]).not.toBe(b.props[1]);
+      expect(b.graph.kind).toBe('gate');
+      if (b.graph.kind !== 'gate') continue;
+      expect(b.graph.a).toEqual({ kind: 'sensor', prop: b.props[0], fixed: true });
+      expect(b.graph.b).toEqual({ kind: 'sensor', prop: b.props[1], fixed: true });
+    }
+  });
+
+  it('has four fixtures, one per tuple, with distinct species and colors', () => {
+    for (const b of briefs) {
+      expect(b.fixtures).toHaveLength(4);
+      expect(b.fixtures.map((f) => `${f.p}${f.q}`).sort()).toEqual(['00', '01', '10', '11']);
+      expect(new Set(b.fixtures.map((f) => f.species)).size).toBe(4);
+      expect(new Set(b.fixtures.map((f) => f.color)).size).toBe(4);
+    }
+  });
+
+  it('the same seed gives the same brief, and seeds cover all three pairs', () => {
+    for (const seed of [0, 5, 77, 199])
+      expect(briefFor(4, new Rng(seed))).toEqual(briefFor(4, new Rng(seed)));
+    expect(new Set(briefs.map(pairKey))).toEqual(new Set(PAIRS.map((p) => p.join('-'))));
+  });
+
+  it('the sign follows the OR truth table row by row', () => {
+    for (const b of briefs) {
+      const row = (p: Bit, q: Bit) =>
+        wanted(
+          b.fixtures.find((f) => f.p === p && f.q === q)!,
+          b,
+        );
+      expect(row(0, 0)).toBe(false);
+      expect(row(0, 1)).toBe(true);
+      expect(row(1, 0)).toBe(true);
+    }
+  });
+
+  it('the sign wants a friend with both badges (11 is true)', () => {
+    for (const b of briefs) {
+      expect(
+        wanted(
+          b.fixtures.find((f) => f.p === 1 && f.q === 1)!,
+          b,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it('solutions is exactly the OR filling', () => {
+    for (const b of briefs) {
+      const sols = solutions(b);
+      expect(sols).toHaveLength(1);
+      expect(slots(sols[0])[0].value).toBe('OR');
+      expect(check(gateOf(b, 'OR'), b)).toEqual({ status: 'pass' });
+    }
+  });
+
+  it('AND fails exactly the two one-badge rows', () => {
+    for (const b of briefs) {
+      const v = check(gateOf(b, 'AND'), b);
+      expect(v.status).toBe('fail');
+      if (v.status !== 'fail') continue;
+      expect(v.rows).toHaveLength(2);
+      expect(v.rows.every((i) => oneBadge(b.fixtures[i]))).toBe(true);
+    }
+  });
+
+  it('check returns incomplete before fail and does not depend on fixture order', () => {
+    for (const b of briefs) {
+      expect(check(b.graph, b)).toEqual({ status: 'incomplete', slot: 0 });
+      const flipped: Brief = { ...b, fixtures: [...b.fixtures].reverse() };
+      expect(check(b.graph, flipped)).toEqual({ status: 'incomplete', slot: 0 });
+      expect(check(gateOf(flipped, 'OR'), flipped)).toEqual({ status: 'pass' });
+      const andRows = (br: Brief) => {
+        const v = check(gateOf(br, 'AND'), br);
+        return v.status === 'fail' ? v.rows.map((i) => `${br.fixtures[i].p}${br.fixtures[i].q}`).sort() : [];
+      };
+      expect(andRows(flipped)).toEqual(andRows(b));
+      expect(andRows(b)).toEqual(['01', '10']);
+    }
+  });
+
+  it('help press 1 runs a one-badge friend from empty, AND and OR; press 2 installs a passing OR', () => {
+    for (const b of briefs.slice(0, 80)) {
+      for (const g of [b.graph, gateOf(b, 'AND'), gateOf(b, 'OR')]) {
+        const first = helpFor(g, b, 1);
+        expect(first.kind).toBe('run');
+        if (first.kind === 'run') expect(oneBadge(b.fixtures[first.fixture])).toBe(true);
+        const second = helpFor(g, b, 2);
+        expect(second.kind).toBe('install');
+        if (second.kind === 'install') {
+          expect(slots(second.graph)[0].value).toBe('OR');
+          expect(check(second.graph, b).status).toBe('pass');
+        }
+      }
+    }
+  });
+
+  it('the ghost finger from the start sends, picks OR and reaches a passing Check', () => {
+    for (const b of briefs.slice(0, 80)) {
+      const none = b.fixtures.map(() => false);
+      const m1 = nextMove(b, b.graph, none);
+      expect(m1).toHaveProperty('send');
+      const sent = none.map((_, i) => 'send' in m1 && i === m1.send);
+      const m2 = nextMove(b, b.graph, sent);
+      expect(m2).toEqual({ pick: 'OR' });
+      const filled = setSlot(b.graph, 0, 'OR');
+      expect(nextMove(b, filled, sent)).toEqual({ check: true });
+      expect(check(filled, b).status).toBe('pass');
+    }
+  });
+
+  it('level 3 briefs are unchanged: the sign still asks for AND, and only 11 is wanted', () => {
+    for (const seed of [0, 1, 2, 3, 42, 150]) {
+      const b = briefFor(3, new Rng(seed));
+      expect(b.level).toBe(3);
+      expect(b.target).toMatchObject({ kind: 'gate', op: 'AND' });
+      expect(b.fixtures.filter((f) => wanted(f, b)).map((f) => [f.p, f.q])).toEqual([[1, 1]]);
+      const four = briefFor(4, new Rng(seed));
+      expect(four.target).toMatchObject({ kind: 'gate', op: 'OR' });
+      expect(four.props).toEqual(b.props);
+      expect(four.fixtures).toEqual(b.fixtures);
+    }
   });
 });

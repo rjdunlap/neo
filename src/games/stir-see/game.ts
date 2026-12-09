@@ -8,6 +8,7 @@ import type { View } from '../../engine/view';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { COLORS, CupView, heapArt, outcomeArt, spoonArt } from './art';
+import { SpoonsScene } from './spoons';
 import {
   cupLayout,
   cupOf,
@@ -100,7 +101,7 @@ class StirSee implements Game {
     this.plan = stirPlan(ctx.level);
     this.layout = cupLayout(ctx.view, this.plan.mode);
     const authored = !!ctx.demo || !authoredShown.has(ctx.level);
-    authoredShown.add(ctx.level);
+    if (!ctx.demo) authoredShown.add(ctx.level);
     ctx.stage.addChild(this.background);
     const mode = this.plan.mode;
 
@@ -241,6 +242,9 @@ class StirSee implements Game {
           ? { tap: { on: this.choices[outcomeOf(s.material)] } }
           : { tap: { on: this.cups[0].view } };
       }
+      case 'spoons':
+        // Level 6 is its own scene (`SpoonsScene`).
+        return null;
     }
   }
 
@@ -804,5 +808,6 @@ class StirSee implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new StirSee(ctx);
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); level 6 is its own scene (`spoons.ts`). */
+export const create: GameModule['create'] = (ctx) =>
+  stirPlan(ctx.level).mode === 'spoons' ? new SpoonsScene(ctx) : new StirSee(ctx);

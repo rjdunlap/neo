@@ -11,7 +11,7 @@
 | toddler | 10, 11, 1, 2 |
 | preschool | 2–4 |
 | pre-K | 3–6 |
-| school | 5–9 |
+| school | 5, 6, 7, 8, 9, 12 |
 
 | Level | Plays like |
 | --- | --- |
@@ -26,12 +26,13 @@
 | 9 | Flip a leaning shape to match its outline: a flip makes a mirror that no turn can |
 | 10 | One piece home: one shape is already in the picture; move the other onto its shadow |
 | 11 | Pick the missing piece: one shape is missing; choose it from two in the tray and move it onto its shadow |
+| 12 | Build and keep: arrange shapes into your own picture on the board, then tap the green arrow |
 
 <!-- end generated -->
 
 **Starts as:** one shape home: a house, tree or lamp with one of its two shapes already in place, the other moved onto its shadow (toddler, level 10); then fit two big shapes into a house, tree or boat
 
-**Grows into:** thirty-one pictures across level pools (including two-piece shovel and broom pictures at 1–3), spoken shape names on first pickup for toddler–pre-K, quarter-turn snaps, two triangles making a wall, a four-piece rocket, houseboat, castle, robot, ship or farmhouse, silhouettes with optional help; a house wall built from one square or two triangles (7), turning/checking a broken picture (8), and flipping a leaning parallelogram to fix a picture (9)
+**Grows into:** thirty-one pictures across level pools (including two-piece shovel and broom pictures at 1–3), spoken shape names on first pickup for toddler–pre-K, quarter-turn snaps, two triangles making a wall, a four-piece rocket, houseboat, castle, robot, ship or farmhouse, silhouettes with optional help; a house wall built from one square or two triangles (7), turning/checking a broken picture (8), and flipping a leaning parallelogram to fix a picture (9); then building any picture on a blank board, with shapes that snap along edges, and keeping it in the treehouse (12)
 
 ## Design notes
 
@@ -50,3 +51,5 @@ Tap-then-place (levels 1–3): a tray piece can also be placed by tapping it (it
 **Level 10 (toddler, played first), one piece home:** one of level 1's two-shape pictures (house, tree, lamp, tent, shovel or broom) starts with one of its shapes already in place, and the other waits alone in the tray the right way up. A drop within about 110 of its shadow snaps it home (the other levels take about 76); a tap on the shape and then on the shadow places it too, as at levels 1–3. A drop anywhere else simply returns it, with no boing and no miss, so the round always finishes; the help hand glows the shadow and counts as help. The shape still says its name when first picked up. It is listed in `entryLevels`, so a saved level 10 carried into preschool starts that band at its easiest level.
 
 **Level 11 (toddler, after level 10), pick the missing piece:** the same two-shape pictures start with one shape in place, but the tray holds two shapes: the one that finishes the picture and one plainly different wrong one, both the right way up. The wrong shape is never the same shape, never its look-alike (a roof and a right triangle are both spoken "a triangle"; a rectangle and a trapezoid share a long flat side) and never the school band's parallelogram (`DECOYS`). The right shape snaps home from within about 110, and tap-then-place works too. Dropping the wrong shape on the shadow bounces it back with a boing and a miss and the spoken hint "That shape does not fit the house…"; after two such drops, or on the help hand, the right shape is held and its shadow glows. Nothing is held at the start, so the ring never points at the answer before she chooses. Each shape says its name when first picked up, which is the comparison the level asks for. It is listed in `entryLevels` with level 10.
+
+**Level 12 (school, after level 9), Build and keep** ([definition](../definitions/tangram-town-build-and-keep.md)): a blank cream mat and four reusable stacks in the tray (pink square, teal roof, yellow right triangle and a seeded purple rectangle, trapezoid or parallelogram). A shape dragged onto the board, or tapped on its stack (it lands on the emptiest spot), stays there and a fresh one waits on its stack, up to twelve on the board. A dropped shape is kept on the board and pulled flush against the nearest facing edge of another shape, sliding to line up a middle or an end, or onto a nearby corner, whichever moves it least (`snapPlacement` in `logic.ts`: 22 units across, 26 along or corner to corner); away from every edge it stays where it landed, and overlapping is allowed. Tapping a placed shape picks it (the blue ring); the blue arrow turns it and the purple arrows (in the help button's place, since nothing here is wrong) mirror it. Dragged back down to the tray, a shape leaves the board. The green arrow (in the check's place) asks for at least two shapes, with no miss, then finishes with no misses or hints and hands the shell a `TangramCreation` (`medium: 'tangram'`, up to twelve shapes as board fractions with turns and a kept-only-when-true flip), which the celebration offers for the treehouse picture board. The mode lives in `build-game.ts` beside `game.ts`; the ghost finger builds a little house (square, then a roof that snaps onto it) and finishes.

@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
+import { drawTable } from './table';
 import { ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { nextSpot, routeStep } from '../../couch/focus';
@@ -7,6 +8,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
+import { toolIcon } from '../../art/tool-icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   flowersIn,
@@ -56,7 +58,7 @@ class TilePairs implements Game {
   readonly hintButton = new Container();
   readonly shuffleButton = new Container();
   readonly peekButton = new Container();
-  private readonly peekLabel = label('Peek', 24);
+  private readonly peekLabel = label('Peek', 21);
   private peeking = false;
   nodes: ReturnType<typeof tileArt>[] = [];
   private readonly peekPictures = new Container<Container>();
@@ -64,6 +66,8 @@ class TilePairs implements Game {
   private readonly look: number;
   private history: Snapshot[] = [];
   private readonly ring = new Graphics();
+  /** The games table and felt mat behind the board (scenery only). */
+  private readonly table = new Graphics();
   private readonly tally = label('', 30);
   private readonly help = label('Clear the top · open a left or right side', 23, ink, '500');
   private readonly held = new HeldDirection();
@@ -91,14 +95,19 @@ class TilePairs implements Game {
     this.mask = fullMask(this.tiles);
     this.ring.eventMode = this.tally.eventMode = this.help.eventMode = 'none';
     this.peekPictures.eventMode = 'none';
-    ctx.stage.addChild(this.board, this.peekPictures, this.ring, this.tally, this.help);
-    for (const [node, text, act] of [
-      [this.undoButton, label('Undo ↶', 24), () => this.undo()],
-      [this.hintButton, label('Hint ◇', 24), () => this.askForHint()],
-      [this.shuffleButton, label('Shuffle ↺', 24), () => this.restart()],
-      [this.peekButton, this.peekLabel, () => this.togglePeek()],
+    this.table.eventMode = 'none';
+    ctx.stage.addChild(this.table, this.board, this.peekPictures, this.ring, this.tally, this.help);
+    for (const [node, text, kind, act] of [
+      [this.undoButton, label('Undo', 21), 'undo', () => this.undo()],
+      [this.hintButton, label('Hint', 21), 'hint', () => this.askForHint()],
+      [this.shuffleButton, label('Shuffle', 21), 'shuffle', () => this.restart()],
+      [this.peekButton, this.peekLabel, 'peek', () => this.togglePeek()],
     ] as const) {
-      node.addChild(tile(160, 100, 'purple'), text);
+      // A cut-paper picture on a cream badge above the word, so each button reads without reading.
+      const icon = toolIcon(kind, 50);
+      icon.y = -15;
+      text.y = 31;
+      node.addChild(tile(160, 100, 'purple'), icon, text);
       node.hitArea = new Rectangle(-80, -50, 160, 100);
       node.visible = this.touch;
       onTap(node, act);
@@ -165,6 +174,19 @@ class TilePairs implements Game {
     this.tally.position.set(v.w / 2, 66);
     this.help.position.set(v.w / 2, 104);
     this.buttons.forEach((n, i) => n.position.copyFrom(frame.buttons[i]));
+    const xs = frame.tiles.map((t) => frame.board.x + t.x);
+    const ys = frame.tiles.map((t) => frame.board.y + t.y);
+    drawTable(
+      this.table,
+      v,
+      {
+        left: Math.min(...xs) - 54,
+        top: Math.min(...ys) - 54,
+        right: Math.max(...xs) + 58,
+        bottom: Math.max(...ys) + 60,
+      },
+      frame.buttons[0].y - 50,
+    );
     this.draw();
   }
   private draw() {

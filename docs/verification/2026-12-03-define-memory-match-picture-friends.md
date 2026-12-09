@@ -1,0 +1,5 @@
+# 2026-12-03 — Define Memory Match Picture friends, a face-up toddler entry (PR #2725)
+
+**Changed:** Defined the Memory Match dive's first sketch in `docs/definitions/memory-match-picture-friends.md`: level 15, a toddler entry with a high ID (`entryLevels: [15]`, toddler `{ min: 1, max: 15, order: [15, 1] }`, preschool unchanged). Two face-up picture pairs from level 1's seeded deck; tap a picture, then its identical friend; a different picture is a miss that names both and flips nothing; two misses glow the friend through the existing `hintPartner`. Marked the dive row defined, added the docs map line and the build line to Next ten. This is the afternoon refill's (#2719) define line.
+**Ran:** `node scripts/check-links.mjs`, `git diff --check` and the docs tests (`npx vitest run scripts/ready.test.mjs scripts/verification.test.mjs scripts/docs-map.test.mjs`). Checked `knownMismatch`, `hintPartner`, `nextCard` and the band helpers in `src/progress/difficulty.ts` on `origin/main` for the claims that they need no change.
+**Not run:** Typecheck, unit, build and browser checks (docs-only tier; no code changed).

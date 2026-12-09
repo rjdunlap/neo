@@ -16,14 +16,17 @@ import {
 } from './logic';
 import { VOICE } from './voice';
 
-it('covers the detailed size, miss and mark lines for levels 1–2', () => {
+it('covers the detailed size, miss and mark lines for levels 1–2 and the school levels 6–7 that reuse them', () => {
   const ids = new Set<string>([
     'game.shadow-play',
     'shadow.start.lit',
     'shadow.start.dark',
+    'shadow.start.school',
     'shadow.next',
     'shadow.hint.done',
     'shadow.done',
+    'shadowtwo.start',
+    'shadowtwo.done',
   ]);
   for (const cutout of CUTOUTS) ids.add(sizeLine(cutout));
   // A miss or a hint is about one rail's cut-out, where it stands and where the outline wants it: gather each such
@@ -62,7 +65,7 @@ it('covers turns, swaps and all five mismatch reasons in the new levels', () => 
   const rng = new Rng(82);
   const steps = new Set<string>();
   const faults = new Set<string>();
-  for (const level of [3, 4]) {
+  for (const level of [3, 4, 5]) {
     for (let i = 0; i < 24; i++) {
       const board = boardFor(level, rng);
       for (const start of openArrangements(

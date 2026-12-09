@@ -21,7 +21,7 @@ export const game: GameModule = {
   region: 'puzzle-peaks',
   challenge: 'logic',
   skills: ['checking that statements are consistent', 'deduction from one settled fact to the next'],
-  bands: ['grownup'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,

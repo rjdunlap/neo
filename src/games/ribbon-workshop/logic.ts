@@ -13,8 +13,10 @@ export const TICKS = 4;
 export const CAPACITY = 6;
 export const HALF = 2;
 export const QUARTER = 1;
+/** A whole card: only level 4 (Three halves) stocks one, so one whole and a half can be built literally. */
+export const WHOLE = 4;
 
-export type Size = typeof HALF | typeof QUARTER;
+export type Size = typeof WHOLE | typeof HALF | typeof QUARTER;
 export interface Piece {
   id: number;
   size: Size;
@@ -41,10 +43,19 @@ export interface RibbonPlan {
   first: readonly GiftCase[];
   /** Gift 2 is this case (the snip gift), or null to pick another from `first`. */
   second: GiftCase | null;
+  /**
+   * Level 4 only: each gift's tag by name (its instruction `ribbonlong.ask.<name>` and its written tag in `LONG_WRITTEN`).
+   * Levels 1–3 leave it out and name the tag from `AMOUNTS` and `WRITTEN`.
+   */
+  tags?: { first: LongTag; second: LongTag };
 }
+/** Level 4's two names for one length past one whole. */
+export type LongTag = 'threeHalves' | 'oneAndHalf';
+export const LONG_WRITTEN: Record<LongTag, string> = { threeHalves: '3⁄2', oneAndHalf: '1½' };
 
 const H = HALF,
-  Q = QUARTER;
+  Q = QUARTER,
+  W = WHOLE;
 export const PLANS: Record<number, RibbonPlan> = {
   1: {
     name: 'A whole ribbon',
@@ -76,16 +87,33 @@ export const PLANS: Record<number, RibbonPlan> = {
       { target: 3, tray: [Q, Q, Q, Q] },
     ],
   },
+  // Past the end of the spool: three halves, then the same length named one and a half with a whole card. The bench's
+  // six ticks are exactly three halves, so a fourth half is refused (free). See docs/definitions/ribbon-workshop-three-halves.md.
+  4: {
+    name: 'Three halves',
+    snip: false,
+    tags: { first: 'threeHalves', second: 'oneAndHalf' },
+    second: { target: 6, tray: [W, H, Q, Q] },
+    first: [
+      { target: 6, tray: [H, H, H, H] },
+      { target: 6, tray: [H, H, H, Q, Q] },
+      { target: 6, tray: [H, H, Q, Q, Q, Q] },
+    ],
+  },
 };
 /** The levels that compose a gift's ribbon from a tray. Level 6 (Whole Switch) has its own small model below. */
-export const GIFT_LEVELS = [1, 2, 3] as const;
-/** Whole Switch. IDs 4 (Three halves) and 5 (Five sixths) are reserved and undefined. */
+export const GIFT_LEVELS = [1, 2, 3, 4] as const;
+/** Three halves: the gift scene with a target past one whole. */
+export const LONG_LEVEL = 4;
+/** Five sixths: compose five sixths on a 6-tick scale with full-size tiles, splitting halves/thirds and optional marks. */
+export const SIXTHS_LEVEL = 5;
+/** Whole Switch. */
 export const SWITCH_LEVEL = 6;
 /** Ribbon Cases: two gifts share one tray, then the order changes. Its model is at the end of this file. */
 export const CASES_LEVEL = 7;
 /** How Many Pieces Fit?: measure a three-quarter ribbon with half-spool pieces. Its model is at the end of this file. */
 export const FIT_LEVEL = 8;
-export const LEVEL_IDS = [...GIFT_LEVELS, SWITCH_LEVEL, CASES_LEVEL, FIT_LEVEL] as const;
+export const LEVEL_IDS = [...GIFT_LEVELS, SIXTHS_LEVEL, SWITCH_LEVEL, CASES_LEVEL, FIT_LEVEL] as const;
 export const planFor = (level: number): RibbonPlan => PLANS[level] ?? PLANS[1];
 
 /** The tag's name for a target, also the instruction's line: `ribbon.ask.<amount>`. */
@@ -97,6 +125,23 @@ export const AMOUNTS: Record<number, 'quarter' | 'half' | 'threeQuarters' | 'who
 };
 /** The written fraction on the tag and the cards. */
 export const WRITTEN: Record<number, string> = { 1: '¼', 2: '½', 3: '¾', 4: '1' };
+
+/** Gift `i`'s tag name at level 4, or null at levels 1–3. */
+export const longTag = (plan: RibbonPlan, i: number): LongTag | null =>
+  plan.tags ? (i === 0 ? plan.tags.first : plan.tags.second) : null;
+/** The instruction for gift `i` (0 or 1 in the full round) of a plan. */
+export function askLine(plan: RibbonPlan, i: number, target: number): string {
+  const tag = longTag(plan, i);
+  return tag ? `ribbonlong.ask.${tag}` : `ribbon.ask.${AMOUNTS[target]}`;
+}
+/** The written tag for gift `i` of a plan. */
+export function tagWritten(plan: RibbonPlan, i: number, target: number): string {
+  const tag = longTag(plan, i);
+  return tag ? LONG_WRITTEN[tag] : WRITTEN[target];
+}
+/** The line a made gift says: `ribbon.made.<key>` at levels 1–3, `ribbonlong.made.<key>` past one whole. */
+export const madeLine = (plan: RibbonPlan, pieces: readonly Piece[]) =>
+  `${plan.tags ? 'ribbonlong' : 'ribbon'}.made.${compositionKey(pieces)}`;
 
 export function startState(c: GiftCase): RibbonState {
   return { tray: c.tray.map((size, id) => ({ id, size })), bench: [], nextId: c.tray.length };
@@ -132,11 +177,11 @@ export function judge(s: RibbonState, target: number): Verdict {
   return t === target ? 'right' : t < target ? 'short' : 'long';
 }
 
-/** The bench's pieces as a multiset, longest first: 'hq' is a half and a quarter. Names the composition line `ribbon.made.<key>`. */
+/** The bench's pieces as a multiset, longest first: 'hq' is a half and a quarter, 'wh' a whole and a half. Names the composition line `ribbon.made.<key>`. */
 export const compositionKey = (pieces: readonly Piece[]) =>
-  pieces
-    .map((p) => (p.size === HALF ? 'h' : 'q'))
-    .sort()
+  [...pieces]
+    .sort((a, b) => b.size - a.size)
+    .map((p) => (p.size === WHOLE ? 'w' : p.size === HALF ? 'h' : 'q'))
     .join('');
 
 /** Every action from a state, in the solver's preference order: places in tray order, snips in tray order, returns from the end. An overfull bench offers only returns, since nothing added can help. */
@@ -906,5 +951,205 @@ export class FitBench {
     this.history = [];
     if (this.tag === 1) this.state = fitStart();
     else this.choice = null;
+  }
+}
+
+/*
+ * Level 5, Five sixths: compose five sixths on a 6-tick scale (600 design units per whole), using a unified 4x2 grid
+ * of full-size tiles (placed tiles stay in the grid with an "On ribbon" mark and position marker). Scissors split a
+ * tray half into three sixths or a tray third into two sixths. See docs/definitions/ribbon-workshop-five-sixths.md.
+ */
+
+export const SIXTHS_WHOLE = 6;
+export const SIXTHS_TARGET = 5;
+export const SIXTHS_HALF = 3;
+export const SIXTHS_THIRD = 2;
+export const SIXTHS_SIXTH = 1;
+export type SixthsSize = typeof SIXTHS_HALF | typeof SIXTHS_THIRD | typeof SIXTHS_SIXTH;
+
+/** Gift 1 (half, third, three sixths) and Gift 2 (two halves) in fixed order. */
+export const SIXTHS_STOCKS: readonly (readonly SixthsSize[])[] = [
+  [SIXTHS_HALF, SIXTHS_THIRD, SIXTHS_SIXTH, SIXTHS_SIXTH, SIXTHS_SIXTH],
+  [SIXTHS_HALF, SIXTHS_HALF],
+];
+
+/** Design geometry for Five sixths (600 units per whole = 100 units per sixth). */
+export const SIXTHS_WHOLE_W = 600;
+export const SIXTHS_TICK = 100;
+export const SIXTHS_RAIL_X = 140;
+export const SIXTHS_TILE_SIZE = 124;
+export const SIXTHS_TILE_XS = [190, 326, 462, 598] as const;
+export const SIXTHS_TILE_YS = [536, 674] as const;
+export const SIXTHS_CONTROL_X = 774;
+
+export interface SixthsSlot {
+  readonly id: number;
+  readonly size: SixthsSize;
+  readonly onBench: boolean;
+}
+export interface SixthsState {
+  /** All pieces in stable display order for the 4x2 tile grid. */
+  readonly slots: readonly SixthsSlot[];
+  /** Ordered piece IDs currently on the bench (preserves play order). */
+  readonly bench: readonly number[];
+  readonly nextId: number;
+}
+
+export function sixthsStart(stock: readonly SixthsSize[] = SIXTHS_STOCKS[0]): SixthsState {
+  return {
+    slots: stock.map((size, id) => ({ id, size, onBench: false })),
+    bench: [],
+    nextId: stock.length,
+  };
+}
+
+export const sixthsBenchPieces = (s: SixthsState): SixthsSlot[] =>
+  s.bench.map((id) => s.slots.find((p) => p.id === id)!);
+
+export const sixthsTrayPieces = (s: SixthsState): SixthsSlot[] => s.slots.filter((p) => !p.onBench);
+
+export const sixthsBenchTotal = (s: SixthsState): number =>
+  s.bench.reduce((sum, id) => sum + s.slots.find((p) => p.id === id)!.size, 0);
+
+export const sixthsCanSnip = (s: SixthsState): boolean =>
+  s.slots.some((p) => !p.onBench && p.size > SIXTHS_SIXTH);
+
+/** Center coordinates for tile slot `index` (0..7) in the 4x2 grid. */
+export function sixthsGridPos(index: number): { row: number; col: number; x: number; y: number } {
+  const col = index % 4;
+  const row = Math.floor(index / 4);
+  return {
+    row,
+    col,
+    x: SIXTHS_TILE_XS[col] + SIXTHS_TILE_SIZE / 2,
+    y: SIXTHS_TILE_YS[Math.min(row, 1)],
+  };
+}
+
+/** Apply place, return or snip on Level 5; null when invalid or refused (> 1 whole bench). */
+export function sixthsApply(s: SixthsState, a: Action): SixthsState | null {
+  if (a.kind === 'place') {
+    const p = s.slots.find((q) => q.id === a.id && !q.onBench);
+    if (!p || sixthsBenchTotal(s) + p.size > SIXTHS_WHOLE) return null;
+    return {
+      ...s,
+      slots: s.slots.map((q) => (q.id === p.id ? { ...q, onBench: true } : q)),
+      bench: [...s.bench, p.id],
+    };
+  }
+  if (a.kind === 'return') {
+    const p = s.slots.find((q) => q.id === a.id && q.onBench);
+    if (!p) return null;
+    return {
+      ...s,
+      slots: s.slots.map((q) => (q.id === p.id ? { ...q, onBench: false } : q)),
+      bench: s.bench.filter((id) => id !== p.id),
+    };
+  }
+  const idx = s.slots.findIndex((q) => q.id === a.id && !q.onBench);
+  if (idx < 0 || s.slots[idx].size === SIXTHS_SIXTH) return null;
+  const count = s.slots[idx].size;
+  const sixths: SixthsSlot[] = Array.from({ length: count }, (_, k) => ({
+    id: s.nextId + k,
+    size: SIXTHS_SIXTH,
+    onBench: false,
+  }));
+  return {
+    ...s,
+    slots: [...s.slots.slice(0, idx), ...sixths, ...s.slots.slice(idx + 1)],
+    nextId: s.nextId + count,
+  };
+}
+
+export function sixthsJudge(s: SixthsState): Verdict {
+  if (!s.bench.length) return 'empty';
+  const t = sixthsBenchTotal(s);
+  return t === SIXTHS_TARGET ? 'right' : t < SIXTHS_TARGET ? 'short' : 'long';
+}
+
+/** Multiset key for a five-sixths bench, longest first: ht, hss, tsss, sssss. */
+export const sixthsCompositionKey = (pieces: readonly { size: SixthsSize }[]): string =>
+  [...pieces]
+    .sort((a, b) => b.size - a.size)
+    .map((p) => (p.size === SIXTHS_HALF ? 'h' : p.size === SIXTHS_THIRD ? 't' : 's'))
+    .join('');
+
+/** Outgoing actions in tie-break order: place, then snip, then return (last placed first). */
+export function sixthsActions(s: SixthsState): Action[] {
+  const out: Action[] = [];
+  const t = sixthsBenchTotal(s);
+  for (const p of s.slots)
+    if (!p.onBench && t + p.size <= SIXTHS_WHOLE) out.push({ kind: 'place', id: p.id });
+  for (const p of s.slots) if (!p.onBench && p.size > SIXTHS_SIXTH) out.push({ kind: 'snip', id: p.id });
+  for (const id of [...s.bench].reverse()) out.push({ kind: 'return', id });
+  return out;
+}
+
+const sixthsCanonicalKey = (s: SixthsState): string => {
+  const tray = s.slots
+    .filter((p) => !p.onBench)
+    .map((p) => p.size)
+    .sort((a, b) => b - a)
+    .join('');
+  const bench = s.slots
+    .filter((p) => p.onBench)
+    .map((p) => p.size)
+    .sort((a, b) => b - a)
+    .join('');
+  return `${tray}|${bench}`;
+};
+
+/** Exact shortest path (fewest place/return/snip actions) to bench sum === 5, preferring place on ties. */
+export function sixthsSolve(s: SixthsState): Action[] | null {
+  if (sixthsBenchTotal(s) === SIXTHS_TARGET) return [];
+  const queue: { s: SixthsState; path: Action[] }[] = [{ s, path: [] }];
+  const seen = new Set<string>([sixthsCanonicalKey(s)]);
+  for (let head = 0; head < queue.length; head++) {
+    const node = queue[head];
+    for (const a of sixthsActions(node.s)) {
+      const next = sixthsApply(node.s, a);
+      if (!next) continue;
+      const path = [...node.path, a];
+      if (sixthsBenchTotal(next) === SIXTHS_TARGET) return path;
+      const key = sixthsCanonicalKey(next);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      queue.push({ s: next, path });
+    }
+  }
+  return null;
+}
+
+export function sixthsHint(s: SixthsState): Hint | null {
+  if (sixthsJudge(s) === 'right') return { kind: 'check' };
+  return sixthsSolve(s)?.[0] ?? null;
+}
+
+/** One gift in Five sixths with exact-state undo stack. */
+export class SixthsBench {
+  state: SixthsState;
+  private readonly history: SixthsState[] = [];
+  constructor(readonly stock: readonly SixthsSize[]) {
+    this.state = sixthsStart(stock);
+  }
+  act(a: Action): boolean {
+    const next = sixthsApply(this.state, a);
+    if (!next) return false;
+    this.history.push(this.state);
+    this.state = next;
+    return true;
+  }
+  undo(): boolean {
+    const prev = this.history.pop();
+    if (!prev) return false;
+    this.state = prev;
+    return true;
+  }
+  get canUndo(): boolean {
+    return this.history.length > 0;
+  }
+  restart() {
+    this.history.length = 0;
+    this.state = sixthsStart(this.stock);
   }
 }

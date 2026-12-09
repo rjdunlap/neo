@@ -9,16 +9,21 @@ import type { Game, GameContext, TouchIntent } from '../types';
 import { drawBackground } from './art';
 import { dinoCutout, lengthCue, startPost } from './dino-art';
 import {
-  DINOS,
   dinoHit,
   dinoLayout,
   dinoLen,
   dinoLines,
   dinoOrder,
+  dinoEndLine,
+  dinoPackOf,
+  dinoSpanM,
+  MIX_DEALS,
   dinoWrongWord,
   laneDrop,
+  sizePlan,
   waitingNoses,
   type DinoLayout,
+  type DinoPack,
 } from './logic';
 
 interface Cutout {
@@ -45,6 +50,10 @@ export class DinoParade implements Game {
   private readonly cue = new Graphics();
   private readonly layer = new Container();
   private readonly lines: [number[], number[]];
+  /** The painted pack: level 18's four, level 19's second four, or level 20's swan and three. */
+  private readonly pack: DinoPack;
+  /** The metres the yard spans: the pack's longest, or 26 for level 21's dealt mix. */
+  private readonly spanM: number;
   /** A seed per line, so a resize deals the same scattered noses on the new layout. */
   private readonly seeds: [number, number];
   private view: View;
@@ -66,6 +75,10 @@ export class DinoParade implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
+    const plan = sizePlan(ctx.level);
+    // Level 21 deals a new four from both packs each round; the others read their fixed pack.
+    this.pack = plan.dinoMix ? ctx.rng.pick(MIX_DEALS) : dinoPackOf(plan);
+    this.spanM = dinoSpanM(plan, this.pack);
     this.lay = dinoLayout(this.view);
     this.lines = dinoLines(ctx.rng);
     this.seeds = [ctx.rng.int(1, 1e9), ctx.rng.int(1, 1e9)];
@@ -92,11 +105,11 @@ export class DinoParade implements Game {
     return this.cutouts.filter((c) => c.lane === null);
   }
   private len(dino: number) {
-    return dinoLen(dino, this.lay);
+    return dinoLen(dino, this.lay, this.pack, this.spanM);
   }
   /** Units a metre on this layout, so heights share the lengths' scale. */
   private perM() {
-    return this.lay.span / DINOS[DINOS.length - 1].m;
+    return this.lay.span / this.spanM;
   }
 
   /** Builds this line's cutouts at their waiting noses (or their lanes, after a resize). */
@@ -104,10 +117,10 @@ export class DinoParade implements Game {
     const keep = new Map(this.cutouts.map((c) => [c.dino, c.lane]));
     this.clear();
     const line = this.lines[this.lineNo],
-      noses = waitingNoses(new Rng(this.seeds[this.lineNo]), line, this.lay);
+      noses = waitingNoses(new Rng(this.seeds[this.lineNo]), line, this.lay, this.pack, this.spanM);
     line.forEach((dino, row) => {
       const len = this.len(dino),
-        node = dinoCutout(DINOS[dino].id, len, this.perM(), this.lay.band),
+        node = dinoCutout(this.pack[dino].id, len, this.perM(), this.lay.band),
         hit = dinoHit(len, this.lay.band),
         lane = keep.get(dino) ?? null;
       node.hitArea = new Rectangle(hit.x, hit.y, hit.w, hit.h);
@@ -148,7 +161,7 @@ export class DinoParade implements Game {
   private sayName(dino: number) {
     if (this.clock - this.lastName < 3) return;
     this.lastName = this.clock;
-    void this.ctx.say(`sizedino.name.${DINOS[dino].id}`);
+    void this.ctx.say(`sizedino.name.${this.pack[dino].id}`);
   }
   private rock(node: Container) {
     const body = node.children[0];
@@ -206,7 +219,7 @@ export class DinoParade implements Game {
     void this.ctx.say(
       dinoWrongWord(this.lineNo) === 'longer' ? 'sizedino.wrongShort' : 'sizedino.wrongLong',
       {
-        dino: DINOS[c.dino].name,
+        dino: this.pack[c.dino].name,
       },
     );
     void this.ctx.tw.wait(1.1).then(() => {
@@ -279,7 +292,7 @@ export class DinoParade implements Game {
         }
         this.done = true;
         this.draw();
-        void this.ctx.say('sizedino.birds');
+        void this.ctx.say(dinoEndLine(sizePlan(this.ctx.level)));
         void this.ctx.tw.wait(2.8).then(() => this.ctx.finish({ misses: this.misses, hints: this.hints }));
       });
   }

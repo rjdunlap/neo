@@ -35,7 +35,7 @@ export const lifeStoryLab: GameModule = {
   touchDemo: true,
   coplayHint: 'One of you slides the ribbon while the other says "stop!" at a new picture, then swap.',
   offScreen: {
-    all: 'Draw the egg, the caterpillar, the chrysalis and the butterfly together, and talk about which was the biggest change.',
+    all: 'Draw the egg, the caterpillar, the chrysalis and the butterfly together, and talk about which was the biggest change. Older children can add the grasshopper’s three stages beside it.',
   },
   hubIcon: () => placePicture('life-story-lab'),
   sticker,

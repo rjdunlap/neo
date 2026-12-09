@@ -239,14 +239,14 @@ describe('Festival Signals: briefs, bands and the ghost finger', () => {
     }
   });
 
-  it('orders the grown-up band 3, 9, 8, leaves school alone and names the two levels by ID', () => {
-    expect(levelsInOrder(rangeFor(LEVELS, 'grownup'))).toEqual([3, 9, 8]);
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 3 });
+  it('orders the grown-up band 3, 4, 9, 8, keeps the flat levels out of school and names the two levels by ID', () => {
+    expect(levelsInOrder(rangeFor(LEVELS, 'grownup'))).toEqual([3, 4, 9, 8]);
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 4 });
     expect(sortingMachine.bands).toEqual(['school', 'grownup']);
     expect(sortingMachine.describeLevel(8)).toBe('Festival Signals');
     expect(sortingMachine.describeLevel(9)).toBe('Fix the lantern');
-    expect([1, 2, 3, 8, 9].map((l) => planFor(l).level)).toEqual([1, 2, 3, 8, 9]);
-    expect([1, 2, 3, 8, 9].map(isFlat)).toEqual([false, false, false, true, true]);
+    expect([1, 2, 3, 4, 8, 9].map((l) => planFor(l).level)).toEqual([1, 2, 3, 4, 8, 9]);
+    expect([1, 2, 3, 4, 8, 9].map(isFlat)).toEqual([false, false, false, false, true, true]);
   });
 
   it('plays a whole round with the taps a player uses: both-badges friend, the parts, the wire, Send, Check', () => {

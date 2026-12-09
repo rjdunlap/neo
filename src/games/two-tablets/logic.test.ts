@@ -120,8 +120,8 @@ describe('the cases', () => {
     );
   });
 
-  it('the ladder is three levels for grown-ups with descriptions', () => {
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 3 });
+  it('the ladder is six levels for grown-ups with descriptions', () => {
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 6, order: [1, 2, 3, 6, 4, 5] });
     expect(describeLevel(1)).not.toBe(describeLevel(2));
     expect(describeLevel(2)).not.toBe(describeLevel(3));
   });
@@ -225,7 +225,7 @@ describe('level 3, a new tablet', () => {
     ks.some((k) => def.groups[g].signs.every((s, i) => k[s] === WORDS[w][i]));
 
   it('is grown-up level 3 with new sounds and words, eight sounds distinct', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 3 } });
+    expect(LEVELS.grownup?.min).toBe(1);
     expect(describeLevel(3)).toMatch(/new tablet/i);
     expect(new Set(def.sounds).size).toBe(8);
     expect(def.sounds.some((s) => (SOUNDS as readonly string[]).includes(s))).toBe(false);

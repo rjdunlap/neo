@@ -111,5 +111,79 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'Stir and See: level 1 two spoons and the shimmer, level 3 one miss and one counted hint, level 5 free look, filing first and a wrong tray, phone screenshots, journal entries passed',
     );
   }
-  return { stirSeePlay };
+  /**
+   * Level 6, How many spoons? (docs/definitions/stir-and-see-spoons.md), on an upright phone: the authored 3-scoop pair,
+   * salt until some stays, the sugar spoon waiting for the guess, ten sugar spoons that all vanish, then one wrong number
+   * card (one miss), the same card again (no more), a second wrong card's counting glow (one hint), and the right card.
+   */
+  async function stirSeeSpoons() {
+    const settle = async () => {
+      await page.waitForTimeout(250);
+      await page.waitForFunction(() => neo.scene.finished || !neo.scene.game.busy, null, { timeout: 30000 });
+      await page.waitForTimeout(150);
+    };
+    const tapOn = async (expr) => {
+      await page.evaluate((expr) => kit.tapOn(eval(expr)), expr);
+      await settle();
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const r = neo.scene.game.round;
+        return {
+          phase: r.phase,
+          salt: r.cups.salt,
+          sugar: r.cups.sugar,
+          cards: r.cards,
+          misses: neo.scene.game.misses,
+          hints: neo.scene.game.hints,
+        };
+      });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('stir-see', 6);
+    await settle();
+    assert.deepEqual(await page.evaluate(() => neo.scene.game.round.plan), { scoops: 3, first: 'salt' });
+    assert.equal(await page.evaluate(() => neo.scene.instruction?.id), 'stirsee.spoons.instruct.salt');
+    await tapOn('neo.scene.game.spoons.sugar');
+    assert.equal((await state()).sugar.dissolved.sugar ?? 0, 0, 'the sugar spoon waits its turn');
+    for (let i = 0; i < 4; i++) await tapOn('neo.scene.game.spoons.salt');
+    let s = await state();
+    assert.equal(s.salt.dissolved.salt, 3, 'three salt spoons vanish in three scoops');
+    assert.deepEqual(s.salt.heap, [{ material: 'salt', spoons: 1 }], 'the fourth stays on the bottom');
+    assert.equal(s.phase, 'guess');
+    await screenshot('stir-see-6-salt-phone');
+    await tapOn('neo.scene.game.cards[2]');
+    for (let i = 0; i < 10; i++) await tapOn('neo.scene.game.spoons.sugar');
+    s = await state();
+    assert.deepEqual([s.sugar.dissolved.sugar, s.sugar.heap], [10, []], 'ten sugar spoons all vanish');
+    assert.equal(s.phase, 'count');
+    assert.deepEqual([s.misses, s.hints], [0, 0], 'spoons and the guess count nothing');
+    await screenshot('stir-see-6-count-phone');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(600);
+    await screenshot('stir-see-6-count-phone-sideways');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    const wrong = s.cards.findIndex((n) => n !== 3);
+    await tapOn(`neo.scene.game.cards[${wrong}]`);
+    assert.deepEqual(await state().then((x) => [x.misses, x.hints]), [1, 0], 'a wrong card is one miss');
+    await tapOn(`neo.scene.game.cards[${wrong}]`);
+    assert.deepEqual(
+      await state().then((x) => [x.misses, x.hints]),
+      [1, 1],
+      'again: no new miss, the counting glow',
+    );
+    await tapOn(`neo.scene.game.cards[${s.cards.indexOf(3)}]`);
+    await finished('stir-see');
+    const last = await page.evaluate(() => kit.store.stats('stir-see').history.at(-1));
+    assert.deepEqual([last.misses, last.hints], [1, 1]);
+    const found = await page.evaluate(() => kit.store.data.journal.found);
+    assert.ok(found.includes('stir-see:only-so-much'), 'only so much salt joins the journal');
+    log(
+      'Stir and See level 6: salt until some stays, the guess, ten sugar spoons, one miss and one counted hint, phone screenshots, journal entry passed',
+    );
+  }
+  return { stirSeePlay, stirSeeSpoons };
 }

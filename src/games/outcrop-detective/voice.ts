@@ -1,4 +1,15 @@
-import type { Card, Contact, Cross, HintStep, LookId, Reason, RecordState, Ribbon, Rock } from './logic.ts';
+import type {
+  Card,
+  Contact,
+  Cross,
+  Drift,
+  HintStep,
+  LookId,
+  Reason,
+  RecordState,
+  Ribbon,
+  Rock,
+} from './logic.ts';
 
 /**
  * Every line whole, with no slot, so each gets a rendered clip. The `*Line` helpers below map the round's events to
@@ -146,6 +157,62 @@ const LINES = {
   'outcrop3.hint.later.X': 'The dark rock cuts the pale rock, so the dark rock came after it.',
   'outcrop3.hint.earlier.X': 'The pale rock cuts the dark rock, so the dark rock came first.',
   'outcrop3.hint.earlier.Y': 'The dark rock cuts the pale rock, so the pale rock came first.',
+  // Level 4 (grown-up), sand on the crossing, C decides: device speech until the clips are rendered.
+  'outcrop4.start':
+    'Two rocks pushed into this cliff, and sand hides where they cross. Can you still tell the one story from what shows?',
+  'outcrop4.why.cut.C': 'In this story the dark rock comes before C, so it couldn’t cut C. Here it cuts C.',
+  'outcrop4.why.pale.cut.C':
+    'In this story the pale rock comes before C, so it couldn’t cut C. Here it cuts C.',
+  'outcrop4.sure.wrong':
+    'Watch what happens if the rocks swap places: that breaks how they meet C. Only one story fits, even with sand on the crossing.',
+  'outcrop4.hint.sure': 'Even with sand on the crossing, look at C. Can only one story fit?',
+  'outcrop4.hint.C.pale': 'C lies over the dark rock, and the pale rock cuts C, so C came between them.',
+  'outcrop4.hint.C.dark': 'C lies over the pale rock, and the dark rock cuts C, so C came between them.',
+  'outcrop4.hint.X.cuts-C': 'The dark rock cuts C, so it came after C.',
+  'outcrop4.hint.Y.cuts-C': 'The pale rock cuts C, so it came after C.',
+  'outcrop4.close.pale':
+    'Case closed! Even with sand on the crossing, the pale rock cuts C while C covers the dark rock, so only this story fits.',
+  'outcrop4.close.dark':
+    'Case closed! Even with sand on the crossing, the dark rock cuts C while C covers the pale rock, so only this story fits.',
+  // Level 5 (grown-up), two drifts and two looks: device speech until the clips are rendered.
+  'outcrop5.start': 'Sand hides two places on this cliff. Make a story that fits what we can see.',
+  'outcrop5.preview.look-cap.X': 'Brush the sand off the top of the dark rock.',
+  'outcrop5.preview.look-cap.Y': 'Brush the sand off the top of the pale rock.',
+  'outcrop5.result.look-cap.X': 'C lies across the top of the dark rock. It stopped under C.',
+  'outcrop5.result.look-cap.Y': 'C lies across the top of the pale rock. It stopped under C.',
+  'outcrop5.result.look-low':
+    'The dark rock cuts A. We knew that already. That doesn’t tell the stories apart.',
+  'outcrop5.again.cap.X': 'Now we can see C lies over the dark rock.',
+  'outcrop5.again.cap.Y': 'Now we can see C lies over the pale rock.',
+  'outcrop5.fit.still': 'This story still fits everything we can see.',
+  'outcrop5.sure.wrong.2': 'This story fits too! Sand hides two places that could tell.',
+  'outcrop5.sure.wrong.cap.X':
+    'This story fits too! The sand on top of the dark rock hides the place that would tell.',
+  'outcrop5.sure.wrong.cap.Y':
+    'This story fits too! The sand on top of the pale rock hides the place that would tell.',
+  'outcrop5.hint.sure.1': 'Sand hides two places. Could either one change the story?',
+  'outcrop5.hint.sure.2': 'There is still sand on the cliff. Could it tell these two stories apart?',
+  'outcrop5.hint.look.1': 'What is under the sand? Either drift could tell.',
+  'outcrop5.hint.look.2': 'What is under the other drift?',
+  'outcrop5.hint.C.after.X': 'C lies over the dark rock, so C came after it.',
+  'outcrop5.hint.C.after.Y': 'C lies over the pale rock, so C came after it.',
+  'outcrop5.hint.Y.cut': 'The pale rock cuts B, so it came after B.',
+  'outcrop5.close.X':
+    'Case closed! The dark rock cuts the pale rock, and C lies over the dark rock. So the pale rock, then the dark rock, then C.',
+  'outcrop5.close.Y':
+    'Case closed! The pale rock cuts the dark rock, and C lies over the pale rock. So the dark rock, then the pale rock, then C.',
+  // Level 6 (grown-up), two rocks apart, no look can decide: device speech until the clips are rendered.
+  'outcrop6.start': 'Two rocks pushed into this cliff. Make a story that fits what we can see.',
+  'outcrop6.sure.wrong': 'This story fits too! Swap the two rocks, and the cliff looks just the same.',
+  'outcrop6.answer.look': 'One more look',
+  'outcrop6.answer.none': 'No look can tell',
+  'outcrop6.close':
+    'Case closed! The two rocks never meet, so nothing on this cliff shows which pushed in first. Both stories fit.',
+  'outcrop6.preview.look-gap': 'Look between the two rocks.',
+  'outcrop6.result.look-gap': 'Plain A and B between them. The two rocks never meet.',
+  'outcrop6.result.same': 'That looks the same in both stories.',
+  'outcrop6.hint.sure': 'Swap the two rock cards and press Play. Does the cliff change?',
+  'outcrop6.hint.decide': 'Do the two rocks meet anywhere? Is any place still hidden?',
 } as const;
 
 export type OutcropLine = keyof typeof LINES;
@@ -170,13 +237,14 @@ type N = 0 | 1 | 2 | 3;
  * pushed in since the last layer; a rock pushes through the layers before it and, at level 3, through the other rock
  * if that one came first.
  */
-export function playLines(r: Ribbon): OutcropLine[] {
+export function playLines(r: Ribbon, opts?: { apart?: boolean }): OutcropLine[] {
   return r.map((c, i): OutcropLine => {
     const before = r.slice(0, i);
     const n = before.filter((b) => !isRock(b)).length as N;
     if (isRock(c)) {
       const other: Rock = c === 'X' ? 'Y' : 'X';
-      if (before.includes(other)) return c === 'X' ? `outcrop3.dark.cross.${n}` : `outcrop3.pale.cross.${n}`;
+      if (!opts?.apart && before.includes(other))
+        return c === 'X' ? `outcrop3.dark.cross.${n}` : `outcrop3.pale.cross.${n}`;
       return c === 'X' ? `outcrop.dark.${n}` : `outcrop3.pale.${n}`;
     }
     let k = i;
@@ -193,13 +261,21 @@ export function whyLine(reason: Reason): OutcropLine {
   if (reason.rule === 'cross') return `outcrop3.why.cross.${reason.later}`;
   if (reason.rock === 'Y') {
     if (reason.rule === 'cut')
-      return reason.first ? 'outcrop3.why.cut.first' : `outcrop3.why.cut.${reason.layer as 'A' | 'B'}`;
+      return reason.first
+        ? 'outcrop3.why.cut.first'
+        : reason.layer === 'C'
+          ? 'outcrop4.why.pale.cut.C'
+          : `outcrop3.why.cut.${reason.layer as 'A' | 'B'}`;
     if (reason.layer === 'C' && reason.last) return 'outcrop3.why.cover.last';
     return `outcrop3.why.cover.${reason.layer as 'B' | 'C'}`;
   }
   if (reason.rule === 'cut') {
     if (reason.first) return 'outcrop.why.cut.first';
-    return reason.layer === 'A' ? 'outcrop.why.cut.A' : 'outcrop.why.cut.B';
+    return reason.layer === 'A'
+      ? 'outcrop.why.cut.A'
+      : reason.layer === 'B'
+        ? 'outcrop.why.cut.B'
+        : 'outcrop4.why.cut.C';
   }
   if (reason.layer === 'C' && reason.last) return 'outcrop.why.cover.last';
   return reason.layer === 'B' ? 'outcrop.why.cover.B' : 'outcrop.why.cover.C';
@@ -231,9 +307,50 @@ export function hintLine3(step: HintStep, cross: Cross | null): OutcropLine {
   return laterOf(cross) === rock ? `outcrop3.hint.later.${rock}` : `outcrop3.hint.earlier.${rock}`;
 }
 
-export const previewLine = (id: LookId, level = 2): OutcropLine =>
-  id === 'look-cross'
-    ? 'outcrop3.preview.look-cross'
-    : level >= 3 && id === 'look-top'
-      ? 'outcrop3.preview.look-top'
-      : `outcrop.preview.${id as 'look-sand' | 'look-low' | 'look-top'}`;
+/** Level 4's hint words: C came between the two rocks, and the later rock cuts C. */
+export function hintLine4(step: HintStep, cross: Cross): OutcropLine {
+  const { card } = step;
+  if (card === 'A') return 'outcrop3.hint.A';
+  if (card === 'B') return 'outcrop.hint.B.after-A';
+  if (card === 'C') return cross === 'pale-cuts-dark' ? 'outcrop4.hint.C.pale' : 'outcrop4.hint.C.dark';
+  const rock = card as Rock;
+  return laterOf(cross) === rock ? `outcrop4.hint.${rock}.cuts-C` : `outcrop3.hint.${rock}.between`;
+}
+
+/**
+ * Level 5's hint words, keyed to the moved card and to which drifts are off: never "C came last" while the cap hides
+ * the hidden rock's top, and never the hidden rock's contact with C before the cap is off.
+ */
+export function hintLine5(step: HintStep, hidden: Rock, brushed: readonly Drift[]): OutcropLine {
+  const { card } = step;
+  const open: Rock = hidden === 'X' ? 'Y' : 'X';
+  const crossOff = brushed.includes('cross');
+  const capOff = brushed.includes('cap');
+  if (card === 'A') return 'outcrop3.hint.A';
+  if (card === 'B') return 'outcrop.hint.B.after-A';
+  if (card === 'C') return capOff ? 'outcrop3.hint.C' : `outcrop5.hint.C.after.${open}`;
+  if (card === open) return crossOff ? `outcrop3.hint.earlier.${open}` : `outcrop3.hint.${open}.between`;
+  if (crossOff) return `outcrop3.hint.later.${hidden}`;
+  if (capOff) return `outcrop3.hint.${hidden}.between`;
+  return hidden === 'X' ? 'outcrop.hint.X.cut' : 'outcrop5.hint.Y.cut';
+}
+
+/** What a look card says when picked. Level 5's cap look names the rock under it. */
+export const previewLine = (id: LookId, level = 2, hidden: Rock = 'X'): OutcropLine =>
+  id === 'look-gap'
+    ? 'outcrop6.preview.look-gap'
+    : id === 'look-cap'
+      ? `outcrop5.preview.look-cap.${hidden}`
+      : id === 'look-cross'
+        ? 'outcrop3.preview.look-cross'
+        : level >= 3 && id === 'look-top'
+          ? 'outcrop3.preview.look-top'
+          : `outcrop.preview.${id as 'look-sand' | 'look-low' | 'look-top'}`;
+
+/** The pet's words when a wrong Yes at level 5 swaps to another story: what the sand still left hides. */
+export const sureWrong5 = (hidden: Rock, brushed: readonly Drift[]): OutcropLine =>
+  brushed.length === 0
+    ? 'outcrop5.sure.wrong.2'
+    : brushed.includes('cross')
+      ? `outcrop5.sure.wrong.cap.${hidden}`
+      : 'outcrop3.sure.wrong';

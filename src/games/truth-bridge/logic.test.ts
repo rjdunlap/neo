@@ -3,6 +3,8 @@ import { Rng } from '../../engine/random';
 import { missEvery, newTally } from '../../progress/coach';
 import {
   KINDS,
+  TWO_KINDS,
+  LEVELS,
   NAMES,
   PLANKS,
   POOL_IDS,
@@ -36,9 +38,12 @@ const T: Kind = 'topsy';
 /** Every mark state of a board: blank, Straight or Topsy for each islander. */
 const markStates = (seats: number): Domain[][] =>
   [...Array(seats)].reduce<Domain[][]>(
-    (all) => all.flatMap((m) => [null, ...KINDS].map((d) => [...m, d])),
+    (all) => all.flatMap((m) => [null, ...TWO_KINDS].map((d) => [...m, d])),
     [[]],
   );
+
+/** Levels 1–4's pools, with two kinds; level 5's `either` pool has its own block below. */
+const TWO_POOLS = POOL_IDS.filter((id) => id !== 'either');
 
 const boardOf = (id: PoolId, i: number): Board => {
   const pattern = pool(id)[i];
@@ -50,19 +55,19 @@ describe('Truth Bridge pools', () => {
     const valid = patterns(2).filter((p) => solutions(p).length === 1);
     expect(patterns(2)).toHaveLength(49);
     expect(valid).toHaveLength(28);
-    expect(valid.filter(propagates)).toHaveLength(26);
+    expect(valid.filter((p) => propagates(p))).toHaveLength(26);
     expect(pool('gate-flat')).toHaveLength(16);
     expect(pool('gate-chained')).toHaveLength(10);
   });
 
   it('has 1,191 chained three-islander boards and leaves out the 40 flat ones', () => {
     const zero = patterns(3).filter((p) => solutions(p).length === 1 && propagates(p));
-    expect(zero.filter(flat)).toHaveLength(40);
+    expect(zero.filter((p) => flat(p))).toHaveLength(40);
     expect(pool('bridge')).toHaveLength(1191);
   });
 
   it('gives every board exactly one marking where every sentence fits', () => {
-    for (const id of POOL_IDS)
+    for (const id of TWO_POOLS)
       for (const pattern of pool(id)) {
         const found = solutions(pattern);
         expect(found).toHaveLength(1);
@@ -79,10 +84,29 @@ describe('Truth Bridge pools', () => {
   });
 
   it('plays a flat board and then a chained one at level 1, and one board at each later level', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
     expect(roundPools(1)).toEqual(['gate-flat', 'gate-chained']);
     expect(roundPools(2)).toEqual(['bridge']);
     expect(roundPools(3)).toEqual(['suppose']);
     expect(roundPools(4)).toEqual(['planks']);
+  });
+
+  it('never asks for a supposition or a plank in school levels 1–2', () => {
+    for (const id of [...roundPools(1), ...roundPools(2)]) {
+      for (let i = 0; i < pool(id).length; i++) {
+        const board = boardOf(id, i);
+        expect(board.pattern.some((s) => s.k === 'plank')).toBe(false);
+        expect(board.solution.plank).toBeNull();
+        expect(suppositionCount(board.pattern)).toBe(0);
+        for (const start of markStates(board.seats.length)) {
+          const hint = hintFor(board, start);
+          if (hint) {
+            expect('seat' in hint).toBe(true);
+            expect(hint.suppose).toBeUndefined();
+          }
+        }
+      }
+    }
   });
 });
 
@@ -134,7 +158,7 @@ describe('Truth Bridge Cross and hints', () => {
   const planksFor = (board: Board): (Plank | null)[] => (board.solution.plank ? [null, ...PLANKS] : [null]);
 
   it('names the first blank islander or missing plank, then the first sentence that breaks', () => {
-    for (const id of POOL_IDS)
+    for (const id of TWO_POOLS)
       for (let i = 0; i < pool(id).length; i++) {
         const board = boardOf(id, i);
         for (const marks of markStates(board.seats.length))
@@ -157,7 +181,7 @@ describe('Truth Bridge Cross and hints', () => {
       }
   });
 
-  it.each(POOL_IDS)('walks hints from every partial marking and plank choice in %s', (id) => {
+  it.each(TWO_POOLS)('walks hints from every partial marking and plank choice in %s', (id) => {
     for (let i = 0; i < pool(id).length; i++) {
       const board = boardOf(id, i);
       const seats = board.seats.length;
@@ -227,7 +251,7 @@ describe('Truth Bridge Cross and hints', () => {
 
 describe('Truth Bridge boards', () => {
   it('seats distinct islanders from the cast, is the same for the same seed, and never repeats the board to avoid', () => {
-    for (const id of POOL_IDS)
+    for (const id of TWO_POOLS)
       for (let seed = 1; seed <= 40; seed++) {
         const board = boardFor(id, new Rng(seed));
         expect(board).toEqual(boardFor(id, new Rng(seed)));
@@ -242,3 +266,118 @@ describe('Truth Bridge boards', () => {
       }
   });
 });
+
+describe('Truth Bridge level 5, Either way', () => {
+  const E: Kind = 'either';
+  const either = pool('either');
+  const boardAt = (i: number): Board => {
+    const pattern = either[i];
+    return { seats: [...NAMES], pattern, solution: solutions(pattern, true)[0], oneEach: true };
+  };
+
+  it('is a grown-up level only, with its own pool', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
+    expect(roundPools(5)).toEqual(['either']);
+  });
+
+  it('lets an Either speaker say anything, and reads “not” and “I” sentences', () => {
+    const kinds: Kind[] = [S, T, E];
+    for (const s of patterns(3, false, true)
+      .slice(0, 15)
+      .map((p) => p[0]))
+      expect(fits(s, 2, kinds)).toBe(true);
+    expect(isSo({ k: 'not', x: 1, kind: T }, 0, kinds)).toBe(false);
+    expect(isSo({ k: 'not', x: 2, kind: S }, 0, kinds)).toBe(true);
+    expect(isSo({ k: 'self', kind: E }, 2, kinds)).toBe(true);
+    // “I am Topsy” can only come from an Either islander.
+    for (const kind of [S, T]) expect(fits({ k: 'self', kind: T }, 0, [kind, S, E])).toBe(false);
+  });
+
+  it('builds the pool the definition counts: 1,182 unique boards, 1,086 read directly, none flat', () => {
+    const all = patterns(3, false, true);
+    expect(all).toHaveLength(15 ** 3);
+    const unique = all.filter((p) => solutions(p, true).length === 1);
+    expect(unique).toHaveLength(1182);
+    expect(unique.filter((p) => suppositionCount(p, true) === 1)).toHaveLength(96);
+    expect(either).toHaveLength(1086);
+    expect(either.filter((p) => flat(p, true))).toHaveLength(0);
+    // Without the one-of-each rule nothing is unique: three Either islanders fit every sentence.
+    expect(all.every((p) => p.every((s, seat) => fits(s, seat, [E, E, E])))).toBe(true);
+  });
+
+  it('names 21 sentences, each short enough to say', () => {
+    const said = new Set(either.flatMap((p) => p.map((s, speaker) => words(code(s, speaker, NAMES)))));
+    expect(said.size).toBe(21);
+    expect([...said]).toContain('I am Topsy.');
+    expect([...said]).toContain('Duck doesn’t go either way.');
+  });
+
+  it('asks for one of each kind before reading the sentences, and shows the first sentence that does not fit', () => {
+    const board = boardAt(0);
+    expect(check(board, [E, E, E])).toEqual({ kind: 'need-one-each' });
+    expect(check(board, [S, S, T])).toEqual({ kind: 'need-one-each' });
+    expect(check(board, [null, E, E])).toEqual({ kind: 'blank', seat: 0 });
+    expect(check(board, board.solution.kinds)).toEqual({ kind: 'cross' });
+  });
+
+  it('a wrong one-of-each marking always names a Straight or Topsy speaker', () => {
+    for (let i = 0; i < either.length; i += 7) {
+      const board = boardAt(i);
+      for (const marks of [
+        [S, T, E],
+        [S, E, T],
+        [T, S, E],
+        [T, E, S],
+        [E, S, T],
+        [E, T, S],
+      ]) {
+        const verdict = check(board, marks);
+        if (verdict.kind === 'cross') expect(marks).toEqual(board.solution.kinds);
+        else {
+          expect(verdict.kind).toBe('wrong');
+          if (verdict.kind === 'wrong') expect(marks[verdict.speaker]).not.toBe(E);
+        }
+      }
+    }
+  });
+
+  it('Help settles one mark at a time from every one of the 64 mark states, ending at the answer', () => {
+    const states = markStates3();
+    for (let i = 0; i < either.length; i++) {
+      const board = boardAt(i);
+      for (const start of states) {
+        let marks = [...start];
+        for (let step = 0; step < 4; step++) {
+          const hint = hintFor(board, marks);
+          if (!hint) break;
+          expect('seat' in hint && !hint.suppose).toBe(true);
+          if ('seat' in hint) {
+            expect(hint.kind).toBe(board.solution.kinds[hint.seat]);
+            marks = marks.map((m, s) => (s === hint.seat ? hint.kind : m));
+          }
+        }
+        expect(marks.map((m, s) => m === board.solution.kinds[s])).toEqual([true, true, true]);
+      }
+    }
+  });
+
+  it('cycles blank, Straight, Topsy, Either, blank', () => {
+    expect([cycle(null, KINDS), cycle(S, KINDS), cycle(T, KINDS), cycle(E, KINDS)]).toEqual([S, T, E, null]);
+    expect(cycle(T)).toBeNull();
+  });
+
+  it('deals seeded one-of-each boards', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const board = boardFor('either', new Rng(seed));
+      expect(board.oneEach).toBe(true);
+      expect(new Set(board.solution.kinds).size).toBe(3);
+    }
+  });
+});
+
+function markStates3(): Domain[][] {
+  return [0, 1, 2].reduce<Domain[][]>(
+    (all) => all.flatMap((m) => [null, ...KINDS].map((d) => [...m, d])),
+    [[]],
+  );
+}

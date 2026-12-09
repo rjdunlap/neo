@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import type { View } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { UPRIGHT_VIEWS } from '../upright-check';
-import { cellAt4, roomLayout4 } from './layout';
+import { cellAt4, porch6, roomLayout4 } from './layout';
 
 type Box = { x: number; y: number; w: number; h: number };
 const VIEWS: Record<string, View> = {
@@ -54,6 +54,26 @@ describe('Common Ground level 4 layout', () => {
       for (const b of all) expect(overlap(corner, b), `corner ${JSON.stringify(b)}`).toBe(false);
       for (const b of buttons) expect(b.x < 150 && b.y > v.h - 150).toBe(false);
       l.cells.forEach((c, i) => expect(cellAt4(l, c.x, c.y)).toBe(i));
+    },
+  );
+
+  it.each(Object.entries(VIEWS))(
+    'level 6 in %s: Won’t fit, Porch and Later reuse the Undo and Visit spots, and the porch touches no target',
+    (_, v) => {
+      const l = roomLayout4(v);
+      const porch = porch6(l);
+      expect(porch.x + porch.w / 2).toBeLessThanOrEqual(v.w);
+      expect(porch.y + porch.h / 2).toBeLessThanOrEqual(v.h);
+      expect(porch.x - porch.w / 2).toBeGreaterThanOrEqual(l.floor.left + l.floor.w);
+      const others: Box[] = [
+        ...l.cards,
+        ...l.tray.map((t) => ({ ...t, w: 110, h: 110 })),
+        { ...l.visit, w: 112, h: 112 },
+        { ...l.undo, w: 112, h: 112 },
+        // The friend at the last spot stands on the porch step; the other two stay clear of it.
+        ...l.wait.slice(0, 2).map((p) => ({ x: p.x, y: p.y + 40, w: 90, h: 100 })),
+      ];
+      for (const b of others) expect(overlap(porch, b), `porch ${JSON.stringify(b)}`).toBe(false);
     },
   );
 });

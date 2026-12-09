@@ -133,8 +133,8 @@ describe('Story Theater', () => {
   it('appends creative levels only to school and scopes the how-to to its actual actions', () => {
     expect(storySteps.levels('school')).toEqual({
       min: 6,
-      max: 17,
-      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17],
+      max: 18,
+      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18],
     });
     for (const level of [12, 13]) {
       expect(storySteps.describeLevel(level)).toContain('Story Theater');
@@ -216,8 +216,8 @@ describe('Story Theater level 14: Two Viewpoints', () => {
   it('adds level 14 to school only, with its own how-to card and every spoken line', () => {
     expect(storySteps.levels('school')).toEqual({
       min: 6,
-      max: 17,
-      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17],
+      max: 18,
+      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18],
     });
     expect(storySteps.levels('toddler')).toEqual({ min: 1, max: 15, order: [15, 1, 2] });
     expect(storySteps.levels('preschool')).toEqual({ min: 2, max: 5 });

@@ -23,8 +23,13 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Act the two cards in order; acting the second card first is one try.' },
     {
       from: 6,
-      to: 6,
+      to: 7,
       text: 'Act all three cards for the friends in the front row. Each friend claps for its scene; tap The end early and the friend who missed a scene says what it waited for.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Act the whole show. When a card shows a face, tap the voice that fits before you act it; when it shows a dotted toy, pick any toy from the tray to pretend with.',
     },
   ],
   finish: [
@@ -42,7 +47,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 6,
       text: 'Acting somewhere else is never wrong; after three tries the puppet and its place glow. Play together: read each card aloud like a narrator while she moves the puppets, then swap.',
+    },
+    {
+      from: 7,
+      text: "A voice other than the card's face is one try, and after two the right bubble glows; any toy is right. Play together: read each card aloud like a narrator while she moves the puppets, then swap.",
     },
   ],
 };

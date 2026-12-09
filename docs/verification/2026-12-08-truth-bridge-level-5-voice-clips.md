@@ -1,0 +1,7 @@
+# 2026-12-08 — Truth Bridge level 5 voice clips (PR #2983)
+
+**Changed:** `truth-bridge` level 5's spoken lines are renamed from `eitherway.*` to `bridge.*` (`bridge.start.either`, `bridge.miss.one-each`, and `sentenceLine`/`missLine`/`hintLine` in `src/games/truth-bridge/logic.ts` removing `linePrefix`, plus `game.ts`, `voice.ts`, `voice.test.ts`, `upright.test.ts`, regenerated `spoken-lines.ts`, and `docs/definitions/truth-bridge-normals.md` and `docs/games/truth-bridge.md`), and all 392 missing Kokoro clips were rendered locally with `scripts/voice-clips/render.mjs` and recorded in `src/content/voice-clips.json` (7,676 total clips).
+
+**Ran:** `npm run game-docs`, `node scripts/content-barrels.mjs` (`barrels current`), `npx eslint src/games/truth-bridge`, `npm run format:check`, `npm run typecheck`, targeted vitest on `src/games/truth-bridge`, `src/content/barrels.test.ts`, `src/content/game-docs.test.ts`, `src/audio/voice-clips.test.ts`, and `scripts/voice-clips/clips.test.mjs` (8 files, 67 passed, 1 skipped), `BROWSER_SUITE=truthbridge TRUTH_BRIDGE_BATCH=either` (1 passed), `BROWSER_SUITE=fingerdemo FINGER_ONLY=truth-bridge FINGER_BAND=grownup FINGER_LEVELS=5` (1 passed), `node scripts/check-links.mjs`, and `git diff --check`.
+
+**Not run:** repository-wide `npm run lint` (OOM in sandbox; PR CI runs it), `npm run build`, the full `npm test` (PR CI runs it), other browser suites, and offline checks. The rendered clips were not listened to on a device.

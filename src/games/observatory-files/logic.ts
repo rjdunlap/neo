@@ -1,12 +1,21 @@
-// Observatory Files levels 1–5 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
-// behind a fixed horizon (levels 1–3), an invented star cluster's age dial sets how each mass of star looks (level 4),
-// or an invented dust cloud sets how much dust light must cross in eye and infrared views (level 5).
+// Observatory Files levels 1–9 (docs/definitions/observatory-files.md, levels 8–9 in observatory-files-seeded-cluster-dust.md): an invented sky chart turns about a still star
+// behind a fixed horizon (levels 1–3, and the seeded files of levels 6 and 7), an invented star cluster's age dial sets how each mass of star looks (level 4),
+// or an invented dust cloud sets how much dust light must cross in eye and infrared views (level 5); levels 8 and 9 seed
+// new cluster and dust-cloud files.
 // Set the model until it agrees with every record; keep two settings while both fit, and ask the question that decides
 // between them. Everything here is invented: no real star, pattern, cluster, cloud, age, date or place.
+import { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the worked case only (its top, about 11–12); grown-ups also get the open, season, cluster and two-view files. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 5 } };
+/**
+ * School plays the worked case only (its top, about 11–12); grown-ups also get the open, season, cluster and two-view
+ * files, level 6's new file each round, level 7's new worked case, and new cluster (8) and two-view (9) files. Level 7
+ * plays like level 1, so it comes second.
+ */
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 1 },
+  grownup: { min: 1, max: 9, order: [1, 7, 2, 3, 4, 5, 6, 8, 9] },
+};
 
 /** The three invented patterns: the Zigzag, the Ring and the Ladder. */
 export const PATTERNS = ['zigzag', 'ring', 'ladder'] as const;
@@ -270,8 +279,19 @@ const TWO_VIEW: Case = {
   answer: 0,
 };
 
+/** The authored files, by level. Levels 6–9 are seeded instead (`seededCase`, `seededWorkedCase`, `seededClusterCase`, `seededCloudCase`). */
 export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON, 4: CLUSTER, 5: TWO_VIEW };
-export const caseFor = (level: number): Case => CASES[Math.min(5, Math.max(1, level))];
+const SEEDED: Record<number, (rng: Rng) => Case> = {
+  6: (rng) => seededCase(rng),
+  7: (rng) => seededWorkedCase(rng),
+  8: (rng) => seededClusterCase(rng),
+  9: (rng) => seededCloudCase(rng),
+};
+/** The level's case: an authored file, or at levels 6–9 a file seeded from `rng` (the authored levels ignore it). */
+export const caseFor = (level: number, rng: Rng = new Rng(0)): Case => {
+  const l = Math.min(9, Math.max(1, level));
+  return SEEDED[l]?.(rng) ?? CASES[l];
+};
 /** The ages a cluster case's dial runs over (it does not wrap). */
 export const AGES = SETTINGS;
 
@@ -281,8 +301,13 @@ const DESCRIPTIONS: Record<number, string> = {
   3: 'The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart',
   4: 'The cluster file: set an invented cluster’s age until the model matches two snapshots; say you can’t tell while two ages fit, then look closer at the star that tells them apart',
   5: 'The two-view file: set an invented dust cloud until the model matches two photos; say you can’t tell while two settings fit, then choose the view that can see inside the cloud',
+  6: 'The new file: a fresh invented case each round; say you can’t tell while two settings fit, then find the one question of three that tells them apart',
+  7: 'The new worked case: a fresh invented case each round; one drawing lies face down until you say you can’t tell, then claim the one setting that fits both',
+  8: 'The new cluster file: a fresh invented cluster each round; say you can’t tell while two ages fit, then look closer at the star that tells them apart',
+  9: 'The new two-view file: a fresh invented dust cloud each round; say you can’t tell while two settings fit, then choose the look that tells them apart',
 };
-export const describeLevel = (level: number) => DESCRIPTIONS[caseFor(level).level];
+/** Fixed text: it never builds a case, so levels 6–9 draw no seeded file. */
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(9, Math.max(1, level))];
 
 /** The answer a question gets from the case's true setting, drawn as a new record. */
 export function answerFor(c: Case, q: Question): Drawing {
@@ -344,8 +369,9 @@ export class CaseRound {
   /** The target glows (after two misses on a step, or a hint asked for). */
   glowing = false;
 
-  constructor(level: number) {
-    this.c = caseFor(level);
+  /** Levels 6–9 seed their file from `rng`; the authored levels ignore it. */
+  constructor(level: number, rng?: Rng) {
+    this.c = caseFor(level, rng);
     this.revealed = this.c.openAtStart;
   }
 
@@ -419,7 +445,7 @@ export class CaseRound {
     return { kind: 'wrong', opened: false };
   }
 
-  /** Ask a next question (levels 2–4). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
+  /** Ask a next question (levels 2–6, 8 and 9). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
   ask(q: number): AskOut {
     if (this.stage !== 'ask' || q < 0 || q >= this.c.questions.length) return { kind: 'ignore' };
     const question = this.c.questions[q];
@@ -462,4 +488,374 @@ export class CaseRound {
     const s = this.survivors();
     return s.length > 1 ? { kind: 'cant' } : { kind: 'claim', i: s[0] };
   }
+}
+
+// The new file (level 6): seeded sky-chart files --------------------------------------------------------------------
+
+/** A drawing at level 6: one plain fact, a pattern showed or it did not. */
+const PLAIN: readonly Fact[] = PATTERNS.flatMap((p) => [
+  { p, show: true },
+  { p, show: false },
+]);
+/** The twelve facts a record card can draw, each a question: showed, did not show, straight above, behind the tree. */
+export const CARD_QUESTIONS: readonly Fact[] = PATTERNS.flatMap((p) => [
+  { p, show: true },
+  { p, show: false },
+  { p, show: true, at: 0 },
+  { p, show: false, cover: 'tree' as const },
+]);
+/** The card draws a hill cover as a plain cross, so an answer is read that way when testing that it decides. */
+export const asDrawn = (f: Fact): Fact => (f.cover === 'hill' ? { p: f.p, show: false } : f);
+const holdsAt = (truth: Setting, q: Fact): Fact => {
+  if (factHolds(q, truth)) return q;
+  const cover = coverOf(q.p, truth);
+  return cover === null ? { p: q.p, show: true } : { p: q.p, show: false, cover };
+};
+/** Whether a fact is still open among some settings: its answer differs between at least two of them. */
+export const unsettled = (q: Fact, among: readonly Setting[]) =>
+  new Set(among.map((s) => factHolds(q, s))).size > 1;
+
+/** One seeded sky-chart file: the truth, the decoy and the outlier, two open drawings and its questions. */
+export interface SeededFile {
+  truth: Setting;
+  decoy: Setting;
+  outlier: Setting;
+  drawings: readonly [Fact, Fact];
+  /** The one question that tells the truth from the decoy and, answered, leaves the truth alone of all sixteen. */
+  helpful: Fact;
+  /** Unhelpful straight-above questions (each about a pattern other than the helpful one's). */
+  above: readonly Fact[];
+  /** Every other unhelpful question still worth asking. */
+  other: readonly Fact[];
+}
+
+const sameCandidates = (a: readonly Setting[], b: readonly Setting[]) =>
+  a.length === b.length && a.every((s) => b.some((t) => sameSetting(s, t)));
+
+/**
+ * Enumerate every file that meets the definition's six rules, truth, decoy and outlier dial-first (as ALL_SETTINGS),
+ * then drawing 1, then drawing 2, so a seed always names the same file.
+ */
+function buildBank(): SeededFile[] {
+  const bank: SeededFile[] = [];
+  const authored = [1, 2, 3].map((l) => CASES[l].candidates);
+  for (const truth of ALL_SETTINGS)
+    for (const decoy of ALL_SETTINGS)
+      for (const outlier of ALL_SETTINGS) {
+        if (truth === decoy || truth === outlier || decoy === outlier) continue;
+        const three = [truth, decoy, outlier];
+        // Rule 6: never an authored candidate set.
+        if (authored.some((a) => sameCandidates(three, a))) continue;
+        for (const d1 of PLAIN)
+          for (const d2 of PLAIN) {
+            // Rule 1: all three fit drawing 1; drawing 2 keeps the truth and decoy, rules out the outlier, and cuts.
+            if (!three.every((s) => fits([d1], s))) continue;
+            if (!fits([d2], truth) || !fits([d2], decoy) || fits([d2], outlier)) continue;
+            const after1 = ALL_SETTINGS.filter((s) => fits([d1], s));
+            const after2 = after1.filter((s) => fits([d2], s));
+            if (after2.length >= after1.length) continue;
+            // Rule 4: every question offered is still open among the sixteen settings that fit both drawings.
+            const worth = CARD_QUESTIONS.filter((q) => unsettled(q, after2));
+            const unhelpful = worth.filter((q) => !unsettled(q, [truth, decoy]));
+            if (unhelpful.length < 2) continue;
+            // Rule 3: exactly one question tells truth and decoy apart and, answered as drawn, leaves one of sixteen.
+            const deciding = worth.filter(
+              (q) =>
+                unsettled(q, [truth, decoy]) &&
+                ALL_SETTINGS.filter((s) => fits([d1, d2, asDrawn(holdsAt(truth, q))], s)).length === 1,
+            );
+            if (deciding.length !== 1) continue;
+            const helpful = deciding[0];
+            // Rule 5: a second, unhelpful straight-above question, so the arrow alone is never the clue.
+            const above = unhelpful.filter((q) => q.at === 0 && q.p !== helpful.p);
+            if (!above.length) continue;
+            const other = unhelpful.filter((q) => !above.includes(q));
+            bank.push({ truth, decoy, outlier, drawings: [d1, d2], helpful, above, other });
+          }
+      }
+  return bank;
+}
+let bank: SeededFile[] | undefined;
+/** The level 6 bank (374 files), built once on first use. */
+export const seededBank = (): readonly SeededFile[] => (bank ??= buildBank());
+
+/** The letters level 6 deals T, D and X across (no authored file uses them). */
+export const SEEDED_LETTERS = ['P', 'Q', 'R'] as const;
+
+/**
+ * Level 6, The new file: one bank file picked by the seed, its helpful question, one unhelpful straight-above question
+ * and one more unhelpful question, shuffled into the slots; truth, decoy and outlier shuffled across P, Q and R.
+ */
+export function seededCase(rng: Rng): Case {
+  const f = rng.pick(seededBank());
+  const up = rng.pick(f.above);
+  const more = rng.pick([...f.above.filter((q) => q !== up), ...f.other]);
+  const questions = rng.shuffle([f.helpful, up, more]).map((ask) => ({ ask }));
+  const order = rng.shuffle([0, 1, 2]);
+  const three = [f.truth, f.decoy, f.outlier];
+  return {
+    level: 6,
+    kind: 'chart',
+    letters: SEEDED_LETTERS,
+    candidates: order.map((i) => three[i]),
+    records: [[f.drawings[0]], [f.drawings[1]]],
+    openAtStart: 2,
+    questions,
+    answer: order.indexOf(0),
+  };
+}
+
+// The new worked case (level 7): seeded sky-chart files with a face-down drawing -------------------------------------
+
+/** One seeded worked file: the truth, the decoy and the outlier, an open two-fact drawing and a face-down drawing. */
+export interface SeededWorkedFile {
+  truth: Setting;
+  decoy: Setting;
+  outlier: Setting;
+  /** Drawing 1, open at the start: two plain facts about two different patterns. */
+  open: readonly [Fact, Fact];
+  /** Drawing 2, face down: one card fact, drawn exactly as stated. */
+  down: Fact;
+}
+
+/** Drawing 1's fact pairs: two plain facts about two patterns, in PATTERNS order, showed before did not. */
+const FACT_PAIRS: readonly (readonly [Fact, Fact])[] = PLAIN.flatMap((a, i) =>
+  PLAIN.slice(i + 1)
+    .filter((b) => b.p !== a.p)
+    .map((b) => [a, b] as const),
+);
+
+/**
+ * Enumerate every file that meets the definition's four rules, truth, decoy and outlier dial-first (as ALL_SETTINGS),
+ * then drawing 1's fact pairs, then drawing 2 in CARD_QUESTIONS order, so a seed always names the same file.
+ */
+function buildWorkedBank(): SeededWorkedFile[] {
+  const out: SeededWorkedFile[] = [];
+  const authored = [1, 2, 3].map((l) => CASES[l].candidates);
+  for (const truth of ALL_SETTINGS)
+    for (const decoy of ALL_SETTINGS)
+      for (const outlier of ALL_SETTINGS) {
+        if (truth === decoy || truth === outlier || decoy === outlier) continue;
+        // Rule 4: never an authored candidate set.
+        if (authored.some((a) => sameCandidates([truth, decoy, outlier], a))) continue;
+        for (const open of FACT_PAIRS) {
+          // Rule 1: the opening narrows the three to the truth and the decoy.
+          if (!fits(open, truth) || !fits(open, decoy) || fits(open, outlier)) continue;
+          // Rule 2: at least three of the sixteen settings fit drawing 1, so Can't tell is right in the model.
+          const after1 = ALL_SETTINGS.filter((s) => fits(open, s));
+          if (after1.length < 3) continue;
+          for (const down of CARD_QUESTIONS) {
+            // Rule 3: drawing 2 holds at the truth, not at the decoy, and both drawings leave the truth alone.
+            if (!factHolds(down, truth) || factHolds(down, decoy)) continue;
+            if (after1.filter((s) => factHolds(down, s)).length !== 1) continue;
+            out.push({ truth, decoy, outlier, open, down });
+          }
+        }
+      }
+  return out;
+}
+let workedBank: SeededWorkedFile[] | undefined;
+/** The level 7 bank (955 files), built once on first use. */
+export const seededWorkedBank = (): readonly SeededWorkedFile[] => (workedBank ??= buildWorkedBank());
+
+/** The letters level 7 deals T, D and X across (no authored or level 6 file uses them). */
+export const WORKED_LETTERS = ['U', 'V', 'W'] as const;
+
+/** Level 7, The new worked case: one bank file picked by the seed; truth, decoy and outlier shuffled across U, V and W. */
+export function seededWorkedCase(rng: Rng): Case {
+  const f = rng.pick(seededWorkedBank());
+  const order = rng.shuffle([0, 1, 2]);
+  const three = [f.truth, f.decoy, f.outlier];
+  return {
+    level: 7,
+    kind: 'chart',
+    letters: WORKED_LETTERS,
+    candidates: order.map((i) => three[i]),
+    records: [[...f.open], [f.down]],
+    openAtStart: 1,
+    questions: [],
+    answer: order.indexOf(0),
+  };
+}
+
+// The new cluster file (level 8) and the new two-view file (level 9): seeded files under the state-unique rule ---------
+// (docs/definitions/observatory-files-seeded-cluster-dust.md). Twin settings draw the same pictures (cluster ages 0/1
+// and 4/5; dust notches 0/1, 2/3, 4/5, 6/7), so the helpful answer must leave one *observable* state, not one setting.
+
+/** What the cluster window draws at an age: each mass's look, big to small. Ages 0/1 and 4/5 draw the same. */
+export const clusterState = (h: number) => MASSES.map((m) => lookOf(m, h)).join('/');
+/** What the dust-cloud window draws at a setting: the notch pair and whether stars sit inside. */
+export const cloudState = (s: Setting) => `${s.h >> 1}/${s.inside ? 'in' : 'out'}`;
+
+/** One seeded cluster file: truth, decoy and outlier ages, two opening snapshots and the one mass that tells T from D. */
+export interface SeededClusterFile {
+  truth: Setting;
+  decoy: Setting;
+  outlier: Setting;
+  snapshots: readonly [StarFact, StarFact];
+  helpful: Mass;
+}
+
+/** The seven snapshots that hold at some age (small stars never finish on the dial), in MASSES × look order. */
+const SNAPSHOTS: readonly StarFact[] = MASSES.flatMap((mass) =>
+  (['steady', 'swollen', 'finished'] as const).map((look) => ({ mass, look })),
+).filter((f) => ALL_SETTINGS.some((s) => factHolds(f, s)));
+/** The eight ages, one setting each (the view is fixed and ignored). */
+const ALL_AGES: readonly Setting[] = Array.from({ length: AGES }, (_, h) => ({ h, view: 'dock' as const }));
+const sameThree = (a: readonly Setting[], b: readonly Setting[], kind: CaseKind) =>
+  a.every((s) => b.some((t) => sameSetting(s, t, kind)));
+
+/** Every file that meets the definition's five cluster rules, T, D and X by age, then snapshot 1, then snapshot 2. */
+function buildClusterBank(): SeededClusterFile[] {
+  const out: SeededClusterFile[] = [];
+  const states = (xs: readonly Setting[]) => new Set(xs.map((s) => clusterState(s.h))).size;
+  for (const truth of ALL_AGES)
+    for (const decoy of ALL_AGES)
+      for (const outlier of ALL_AGES) {
+        if (truth === decoy || truth === outlier || decoy === outlier) continue;
+        // Rule 5: never level 4's authored ages.
+        if (sameThree([truth, decoy, outlier], CLUSTER.candidates, 'cluster')) continue;
+        // Rule 3 (first half): exactly one mass looks different at T and D.
+        const differ = MASSES.filter((m) => lookOf(m, truth.h) !== lookOf(m, decoy.h));
+        if (differ.length !== 1) continue;
+        const helpful = differ[0];
+        for (const d1 of SNAPSHOTS)
+          for (const d2 of SNAPSHOTS) {
+            // Rule 1: all three fit snapshot 1, which narrows; snapshot 2 keeps T and D, rules out X, and narrows.
+            if (![truth, decoy, outlier].every((s) => factHolds(d1, s))) continue;
+            if (!factHolds(d2, truth) || !factHolds(d2, decoy) || factHolds(d2, outlier)) continue;
+            const after1 = ALL_AGES.filter((s) => factHolds(d1, s));
+            const after2 = after1.filter((s) => factHolds(d2, s));
+            if (after1.length >= ALL_AGES.length || after2.length >= after1.length) continue;
+            // Rule 2: a true ambiguity, at least two observable states left.
+            if (states(after2) < 2) continue;
+            // Rule 3: the helpful mass's answer leaves one observable state.
+            const look = lookOf(helpful, truth.h);
+            if (states(after2.filter((s) => lookOf(helpful, s.h) === look)) !== 1) continue;
+            out.push({ truth, decoy, outlier, snapshots: [d1, d2], helpful });
+          }
+      }
+  return out;
+}
+let clusterBank: SeededClusterFile[] | undefined;
+/** The level 8 bank (72 files), built once on first use. */
+export const seededClusterBank = (): readonly SeededClusterFile[] => (clusterBank ??= buildClusterBank());
+
+/** The letters level 8 deals T, D and X across (levels 1–6 and 9 never use them; level 7 shares U). */
+export const CLUSTER_LETTERS = ['S', 'T', 'U'] as const;
+
+/**
+ * Level 8, The new cluster file: one bank file picked by the seed; all three masses offered as Look closer, in shuffled
+ * slots, each carrying its look at the truth; truth, decoy and outlier shuffled across S, T and U.
+ */
+export function seededClusterCase(rng: Rng): Case {
+  const f = rng.pick(seededClusterBank());
+  const questions = rng
+    .shuffle([...MASSES])
+    .map((mass) => ({ ask: { mass, look: lookOf(mass, f.truth.h) } }));
+  const order = rng.shuffle([0, 1, 2]);
+  const three = [f.truth, f.decoy, f.outlier];
+  return {
+    level: 8,
+    kind: 'cluster',
+    letters: CLUSTER_LETTERS,
+    candidates: order.map((i) => three[i]),
+    records: [[f.snapshots[0]], [f.snapshots[1]]],
+    openAtStart: 2,
+    questions,
+    answer: order.indexOf(0),
+  };
+}
+
+/** One seeded two-view file: truth, decoy and outlier settings, two opening photos, the helpful look and the decoys. */
+export interface SeededCloudFile {
+  truth: Setting;
+  decoy: Setting;
+  outlier: Setting;
+  photos: readonly [CloudFact, CloudFact];
+  helpful: CloudFact;
+  /** Unhelpful Look-again cards, eye and infrared, none repeating an opening photo's star and light. */
+  visible: readonly CloudFact[];
+  infrared: readonly CloudFact[];
+}
+
+const LIGHTS: readonly Light[] = ['visible', 'infrared'];
+/** The ten opening photos that can rule something out: eight with eyes, and infrared at the cloud's heart. */
+const PHOTOS: readonly CloudFact[] = [
+  ...CLOUD_STARS.flatMap((star) => [true, false].map((show) => ({ light: 'visible' as const, star, show }))),
+  ...[true, false].map((show) => ({ light: 'infrared' as const, star: 'inside' as const, show })),
+];
+/** The eight Look-again cards: each star, with eyes or in infrared. */
+const LOOKS: readonly CloudFact[] = LIGHTS.flatMap((light) =>
+  CLOUD_STARS.map((star) => ({ light, star, show: true })),
+);
+
+/** Every file that meets the definition's five two-view rules, T, D and X in ALL_CLOUD_SETTINGS order, then the photos. */
+function buildCloudBank(): SeededCloudFile[] {
+  const out: SeededCloudFile[] = [];
+  const states = (xs: readonly Setting[]) => new Set(xs.map(cloudState)).size;
+  const all = ALL_CLOUD_SETTINGS;
+  for (const truth of all)
+    for (const decoy of all)
+      for (const outlier of all) {
+        if (truth === decoy || truth === outlier || decoy === outlier) continue;
+        // Rule 5: never level 5's authored settings.
+        if (sameThree([truth, decoy, outlier], TWO_VIEW.candidates, 'cloud')) continue;
+        for (const d1 of PHOTOS)
+          for (const d2 of PHOTOS) {
+            // Rule 1: the opening narrows, keeping T and D and ruling out X with photo 2.
+            if (![truth, decoy, outlier].every((s) => factHolds(d1, s))) continue;
+            if (!factHolds(d2, truth) || !factHolds(d2, decoy) || factHolds(d2, outlier)) continue;
+            const after1 = all.filter((s) => factHolds(d1, s));
+            const after2 = after1.filter((s) => factHolds(d2, s));
+            if (after1.length >= all.length || after2.length >= after1.length) continue;
+            // Rule 2: a true ambiguity, at least two observable states left.
+            if (states(after2) < 2) continue;
+            // Rule 3: of the cards not repeating a photo, exactly one tells T from D, and its answer leaves one state.
+            const fresh = LOOKS.filter((q) =>
+              [d1, d2].every((d) => d.light !== q.light || d.star !== q.star),
+            );
+            const deciding = fresh.filter((q) => factHolds(q, truth) !== factHolds(q, decoy));
+            if (deciding.length !== 1) continue;
+            const helpful = deciding[0];
+            const answer = { ...helpful, show: cloudShows(helpful.light, helpful.star, truth) };
+            if (states(after2.filter((s) => factHolds(answer, s))) !== 1) continue;
+            // Rule 4: both lights among the unhelpful cards, so the light alone is never the clue.
+            const rest = fresh.filter((q) => q !== helpful);
+            const visible = rest.filter((q) => q.light === 'visible');
+            const infrared = rest.filter((q) => q.light === 'infrared');
+            if (!visible.length || !infrared.length) continue;
+            out.push({ truth, decoy, outlier, photos: [d1, d2], helpful, visible, infrared });
+          }
+      }
+  return out;
+}
+let cloudBank: SeededCloudFile[] | undefined;
+/** The level 9 bank (1,011 files), built once on first use. */
+export const seededCloudBank = (): readonly SeededCloudFile[] => (cloudBank ??= buildCloudBank());
+
+/** The letters level 9 deals T, D and X across (no other level uses them). */
+export const CLOUD_LETTERS = ['X', 'Y', 'Z'] as const;
+
+/**
+ * Level 9, The new two-view file: one bank file picked by the seed; its helpful look, one unhelpful eye look and one
+ * unhelpful infrared look in shuffled slots; truth, decoy and outlier shuffled across X, Y and Z.
+ */
+export function seededCloudCase(rng: Rng): Case {
+  const f = rng.pick(seededCloudBank());
+  const eye = rng.pick(f.visible);
+  const ir = rng.pick(f.infrared);
+  const questions = rng.shuffle([f.helpful, eye, ir]).map((ask) => ({ ask }));
+  const order = rng.shuffle([0, 1, 2]);
+  const three = [f.truth, f.decoy, f.outlier];
+  return {
+    level: 9,
+    kind: 'cloud',
+    letters: CLOUD_LETTERS,
+    candidates: order.map((i) => three[i]),
+    records: [[f.photos[0]], [f.photos[1]]],
+    openAtStart: 2,
+    questions,
+    answer: order.indexOf(0),
+  };
 }

@@ -3,7 +3,7 @@
  * slots and renders as a clip; the numbers of a fault, a hint or the reveal are on the note, which is fuller than the
  * speech. `voice.test.ts` checks a line exists for every clue, fault and hint a board can produce.
  */
-import { CLUES, clueLine } from './logic.ts';
+import { CLUES, PICTURES, clueLine } from './logic.ts';
 
 const fixed = {
   'game.jar-clues': ['Jar Clues'],
@@ -27,4 +27,12 @@ const fixed = {
 const clues: Record<string, string[]> = {};
 for (const c of CLUES) clues[clueLine(c)] = [`${c.words}.`];
 
-export const VOICE = { ...fixed, ...clues };
+// Level 6, Half full?: the picture clue, the jar's two readings and the fault for a number right on the half mark.
+const half = {
+  [clueLine(PICTURES[0])]: [`${PICTURES[0].words}`],
+  'jarclues.reading.more': ['The jar is more than half full.'],
+  'jarclues.reading.less': ['The jar is less than half full.'],
+  'jarclues.fault.on-mark': ['That number would put the pebbles right on the half mark.'],
+};
+
+export const VOICE = { ...fixed, ...clues, ...half };

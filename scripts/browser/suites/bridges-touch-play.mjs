@@ -356,6 +356,161 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       assert.deepEqual(errors, []);
       return;
     }
+    // Level 8 (Molecule seas), alone under BRIDGES_ONLY=8: upright phone 390 x 844, verify stacked atom+number skin,
+    // tap a bridge, toggle Take off to lift it, request hints until a joined hint, screenshot atoms and solved banner, finish to 1 sticker.
+    if (process.env.BRIDGES_ONLY === '8') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      await launch('island-bridges', 8);
+      await idle();
+      const before8 = await page.evaluate(() => kit.store.data.stickers.length);
+      const meta = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          size: g.puzzle.size,
+          cell: g.cell,
+          win: !!g.win,
+          mol: g.puzzle.molecule,
+          stacked: g.numbers.every((box) => box.children.length === 2),
+          slotsOk: g.slots.every((s) => s.h >= 88 && s.w >= 64),
+        };
+      });
+      assert.ok(meta.mol, 'level 8 has molecule metadata');
+      assert.ok(meta.stacked, 'every atom island stacks symbol above bond number');
+      assert.equal(meta.cell, 86, 'upright phone uses thumb-sized 86-unit cells');
+      assert.equal(meta.win, true, '9x9 or 11x11 slides in a window on 390x844');
+      assert.equal(meta.slotsOk, true, 'buttons stay thumb-sized');
+      await page.evaluate(() => {
+        const g = neo.scene.game,
+          say = g.ctx.say;
+        g.spoken = [];
+        g.ctx.say = (id, ...args) => {
+          g.spoken.push(id);
+          return say(id, ...args);
+        };
+      });
+      // Tap a bridge from the answer, then toggle Take off and lift it (free).
+      const firstEdge = (await state()).sol.findIndex((n) => n > 0);
+      assert.ok(firstEdge >= 0);
+      await page.evaluate(async (k) => {
+        const L = await import('/src/games/island-bridges/logic.ts'),
+          g = neo.scene.game,
+          w = L.waterOf(g.layout, g.cell, k);
+        if (g.win && !L.inWindow(g.win, g.slid, w.x, w.y, g.cell / 2)) {
+          const to = L.slideToShow(g.win, w.x, w.y);
+          g.setSlide(to.x, to.y);
+        }
+      }, firstEdge);
+      await tapEdge(firstEdge);
+      await page.waitForTimeout(150);
+      assert.equal((await state()).planks[firstEdge], 1, 'tap lays a plank');
+      await tapSlot('take');
+      await page.waitForTimeout(120);
+      assert.equal((await state()).taking, true, 'Take off toggles on');
+      await tapEdge(firstEdge);
+      await page.waitForTimeout(150);
+      assert.deepEqual(
+        [(await state()).planks[firstEdge], (await state()).misses],
+        [0, 0],
+        'Take off lifts plank with no miss',
+      );
+      await tapSlot('take');
+      await page.waitForTimeout(120);
+      assert.equal((await state()).taking, false, 'Take off toggles off');
+      // Request hints until a joined hint appears.
+      let joined = null,
+        asked = 0;
+      for (let guard = 0; guard < 60 && !joined; guard++) {
+        await idle();
+        await tapSlot('hint');
+        await page.waitForTimeout(250);
+        asked++;
+        const h = await page.evaluate(() => {
+          const g = neo.scene.game;
+          return g.hinted && { ...g.hinted, spoken: g.spoken.at(-1) };
+        });
+        assert.ok(
+          h && h.kind !== 'next' && h.kind !== 'fix',
+          `expected forced or joined hint: ${JSON.stringify(h)}`,
+        );
+        if (h.kind === 'joined') {
+          joined = h;
+          break;
+        }
+        await tapEdge(h.edge);
+        await page.waitForTimeout(150);
+      }
+      assert.ok(joined, 'hints reach a joined step on molecule sea');
+      assert.equal(
+        joined.spoken,
+        joined.closing === joined.edge ? 'bridges.hint-joined-same' : 'bridges.hint-joined',
+      );
+      await page.waitForTimeout(300);
+      await screenshot('bridges-touch-8-atoms-upright');
+      // Solve remaining planks while watching for the solved molecule banner.
+      for (let guard = 0; guard < 120 && !(await page.evaluate(() => neo.scene.finished)); guard++) {
+        const bannerNow = await page.evaluate(() => neo.scene.game?.banner ?? null);
+        if (bannerNow) break;
+        const st = await page.evaluate(() => {
+          const g = neo.scene.game;
+          return g.busy || neo.scene.finished
+            ? null
+            : { planks: g.planks.slice(), sol: g.puzzle.solution.slice(), taking: g.taking };
+        });
+        if (!st) {
+          await page.waitForTimeout(120);
+          continue;
+        }
+        if (st.taking) {
+          await tapSlot('take');
+          await page.waitForTimeout(80);
+          continue;
+        }
+        const k = st.sol.findIndex((n, i) => st.planks[i] < n);
+        if (k < 0) {
+          await page.waitForTimeout(120);
+          continue;
+        }
+        await page.evaluate(async (k) => {
+          const L = await import('/src/games/island-bridges/logic.ts'),
+            g = neo.scene.game,
+            w = L.waterOf(g.layout, g.cell, k);
+          if (g.win && !L.inWindow(g.win, g.slid, w.x, w.y, g.cell / 2)) {
+            const to = L.slideToShow(g.win, w.x, w.y);
+            g.setSlide(to.x, to.y);
+          }
+        }, k);
+        await tapEdge(k);
+        await page.waitForTimeout(100);
+      }
+      await page.waitForFunction(() => !!neo.scene.game?.banner || neo.scene.finished, null, {
+        timeout: 15000,
+      });
+      const bannerText = await page.evaluate(() => neo.scene.game?.banner ?? null);
+      assert.ok(bannerText && bannerText.includes(meta.mol.name), `molecule banner shown: ${bannerText}`);
+      await page.waitForTimeout(250);
+      await screenshot('bridges-touch-8-banner-upright');
+      await finished('island-bridges');
+      assert.equal(
+        await page.evaluate(() => kit.store.data.stickers.length),
+        before8 + 1,
+        'one sticker at level 8',
+      );
+      const spokenLines = await page.evaluate(() => neo.scene.game?.spoken ?? []);
+      assert.ok(spokenLines.includes(`bridgesmol.${meta.mol.id}`), `spoke bridgesmol.${meta.mol.id}`);
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const r = kit.store.stats('island-bridges').history.at(-1);
+          return [r.misses, r.hints];
+        }),
+        [0, asked],
+      );
+      log(
+        `Island Bridges level 8 (${meta.mol.name}): ${asked} hints to joined, upright phone banner + 1 sticker passed`,
+      );
+      assert.deepEqual(errors, []);
+      return;
+    }
     // Level 5 (5 by 5, the entry): one hint names its reason in its spoken line, targets upright and sideways, one sticker.
     await launch('island-bridges', 5, 'Mia', 'grownup');
     await idle();

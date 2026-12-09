@@ -9,14 +9,26 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is round state built from the seeded rng: nothing is saved.
  */
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+/**
+ * Levels 1–4 and 6 are the grown-ups'; level 5, *Thirty pebbles*, is the school form (docs/definitions/jar-clues-school.md),
+ * which grown-ups skip. Level 6, *Half full?*, reads one clue off the jar (docs/definitions/jar-clues-picture-clue.md).
+ */
+export const LEVELS: BandLevels = {
+  school: { min: 5, max: 5 },
+  grownup: { min: 1, max: 6, order: [1, 2, 3, 4, 6] },
+};
 
-/** The board's numbers, 1 to 60, in six rows of ten (1–10, 11–20 …); a column is a last digit. */
+/**
+ * The grown-up board's numbers, 1 to 60, in six rows of ten (1–10, 11–20 …); a column is a last digit. Level 5's board
+ * is 1 to 30 in six rows of five: a plan's `top` and `across` say which.
+ */
 export const TOP = 60;
-export const NUMBERS: readonly number[] = Array.from({ length: TOP }, (_, i) => i + 1);
+/** The numbers 1 to `top`. */
+export const numbersTo = (top: number): number[] => Array.from({ length: top }, (_, i) => i + 1);
+export const NUMBERS: readonly number[] = numbersTo(TOP);
 export const ROWS = 6;
-export const rowOf = (n: number) => Math.floor((n - 1) / 10);
-export const colOf = (n: number) => (n - 1) % 10;
+export const rowOf = (n: number, across = 10) => Math.floor((n - 1) / across);
+export const colOf = (n: number, across = 10) => (n - 1) % across;
 
 /** A one-digit number has tens digit 0, so 7 is "0 and 7". */
 export const tens = (n: number) => Math.floor(n / 10);
@@ -28,7 +40,17 @@ const digits = (n: number) => `its digits are ${tens(n)} and ${ones(n)}`;
 // ---- clues ----
 
 export type Kind =
-  'range' | 'parity' | 'by' | 'ends' | 'sum' | 'order' | 'multiple' | 'notmultiple' | 'special' | 'either';
+  | 'range'
+  | 'parity'
+  | 'by'
+  | 'ends'
+  | 'sum'
+  | 'order'
+  | 'multiple'
+  | 'notmultiple'
+  | 'special'
+  | 'either'
+  | 'picture';
 
 export interface Clue {
   /** Stable id; its spoken line is `jarclues.clue.<id>`. */
@@ -235,13 +257,49 @@ export const EITHERS: readonly Clue[] = (() => {
   return out;
 })();
 
-const BY_ID = new Map([...CLUES, ...EITHERS].map((c) => [c.id, c]));
+/** The half mark on the level 6 jar stands for this: half of the brim's 60. */
+export const HALF = TOP / 2;
+
+/**
+ * The picture clue (level 6): "Look at the jar. Is it more or less than half full?" Its two forms read the same on the
+ * card and in speech; the board uses the one true of the count, so the jar itself is the clue. 30 fits neither: the pile
+ * never stands on the half mark.
+ */
+function picture(more: boolean): Clue {
+  const reading = more ? 'more' : 'less';
+  const side = more ? 'more' : 'fewer';
+  const stop = more ? 'above' : 'below';
+  return {
+    id: more ? 'jar-more' : 'jar-less',
+    kind: 'picture',
+    words: 'Look at the jar. Is it more or less than half full?',
+    test: (n) => (more ? n > HALF : n < HALF),
+    fits: (n) => `the jar is ${reading} than half full, and ${n} is ${side} than ${HALF}`,
+    fails: (n) =>
+      n === HALF
+        ? `${HALF} would put the pebbles right on the half mark, and they stop well ${stop} it`
+        : `the pebbles stop ${stop} the half mark, so the jar is ${reading} than half full: ${side} than ${HALF}`,
+    failsAll: (list) => `${list} are not ${side} than ${HALF}`,
+  };
+}
+
+/** The picture clue's two forms: more than half full (31–60) and less (1–29). */
+export const PICTURES: readonly Clue[] = [picture(true), picture(false)];
+
+/** The sentence a picture clue's reading gives: "The jar is more than half full." */
+export const readingOf = (c: Clue) => `The jar is ${c.id === 'jar-more' ? 'more' : 'less'} than half full.`;
+
+const BY_ID = new Map([...CLUES, ...EITHERS, ...PICTURES].map((c) => [c.id, c]));
 export const clueById = (id: string): Clue => {
   const c = BY_ID.get(id);
   if (!c) throw new Error(`no clue ${id}`);
   return c;
 };
-export const clueLine = (c: Clue) => `jarclues.clue.${c.id}`;
+/** A clue as a printed sentence: a full stop, unless it is the picture clue's question. */
+export const printed = (c: Clue) => (c.words.endsWith('?') ? c.words : `${c.words}.`);
+
+/** A clue's own spoken line; the picture clue's two forms share one (`jarclues.clue.jar`), so speech never tells them apart. */
+export const clueLine = (c: Clue) => (c.kind === 'picture' ? 'jarclues.clue.jar' : `jarclues.clue.${c.id}`);
 /** The lines a clue speaks in turn: its own, or the one-of-two lead line and then its two clues. */
 export const clueLines = (c: Clue): string[] =>
   c.pair ? ['jarclues.clue.either', ...c.pair.map(clueLine)] : [clueLine(c)];
@@ -262,6 +320,14 @@ export interface Plan {
   needs: readonly Kind[];
   /** A ten line on the jar's glass. */
   tenLine: boolean;
+  /** The board's top number, which is also the jar's brim: 60, or 30 at level 5. */
+  top: number;
+  /** Numbers in a row of the board: 10, or 5 at level 5. */
+  across: number;
+  /** A half mark on the jar's glass (level 6), which the picture clue is read against. */
+  halfMark: boolean;
+  /** The counts a board may hold; every count from 6 to `top` when absent. */
+  counts?: readonly number[];
 }
 
 /** Levels 1–2 came in batch `jar-clues 1`; 3–4 (batch 2) add multiples, primes, the plain jar and one-of-two clues. */
@@ -275,6 +341,9 @@ export const PLANS: readonly Plan[] = [
     gap: 10,
     needs: [],
     tenLine: true,
+    top: 60,
+    across: 10,
+    halfMark: false,
   },
   {
     level: 2,
@@ -285,6 +354,9 @@ export const PLANS: readonly Plan[] = [
     gap: 9,
     needs: ['sum', 'order'],
     tenLine: true,
+    top: 60,
+    across: 10,
+    halfMark: false,
   },
   {
     level: 3,
@@ -295,6 +367,9 @@ export const PLANS: readonly Plan[] = [
     gap: 9,
     needs: ['multiple', 'notmultiple', 'special'],
     tenLine: false,
+    top: 60,
+    across: 10,
+    halfMark: false,
   },
   {
     level: 4,
@@ -306,6 +381,40 @@ export const PLANS: readonly Plan[] = [
     // Exactly one: `allowedBeside` refuses a second.
     needs: ['either'],
     tenLine: false,
+    top: 60,
+    across: 10,
+    halfMark: false,
+  },
+  {
+    // The school form: a 1–30 board in rows of five, two plain clues, a ten line a third of the way up the jar.
+    level: 5,
+    name: 'Thirty pebbles',
+    clues: 2,
+    kinds: ['range', 'parity', 'by', 'ends'],
+    cut: 4,
+    gap: 10,
+    needs: [],
+    tenLine: true,
+    top: 30,
+    across: 5,
+    halfMark: false,
+  },
+  {
+    // Half full?: level 3's clues without the range ones, plus exactly one picture clue read off a half mark. The count
+    // stands at least 8 from 30, so the pile is always a pebble and a half clear of the mark.
+    level: 6,
+    name: 'Half full?',
+    clues: 4,
+    kinds: ['parity', 'by', 'sum', 'order', 'multiple', 'notmultiple', 'special', 'picture'],
+    cut: 3,
+    gap: 9,
+    // Exactly one: `allowedBeside` refuses a second, and `drawBoard` saves the last place for it.
+    needs: ['picture'],
+    tenLine: false,
+    top: 60,
+    across: 10,
+    halfMark: true,
+    counts: numbersTo(60).filter((n) => n >= 6 && Math.abs(n - HALF) >= 8),
   },
 ];
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -315,6 +424,8 @@ const DESCRIBE = [
   'Digit clues: four clues, at least one about what the digits add to or which digit is bigger',
   'Multiples and primes: four clues with no ten line on the jar, at least one about multiples, primes or squares',
   'One of two: five clues, one of them two statements of which exactly one is true',
+  'Thirty pebbles: a board of 1 to 30, two clues about more or fewer, odd and even, counting by fives or tens and last digits, and a ten line on the jar',
+  'Half full?: four clues, one of them read from the jar itself, more or less than half full, with no more-than or fewer-than clues',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -326,12 +437,15 @@ export interface Board {
   clues: readonly Clue[];
 }
 
-/** The numbers every one of `clues` allows. */
-export const allowedBy = (clues: readonly Clue[]): number[] =>
-  NUMBERS.filter((n) => clues.every((c) => c.test(n)));
+/** The numbers on a board at this level. */
+export const numbersOf = (b: { level: number }) => numbersTo(planFor(b.level).top);
+
+/** The numbers up to `top` that every one of `clues` allows. */
+export const allowedBy = (clues: readonly Clue[], top = TOP): number[] =>
+  numbersTo(top).filter((n) => clues.every((c) => c.test(n)));
 
 /** The numbers left standing once every clue on the board is applied. */
-export const lastStanding = (b: Board) => allowedBy(b.clues);
+export const lastStanding = (b: Board) => allowedBy(b.clues, planFor(b.level).top);
 
 const smallestGap = (ns: readonly number[]) =>
   ns.slice(1).reduce((m, n, i) => Math.min(m, n - ns[i]), Infinity);
@@ -348,17 +462,19 @@ const allowedBeside = (c: Clue, chosen: readonly Clue[]) =>
     (d) =>
       !parts(c).some((p) => parts(d).some((q) => q.id === p.id)) &&
       (!c.side || d.side !== c.side) &&
-      !(c.pair && d.pair),
+      !(c.pair && d.pair) &&
+      !(c.kind === 'picture' && d.kind === 'picture'),
   );
 
 /** Every condition of a valid board at its level (the definition's list). */
 export function valid(b: Board): boolean {
   const plan = planFor(b.level);
-  if (b.count < 6 || b.count > TOP || b.clues.length !== plan.clues) return false;
+  if (b.count < 6 || b.count > plan.top || b.clues.length !== plan.clues) return false;
+  if (plan.counts && !plan.counts.includes(b.count)) return false;
   if (!b.clues.every((c) => plan.kinds.includes(c.kind) && c.test(b.count))) return false;
   if (!b.clues.every((c, i) => allowedBeside(c, b.clues.slice(0, i)))) return false;
   if (plan.needs.length && !b.clues.some((c) => plan.needs.includes(c.kind))) return false;
-  let standing = NUMBERS.slice();
+  let standing = numbersTo(plan.top);
   for (const [i, c] of b.clues.entries()) {
     const next = standing.filter((n) => c.test(n));
     if (standing.length - next.length < plan.cut) return false;
@@ -372,14 +488,19 @@ export function valid(b: Board): boolean {
 /** One draw of the generator: a board, or null when a step had nothing to choose or the end fails. */
 export function drawBoard(level: number, rng: Rng): Board | null {
   const plan = planFor(level);
-  const count = rng.int(6, TOP);
-  const pool = [...CLUES, ...EITHERS].filter((c) => plan.kinds.includes(c.kind) && c.test(count));
+  const count = plan.counts ? rng.pick([...plan.counts]) : rng.int(6, plan.top);
+  const pool = [...CLUES, ...EITHERS, ...PICTURES].filter(
+    (c) => plan.kinds.includes(c.kind) && c.test(count),
+  );
+  const picture = plan.kinds.includes('picture');
   const chosen: Clue[] = [];
-  let standing = NUMBERS.slice();
+  let standing = numbersTo(plan.top);
   for (let i = 0; i < plan.clues; i++) {
     const last = i === plan.clues - 1;
     const options = pool.filter((c) => {
       if (!allowedBeside(c, chosen)) return false;
+      // The picture clue comes once; if it has not come by the last place, the last place is its.
+      if (picture && last && c.kind !== 'picture' && !chosen.some((d) => d.kind === 'picture')) return false;
       const left = standing.filter((n) => c.test(n)).length;
       if (standing.length - left < plan.cut) return false;
       return last ? left >= 2 && left <= 3 : left > 3;
@@ -405,8 +526,8 @@ export function makeBoard(level: number, rng: Rng): Board & { draws: number } {
 
 /** Which numbers are crossed off: index n − 1. */
 export type Marks = readonly boolean[];
-export const fresh = (): Marks => NUMBERS.map(() => false);
-export const standingOf = (m: Marks) => NUMBERS.filter((n) => !m[n - 1]);
+export const fresh = (top = TOP): Marks => numbersTo(top).map(() => false);
+export const standingOf = (m: Marks) => numbersTo(m.length).filter((n) => !m[n - 1]);
 export const toggled = (m: Marks, n: number, crossed = !m[n - 1]): Marks =>
   m.map((x, i) => (i === n - 1 ? crossed : x));
 export const marksKey = (m: Marks) => m.map((x) => (x ? '1' : '0')).join('');
@@ -414,7 +535,7 @@ export const marksKey = (m: Marks) => m.map((x) => (x ? '1' : '0')).join('');
 /** The numbers whose state is wrong after `shown` clues: standing but ruled out, or crossed but allowed. */
 export function wrongNumbers(b: Board, shown: number, m: Marks): number[] {
   const clues = b.clues.slice(0, shown);
-  return NUMBERS.filter((n) => clues.every((c) => c.test(n)) === m[n - 1]);
+  return numbersOf(b).filter((n) => clues.every((c) => c.test(n)) === m[n - 1]);
 }
 
 /** The board holds when the numbers standing are exactly the numbers every shown clue allows. */
@@ -440,6 +561,8 @@ export interface Fault {
   clue: Clue | null;
   /** The working, with the numbers in it: what the note shows. */
   words: string;
+  /** A number crossed off just after the picture clue: that clue, whose reading the fault speaks. */
+  picture?: Clue;
 }
 
 /** A list joined "a, b and c". */
@@ -486,15 +609,33 @@ export function fault(b: Board, shown: number, m: Marks): Fault | null {
       n,
       kind: 'standing',
       clue: c,
-      words: c.pair
-        ? `${n} is still standing. ${capital(c.fails(n))}.`
-        : `${n} is still standing. The clue says ${lower(c.words)}, and ${c.fails(n)}.`,
+      words:
+        c.pair || c.kind === 'picture'
+          ? `${n} is still standing. ${capital(c.fails(n))}.`
+          : `${n} is still standing. The clue says ${lower(c.words)}, and ${c.fails(n)}.`,
     };
   }
+  // Just after the picture clue, a number crossed off on the jar's side is explained by the jar's reading.
+  const newest = b.clues[shown - 1];
+  if (newest?.kind === 'picture')
+    return {
+      n,
+      kind: 'crossed',
+      clue: null,
+      picture: newest,
+      words: `${n} is crossed off. The pebbles stop ${newest.id === 'jar-more' ? 'above' : 'below'} the half mark, so ${lower(readingOf(newest)).slice(0, -1)}, and ${n} fits every clue so far.`,
+    };
   return { n, kind: 'crossed', clue: null, words: `${n} is crossed off. ${fitsAll(b, shown, n)}` };
 }
 
-export const faultLine = (f: Fault) => (f.clue?.pair ? 'jarclues.fault.either' : `jarclues.fault.${f.kind}`);
+/** The jar's reading, spoken: "The jar is more than half full." */
+const readingLine = (c: Clue) => (c.id === 'jar-more' ? 'jarclues.reading.more' : 'jarclues.reading.less');
+
+export const faultLine = (f: Fault) => {
+  if (f.clue?.kind === 'picture') return f.n === HALF ? 'jarclues.fault.on-mark' : readingLine(f.clue);
+  if (f.picture) return readingLine(f.picture);
+  return f.clue?.pair ? 'jarclues.fault.either' : `jarclues.fault.${f.kind}`;
+};
 
 export interface Hint {
   row: number;
@@ -508,8 +649,9 @@ export interface Hint {
 export function hint(b: Board, shown: number, m: Marks): Hint | null {
   const wrong = wrongNumbers(b, shown, m);
   if (!wrong.length) return null;
-  const row = rowOf(wrong[0]);
-  const lit = wrong.filter((n) => rowOf(n) === row);
+  const across = planFor(b.level).across;
+  const row = rowOf(wrong[0], across);
+  const lit = wrong.filter((n) => rowOf(n, across) === row);
   const cross = lit.filter((n) => !m[n - 1]);
   const bring = lit.filter((n) => m[n - 1]);
   const said: string[] = [];
@@ -517,6 +659,13 @@ export function hint(b: Board, shown: number, m: Marks): Hint | null {
   for (const c of b.clues.slice(0, shown)) {
     const ns = cross.filter((n) => rulesOut(b, shown, n) === c);
     if (!ns.length) continue;
+    if (c.kind === 'picture') {
+      // "The jar is more than half full. In this row 21 to 29 are not more than 30."
+      const one =
+        ns.length === 1 ? `${ns[0]} is not ${c.id === 'jar-more' ? 'more' : 'fewer'} than ${HALF}` : null;
+      said.push(`${readingOf(c)} In this row ${one ?? c.failsAll(runs(ns))}.`);
+      continue;
+    }
     const why = ns.length === 1 ? c.fails(ns[0]) : c.failsAll(runs(ns));
     said.push(`The clue says ${lower(c.words)}. In this row ${why}.`);
   }
@@ -540,7 +689,7 @@ export const hintLine = (h: Hint | null) =>
 
 /** Following a hint: the lit numbers take their right state. */
 export function follow(b: Board, shown: number, m: Marks, h: Hint): Marks {
-  const allowed = new Set(allowedBy(b.clues.slice(0, shown)));
+  const allowed = new Set(allowedBy(b.clues.slice(0, shown), planFor(b.level).top));
   return m.map((x, i) => (h.lit.includes(i + 1) ? !allowed.has(i + 1) : x));
 }
 
@@ -550,10 +699,10 @@ export function follow(b: Board, shown: number, m: Marks, h: Hint): Marks {
 export const JAR = { w: 150, h: 220 } as const;
 export const PEBBLE_R = 9;
 
-/** The share of the jar the pile fills: 30 pebbles half fill it. */
-export const fillShare = (count: number) => Math.min(1, Math.max(0, count / TOP));
+/** The share of the jar the pile fills: the brim is `top` (60, so 30 pebbles half fill it; 30 at level 5). */
+export const fillShare = (count: number, top = TOP) => Math.min(1, Math.max(0, count / top));
 /** The height of the ten line above the jar's floor. */
-export const tenLineAt = () => fillShare(10) * JAR.h;
+export const tenLineAt = (top = TOP) => fillShare(10, top) * JAR.h;
 
 export interface Pebble {
   x: number;
@@ -568,8 +717,8 @@ export interface Pebble {
  * A packed, overlapping pile whose top stands at the count's share of the brim, its surface uneven by no more than one
  * pebble's height. Pebbles are a picture, not a count: they overlap so they cannot be counted one by one.
  */
-export function pile(count: number, rng: Rng): Pebble[] {
-  const top = fillShare(count) * JAR.h;
+export function pile(count: number, rng: Rng, brim = TOP): Pebble[] {
+  const top = fillShare(count, brim) * JAR.h;
   const out: Pebble[] = [];
   const step = PEBBLE_R * 1.25;
   const cols = Math.floor((JAR.w - 2 * PEBBLE_R) / step) + 1;
@@ -579,10 +728,15 @@ export function pile(count: number, rng: Rng): Pebble[] {
   for (let i = 0; i < cols; i++) {
     const x = PEBBLE_R + i * step + rng.range(-1.5, 1.5);
     const crest = surface(i);
+    let high = -Infinity;
     for (let y = PEBBLE_R * 0.8; y <= crest + 0.01; y += step) {
       const r = PEBBLE_R * rng.range(0.88, 1.06);
-      out.push({ x, y: Math.min(crest, y + rng.range(-2, 2)), r, tone: rng.int(0, 2) });
+      high = Math.min(crest, y + rng.range(-2, 2));
+      out.push({ x, y: high, r, tone: rng.int(0, 2) });
     }
+    // A column whose last step fell well short of the crest gets one more pebble on it, so every column's top pebble
+    // reaches the surface (level 6 reads the pile against a half mark, a pebble and a half away).
+    if (crest - high > 2) out.push({ x, y: crest, r: PEBBLE_R * rng.range(0.94, 1.06), tone: rng.int(0, 2) });
   }
   return out;
 }
@@ -592,8 +746,8 @@ export const pileTop = (ps: readonly Pebble[]) => ps.reduce((m, p) => Math.max(m
 
 // ---- the ghost finger ----
 
-/** The guess the ghost finger plants. */
-export const BOT_GUESS = 30;
+/** The guess the ghost finger plants: half the brim (30, or 15 at level 5). */
+export const botGuess = (level: number) => planFor(level).top / 2;
 
 /** The last numbers standing whose fill share is nearest the pile's: the card the ghost finger takes. */
 export const nearestByEye = (b: Board) =>
@@ -610,8 +764,9 @@ export function sweepRun(b: Board, shown: number, m: Marks): number[] | null {
   const first = wrong[0];
   const crossed = !m[first - 1];
   const allowed = (n: number) => b.clues.slice(0, shown).every((c) => c.test(n));
+  const { top, across } = planFor(b.level);
   const run = [first];
-  for (let n = first + 1; rowOf(n) === rowOf(first) && n <= TOP; n++) {
+  for (let n = first + 1; rowOf(n, across) === rowOf(first, across) && n <= top; n++) {
     if (allowed(n) === crossed) break;
     run.push(n);
   }

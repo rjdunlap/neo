@@ -46,4 +46,43 @@ export const VOICE = {
   'sealift6.miss.end': ['{where}? Follow the log from where I start: {legs}.'],
   'sealift6.miss.back': ['{where}? If I got on there and rode {legs}, would I end up here?'],
   'sealift6.got-on': ['{where}. That is where I got on!'],
+  // The pet's lesson at level 4 (docs/definitions/pet-lessons.md): device speech until `sealiftlesson` is rendered.
+  'sealiftlesson.think': [
+    'How far from {a} above the water to {b} below? I split the ride at the water, because that is where the counting turns over.',
+  ],
+  'sealiftlesson.part': ['{n} stops up to the water.'],
+  'sealiftlesson.more': ['And {n} more below it.'],
+  'sealiftlesson.why': [
+    '{a} to the water and {b} past it. {a} plus {b} makes {n}, so the whole ride is {n} stops.',
+  ],
+  'sealiftlesson.start': [
+    'Now your friends. The {a} is {n} stops from the water. You finish: how far in all?',
+  ],
+  'sealiftlesson.you.same': [
+    'These two are on the same side of the water. Count the stops from the {a} to the {b}, then tap the number.',
+  ],
+  'sealiftlesson.you': ['Count on from the water to the {b}, then tap the number for the whole ride.'],
+  // The pet's lesson at level 1 (stops counted from the water both ways) and its see-why.
+  'sealiftlesson1.think': [
+    'The water is zero. I count every stop from the water: up from it is above, down from it is below.',
+  ],
+  'sealiftlesson1.above': ['{count}. That is {n} above the water, so this stop is {n}.'],
+  'sealiftlesson1.below': [
+    '{count}. That is {n} below the water. Below the water, the number wears a minus sign.',
+  ],
+  'sealiftlesson1.why': ['Up or down, I count the same way from the water. Minus {n} just means {n} below.'],
+  'sealiftlesson1.you': ['Your turn! Start at the water and count.'],
+  'sealiftlesson1.seewhy': ['Start at the water and count to {want}.'],
+  // The pet's lesson at level 2 (a ride through the water, split at the water) and its see-why.
+  'sealiftlesson2.think': [
+    'My friend wants {n} down from {a} above. The water is in the way, so I split the ride there.',
+  ],
+  'sealiftlesson2.part': ['Going down {n} gets me to the water. Still {left} more to go.'],
+  'sealiftlesson2.more': ['{count}. That is {n} below the water.'],
+  'sealiftlesson2.why': ['So going down {n} is {a} to the water and {b} past it. I land {b} below.'],
+  'sealiftlesson2.start': [
+    'Now your friend wants to go {way} {n}. The first {a} take us to the water. You count the {left} more!',
+  ],
+  'sealiftlesson2.you': ['Your turn: count on past the water to finish {n} {way}.'],
+  'sealiftlesson2.seewhy': ['Split it at the water: {a} to get there, then {b} more. That is {want}.'],
 } satisfies Record<string, string[]>;

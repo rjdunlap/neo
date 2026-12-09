@@ -52,6 +52,7 @@ import {
 } from './logic';
 import { PlanTrips } from './plan-scene';
 import { ChangeOneThing } from './test-scene';
+import { WhyTrips } from './why-scene';
 
 const ASK: Record<number, LineId> = {
   4: 'seedtest.ask.breeze',
@@ -678,5 +679,11 @@ class SeedTravelers implements Game {
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) => {
   const level = planFor(ctx.level).level;
-  return level === 4 ? new ChangeOneThing(ctx) : level === 6 ? new PlanTrips(ctx) : new SeedTravelers(ctx);
+  return level === 4
+    ? new ChangeOneThing(ctx)
+    : level === 6
+      ? new PlanTrips(ctx)
+      : level === 7
+        ? new WhyTrips(ctx)
+        : new SeedTravelers(ctx);
 };

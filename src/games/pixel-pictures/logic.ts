@@ -24,6 +24,10 @@ export type PixelMode =
   | 'bitsRow'
   /** Level 12, ones and zeros: the same four cards write a 4 by 4 picture one row at a time, top to bottom. */
   | 'bitsPicture'
+  /** Level 14, Two keys: level 11's cards read through one of two shown keys (`bits.ts` plays it). */
+  | 'bitsKeys'
+  /** Level 15, Bead cups: three cards write a row, then the same cards are read with the bead key (`bits.ts`). */
+  | 'bitsWeights'
   /** Level 13, Window Mosaic: color a second window so the same amount is colored, then pick the matching window (`mosaic.ts`). */
   | 'mosaic';
 
@@ -116,6 +120,20 @@ export const PLANS: PixelPlan[] = [
     pictures: 1,
     name: 'Same amount, new shape: color a second window so half of it is colored',
   },
+  {
+    mode: 'bitsKeys',
+    size: 4,
+    colors: 2,
+    pictures: 3,
+    name: 'Two keys: the same ones and zeros make a different row with each key',
+  },
+  {
+    mode: 'bitsWeights',
+    size: 4,
+    colors: 1,
+    pictures: 3,
+    name: 'Bead cups: the same ones and zeros make a row of squares or a jar of beads',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -124,8 +142,9 @@ export const LEVELS: BandLevels = {
   prek: { min: 1, max: 10, order: [1, 9, 2, 3, 10] },
   // Levels 11 and 12 (ones and zeros) sit after 8, away from 4–6, so digits as a key and digits as counts are never
   // neighbours.
-  // Level 13 (Window Mosaic, the same amount in a new shape) follows the ones-and-zeros pictures; 10 stays last as the free level.
-  school: { min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 11, 12, 13, 10] },
+  // Level 14 (two keys) follows the ones-and-zeros levels it builds on; level 13 (Window Mosaic, the same amount in a
+  // new shape) comes after it; 10 stays last as the free level. Level 15 (bead cups) follows the two keys it builds on.
+  school: { min: 3, max: 15, order: [3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -637,8 +656,11 @@ export function freeTouch(
 // One key, shown on a card for the whole round: a 1 is a filled square and a 0 an empty one, read left to right, so the
 // first card is the row's left square. It is this toy's own key; nothing here is arithmetic.
 
-/** Cards in a row, and squares in the row they write. */
+/** Cards in a row, and squares in the row they write, on levels 11–14. */
 export const BIT_COUNT = 4;
+
+/** The cards a level's row has: three on level 15 (Bead cups), four on the other ones-and-zeros levels. */
+export const bitCountFor = (level: number) => (level === 15 ? 3 : BIT_COUNT);
 
 /** A picture row as cards: '.' is 0 (false), any color letter is 1 (true), left to right. */
 export const encodeRow = (row: string): boolean[] => row.split('').map((c) => c !== '.');
@@ -667,6 +689,8 @@ export const BIT_COLORS = ['r', 'g', 'y', 'b', 'u'] as const;
 export interface BitRow {
   bits: boolean[];
   color: string;
+  /** Level 14: the key this row is made through ('A' fills or leaves empty, 'B' gives two colors). */
+  lit?: 'A' | 'B';
 }
 
 /** Level 11's round: three different rows of the 15 that fill at least one square (the cards already say 0000). */
@@ -744,6 +768,12 @@ export interface BitsLayout {
   boardCell?: number;
   /** Level 12 only: where a finished row's four digits sit, beside the board; `y` is the board's center. */
   digits?: BitBox;
+  /** Level 15 only: each card's cup of beads, straight above its card and below her strip (drawn, never touched). */
+  cups?: BitBox[];
+  /** Level 15 only: the jar beside her strip (drawn, never touched), its numeral inside the box at the bottom. */
+  jar?: BitBox;
+  /** Level 15 only: where the end run's table of eight patterns is drawn, in place of the strips, cups and jar. */
+  table?: BitBox;
 }
 
 const CARD_W = 120;
@@ -755,6 +785,12 @@ const ASIDE_W = 264;
 const BOARD_MIN = 64;
 const BOARD_MAX = 100;
 const DIGITS_W = 110;
+/** Level 15: a cup of beads, the room between her strip and the cards it sits in, and the jar beside her strip. */
+const CUP = 84;
+const CUP_ROW = 104;
+const JAR_W = 120;
+const JAR_H = 150;
+const JAR_GAP = 16;
 /** The board sits this far left of the cards' center, so the digits beside it stay over the cards. */
 const BOARD_SHIFT = 40;
 
@@ -767,8 +803,13 @@ const BOARD_SHIFT = 40;
  * digits at its right) and the picture to write where the shelf was.
  */
 export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayout | null {
-  if (level !== 11 && level !== 12) return null;
+  if (level !== 11 && level !== 12 && level !== 14 && level !== 15) return null;
   const picture = level === 12;
+  const weights = level === 15;
+  const n = bitCountFor(level);
+  /** Level 15: the cups' row between her strip and the cards, and the jar's column right of the strips. */
+  const cupRow = weights ? CUP_ROW : 0;
+  const jarCol = weights ? JAR_GAP + JAR_W : 0;
   /** Level 12: the board and its digits, in the block of `blockH` units starting at `y`. */
   const boardAt = (x0: number, y: number, cell: number) => {
     const w = BIT_COUNT * cell;
@@ -779,11 +820,27 @@ export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayo
       digits: { x: x + w / 2 + 10 + DIGITS_W / 2, y: y + w / 2, w: DIGITS_W, h: w },
     };
   };
+  /** Level 15: the cups, the jar and the table's box, for strips starting at `x0` and cards at `cardY`. */
+  const weightsAt = (x0: number, refY: number, ownY: number, cardY: number) => {
+    const cupY = cardY - CARD_H / 2 - CUP_ROW / 2;
+    const top = refY - BIT_CELL / 2 - 12;
+    const bottom = cardY - CARD_H / 2 - 16;
+    return {
+      cups: cardsAt(x0, cupY).map((c) => ({ x: c.x, y: cupY, w: CUP, h: CUP })),
+      jar: { x: x0 + rowW + 12 + JAR_GAP + JAR_W / 2, y: ownY, w: JAR_W, h: JAR_H },
+      table: {
+        x: x0 + (rowW + 12 + jarCol) / 2 - 6,
+        y: (top + bottom) / 2,
+        w: rowW + 12 + jarCol + 12,
+        h: bottom - top,
+      },
+    };
+  };
   const pitch = CARD_W + CARD_GAP;
-  const rowW = BIT_COUNT * CARD_W + (BIT_COUNT - 1) * CARD_GAP;
+  const rowW = n * CARD_W + (n - 1) * CARD_GAP;
   const strip = (x0: number, y: number): BitBox => ({ x: x0 + rowW / 2, y, w: rowW, h: BIT_CELL });
   const cardsAt = (x0: number, y: number): BitBox[] =>
-    Array.from({ length: BIT_COUNT }, (_, i) => ({
+    Array.from({ length: n }, (_, i) => ({
       x: x0 + CARD_W / 2 + i * pitch,
       y,
       w: CARD_W,
@@ -792,19 +849,19 @@ export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayo
   const button = (x: number, y: number): BitBox => ({ x, y, w: BIT_BUTTON, h: BIT_BUTTON });
   if (v.h > v.w) {
     const asideH = 180;
-    const fixed = asideH + 40 + 50 + CARD_H + 40 + BIT_BUTTON;
+    const fixed = asideH + 40 + 50 + cupRow + CARD_H + 40 + BIT_BUTTON;
     const cell = Math.min(BOARD_MAX, Math.floor((v.h - 40 - fixed) / BIT_COUNT));
     if (picture && cell < BOARD_MIN) return null;
     const blockH = picture ? BIT_COUNT * cell : BIT_CELL + 40 + BIT_CELL;
     const stack = fixed + blockH;
     const asideW = ASIDE_W * 2 + 26;
-    if (v.w < 135 + asideW + 10 || v.h < stack + 40) return null;
+    if (v.w < 135 + asideW + 10 || v.h < stack + 40 || v.w < rowW + jarCol + 40) return null;
     const top = Math.max(20, (v.h - stack) / 2);
     const ax = Math.max(135, (v.w - asideW) / 2);
-    const x0 = (v.w - rowW) / 2;
+    const x0 = (v.w - rowW - jarCol) / 2;
     const refY = top + asideH + 40 + BIT_CELL / 2;
     const ownY = refY + BIT_CELL + 40;
-    const cardY = top + asideH + 40 + blockH + 50 + CARD_H / 2;
+    const cardY = top + asideH + 40 + blockH + 50 + cupRow + CARD_H / 2;
     const buttonY = cardY + CARD_H / 2 + 40 + BIT_BUTTON / 2;
     return {
       cards: cardsAt(x0, cardY),
@@ -817,25 +874,27 @@ export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayo
       key: { x: ax + ASIDE_W / 2, y: top + asideH / 2, w: ASIDE_W, h: asideH },
       shelf: { x: ax + ASIDE_W + 26 + ASIDE_W / 2, y: top + asideH / 2, w: ASIDE_W, h: asideH },
       ...(picture ? boardAt(x0, top + asideH + 40, cell) : {}),
+      ...(weights ? weightsAt(x0, refY, ownY, cardY) : {}),
     };
   }
-  const total = rowW + 40 + BIT_BUTTON + 24 + BIT_BUTTON;
+  const total = rowW + jarCol + 40 + BIT_BUTTON + 24 + BIT_BUTTON;
   const cell = Math.min(BOARD_MAX, Math.floor((v.h - 60 - 50 - CARD_H) / BIT_COUNT));
   if (picture && cell < BOARD_MIN) return null;
   const blockH = picture ? BIT_COUNT * cell : BIT_CELL + 40 + BIT_CELL;
-  const stack = blockH + 50 + CARD_H;
+  const stack = blockH + 50 + cupRow + CARD_H;
   if (v.w < 170 + total + 20 || v.h < stack + 60) return null;
   const x0 = Math.max(170, (v.w - total) / 2);
   const top = (v.h - stack) / 2;
   const refY = top + BIT_CELL / 2;
   const ownY = refY + BIT_CELL + 40;
-  const cardY = top + blockH + 50 + CARD_H / 2;
-  const asideX = x0 + rowW + 40 + (BIT_BUTTON * 2 + 24) / 2;
+  const cardY = top + blockH + 50 + cupRow + CARD_H / 2;
+  const right = x0 + rowW + jarCol + 40;
+  const asideX = right + (BIT_BUTTON * 2 + 24) / 2;
   const asideH = (cardY - BIT_BUTTON / 2 - 30 - 24 - 20) / 2;
   return {
     cards: cardsAt(x0, cardY),
-    arrow: button(x0 + rowW + 40 + BIT_BUTTON / 2, cardY),
-    check: button(x0 + rowW + 40 + BIT_BUTTON + 24 + BIT_BUTTON / 2, cardY),
+    arrow: button(right + BIT_BUTTON / 2, cardY),
+    check: button(right + BIT_BUTTON + 24 + BIT_BUTTON / 2, cardY),
     ref: strip(x0, refY),
     own: strip(x0, ownY),
     cell: BIT_CELL,
@@ -843,6 +902,85 @@ export function bitsLayout(level: number, v: { w: number; h: number }): BitsLayo
     key: { x: asideX, y: 20 + asideH / 2, w: ASIDE_W, h: asideH },
     shelf: { x: asideX, y: 20 + asideH + 24 + asideH / 2, w: ASIDE_W, h: asideH },
     ...(picture ? boardAt(x0, top, cell) : {}),
+    ...(weights ? weightsAt(x0, refY, ownY, cardY) : {}),
+  };
+}
+
+// ── Level 14, Two keys (docs/definitions/pixel-pictures-two-keys.md) ─────────────────────────────────────────────────
+// The same four cards, two keys always on screen: key A is level 11's (1 a square in one color, 0 an empty square), key
+// B gives every card a square (1 one color, 0 another). The lit key says what the cards make.
+
+export type BitKey = { kind: 'fill'; color: string } | { kind: 'two'; one: string; zero: string };
+
+/** The row the cards make through a key, left to right: a color letter per square, '.' for an empty one (key A only). */
+export const decodeWith = (bits: readonly boolean[], key: BitKey): string =>
+  bits.map((b) => (key.kind === 'fill' ? (b ? key.color : '.') : b ? key.one : key.zero)).join('');
+
+/** The cards that make `row` through a key, or null for a row that key cannot make. */
+export function encodeWith(row: string, key: BitKey): boolean[] | null {
+  const one = key.kind === 'fill' ? key.color : key.one;
+  const zero = key.kind === 'fill' ? '.' : key.zero;
+  const out: boolean[] = [];
+  for (const c of row) {
+    if (c === one) out.push(true);
+    else if (c === zero) out.push(false);
+    else return null;
+  }
+  return out;
+}
+
+/** Key B's authored color pairs, each with a measured contrast of at least 1.8 between the two fills. */
+export const KEY_PAIRS: readonly (readonly [string, string])[] = [
+  ['u', 'y'],
+  ['r', 'y'],
+  ['b', 'y'],
+  ['u', 'p'],
+];
+
+export interface KeyRound {
+  keyA: Extract<BitKey, { kind: 'fill' }>;
+  keyB: Extract<BitKey, { kind: 'two' }>;
+  /** Three rows, lit B, A, B; `color` is the color of a 1 under the lit key. */
+  rows: BitRow[];
+}
+
+/** The lit key of each of level 14's rows: the new key first, then the familiar one, then the new one again. */
+export const KEY_ORDER: readonly ('A' | 'B')[] = ['B', 'A', 'B'];
+
+/**
+ * Level 14's round: a key B pair (the seed picks which color is 1), a key A color that is neither of them, and three
+ * rows with different cards. Key B rows have both a 0 and a 1, so both halves of the key are needed; the key A row is
+ * never 0000, which the cards already say.
+ */
+export function makeKeyRound(rng: Rng): KeyRound {
+  const pair = rng.pick([...KEY_PAIRS]);
+  const [one, zero] = rng.chance(0.5) ? [pair[0], pair[1]] : [pair[1], pair[0]];
+  const keyB = { kind: 'two' as const, one, zero };
+  const keyA = { kind: 'fill' as const, color: rng.pick(BIT_COLORS.filter((c) => c !== one && c !== zero)) };
+  const all = Array.from({ length: 2 ** BIT_COUNT }, (_, k) =>
+    Array.from({ length: BIT_COUNT }, (_, i) => ((k >> (BIT_COUNT - 1 - i)) & 1) === 1),
+  );
+  const mixed = all.filter((b) => b.some(Boolean) && !b.every(Boolean));
+  const [b1, b2] = rng.shuffle(mixed);
+  const a = rng.pick(all.filter((b) => b.some(Boolean) && b.join() !== b1.join() && b.join() !== b2.join()));
+  const rows = [b1, a, b2].map((bits, i) => {
+    const lit = KEY_ORDER[i];
+    return { bits, lit, color: lit === 'A' ? keyA.color : keyB.one };
+  });
+  return { keyA, keyB, rows };
+}
+
+/**
+ * Level 14: where the two keys sit in the key box, one above the other (key A on top), and the size of their little
+ * squares (never below 28 units). A key is drawn, never touched.
+ */
+export function keyHalves(key: BitBox): { A: BitBox; B: BitBox; square: number } {
+  const h = key.h / 2;
+  const square = Math.max(28, Math.min(40, Math.floor(h - 22)));
+  return {
+    A: { x: key.x, y: key.y - h / 2, w: key.w, h },
+    B: { x: key.x, y: key.y + h / 2, w: key.w, h },
+    square,
   };
 }
 
@@ -1043,4 +1181,63 @@ export function mosaicHint(mask: number, model: number): number {
   const wanted = (pane: number) => (n < MOSAIC_AMOUNT ? !hasPane(mask, pane) : hasPane(mask, pane));
   const options = panes.filter(wanted);
   return options.find(lands) ?? options[0];
+}
+
+// ── Level 15, Bead cups (docs/definitions/pixel-pictures-weights.md) ────────────────────────────────────────────────
+// Three cards write a row through the fill key, as at level 11. After a right row the same cards are read with the bead
+// key: each card that says 1 tips its cup into the jar, 4 beads from the left card, 2 from the middle, 1 from the right.
+// She is never asked for a number: every target is a row of squares, and the game counts the beads.
+
+/** The beads in each card's cup, left to right. */
+export const WEIGHTS = [4, 2, 1] as const;
+
+/** The jar's beads for three cards: the cups of the cards that say 1. The game computes it; she never does. */
+export const beadsOf = (bits: readonly boolean[]): number =>
+  bits.reduce((sum, b, i) => sum + (b ? (WEIGHTS[i] ?? 0) : 0), 0);
+
+const bitsFrom = (digits: string): boolean[] => digits.split('').map((c) => c === '1');
+
+/** The two rows that differ only in place, in every round: one 1 at the left, one 1 at the right. */
+export const PLACE_ROWS: readonly (readonly boolean[])[] = [bitsFrom('100'), bitsFrom('001')];
+
+/** The third row's choices: the two-or-three-square rows (010 is left out, so the place contrast stays 100 and 001). */
+export const WEIGHT_ROWS: readonly (readonly boolean[])[] = ['011', '101', '110', '111'].map(bitsFrom);
+
+/** Level 15's round: 100, 001 and one of `WEIGHT_ROWS`, in a seeded order, each in its own color. */
+export function makeWeightRound(rng: Rng): BitRow[] {
+  const third = rng.pick([...WEIGHT_ROWS]);
+  const colors = rng.shuffle([...BIT_COLORS]);
+  return rng.shuffle([...PLACE_ROWS, third]).map((bits, i) => ({ bits: [...bits], color: colors[i] }));
+}
+
+/** The end run's table: all eight card patterns in counting order, 000 first, each with its jar. */
+export function beadTable(): { bits: boolean[]; beads: number }[] {
+  return Array.from({ length: 8 }, (_, k) => {
+    const bits = Array.from({ length: 3 }, (_, i) => ((k >> (2 - i)) & 1) === 1);
+    return { bits, beads: beadsOf(bits) };
+  });
+}
+
+/**
+ * Where line `k` of the table sits in the table's box: two columns of four, or one column of eight where each line
+ * still gets 48 units of height and the box is narrow. `square` is the size of a line's squares (at least 28).
+ */
+export function tableLine(
+  table: BitBox,
+  k: number,
+): { x: number; y: number; w: number; h: number; square: number } {
+  const one = table.h / 8 >= 56 && table.w < 600;
+  const cols = one ? 1 : 2;
+  const rows = 8 / cols;
+  const w = table.w / cols;
+  const h = table.h / rows;
+  const col = Math.floor(k / rows);
+  const row = k % rows;
+  return {
+    x: table.x - table.w / 2 + (col + 0.5) * w,
+    y: table.y - table.h / 2 + (row + 0.5) * h,
+    w,
+    h,
+    square: Math.max(28, Math.min(40, Math.floor(h - 18))),
+  };
 }

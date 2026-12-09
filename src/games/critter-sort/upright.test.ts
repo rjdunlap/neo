@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { computeView } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
-import { CRITTER_HIT, GALAXY_HIT, PLANT_HIT, THING_HIT, sortLayout } from './layout';
+import {
+  CARD_H,
+  CARD_W,
+  CRITTER_HIT,
+  GALAXY_HIT,
+  PLANT_HIT,
+  THING_HIT,
+  packetBox,
+  sortLayout,
+} from './layout';
 import {
   COUNT_PARTS,
   countSpot,
@@ -26,7 +35,7 @@ const views = [
   ].flatMap((view) => [captionPlace(view, false), captionPlace(view, true)]),
 ];
 
-describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16])('Critter Sort level %i', (level) => {
+describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17])('Critter Sort level %i', (level) => {
   it('keeps every bank state usable and the demonstrated drop in the correct region', () => {
     const plan = planFor(level);
     const { critters, cast, count } = plan;
@@ -104,6 +113,25 @@ describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16])('Critter Sort
           }
         }
       }
+    }
+  });
+});
+
+describe('Whose seeds? packet check (level 17)', () => {
+  it('keeps both cards and the big plant on screen, apart, and clear of the top controls and the guide row', () => {
+    for (const { game: view } of views) {
+      const box = packetBox(view);
+      const w = CARD_W * box.scale;
+      const h = CARD_H * box.scale;
+      expect(Math.min(w, h)).toBeGreaterThanOrEqual(100);
+      expect(box.prompt - 150 * box.scale * 0.8).toBeGreaterThan(60);
+      for (const c of box.cards) {
+        expect(c.x - w / 2).toBeGreaterThan(40);
+        expect(c.x + w / 2).toBeLessThan(view.w - 40);
+        expect(c.y - h / 2).toBeGreaterThan(box.prompt);
+        expect(c.y + h / 2).toBeLessThanOrEqual(view.h - 130);
+      }
+      expect(box.cards[1].x - box.cards[0].x).toBeGreaterThanOrEqual(w);
     }
   });
 });

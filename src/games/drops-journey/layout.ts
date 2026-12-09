@@ -5,8 +5,10 @@
  * the land in the middle, the cards along the bottom. Held upright the cards stay at the bottom and the strip, the book
  * and the leaf (or the postcard) sit in a row just above them, in a thumb's reach; the land sits on that row and keeps
  * its shape (no taller than `LAND_TALL` times its width), leaving the sky above it on a tall phone.
+ * Level 4 (`twoStrips`) adds the first trip's strip, not a target: below the strip sideways, above it held upright; the
+ * land gives up that height.
  */
-import { PLACES, type Place } from './logic';
+import { placesFor, type Place } from './logic';
 
 export interface Box {
   x: number;
@@ -14,16 +16,19 @@ export interface Box {
   w: number;
   h: number;
 }
+export type PlaceBoxes = Record<Exclude<Place, 'tree'>, Box> & { tree?: Box };
 export interface Layout {
   portrait: boolean;
   /** The land picture's area. */
   land: Box;
   /** How far down the sea is drawn: under the cards sideways, to the land's own floor held upright (the row is below it). */
   seaFloor: number;
-  places: Record<Place, Box>;
+  places: PlaceBoxes;
   sun: { x: number; y: number };
   cards: Box[];
   strip: Box;
+  /** Level 4 only: the first way's strip, the same width as `strip`. */
+  firstStrip: Box | null;
   book: Box;
   leaf: Box;
   postcard: Box;
@@ -36,6 +41,9 @@ export const CARD_W = 150,
   BOOK = 110,
   /** One stop on the journey strip, edge to edge. */
   STRIP_STEP = 80,
+  /** Level 4's first-way strip is this tall, with this gap to the strip it sits beside. */
+  FIRST_H = 76,
+  FIRST_GAP = 4,
   /** Held upright, the land is no taller than this times its width: a picture, not a ribbon up a tall phone. */
   LAND_TALL = 1.25;
 /** The shell's corners: Home and help down the top-left, the pet bottom-left. */
@@ -50,7 +58,7 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h }
 const SPOTS: Record<Place, [[number, number], [number, number]]> = {
   snow: [
     [0.14, 0.2],
-    [0.2, 0.36],
+    [0.18, 0.34],
   ],
   cloud: [
     [0.5, 0.16],
@@ -58,15 +66,19 @@ const SPOTS: Record<Place, [[number, number], [number, number]]> = {
   ],
   ground: [
     [0.16, 0.68],
-    [0.16, 0.64],
+    [0.16, 0.68],
   ],
   river: [
     [0.42, 0.56],
-    [0.5, 0.56],
+    [0.53, 0.58],
   ],
   sea: [
     [0.78, 0.8],
     [0.72, 0.86],
+  ],
+  tree: [
+    [0.29, 0.34],
+    [0.36, 0.48],
   ],
 };
 
@@ -78,6 +90,8 @@ export function stripRoom(strip: Box): number {
 export function journeyLayout(
   view: { w: number; h: number; upright?: true },
   cardCount: number,
+  twoStrips = false,
+  level = 2,
 ): Layout | null {
   const { w, h } = view;
   const portrait = h > w;
@@ -105,20 +119,48 @@ export function journeyLayout(
   const stripLeft = upright ? 20 : LEFT_COLUMN + 10,
     stripRight = book.x - BOOK / 2 - 16;
   const strip = box((stripLeft + stripRight) / 2, rowTop + 50, stripRight - stripLeft, 92);
+  const firstStrip = twoStrips
+    ? box(
+        strip.x,
+        upright
+          ? strip.y - strip.h / 2 - FIRST_GAP - FIRST_H / 2
+          : strip.y + strip.h / 2 + FIRST_GAP + FIRST_H / 2,
+        strip.w,
+        FIRST_H,
+      )
+    : null;
   // The land: between the top row and the cards; held upright, on the row above the cards and no taller than its shape.
-  const landFloor = upright ? rowTop - 14 : cardsTop - 10;
-  const landRoom = landFloor - 128;
+  // The first-way strip, where there is one, takes its height from the land's top (sideways) or floor (upright).
+  const below = firstStrip ? FIRST_H + FIRST_GAP + 10 : 0;
+  const landFloor = upright ? rowTop - 14 - (firstStrip ? FIRST_H : 0) : cardsTop - 10;
+  const landRoom = landFloor - 128 - (upright ? 0 : below);
   const landH = upright ? Math.min(landRoom, LAND_TALL * w) : landRoom;
   const land = box(w / 2, landFloor - landH / 2, w, landH);
-  const places = {} as Record<Place, Box>;
-  for (const p of PLACES) {
+  const places = {} as PlaceBoxes;
+  const active = level === 6 ? placesFor(6) : placesFor(2);
+  for (const p of active) {
     const [fx, fy] = SPOTS[p][portrait ? 1 : 0];
     places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, RING, RING);
+  }
+  if (level === 6) {
+    // Reject if the tree ring overlaps any other place ring, leaves the land, or covers the top-left buttons.
+    const tr = places.tree!;
+    const hit = (a: Box, b: Box) =>
+      Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
+    if (
+      tr.x - tr.w / 2 < 0 ||
+      tr.x + tr.w / 2 > w ||
+      tr.y - tr.h / 2 < land.y - land.h / 2 ||
+      tr.y + tr.h / 2 > land.y + land.h / 2 ||
+      (tr.x - tr.w / 2 < 120 && tr.y - tr.h / 2 < 215)
+    )
+      return null;
+    for (const p of placesFor(2)) if (hit(tr, places[p]!)) return null;
   }
   const sun = {
     x: land.x + land.w / 2 - (portrait ? 110 : 130),
     y: land.y - land.h / 2 + (portrait ? 70 : 60),
   };
   const seaFloor = landFloor + (upright ? 0 : 44);
-  return { portrait, land, seaFloor, places, sun, cards, strip, book, leaf, postcard: leaf };
+  return { portrait, land, seaFloor, places, sun, cards, strip, firstStrip, book, leaf, postcard: leaf };
 }

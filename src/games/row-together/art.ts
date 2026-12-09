@@ -1,7 +1,19 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
 import { cream, grass, ink, shadow, swatch, wood } from '../../art/palette';
-import { PAD_SIZE, SCENE_H, SCENE_W, type Side } from './logic';
+import { crab, feather, shell, star } from '../../art/shore';
+import { FONT } from '../../ui/text';
+import {
+  CARD_RATIO,
+  LEAF_RADIUS,
+  NOSE_Y,
+  PAD_SIZE,
+  SCENE_H,
+  SCENE_W,
+  TIP_Y,
+  type Picture,
+  type Side,
+} from './logic';
 
 export const START_Y = 600;
 export const END_Y = 100;
@@ -177,4 +189,351 @@ export function picture(sticker = false) {
   art.scale.set(0.55);
   root.addChild(art);
   return root;
+}
+
+/** Level 4: a round lily pad with a notch, inside its ripple boundary (radius `LEAF_RADIUS`, the part the raft's marker must not touch). */
+export function lilyArt() {
+  const ripple = new Graphics();
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    ripple.arc(0, 0, LEAF_RADIUS, a, a + 0.17).stroke({ color: swatch.blue.light, width: 5, cap: 'round' });
+  }
+  const leaf = new Graphics()
+    .ellipse(3, 7, 60, 56)
+    .fill({ color: shadow, alpha: 0.18 })
+    .moveTo(0, 0)
+    .arc(0, 0, 58, -Math.PI / 2 + 0.32, -Math.PI / 2 - 0.32 + Math.PI * 2)
+    .closePath()
+    .fill(swatch.green.fill)
+    .stroke({ color: swatch.green.line, width: 4, join: 'round' });
+  for (const a of [-0.2, 0.9, 2.0, 3.1, 4.2]) {
+    const angle = -Math.PI / 2 + 0.6 + a;
+    leaf.moveTo(0, 0).lineTo(Math.cos(angle) * 44, Math.sin(angle) * 44);
+  }
+  leaf.stroke({ color: swatch.green.line, width: 2.5, cap: 'round', alpha: 0.7 });
+  const flower = new Graphics();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    flower
+      .ellipse(Math.cos(a) * 9, Math.sin(a) * 9, 9, 6)
+      .fill(swatch.pink.light)
+      .stroke({ color: swatch.pink.line, width: 2 });
+  }
+  flower.circle(0, 0, 6).fill(swatch.yellow.fill).stroke({ color: swatch.yellow.line, width: 2 });
+  flower.position.set(-18, 14);
+  const pad = new Container();
+  pad.addChild(leaf, flower);
+  const lily = new Container();
+  lily.addChild(ripple, pad);
+  return { lily, ripple, pad };
+}
+
+/** Level 4: the contrasting water marker at the raft's steering centre. */
+export function markerArt() {
+  return new Graphics()
+    .circle(0, 0, 12)
+    .fill(swatch.yellow.light)
+    .stroke({ color: swatch.yellow.line, width: 4 })
+    .circle(0, 0, 4)
+    .fill(swatch.yellow.line);
+}
+
+/** Level 4: the dock arrow, 100 river units long, pointing up the river. */
+export function arrowArt() {
+  return new Graphics()
+    .circle(0, 4, 62)
+    .fill({ color: shadow, alpha: 0.16 })
+    .circle(0, 0, 62)
+    .fill(swatch.yellow.light)
+    .stroke({ color: swatch.yellow.line, width: 5 })
+    .poly([0, -50, 38, -6, 15, -6, 15, 50, -15, 50, -15, -6, -38, -6])
+    .fill(swatch.orange.fill)
+    .stroke({ color: swatch.orange.line, width: 4, join: 'round' });
+}
+
+/** Level 4: a dotted route through the open water, from the start dock past the lily pad to the jetty (scene units). */
+export function drawOpening(g: Graphics, pad: { x: number; y: number }) {
+  g.clear();
+  const side = pad.x > 0 ? -1 : 1;
+  const cx = SCENE_W / 2;
+  const px = cx + pad.x + side * (LEAF_RADIUS + 52);
+  const py = START_Y - pad.y;
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    // Quadratic through the start dock, beside the pad on the open side, and the jetty.
+    const x = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (2 * px - cx) + t * t * cx;
+    const y =
+      (1 - t) * (1 - t) * (START_Y - 30) +
+      2 * (1 - t) * t * (2 * py - (START_Y + END_Y) / 2) +
+      t * t * (END_Y + 40);
+    g.circle(x, y, i % 2 ? 6 : 8)
+      .fill({ color: cream, alpha: 0.9 })
+      .stroke({ color: swatch.blue.line, width: 2 });
+  }
+}
+
+/** Level 5: one beach picture, about 64 units across, centred on (0, 0). */
+export function pictureArt(picture: Picture) {
+  const g = new Graphics();
+  if (picture === 'star') star(g, 0, 4, 3.6, swatch.orange);
+  if (picture === 'shell') shell(g, 0, 27, 2.6);
+  if (picture === 'crab') crab(g, -2, 30, 1);
+  if (picture === 'feather') feather(g, 2, 6, 1.05);
+  if (picture === 'crab') g.scale.set(1.9);
+  return g;
+}
+
+/** Level 5: a cream picture card with a crayon rim, `size` units across, drawn round (0, 0). */
+function card(size: number, rim: { fill: number; line: number }) {
+  const h = size * CARD_RATIO;
+  return new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 5, size, h, 16)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 16)
+    .fill(cream)
+    .stroke({ color: rim.line, width: 5 })
+    .roundRect(-size / 2 + 8, -h / 2 + 8, size - 16, h - 16, 11)
+    .stroke({ color: rim.fill, width: 3, alpha: 0.6 });
+}
+
+/**
+ * Level 5: a picture on a card on a short post. `size` is the card's width; `post` the post's length below the card.
+ * `setPicture` swaps the picture in place.
+ */
+export function pictureSign(size: number, post: number, rim = swatch.orange) {
+  const root = new Container();
+  const stand = new Graphics();
+  if (post > 0)
+    stand
+      .roundRect(-6, 0, 12, size * 0.43 + post, 5)
+      .fill(wood.fill)
+      .stroke({ color: wood.line, width: 3 });
+  const face = new Container();
+  face.addChild(card(size, rim));
+  const holder = new Container();
+  holder.scale.set(size / 110);
+  face.addChild(holder);
+  root.addChild(stand, face);
+  return {
+    root,
+    face,
+    setPicture(picture: Picture) {
+      for (const child of holder.removeChildren()) child.destroy();
+      holder.addChild(pictureArt(picture));
+    },
+  };
+}
+
+/** Level 5: the island's half-width at river distance `y`, drawn 90 inside the wall the raft's centre keeps to. */
+export function islandHalf(y: number) {
+  return y < NOSE_Y || y > TIP_Y + 20 ? 0 : Math.max(0, Math.min(150, 2 * (y - NOSE_Y)) - 90);
+}
+
+/** Level 5: the sandy island that splits the river, from its nose (river y 300) to its tip (y 440), in scene units. */
+export function islandArt() {
+  const g = new Graphics();
+  const cx = SCENE_W / 2;
+  const top = START_Y - TIP_Y;
+  const nose = START_Y - (NOSE_Y + 45);
+  // The beach: a pointed nose facing the start dock, a rounded tip toward the jetties.
+  const outline = (grow: number) => {
+    g.moveTo(cx, nose + grow)
+      .bezierCurveTo(cx + 40 + grow, nose - 14, cx + 60 + grow, nose - 40, cx + 60 + grow, top + 30)
+      .bezierCurveTo(cx + 60 + grow, top - 8 - grow, cx - 60 - grow, top - 8 - grow, cx - 60 - grow, top + 30)
+      .bezierCurveTo(cx - 60 - grow, nose - 40, cx - 40 - grow, nose - 14, cx, nose + grow)
+      .closePath();
+  };
+  outline(10);
+  g.fill({ color: swatch.blue.light, alpha: 0.7 });
+  outline(0);
+  g.fill(swatch.orange.light).stroke({ color: swatch.orange.line, width: 4, join: 'round' });
+  for (const [x, y] of [
+    [-22, top + 40],
+    [18, top + 22],
+    [26, top + 58],
+    [-6, top + 70],
+  ])
+    g.circle(cx + x, y, 2.5).fill({ color: swatch.orange.line, alpha: 0.6 });
+  for (const [x, y, lean] of [
+    [-30, top + 26, -1],
+    [-20, top + 18, 0],
+    [32, top + 34, 1],
+  ]) {
+    g.moveTo(cx + x, y + 6)
+      .quadraticCurveTo(cx + x + lean * 4, y - 14, cx + x + lean * 9, y - 30)
+      .stroke({ color: swatch.green.line, width: 4, cap: 'round' });
+    g.ellipse(cx + x + lean * 9, y - 30, 4, 9).fill(swatch.brown.line);
+  }
+  return g;
+}
+
+/** Level 5: a dotted route from the start dock down one channel to its jetty (scene units). */
+export function drawChannel(g: Graphics, side: Side) {
+  g.clear();
+  const sign = side === 'left' ? -1 : 1;
+  const cx = SCENE_W / 2;
+  const points: [number, number][] = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    // A quadratic from the start dock, out round the island at the channel's middle, to the jetty.
+    const x = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (cx + sign * 250) + t * t * (cx + sign * 170);
+    const y = (1 - t) * (1 - t) * (START_Y - 30) + 2 * (1 - t) * t * 260 + t * t * (END_Y + 40);
+    points.push([x, y]);
+  }
+  for (const [i, [x, y]] of points.entries())
+    g.circle(x, y, i % 2 ? 6 : 8)
+      .fill({ color: cream, alpha: 0.9 })
+      .stroke({ color: swatch.blue.line, width: 2 });
+}
+
+/** Level 6: numerals 84 units high in the font, at least 40 view units of digit at the smallest scene scale (0.7). */
+export const NUMERAL_SIZE = 84;
+/** Level 6: an apple dot's radius and pitch, at least 10 view units across with clear gaps at scale 0.7. */
+export const APPLE_R = 8;
+const APPLE_PITCH = 21;
+
+function numeral(size = NUMERAL_SIZE) {
+  const t = new Text({ text: '', style: { fontFamily: FONT, fontSize: size, fontWeight: '700', fill: ink } });
+  t.anchor.set(0.5, 0.5);
+  return t;
+}
+
+/** A paper apple with a crayon outline, round (x, y). */
+export function drawApple(g: Graphics, x: number, y: number, r = APPLE_R, alpha = 1) {
+  g.circle(x, y + 1, r)
+    .fill({ color: swatch.red.fill, alpha })
+    .stroke({ color: swatch.red.line, width: 2.5, alpha })
+    .moveTo(x, y - r + 2)
+    .lineTo(x + 1, y - r - 3)
+    .stroke({ color: swatch.brown.line, width: 2.5, cap: 'round', alpha })
+    .ellipse(x + 4, y - r - 1, 3.5, 2)
+    .fill({ color: swatch.green.fill, alpha });
+}
+
+/** `n` apples in rows of five, centred on (x, y). */
+export function drawApples(g: Graphics, n: number, x: number, y: number) {
+  const rows = Math.ceil(n / 5);
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 5);
+    const inRow = Math.min(5, n - row * 5);
+    const col = i % 5;
+    drawApple(g, x + (col - (inRow - 1) / 2) * APPLE_PITCH, y + (row - (rows - 1) / 2) * APPLE_PITCH);
+  }
+}
+
+/** Level 6: a floating crate of apples, `size` wide: its numeral on the front and its apples as dots in rows of five. */
+export function crateArt(size: number) {
+  const root = new Container();
+  const box = new Graphics();
+  const h = size * 1.18;
+  box
+    .ellipse(0, h / 2 - 2, size * 0.62, 16)
+    .fill({ color: swatch.blue.light, alpha: 0.8 })
+    .roundRect(-size / 2 + 3, -h / 2 + 6, size, h, 12)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 12)
+    .fill(wood.light)
+    .stroke({ color: wood.line, width: 4 });
+  for (const y of [-h / 2 + 10, h / 2 - 10])
+    box
+      .moveTo(-size / 2 + 8, y)
+      .lineTo(size / 2 - 8, y)
+      .stroke({ color: wood.fill, width: 3 });
+  box
+    .roundRect(-size / 2 + 10, -h / 2 + 12, size - 20, 66, 10)
+    .fill(cream)
+    .stroke({ color: wood.fill, width: 2 });
+  const apples = new Graphics();
+  const label = numeral();
+  label.position.set(0, -h / 2 + 46);
+  root.addChild(box, apples, label);
+  return {
+    root,
+    set(count: number, left = count) {
+      label.text = String(count);
+      apples.clear();
+      drawApples(apples, left, 0, h / 2 - 34);
+    },
+  };
+}
+
+/** Level 6: the friend's order card, `size` wide: the numeral wanted and one apple. */
+export function orderArt(size: number) {
+  const root = new Container();
+  const face = new Container();
+  const h = size * 1.05;
+  const g = new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 5, size, h, 16)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 16)
+    .fill(cream)
+    .stroke({ color: swatch.yellow.line, width: 5 });
+  drawApple(g, 0, h / 2 - 20, 11);
+  const label = numeral();
+  label.position.set(0, -10);
+  face.addChild(g, label);
+  root.addChild(face);
+  return { root, face, set: (n: number) => (label.text = String(n)) };
+}
+
+/** Level 6: the raft's load tag, `size` wide: a heap of apples on top and the number aboard. */
+export function loadTagArt(size: number) {
+  const root = new Container();
+  const heap = new Graphics();
+  for (const [x, y] of [
+    [-24, -42],
+    [-8, -46],
+    [8, -45],
+    [24, -42],
+    [-16, -54],
+    [0, -57],
+    [16, -54],
+  ])
+    drawApple(heap, x, y, 9);
+  const h = size * 0.82;
+  const g = new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 4, size, h, 14)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 14)
+    .fill(cream)
+    .stroke({ color: swatch.blue.line, width: 5 });
+  const label = numeral();
+  label.position.set(0, 2);
+  root.addChild(heap, g, label);
+  heap.y = h / 2 - 32;
+  return { root, set: (n: number) => (label.text = String(n)) };
+}
+
+/**
+ * Level 6: the jetty's slot row, one slot per apple wanted in rows of five, drawn left-aligned from (0, 0).
+ * `filled` slots hold an apple; `lit` slots glow (help, or blinking empties); `extra` apples wait beside the row.
+ */
+export function drawSlots(
+  g: Graphics,
+  want: number,
+  filled: number,
+  options: { lit?: number; blink?: number; extra?: number } = {},
+) {
+  g.clear();
+  const rows = Math.ceil(want / 5);
+  const lit = options.lit ?? 0;
+  g.roundRect(-14, -14, 5 * APPLE_PITCH + 7, rows * APPLE_PITCH + 7, 10)
+    .fill({ color: cream, alpha: 0.95 })
+    .stroke({ color: wood.line, width: 3 });
+  for (let i = 0; i < want; i++) {
+    const x = (i % 5) * APPLE_PITCH;
+    const y = Math.floor(i / 5) * APPLE_PITCH;
+    const glow = i < lit;
+    g.circle(x, y, APPLE_R + 1)
+      .fill({ color: glow ? swatch.yellow.light : swatch.orange.light, alpha: glow ? 1 : 0.7 })
+      .stroke({
+        color: glow ? swatch.yellow.line : swatch.orange.line,
+        width: 2,
+        alpha: i >= filled && options.blink !== undefined ? options.blink : 0.8,
+      });
+    if (i < filled) drawApple(g, x, y);
+  }
+  const extra = options.extra ?? 0;
+  for (let i = 0; i < extra; i++)
+    drawApple(g, (i % 5) * APPLE_PITCH, rows * APPLE_PITCH + 6 + Math.floor(i / 5) * APPLE_PITCH);
 }

@@ -26,7 +26,22 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: '"Exactly one of these is true: more than 20, a multiple of 3": cross off 24 (both true) and 14 (neither); keep 22 and 9 (just one).',
     },
-    'A one-digit number has tens digit 0: 7 is "0 and 7".',
+    {
+      from: 5,
+      to: 5,
+      text: 'The board runs 1 to 30 in rows of five. "Fewer than 25" sweeps off 25 to 30; "it ends in 2" then leaves 2, 12 and 22.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'The line etched on the jar shows where ten pebbles reach: a third of the way up.',
+    },
+    { from: 1, to: 4, text: 'A one-digit number has tens digit 0: 7 is "0 and 7".' },
+    {
+      from: 6,
+      to: 6,
+      text: 'The jar holds 60 to the brim, so the half mark stands for 30: pebbles above it mean more than 30, below it fewer.',
+    },
   ],
   finish:
     'When the clues run out, choose one of the cards by the jar; it pours out in rows of ten. One sticker.',

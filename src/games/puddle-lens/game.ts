@@ -43,6 +43,9 @@ import {
   BAR_Y,
   lengthArt,
   measureLayer,
+  spotStripArt,
+  stageArrowArt,
+  stageRingArt,
 } from './art';
 import {
   ART_R,
@@ -132,6 +135,15 @@ import {
   sizeChoices,
   type MeasureFile,
   type SizeSlot,
+  FIRST_SPOT,
+  judgeStaged,
+  SCAN_STOP,
+  SPOTS,
+  stagedRoundFor,
+  stepSpot,
+  type Side,
+  type Spot,
+  type StagedFile,
 } from './logic';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
@@ -153,8 +165,8 @@ type Choice = LifeAnswer | CellClass | WallAnswer | GreenAnswer | FileCardId | S
 const isCard = (kind: Choice): kind is FileCardId => kind in FILE_SAMPLES;
 const isSize = (kind: Choice): kind is SizeChoice => kind.startsWith('size-');
 const slotOf = (kind: SizeChoice) => Number(kind.slice(5)) as SizeSlot;
-/** Levels 9 and 11 are the case files with three cards and a fourth answer. */
-const hasCards = (level: number) => level === 9 || level === 11;
+/** Levels 9, 11 and 12 are the case files with three cards and a fourth answer. */
+const hasCards = (level: number) => level === 9 || level >= 11;
 /** Levels 9–11: drop units to art units at each stop, closer in than level 5's so the one thing on the slide stays well in view. */
 const FILE_SCALE = [30, 100, ART_R, dropScale(4)].map((k) => k * 0.45);
 /** Level 10: how much of its level-9 path a measured thing covers. */
@@ -180,6 +192,7 @@ const INSTRUCT: Record<number, LineId> = {
   9: 'lens.file.instruct.name',
   10: 'lens.file.instruct.size',
   11: 'lens.file.instruct.open',
+  12: 'lensstage.instruct',
 };
 
 class StopButton extends Container {
@@ -187,7 +200,7 @@ class StopButton extends Container {
   private readonly face = new Container();
   private picture: Container;
   constructor(
-    readonly stop: Stop | 'answer' | Choice,
+    readonly stop: Stop | 'answer' | Choice | Side,
     private readonly size: number,
     picture: Container,
     onPress: () => void,
@@ -291,6 +304,9 @@ class PuddleLens implements Game {
   private driftNodes: (Container | null)[] = [];
   /** Level 9: each stop's drawing of the thing in the water, moving on its path (null for a slide of cells). */
   private fileNodes: (Container | null)[] = [];
+  /** Level 12: the part of the slide under the microscope, and the stage's two arrows. */
+  private spot: Spot = FIRST_SPOT;
+  private stageButtons: StopButton[] = [];
   private folder: Container | null = null;
   /** Whether the fourth answer is showing the closed folder (level 11, closest stop). */
   private openShown = false;
@@ -329,7 +345,13 @@ class PuddleLens implements Game {
     this.greens = level === 8 ? greenRoundFor(ctx.rng, authored) : [];
     this.looks78 = level >= 7 ? looks78For(ctx.rng) : null;
     this.files =
-      level === 9 ? fileRoundFor(ctx.rng, authored) : level === 11 ? openRoundFor(ctx.rng, authored) : [];
+      level === 9
+        ? fileRoundFor(ctx.rng, authored)
+        : level === 11
+          ? openRoundFor(ctx.rng, authored)
+          : level === 12
+            ? stagedRoundFor(ctx.rng, authored)
+            : [];
     this.measures = level === 10 ? measureRoundFor(ctx.rng, authored) : [];
     this.stop = firstStop(level);
     this.backdrop = new Backdrop(
@@ -424,6 +446,17 @@ class PuddleLens implements Game {
 
   get file(): SlideFile | undefined {
     return this.files[this.index];
+  }
+
+  /** Level 12's file in hand (its unknown lies left or right). */
+  get staged(): StagedFile | undefined {
+    return this.plan.level === 12 ? (this.files[this.index] as StagedFile | undefined) : undefined;
+  }
+
+  /** Level 12: the microscope stops show the thing (the slide is moved to its spot, or the dial is at the hand lens). */
+  private get inView(): boolean {
+    const f = this.staged;
+    return !f || this.stop < 3 || this.spot === f.at;
   }
 
   get measure(): MeasureFile | undefined {
@@ -539,6 +572,7 @@ class PuddleLens implements Game {
     this.choiceButtons = [];
     this.swimmerNodes = [];
     this.stopButtons = [];
+    this.stageButtons = [];
     this.thingTicks = [];
     if (this.finished) return;
     const l = lensLayout(this.view, this.plan.level);
@@ -599,6 +633,12 @@ class PuddleLens implements Game {
         const g = greenLayer(this.green, stop, this.looks78.seed);
         layer = g.layer;
         this.driftNodes.push(g.drift);
+      } else if (level === 12 && this.staged && (stop < 3 || this.spot !== this.staged.at)) {
+        // Level 12: the hand-lens stops show the whole drop with a ring where the microscope looks (never where the thing is);
+        // the microscope stops off the thing's spot show plain water.
+        layer = waterLayer(stop);
+        if (stop < 3) layer.addChild(stageRingArt(stop, SPOTS.indexOf(this.spot)));
+        this.fileNodes.push(null);
       } else if (hasCards(level) && this.file && this.looks78) {
         const f = fileLayer(
           this.file.case.unknown,
@@ -701,6 +741,7 @@ class PuddleLens implements Game {
                   : level === 10
                     ? SIZE_CHOICES
                     : [];
+      if (level === 12) this.buildStage(l, x, y, r);
       l.choices.forEach((rect, i) => {
         const kind = kinds[i];
         const icon = this.choiceIcon(kind);
@@ -743,6 +784,53 @@ class PuddleLens implements Game {
       this.ring = ring;
     }
     this.placeSwimmers();
+  }
+
+  /** Level 12: the two stage arrows below the lens, and the spot strip between them (a picture that says where the slide is). */
+  private buildStage(l: LensLayout, x: number, y: number, r: number) {
+    l.stage.forEach((rect, i) => {
+      const dir: Side = i === 0 ? 'left' : 'right';
+      const icon = stageArrowArt(dir, !stepSpot(this.spot, dir));
+      icon.scale.set(rect.w / 110);
+      const b = new StopButton(dir, rect.w, icon, () => void this.moveSlide(dir, true));
+      b.position.set(rect.x + rect.w / 2, rect.y + rect.h / 2);
+      this.board.addChild(b);
+      this.stageButtons.push(b);
+    });
+    const a = l.stage[0];
+    if (!a) return;
+    const strip = spotStripArt(SPOTS.indexOf(this.spot));
+    strip.position.set(x, Math.max(y + r + 30, a.y + a.h / 2));
+    strip.hitArea = new Rectangle(-66, -50, 132, 100);
+    onTap(strip, () => void this.say(`lensstage.${this.spot}`), { cooldown: 300 });
+    this.board.addChild(strip);
+  }
+
+  /**
+   * Level 12: one press moves the slide one spot. Free at every stop; at an end the arrow boings softly and says so. The view slides
+   * sideways in a short tween of the rebuilt drawings.
+   */
+  async moveSlide(dir: Side, byHand = false) {
+    if (this.finished || (this.busy && byHand) || !this.staged) return;
+    const to = stepSpot(this.spot, dir);
+    if (!to) {
+      sfx.boing();
+      return void this.say('lensstage.end');
+    }
+    this.spot = to;
+    this.pointTo = null;
+    this.turnId++;
+    sfx.whoosh();
+    if (this.lensView) this.ctx.tw.kill(this.lensView);
+    this.build();
+    void this.say(`lensstage.${to}`);
+    const v = this.lensView;
+    const r = this.layout?.lens.r ?? 0;
+    if (v && r) {
+      const x = v.x;
+      v.x = x + (dir === 'left' ? -1 : 1) * r * 0.6;
+      await this.ctx.tw.to(v, { x }, { duration: 0.25, ease: ease.outCubic });
+    }
   }
 
   /** The folder shows the card, the question mark (not enough evidence) or the length that closed the last file. */
@@ -878,10 +966,22 @@ class PuddleLens implements Game {
     const glowStops: Stop[] = [];
     // The right answer or tray glows only where the view can decide; below that the deciding stop glows instead.
     const glowChoice =
-      !this.finished && this.tally.glow && this.deciding && this.stop >= this.deciding
+      !this.finished && this.tally.glow && this.inView && this.deciding && this.stop >= this.deciding
         ? this.rightChoice
         : null;
-    if (!this.finished && this.tally.glow) {
+    // Level 12 on plain water: the arrow toward the thing glows (after Show a hint, or two misses), never an answer.
+    const st = this.staged;
+    const glowArrow =
+      !this.finished && st && this.spot !== st.at && (this.tally.glow || this.pointTo)
+        ? SPOTS.indexOf(st.at) < SPOTS.indexOf(this.spot)
+          ? 'left'
+          : 'right'
+        : null;
+    for (const b of this.stageButtons) {
+      b.glow.visible = b.stop === glowArrow;
+      if (b.glow.visible) b.glow.alpha = 0.6 + 0.4 * Math.sin(this.clock * 6);
+    }
+    if (!this.finished && this.tally.glow && !glowArrow) {
       if (this.plan.level === 3) glowStops.push(DECIDING);
       else if (this.question) glowStops.push(...acceptedStops(this.question));
       else if (this.deciding && this.stop < this.deciding) glowStops.push(this.deciding);
@@ -1152,7 +1252,7 @@ class PuddleLens implements Game {
 
   /** Level 11 at the closest stop: the fourth answer reads and is spoken as not enough evidence. */
   private get closesOpen(): boolean {
-    return this.plan.level === 11 && this.stop === 4;
+    return this.plan.level >= 11 && this.stop === 4;
   }
 
   private answerNone() {
@@ -1192,6 +1292,8 @@ class PuddleLens implements Game {
   private nextView() {
     this.turnId++;
     this.stop = firstStop(this.plan.level);
+    this.spot = FIRST_SPOT;
+    this.pointTo = null;
     this.movingSaid = false;
     this.relayout = false;
     this.build();
@@ -1265,7 +1367,8 @@ class PuddleLens implements Game {
   private async chooseCard(kind: FileAnswer) {
     const f = this.file;
     if (!f) return;
-    const v = judgeCase(f.case, this.stop, kind);
+    const st = this.staged;
+    const v = st ? judgeStaged(st, this.stop, this.spot, kind) : judgeCase(f.case, this.stop, kind);
     if (v.result !== 'right') {
       if (v.result === 'miss') {
         this.tally.miss();
@@ -1420,10 +1523,13 @@ class PuddleLens implements Game {
       green: this.green,
       file: this.file?.case,
       measure: this.measure?.sample,
+      staged: this.staged,
+      spot: this.spot,
     });
     if (!help) return;
     // At lap the pause sheet's hint is a grown-up showing her, not her needing help, so it is not counted.
     if (!this.lap) this.tally.hint();
+    if (help.do === 'move') return void this.hintMove(help.toward);
     if (level >= 5 && help.do === 'turn') return void this.hintLook(help.stop);
     void this.say('lens.hint');
     if (help.do === 'tap-lens') {
@@ -1444,6 +1550,23 @@ class PuddleLens implements Game {
         });
     } else if (help.do === 'turn') void this.turnTo(help.stop);
   }
+
+  /**
+   * Level 12 while the thing is not in view: the dial turns to the first microscope stop (it sees the most of the slide), the arrow
+   * toward the thing glows, and the companion says the plain-water line. She makes the move herself.
+   */
+  private async hintMove(toward: Side) {
+    const e = this.epoch;
+    const spot = this.spot;
+    if (this.stop !== SCAN_STOP) await this.turnTo(SCAN_STOP);
+    // A stage move meanwhile (it rebuilds the view) leaves the hint to the new spot.
+    if (!this.alive || e !== this.epoch || this.finished || spot !== this.spot) return;
+    this.pointTo = toward;
+    void this.say('lensstage.clear');
+  }
+
+  /** Level 12: the arrow Show a hint (or two misses) points at, until the slide moves. */
+  private pointTo: Side | null = null;
 
   /** Levels 5–10: turn to the deciding stop if the dial is below it, then say what that view shows. */
   private async hintLook(stop: Stop) {
@@ -1474,6 +1597,8 @@ class PuddleLens implements Game {
     this.epoch++;
     this.index = 0;
     this.stop = firstStop(this.plan.level);
+    this.spot = FIRST_SPOT;
+    this.pointTo = null;
     for (const c of CLASSES) this.sorted[c] = [];
     this.closed.length = 0;
     this.lengths.length = 0;
@@ -1531,6 +1656,17 @@ class PuddleLens implements Game {
       const to = this.layout.things[help.to];
       if (Math.hypot(to.x - this.glass.x, to.y - this.glass.y) <= 10) return null;
       return { drag: { on: this.glass }, to: { on: this.board, x: to.x, y: to.y }, pause: 0.8 };
+    }
+    const st = this.staged;
+    if (st && this.spot !== st.at) {
+      // Level 12: scan at the first microscope stop, then press the arrow toward the thing.
+      if (this.stop !== SCAN_STOP) {
+        const next = (this.stop + Math.sign(SCAN_STOP - this.stop)) as Stop;
+        return { tap: { on: this.stopButtons[next - 1] }, pause: 0.6 };
+      }
+      const toward: Side = SPOTS.indexOf(st.at) < SPOTS.indexOf(this.spot) ? 'left' : 'right';
+      const b = this.stageButtons.find((x) => x.stop === toward);
+      return b ? { tap: { on: b }, pause: 0.8 } : null;
     }
     const want: Stop = level === 3 ? DECIDING : level >= 5 ? this.deciding! : windowOf(this.question!)[0];
     if (level >= 5 && !this.deciding) return null;

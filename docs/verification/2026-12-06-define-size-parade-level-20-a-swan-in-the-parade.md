@@ -1,0 +1,6 @@
+# 2026-12-06 — Define Size Parade level 20, A swan in the parade (PR #2879)
+
+**Changed:** docs only. New [definition](../definitions/size-parade-living-bird.md) for Size Parade level 20 (a mute swan in flight beside Archaeopteryx, Deinonychus and Gallimimus, one scale, level 18's margin rule); the Later notes of levels 18 and 19, the deep-time roadmap row and the docs map point to it; the Next ten define line is replaced by its build line.
+**Sources opened 2026-12-06:** NHM Dino Directory pages for Archaeopteryx ("Length: 0.5m"), Deinonychus ("Length: 3.4m"), Gallimimus ("Length: 6.0m"), Ornithomimus ("Length: 4.0m", ruled out as a fallback) and Compsognathus ("Length: 0.7m", not used); The Wildlife Trusts mute swan ("Length: 1.5m"); Audubon mute swan ("1.4-1.6 m" female, "1.4-1.5 m" male); RSPB mute swan ("flies with its neck outstretched"). Refused or missing: Britannica and AllAboutBirds (403), AMNH OLogy cards (403), Britannica Kids, Australian Museum and Yale Peabody pages tried (404). No page found that states how a bird's length is measured; the definition makes that a build-time check with a stop rule.
+**Ran:** `node scripts/check-links.mjs`, `git diff --check`, `npx prettier --check` on the changed docs.
+**Not run:** code checks (docs only, per the verification budget).

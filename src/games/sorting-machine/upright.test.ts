@@ -11,7 +11,7 @@ const target = (what: string, r: Rect): Target => ({
 });
 
 describe.each(Object.entries(UPRIGHT_VIEWS))('Sorting Machine levels 1–3 upright on %s', (_, v) => {
-  it.each([1, 2, 3])(
+  it.each([1, 2, 3, 4])(
     'level %i: every target is full size, inside the view and clear of the pet and corners',
     (level) => {
       const l = machineLayout(level, v);

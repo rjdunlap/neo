@@ -138,8 +138,132 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     log('Garden Rows 11: short portrait, repeat checks, one hint, rotation, revision and one sticker');
   }
 
+  /** Four tall flowers (13) on board A, upright on a 390 × 844 phone: a clash, a wrong full bed checked twice, a hint, the sticker. */
+  async function bee4Play() {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(async () => {
+      const { Rng } = await import('/src/engine/random.ts');
+      let seed = 1;
+      while (new Rng(seed).int(0, 1) !== 0) seed++;
+      const random = Math.random;
+      window.restoreGardenRandom = () => {
+        Math.random = random;
+      };
+      Math.random = () => seed / 2 ** 31;
+    });
+    try {
+      await launch('garden-rows', 13, 'Mia', 'school');
+    } finally {
+      await page.evaluate(() => {
+        window.restoreGardenRandom();
+        delete window.restoreGardenRandom;
+      });
+    }
+    await page.waitForFunction(() => !neo.scene.game.busy);
+    assert.equal(await page.evaluate(() => neo.view.upright), true);
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          bed: g.bed,
+          gate: g.activeGate,
+          misses: g.misses,
+          hints: g.hints,
+          hint: g.heightHint,
+          preview: g.bee.legend.text,
+        };
+      });
+    const tap = async (what, i, j) => {
+      const p = await page.evaluate(
+        ({ what, i, j }) => {
+          const g = neo.scene.game;
+          if (what === 'cell') return g.board.toGlobal({ x: 50 + 100 * j, y: 50 + 100 * i });
+          if (what === 'gate') return g.bee.gates[i].node.getGlobalPosition();
+          if (what === 'packet') return g.packets.children[i].getGlobalPosition();
+          return g.bee.check.node.getGlobalPosition();
+        },
+        { what, i, j },
+      );
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForTimeout(140);
+    };
+    const plant = async (bed, skip = () => false) => {
+      for (const [r, row] of bed.entries())
+        for (const [c, flower] of row.entries()) {
+          if (skip(r, c, flower)) continue;
+          await tap('packet', flower);
+          await tap('cell', r, c);
+        }
+    };
+    const stickerCount = () =>
+      page.evaluate(() => kit.store.data.stickers.filter((sticker) => sticker.game === 'garden-rows').length);
+    const before = await stickerCount();
+    const initial = await state();
+    assert.deepEqual(
+      initial.bed,
+      Array.from({ length: 4 }, () => [null, null, null, null]),
+    );
+    assert.equal(await page.evaluate(() => neo.scene.game.sampleSide), null, 'no sample strip at 4 by 4');
+    assert.equal(
+      await page.evaluate(
+        () => neo.scene.game.packets.children.filter((p) => p.visible !== false).length >= 4,
+      ),
+      true,
+    );
+    // The teaching gate (left of row 1) asks for all four.
+    await tap('gate', 8);
+    assert.equal((await state()).gate, 8);
+    // A clash: a second short flower in the top row will not stay, and counts one miss.
+    await tap('packet', 0);
+    await tap('cell', 0, 0);
+    await tap('cell', 0, 1);
+    assert.equal((await state()).bed[0][1], null);
+    assert.equal((await state()).misses, 1);
+    await tap('cell', 0, 0);
+    // The transpose of the answer: a Latin square whose views are wrong.
+    const correct = [
+      [0, 1, 2, 3],
+      [2, 3, 1, 0],
+      [1, 0, 3, 2],
+      [3, 2, 0, 1],
+    ];
+    const wrong = correct.map((row, r) => row.map((_, c) => correct[c][r]));
+    await plant(wrong);
+    assert.deepEqual((await state()).bed, wrong);
+    await tap('check');
+    const rejected = await state();
+    assert.equal(rejected.misses, 2);
+    assert.notEqual(rejected.gate, null);
+    await tap('check');
+    assert.equal((await state()).misses, 2, 'the same arrangement checked again is free');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    await page.waitForTimeout(200);
+    const helped = await state();
+    assert.ok(helped.hints >= 1);
+    assert.equal(helped.hint.kind, 'fix');
+    await screenshot('garden-rows-13-phone-hint');
+    for (const [r, row] of wrong.entries())
+      for (const [c, flower] of row.entries()) if (flower !== correct[r][c]) await tap('cell', r, c);
+    await plant(correct, (r, c, flower) => flower === wrong[r][c]);
+    assert.deepEqual((await state()).bed, correct);
+    const done = await state();
+    await tap('check');
+    await finished('garden-rows');
+    assert.equal(await stickerCount(), before + 1);
+    const saved = await page.evaluate(() => {
+      const { level, misses, hints } = kit.store.stats('garden-rows').history.at(-1);
+      return { level, misses, hints };
+    });
+    assert.deepEqual(saved, { level: 13, misses: 2, hints: done.hints });
+    log(
+      `Garden Rows 13: phone upright, a clash, a wrong bed checked twice, ${done.hints} hint(s), revision and one sticker`,
+    );
+  }
+
   async function gardenRowsPlay() {
     if (process.env.GARDEN_ROWS_ONLY === 'bee') return beePlay();
+    if (process.env.GARDEN_ROWS_ONLY === 'bee4') return bee4Play();
     let s0;
     const state = () =>
       page.evaluate(() => {
@@ -280,23 +404,34 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     const boxes = process.env.GARDEN_ROWS_ONLY;
     if (!boxes || boxes === 'boxes') {
       await page.setViewportSize({ width: 768, height: 1024 });
-      await launch('garden-rows', 8, 'Mia', 'school');
-      await settle();
-      s0 = await state();
-      assert.equal(s0.bed.flat().filter((v) => v === null).length, 6, 'level 8 starts with six empty spots');
       // An empty spot and a flower that repeats only in its hedge box (the spot diagonal to it in the box), not its row or column.
-      const trap = await page.evaluate(() => {
-        const bed = neo.scene.game.bed;
-        for (let r = 0; r < 4; r++)
-          for (let c = 0; c < 4; c++) {
-            if (bed[r][c] !== null) continue;
-            const d = { r: r ^ 1, c: c ^ 1 };
-            const f = bed[d.r][d.c];
-            if (f !== null && !bed[r].includes(f) && !bed.some((row) => row[c] === f)) return { r, c, f };
-          }
-        return null;
-      });
-      assert.ok(trap, 'level 8 bed has a spot whose box alone rules out a flower');
+      // About two in three level-8 beds have no such spot (300 seeds: 202 none), so the level is relaunched until one does;
+      // the check must not depend on which bed Math.random dealt (bug hunt 2026-12-09).
+      const findTrap = () =>
+        page.evaluate(() => {
+          const bed = neo.scene.game.bed;
+          for (let r = 0; r < 4; r++)
+            for (let c = 0; c < 4; c++) {
+              if (bed[r][c] !== null) continue;
+              const d = { r: r ^ 1, c: c ^ 1 };
+              const f = bed[d.r][d.c];
+              if (f !== null && !bed[r].includes(f) && !bed.some((row) => row[c] === f)) return { r, c, f };
+            }
+          return null;
+        });
+      let trap = null;
+      for (let tries = 0; tries < 20 && !trap; tries++) {
+        await launch('garden-rows', 8, 'Mia', 'school');
+        await settle();
+        s0 = await state();
+        assert.equal(
+          s0.bed.flat().filter((v) => v === null).length,
+          6,
+          'level 8 starts with six empty spots',
+        );
+        trap = await findTrap();
+      }
+      assert.ok(trap, 'a level 8 bed with a spot whose box alone rules out a flower, within 20 launches');
       await pick(trap.f);
       await tapCell(trap.r, trap.c);
       s0 = await state();

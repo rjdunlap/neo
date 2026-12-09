@@ -82,4 +82,15 @@ export const VOICE = {
   'deeptime.surprise': ['A surprise, isn’t it?'],
   'deeptime.birds': ['Birds are dinosaurs too, the ones living today.'],
   'deeptime.window': ['A closer look.'],
+  // Level 9, A second long line: its own lines under `deeptime2`, also outside the voice-clip PREFIXES.
+  'deeptime2.instruct': ['Hang each animal where its dates go on the long line.'],
+  'deeptime2.ask': [
+    'Did the woolly mammoth live closer in time to Triceratops, or to today? What do you think?',
+  ],
+  'deeptime2.chip': ['{chip}.'],
+  'deeptime2.card': ['{name}, {dates}.'],
+  'deeptime2.nearer': ['{name} lived {dates}. That is nearer now than the {mark} mark.'],
+  'deeptime2.older': ['{name} lived {dates}. That is older than the {mark} mark.'],
+  'deeptime2.help': ['The glowing part of the line is where this animal goes.'],
+  'deeptime2.answer': ['The woolly mammoth lived closer to today than to Triceratops!'],
 } satisfies Record<string, string[]>;

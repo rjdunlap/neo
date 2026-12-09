@@ -1,5 +1,4 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { DINO_PAINT } from '../../art/dinosaurs';
 import { cream, swatch, wood } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
@@ -8,26 +7,27 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { bird, dinoCard, guessChip, label, measuredRope, nowPicture } from './deep-art';
+import { bird, cardPaint, dinoCard, guessChip, label, measuredRope, nowPicture } from './deep-art';
 import {
   along,
   CARD,
   CARD_HIT,
   centre,
-  CLOSE_PER,
   closeRect,
   closeSpan,
-  DEEP_CARDS,
   deepDrop,
   deepLayout,
+  deepPlan,
   deepRopes,
   deepTray,
   hangAt,
   Tally,
   timeAt,
   windowOf,
+  type DeepCard,
   type DeepGuess,
   type DeepLayout,
+  type DeepPlan,
   type Pt,
   type Rect,
 } from './logic';
@@ -48,9 +48,13 @@ interface DinoNode {
  * 200 million years. Three dinosaur cards wait in the tray; each hangs where its museum dates fall. A free question
  * first (is Tyrannosaurus nearer Stegosaurus or today?), answered at the end by two measured ropes; a free close-up
  * window anywhere on the line; a bird on the now post.
+ *
+ * Level 9, A second long line (docs/definitions/timeline-trail-second-long-line.md), runs the same scene on its own
+ * `DeepPlan`: 80 million years to now with Triceratops, Basilosaurus and a woolly mammoth (dated in thousands).
  */
 export class LongLine implements Game {
   readonly tally = new Tally();
+  readonly plan: DeepPlan;
   /** The tray's order, as card indices. */
   readonly order: number[];
   hung = [false, false, false];
@@ -76,6 +80,7 @@ export class LongLine implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
+    this.plan = deepPlan(ctx.level);
     this.order = deepTray(ctx.rng);
     this.backdrop = new Backdrop(
       {
@@ -98,9 +103,16 @@ export class LongLine implements Game {
 
   start() {
     this.build();
-    void this.ctx.instruct('deeptime.instruct').then(() => {
-      if (this.alive && !this.guess && !this.finished) void this.ctx.say('deeptime.ask');
+    void this.ctx.instruct(this.line('instruct')).then(() => {
+      if (this.alive && !this.guess && !this.finished) void this.ctx.say(this.line('ask'));
     });
+  }
+
+  /** The level's own voice line. */
+  private line<K extends 'instruct' | 'ask' | 'chip' | 'card' | 'nearer' | 'older' | 'help' | 'answer'>(
+    key: K,
+  ) {
+    return `${this.plan.voice}.${key}` as `${DeepPlan['voice']}.${K}`;
   }
 
   destroy() {
@@ -128,14 +140,14 @@ export class LongLine implements Game {
     this.glow.removeFromParent();
     for (const c of this.board.removeChildren()) c.destroy({ children: true });
     this.birdNode = null;
-    const l = deepLayout(this.view);
+    const l = deepLayout(this.view, this.plan);
     this.layoutNow = l;
     if (!l || this.finished) return;
     this.drawLine(l);
     // Hung cards on their strings, Iguanodon's longer.
     const strings = new Graphics();
     this.board.addChild(strings);
-    DEEP_CARDS.forEach((card, i) => {
+    this.plan.cards.forEach((card, i) => {
       if (!this.hung[i]) return;
       const r = l.hung[i];
       const p = along(l, hangAt(card));
@@ -151,7 +163,7 @@ export class LongLine implements Game {
     this.order.forEach((i, slot) => {
       if (this.hung[i]) return;
       const node = new Container();
-      node.addChild(dinoCard(DEEP_CARDS[i], CARD));
+      node.addChild(dinoCard(this.plan.cards[i], CARD));
       node.hitArea = new Rectangle(-CARD_HIT / 2, -CARD_HIT / 2, CARD_HIT, CARD_HIT);
       node.position.copyFrom(centre(l.tray[slot]));
       this.board.addChild(node);
@@ -170,26 +182,27 @@ export class LongLine implements Game {
   private drawLine(l: DeepLayout) {
     const g = new Graphics();
     g.moveTo(l.a.x, l.a.y).lineTo(l.b.x, l.b.y).stroke({ width: 8, color: wood.line, cap: 'round' });
-    // Ticks every 10 million years, bigger at the numbered fifties.
-    for (let t = 0; t <= 200; t += 10) {
+    // Small ticks (every 10 million years on level 8, 5 on level 9), bigger at the numbered marks and now.
+    const { plan } = this;
+    for (let t = 0; t <= plan.span; t += plan.tick) {
       const p = along(l, t);
-      const k = t % 50 === 0 ? 18 : 9;
+      const k = t === 0 || plan.marks.includes(t) ? 18 : 9;
       if (l.wide) g.moveTo(p.x, p.y - k).lineTo(p.x, p.y + k);
       else g.moveTo(p.x - k, p.y).lineTo(p.x + k, p.y);
     }
     g.stroke({ width: 3, color: wood.line });
     // Each hung card's range, a coloured bracket on the line.
-    DEEP_CARDS.forEach((card, i) => {
+    plan.cards.forEach((card, i) => {
       if (!this.hung[i]) return;
       const p = along(l, card.from),
         q = along(l, card.to);
       g.moveTo(p.x, p.y)
         .lineTo(q.x, q.y)
-        .stroke({ width: 16, color: DINO_PAINT[card.id].fill, cap: 'round' });
+        .stroke({ width: 16, color: cardPaint(card).fill, cap: 'round' });
     });
     // The close look's span, while it is open.
     if (this.looking !== null) {
-      const s = closeSpan(this.looking);
+      const s = closeSpan(this.looking, plan);
       const p = along(l, s.old),
         q = along(l, s.young);
       const o = l.wide ? { x: 0, y: -26 } : { x: 26, y: 0 };
@@ -218,16 +231,12 @@ export class LongLine implements Game {
         .stroke({ width: 3, color: wood.line });
     end.eventMode = 'none';
     this.board.addChild(end);
-    const now = nowPicture(84);
+    // The now picture and its word, where the layout puts them (upright: right of the line, clear of the guide in
+    // the bottom-left corner and, on level 9, of the woolly mammoth hanging by the post).
+    const now = nowPicture(l.now.pic.w);
     const nowLabel = label('now', 34);
-    if (l.wide) {
-      now.position.set(l.b.x, l.b.y - 84);
-      nowLabel.position.set(l.b.x, l.b.y + 54);
-    } else {
-      // Right of the line, clear of the guide in the bottom-left corner.
-      now.position.set(l.b.x + 104, l.b.y - 20);
-      nowLabel.position.set(l.b.x + 104, l.b.y + 40);
-    }
+    now.position.copyFrom(centre(l.now.pic));
+    nowLabel.position.copyFrom(centre(l.now.label));
     const perch = bird(9);
     perch.position.set(l.wide ? l.b.x + 4 : l.b.x + 4, l.b.y - 30);
     this.birdNode = perch;
@@ -238,7 +247,8 @@ export class LongLine implements Game {
   private buildChips(l: DeepLayout) {
     this.chipLayer = new Container();
     this.board.addChild(this.chipLayer);
-    (['stegosaurus', 'today'] as const).forEach((which, i) => {
+    const far = this.plan.cards[this.plan.far];
+    (['far', 'today'] as const).forEach((which, i) => {
       const r = l.chips[i];
       const chip = guessChip(
         which,
@@ -246,7 +256,7 @@ export class LongLine implements Game {
         r.h,
         this.guess === which,
         this.guess !== null && this.guess !== which,
-        DEEP_CARDS[0],
+        far,
       );
       chip.position.copyFrom(centre(r));
       this.chipLayer.addChild(chip);
@@ -257,7 +267,7 @@ export class LongLine implements Game {
         // A guess, never wrong: nothing is counted either way.
         this.guess = which;
         sfx.pop(5);
-        void this.ctx.say('deeptime.chip', { chip: which === 'today' ? 'Today' : 'Stegosaurus' });
+        void this.ctx.say(this.line('chip'), { chip: which === 'today' ? 'Today' : far.name });
         this.build();
       });
     });
@@ -269,8 +279,10 @@ export class LongLine implements Game {
   private look(p: Pt) {
     const l = this.layoutNow;
     if (!l || this.busy || this.finished) return;
-    const t = Math.max(0, Math.min(200, timeAt(l, p).t));
-    if (this.looking !== null && Math.abs(this.looking - t) < 8) this.looking = null;
+    const { span, closeSpan: near } = this.plan;
+    const t = Math.max(0, Math.min(span, timeAt(l, p).t));
+    // A second tap within about a quarter of the window's span closes it.
+    if (this.looking !== null && Math.abs(this.looking - t) < near * 0.27) this.looking = null;
     else this.looking = t;
     if (this.looking !== null && !this.lookedOnce) {
       this.lookedOnce = true;
@@ -280,10 +292,15 @@ export class LongLine implements Game {
     this.build();
   }
 
-  /** The window: 30 million years at 12 units each, marks every 5 with their numbers, and any card hung in that span. */
+  /**
+   * The window: 30 million years at 12 units each, marks every 5 with their numbers (level 9: 12 million at 30 units,
+   * every 2), and any card hung in that span.
+   */
   private buildWindow(l: DeepLayout, t: number) {
+    const { plan } = this;
     const r = closeRect(l, this.view, t);
-    const s = closeSpan(t);
+    const s = closeSpan(t, plan);
+    const CLOSE_PER = plan.closePer;
     const w = new Container();
     w.position.set(r.x, r.y);
     const g = new Graphics()
@@ -300,17 +317,18 @@ export class LongLine implements Game {
     const put = (a: number, b: number): [number, number] => (l.wide ? [a, b] : [b, a]);
     line.moveTo(...put(0, mid)).lineTo(...put(r.w > r.h ? r.w : r.h, mid));
     line.stroke({ width: 6, color: wood.line });
-    DEEP_CARDS.forEach((card, i) => {
+    plan.cards.forEach((card, i) => {
       if (!this.hung[i] || card.to > s.old || card.from < s.young) return;
       const a = Math.max(0, at(Math.min(card.from, s.old))),
-        b = Math.min(CLOSE_PER * 30, at(Math.max(card.to, s.young)));
+        b = Math.min(CLOSE_PER * plan.closeSpan, at(Math.max(card.to, s.young)));
       line.moveTo(...put(a, mid)).lineTo(...put(b, mid));
-      line.stroke({ width: 18, color: DINO_PAINT[card.id].fill, cap: 'round' });
-      const name = label(card.name, 22, DINO_PAINT[card.id].line);
+      line.stroke({ width: 18, color: cardPaint(card).fill, cap: 'round' });
+      const name = label(card.name, 22, cardPaint(card).line);
       name.position.set(...put((a + b) / 2, mid + 50));
       w.addChild(name);
     });
-    for (let yrs = Math.ceil(s.young / 5) * 5; yrs <= s.old; yrs += 5) {
+    const step = plan.closeStep;
+    for (let yrs = Math.ceil(s.young / step) * step; yrs <= s.old; yrs += step) {
       const k = at(yrs);
       line.moveTo(...put(k, mid - 14)).lineTo(...put(k, mid + 14));
       const n = label(yrs === 0 ? 'now' : String(yrs), 24);
@@ -346,12 +364,12 @@ export class LongLine implements Game {
   private dropped(d: DinoNode, x: number, y: number): boolean {
     const l = this.layoutNow;
     if (this.finished || this.busy || !l) return false;
-    const card = DEEP_CARDS[d.card];
+    const card = this.plan.cards[d.card];
     if (d.handle.tapped) {
       // A tap says its name and dates (free), at most once every few seconds.
       if (this.clock - this.saidAt >= SAY_EVERY) {
         this.saidAt = this.clock;
-        void this.ctx.say('deeptime.card', this.dates(card));
+        void this.ctx.say(this.line('card'), this.dates(card));
       }
       return this.settle(false);
     }
@@ -361,7 +379,7 @@ export class LongLine implements Game {
       const { lit } = this.tally.missed(d.card, drop.key);
       sfx.boing();
       this.flash = { mark: drop.mark, until: this.clock + 1.6 };
-      void this.ctx.say(drop.side === 'nearer' ? 'deeptime.nearer' : 'deeptime.older', {
+      void this.ctx.say(this.line(drop.side), {
         ...this.dates(card),
         mark: String(drop.mark),
       });
@@ -373,9 +391,9 @@ export class LongLine implements Game {
     d.handle.enabled = false;
     const n = this.hung.filter(Boolean).length;
     sfx.marimba([4, 5, 7][n - 1], 0.4);
-    void this.ctx.say('deeptime.card', this.dates(card));
+    void this.ctx.say(this.line('card'), this.dates(card));
     this.build();
-    if (n === DEEP_CARDS.length) void this.answer();
+    if (n === this.plan.cards.length) void this.answer();
     return true;
   }
 
@@ -385,8 +403,8 @@ export class LongLine implements Game {
     return took;
   }
 
-  private dates(card: (typeof DEEP_CARDS)[number]) {
-    return { name: card.name, from: String(card.from), to: String(card.to) };
+  private dates(card: DeepCard) {
+    return { name: card.name, from: String(card.from), to: String(card.to), dates: card.dates };
   }
 
   // ——— The answer ———
@@ -399,11 +417,12 @@ export class LongLine implements Game {
     this.chipLayer.visible = false;
     await this.ctx.tw.wait(0.6);
     if (!this.alive) return;
-    const r = deepRopes();
-    const [steg, , rex] = DEEP_CARDS;
+    const r = deepRopes(this.plan);
+    const far = this.plan.cards[this.plan.far],
+      near = this.plan.cards[this.plan.near];
     const ropes = [
-      { len: r.steg * l.per, from: along(l, hangAt(steg)), to: l.ropes[0], paint: DINO_PAINT.stegosaurus },
-      { len: r.today * l.per, from: along(l, hangAt(rex)), to: l.ropes[1], paint: DINO_PAINT.tyrannosaurus },
+      { len: r.steg * l.per, from: along(l, hangAt(far)), to: l.ropes[0], paint: cardPaint(far) },
+      { len: r.today * l.per, from: along(l, hangAt(near)), to: l.ropes[1], paint: cardPaint(near) },
     ];
     for (const rope of ropes) {
       const node = measuredRope(rope.len, !l.wide, rope.paint.fill, rope.paint.line);
@@ -413,7 +432,7 @@ export class LongLine implements Game {
       await this.ctx.tw.to(node, { x: rope.to.x, y: rope.to.y }, { duration: 0.7, ease: ease.outQuad });
       if (!this.alive) return;
     }
-    await this.ctx.say('deeptime.answer');
+    await this.ctx.say(this.line('answer'));
     if (!this.alive) return;
     if (this.guess) await this.ctx.say(this.guess === 'today' ? 'deeptime.guessed' : 'deeptime.surprise');
     if (!this.alive) return;
@@ -449,7 +468,7 @@ export class LongLine implements Game {
     const card = this.dragging?.card ?? this.order.find((i) => !this.hung[i]);
     if (card === undefined) return;
     this.tally.help(card);
-    void this.ctx.say('deeptime.help');
+    void this.ctx.say(this.line('help'));
   }
 
   /** Start again: every card back in the tray and the question open; misses and hints stay. */
@@ -459,7 +478,7 @@ export class LongLine implements Game {
     this.guess = null;
     this.looking = null;
     this.build();
-    void this.ctx.instruct('deeptime.instruct');
+    void this.ctx.instruct(this.line('instruct'));
   }
 
   update(dt: number) {
@@ -471,9 +490,10 @@ export class LongLine implements Game {
     const k = 1 + 0.05 * Math.sin(this.clock * 5);
     const lit = this.tally.glowing;
     if (lit !== null && lit >= 0 && !this.hung[lit]) {
-      const w = windowOf(DEEP_CARDS[lit]);
-      const p = along(l, w.old),
-        q = along(l, w.young);
+      const w = windowOf(this.plan.cards[lit], this.plan.pad);
+      // Only the part on the line glows (the woolly mammoth's window runs a little past the now post).
+      const p = along(l, Math.min(this.plan.span, w.old)),
+        q = along(l, Math.max(0, w.young));
       const box: Rect = l.wide
         ? { x: p.x, y: l.a.y - 30, w: q.x - p.x, h: 60 }
         : { x: l.a.x - 30, y: p.y, w: 60, h: q.y - p.y };
@@ -502,7 +522,7 @@ export class LongLine implements Game {
     if (this.finished || this.busy || !l) return null;
     const d = this.cards.find((c) => c.card === this.order.find((i) => !this.hung[i]) && !c.handle.dragging);
     if (!d) return null;
-    const to = along(l, hangAt(DEEP_CARDS[d.card]));
+    const to = along(l, hangAt(this.plan.cards[d.card]));
     return { drag: { on: d.node }, to: { on: this.ctx.stage, x: to.x, y: to.y }, pause: 0.5 };
   }
 }

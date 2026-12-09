@@ -27,6 +27,63 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       kit.store.data.settings.howToCards = false;
     });
 
+    // MEASURING_LEVELS=6 runs only Together and left, on an upright touch phone.
+    if (process.env.MEASURING_LEVELS === '6') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('measuring-post', 6, 'Mia', 'grownup');
+      const at = (phase, task) =>
+        page.waitForFunction(
+          ({ phase, task }) => {
+            const g = neo.scene.game;
+            return g && g.phase === phase && g.task === task && !g.busy;
+          },
+          { phase, task },
+          { timeout: 15000 },
+        );
+      const answers = () =>
+        page.evaluate(async () => {
+          const g = neo.scene.game;
+          const m = await import('/src/games/measuring-post/together-logic.ts');
+          return {
+            pad: g.phase === 'left' ? m.leftPad(g.current) : m.joinPad(g.current),
+            misses: g.misses,
+            hints: g.tally.count,
+          };
+        });
+      const tap = (i) => page.evaluate((i) => kit.tapOn(neo.scene.game.pads[i]), i);
+      await at('join', 0);
+      let a = await answers();
+      // Two wrong Together pads: one miss each, and the second glows the answer (one hint).
+      for (const i of [0, 1, 2].filter((i) => i !== a.pad)) {
+        await tap(i);
+        await page.waitForTimeout(300);
+      }
+      a = await answers();
+      assert.deepEqual([a.misses, a.hints], [2, 1], 'two wrong pads: two misses and the glow');
+      assert.equal(await page.evaluate(() => neo.scene.game.glowing), true, 'the answer glows');
+      await screenshot('measuring-post-6-phone-glow');
+      await tap(a.pad);
+      await at('left', 0);
+      await screenshot('measuring-post-6-phone-left');
+      // Help says the exchange (one hint for this step); pressed again it takes the pad.
+      await page.evaluate(() => neo.scene.game.askForHint());
+      a = await answers();
+      assert.equal(a.hints, 2, 'Help is one more hint');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      for (const task of [1, 2])
+        for (const phase of ['join', 'left']) {
+          await at(phase, task);
+          a = await answers();
+          await tap(a.pad);
+        }
+      await finished('measuring-post');
+      assert.deepEqual(await score(), [2, 2], 'level 6: two misses, two hints');
+      log(
+        'Measuring Post 6: two wrong Together pads (glow), Help twice on a Left, then two clean friends; passed',
+      );
+      return;
+    }
+
     // MEASURING_LEVELS=5 runs only the grown-up level, mixed units, on an upright touch phone.
     if (process.env.MEASURING_LEVELS === '5') {
       await page.setViewportSize({ width: 390, height: 844 });

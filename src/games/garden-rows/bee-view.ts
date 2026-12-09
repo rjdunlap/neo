@@ -5,8 +5,10 @@ import type { View } from '../../engine/view';
 import { beeLayout, CHECK_W, GATE_SIZE, PREVIEW_H, PREVIEW_W } from './bee-layout';
 import { sightline, type BeePuzzle } from './logic';
 
-const HEIGHT = [23, 49, 75];
-const COLORS = [swatch.white, swatch.pink, swatch.purple];
+/** Stalk heights in the side view, per bed size: level 11's three, and the 4 by 4 bed's four inside the same preview. */
+const HEIGHT: Record<number, readonly number[]> = { 3: [23, 49, 75], 4: [18, 38, 58, 78] };
+/** The giant flower (4 by 4 only) is sunflower paper with its darker crayon outline. */
+const COLORS = [swatch.white, swatch.pink, swatch.purple, swatch.yellow];
 
 function label(words: string, size: number) {
   const text = new Text({
@@ -28,8 +30,16 @@ function button(w: number, h: number, words: string, size: number, action: () =>
   return { node, face, title };
 }
 
-export function drawHeight(g: Graphics, x: number, y: number, height: number, alpha = 1, scale = 1) {
-  const top = y - HEIGHT[height] * scale;
+export function drawHeight(
+  g: Graphics,
+  x: number,
+  y: number,
+  height: number,
+  alpha = 1,
+  scale = 1,
+  size = 3,
+) {
+  const top = y - HEIGHT[size][height] * scale;
   const color = COLORS[height];
   g.moveTo(x, y)
     .lineTo(x, top)
@@ -39,7 +49,8 @@ export function drawHeight(g: Graphics, x: number, y: number, height: number, al
     g.circle(x + Math.cos(angle) * 8 * scale, top + Math.sin(angle) * 8 * scale, 6 * scale);
   }
   g.fill({ color: color.fill, alpha }).stroke({ width: 2 * scale, color: color.line, alpha });
-  g.circle(x, top, 5 * scale).fill({ color: swatch.yellow.fill, alpha });
+  // The sunflower's own middle is brown, so it still reads as a centre on yellow petals.
+  g.circle(x, top, 5 * scale).fill({ color: height === 3 ? wood.line : swatch.yellow.fill, alpha });
   return top;
 }
 
@@ -89,8 +100,13 @@ export class BeeGardenView extends Container {
     );
   }
 
+  /** The bed's width: 3 at level 11, 4 at level 13. */
+  get size() {
+    return this.puzzle.start.length;
+  }
+
   place(view: View, sampleSide: number | null) {
-    const l = beeLayout(view);
+    const l = beeLayout(view, this.size);
     this.gates.forEach(({ node }, id) => node.position.set(l.gates[id].x, l.gates[id].y));
     this.check.node.position.set(l.check.x, l.check.y);
     const preview = sampleSide === null ? l.preview : { x: l.board.x + 150, y: l.board.y + 150 };
@@ -121,15 +137,17 @@ export class BeeGardenView extends Container {
     const right = sampleSide === 1;
     // In the example the bed stays put and the bee changes ends.
     drawBee(g, right ? 116 : -116, 28);
-    for (let i = 0; i < 3; i++) {
-      const x = -73 + 73 * i;
-      const fromGate = right ? 2 - i : i;
+    const n = sample ? 3 : this.size;
+    const gap = n === 4 ? 66 : 73;
+    for (let i = 0; i < n; i++) {
+      const x = gap * (i - (n - 1) / 2);
+      const fromGate = right ? n - 1 - i : i;
       const flower = viewer[fromGate];
       if (flower === undefined || flower === null) {
         g.ellipse(x, 46, 10, 4).fill({ color: wood.line, alpha: 0.3 });
         continue;
       }
-      const top = drawHeight(g, x, 49, flower, visible[fromGate] ? 1 : 0.28, 0.91);
+      const top = drawHeight(g, x, 49, flower, visible[fromGate] ? 1 : 0.28, 0.91, n);
       if (visible[fromGate]) g.circle(x, top, 15).stroke({ width: 2.5, color: swatch.teal.line });
     }
     this.gates.forEach((gate, id) => {
@@ -170,7 +188,7 @@ export class BeeGardenView extends Container {
 
   celebrate(t: number) {
     const first = this.gates[0].node;
-    const last = this.gates[11].node;
+    const last = this.gates[this.gates.length - 1].node;
     this.bee.visible = true;
     this.bee.position.set(first.x + (last.x - first.x) * t, first.y + 70 + 85 * Math.sin(t * Math.PI * 2));
   }

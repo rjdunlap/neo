@@ -1,0 +1,5 @@
+# 2026-12-08 — Memory Match level 15, Picture friends (PR #2984)
+
+**Changed:** Memory Match gains level 15, *Picture friends*, the toddler entry (order `[15, 1]`, `entryLevels: [15]`, `faceUp` on `PLANS[14]`): four cards face up, tap a picture then its identical friend; a lift (1.08 scale plus teal ring), a miss that names both pictures and flips nothing after 0.6 s, two misses glow the friend. Voice lines use the unrendered prefix `memfriend.*` (not `memory.friend*`, since `memory` is a rendered clip prefix); a Next ten voice-pass line renames them. Five new rule tests, level-15 how-to, browser case, screenshots in `docs/screenshots/memory-match-15/`.
+**Ran:** typecheck; `npx vitest run` for memory-match (5 new rule tests), howto, game-docs, registry and voice clips; the browser scripts check; `BROWSER_SUITE=memory MEMORY_LEVELS=15` (face-up deal, two misses glow the friend, both pairs, sticker); `FINGER_ONLY=memory-match FINGER_LEVELS=15 FINGER_BAND=toddler` (finished in 5.0 s).
+**Not run:** the full vitest suite, real speech, a child playtest.

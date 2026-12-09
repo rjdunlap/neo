@@ -8,6 +8,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
+import { lessonStyle } from '../../app/lesson';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { carryPitch, crowdHome, helpersLayout } from './layout';
 import {
@@ -19,6 +20,7 @@ import {
   fieldTouch,
   helperTouch,
   keepWithin,
+  lessonMix,
   makeFruits,
   nearestTeam,
   nextStrong,
@@ -57,6 +59,15 @@ class LittleHelpers implements Game {
   hints = 0;
   busy = true;
   finished = false;
+  /**
+   * The lesson at levels 5, 6 and 8 (docs/definitions/pet-lessons.md): `on` while it plays (input only hops a helper, no move is shown,
+   * nothing is counted), `queued` by "Show me how", `played` once it has opened the round.
+   */
+  private readonly lesson = { on: false, queued: false, played: false };
+  /** The lesson's written sum (school), above the badge while the pet explains. */
+  private sum: Container | null = null;
+  /** Level 6's lesson counts by whole teams, so each arrival keeps quiet. */
+  private hushCount = false;
 
   private readonly backdrop: Backdrop;
   private readonly scenery = new Graphics();
@@ -170,6 +181,9 @@ class LittleHelpers implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    const waiting = this.fruit;
+    if (this.lesson.queued && !this.lesson.on && !this.busy && !this.finished && waiting && this.index >= 0)
+      this.replayLesson(waiting);
     // Level 9: once every ring is full, the whistle wiggles to say "now".
     const f = this.fruit;
     const full =
@@ -198,7 +212,7 @@ class LittleHelpers implements Game {
 
   autotouch(): TouchIntent | null {
     const f = this.fruit;
-    if (!f || this.busy || this.finished || this.helpers.some((h) => h.moving)) return null;
+    if (!f || this.busy || this.finished || this.lesson.on || this.helpers.some((h) => h.moving)) return null;
     if (teamedPlan(this.plan)) {
       // Send to the fruit whose team is furthest from full; the whistle once every team is exactly its size.
       const g = botTeam(partsOf(f), this.teamCounts(f));
@@ -272,6 +286,7 @@ class LittleHelpers implements Game {
   private async next() {
     this.busy = true;
     this.index++;
+    this.hushCount = false;
     this.wrongs = 0;
     this.hinting = false;
     this.ghosts.clear();
@@ -316,6 +331,7 @@ class LittleHelpers implements Game {
     for (let i = 0; i < f.already; i++) this.send(0, true);
     await this.ctx.tw.wait(0.4);
     this.busy = false;
+    if (this.lessonDue()) return this.teach(f);
     switch (this.plan.mode) {
       case 'tap':
         if (this.index === 0) await this.ctx.instruct('helpers.tap');
@@ -443,7 +459,7 @@ class LittleHelpers implements Game {
   /** Tap the fruit: a helper runs over, or, while it is busy, one hops. */
   private touchFruit(e: FederatedPointerEvent) {
     if (this.finished || !this.fruit) return;
-    if (this.busy) {
+    if (this.busy || this.lesson.on) {
       const p = this.ctx.stage.toLocal(e.global);
       return this.hopNear(p.x, p.y);
     }
@@ -457,7 +473,7 @@ class LittleHelpers implements Game {
   private touchField(e: FederatedPointerEvent) {
     if (this.finished || !this.fruit) return;
     const p = this.ctx.stage.toLocal(e.global);
-    const answer = fieldTouch(this.plan, this.busy);
+    const answer = fieldTouch(this.plan, this.busy || this.lesson.on);
     if (answer === 'send') return this.send();
     if (answer === 'hop') return this.hopNear(p.x, p.y);
     const h = this.nearestWaiting(p.x, p.y);
@@ -503,8 +519,8 @@ class LittleHelpers implements Game {
         h.moving = false;
         if (this.fruit === f) this.drawBadge(f);
         if (quiet) return;
-        // The pet counts what the team adds up to: a big helper makes it jump by two.
-        void this.ctx.say('count', { n });
+        // The pet counts what the team adds up to: a big helper makes it jump by two. Level 6's lesson counts by teams instead.
+        if (!this.hushCount) void this.ctx.say('count', { n });
         // Only the arrival that completes the team starts the lift (two can land in the same moment).
         if (
           !usesWhistle(this.plan) &&
@@ -546,6 +562,10 @@ class LittleHelpers implements Game {
   /** Tap a carrying helper and it goes back to wait: easy take-backs before the whistle. */
   private recall(h: Helper) {
     if (this.finished || h.moving) return;
+    if (this.lesson.on) {
+      h.react('hop');
+      return;
+    }
     // A waiting helper answers with a hop; at the first level it also runs to the fruit, like any touch.
     if (h.slot < 0 && !this.busy && this.plan.mode === 'tap') return this.send();
     // Level 8: the helper she touches is the one who goes.
@@ -574,7 +594,7 @@ class LittleHelpers implements Game {
   /** The whistle: lift if there are exactly enough helpers. */
   private async blow() {
     const f = this.fruit;
-    if (!f || this.busy || this.finished) return;
+    if (!f || this.busy || this.finished || this.lesson.on) return;
     if (this.carrying.some((h) => h.moving)) return;
     const teamed = teamedPlan(this.plan);
     const parts = partsOf(f);
@@ -634,13 +654,9 @@ class LittleHelpers implements Game {
         .then(() => this.ctx.tw.to(this.fruitNode, { rotation: 0 }, { duration: 0.2 }));
     }
     if (result === 'short') {
-      // At 5 the line names the gap: "4 are here. It needs 6. 2 more!"
-      if (this.plan.mode === 'more')
-        await this.ctx.say('helpers.more.short', {
-          m: this.carrying.length,
-          n: f.need,
-          gap: f.need - this.carrying.length,
-        });
+      // At 5 a see-why counts on through the empty rings: "4 are holding on. Count on: 5, 6. 2 more!"
+      if (this.plan.mode === 'more') await this.seeWhyShort(f);
+      else if (groups) await this.seeWhyGroups(f, 'helpers.groups.short', vars);
       else
         await this.ctx.say(
           split
@@ -652,7 +668,8 @@ class LittleHelpers implements Game {
                 : 'helpers.heavy',
           vars,
         );
-    } else {
+    } else if (groups) await this.seeWhyGroups(f, 'helpers.groups.extra', vars);
+    else {
       await this.ctx.say(
         split
           ? 'helpers.split.wrong'
@@ -771,6 +788,266 @@ class LittleHelpers implements Game {
     else await this.ctx.say('praise');
     await tw.wait(0.6);
     await this.next();
+  }
+
+  // Levels 5, 6 and 8: the pet's lessons and see-why ----------------------------------------------------------------
+
+  /** Whether this level has a lesson: counting on (5), equal groups (6), a big helper counts two (8). */
+  private get teaches(): boolean {
+    return this.plan.mode === 'more' || this.plan.mode === 'groups' || this.plan.mode === 'strong';
+  }
+
+  /** The lesson opens the level's first fruit, and the next fruit after "Show me how" if a fruit was being lifted. */
+  private lessonDue(): boolean {
+    if (!this.teaches || this.ctx.demo) return false;
+    return this.lesson.queued || (this.index === 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once on the fruit waiting for her (the helpers she sent walk back first, and the fruit
+   * is hers again after), otherwise on the next fruit. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !this.teaches) return;
+    // Started by update() once the fruit is waiting for her (or by next() on a new fruit).
+    this.lesson.queued = true;
+  }
+
+  /** "Show me how" on the fruit waiting for her: her helpers walk back, then the pet teaches on it. */
+  private replayLesson(f: Fruit) {
+    this.lesson.on = true;
+    for (const h of this.carrying.slice(f.already).reverse()) this.release(h);
+    void this.ctx.tw.wait(0.5).then(() => {
+      if (!this.finished && this.fruit === f) void this.teach(f);
+    });
+  }
+
+  private teach(f: Fruit) {
+    if (this.plan.mode === 'groups') return this.teachGroups(f);
+    if (this.plan.mode === 'strong') return this.teachStrong(f);
+    return this.teachMore(f);
+  }
+
+  /**
+   * Level 6, equal groups: the pet sends a team of the same size to each fruit of the bunch, and the count goes up by the
+   * team size each time. Pre-K (guided): it fills every team, says "n teams of m, count by m", sends them back, and she does
+   * it. School (explain): it says why counting by the team size beats counting from one and writes the repeated sum, then
+   * sends the first team and she finishes (a faded example).
+   */
+  private async teachGroups(f: Fruit) {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const m = f.need / f.groups,
+      n = f.groups,
+      list = skipCount(f);
+    const alive = () => !this.finished && this.fruit === f;
+    this.ghosts.clear();
+    await this.ctx.teach?.(true);
+    await this.ctx.say(explain ? 'helperslesson.groups.think' : 'helperslesson.groups.watch', { n, m, list });
+    this.hushCount = true;
+    for (let g = 0; g < n && alive(); g++) {
+      for (let k = 0; k < m && alive(); k++) {
+        this.send(g, false);
+        await this.ctx.tw.wait(0.55);
+      }
+      // Each team bobs as it is finished, and the count goes up by a whole team.
+      this.bob(this.carrying.filter((h) => h.team === g));
+      await this.ctx.say('count', { n: (g + 1) * m });
+    }
+    this.hushCount = false;
+    if (!alive()) return;
+    this.showSum(`${Array.from({ length: n }, () => m).join(' + ')} = ${f.need}`, explain);
+    await this.ctx.say('helperslesson.groups.made', { n, m, list, total: f.need });
+    if (!alive()) return;
+    for (const h of this.carrying.reverse()) this.release(h);
+    await this.ctx.tw.wait(0.6);
+    this.showSum(null, explain);
+    if (!alive()) return;
+    if (explain) {
+      // Faded: the pet sends the first team and she finishes.
+      await this.ctx.say('helperslesson.groups.start', { m });
+      this.hushCount = true;
+      for (let k = 0; k < m && alive(); k++) {
+        this.send(0, false);
+        await this.ctx.tw.wait(0.5);
+      }
+      this.hushCount = false;
+      this.bob(this.carrying);
+      await this.ctx.say('count', { n: m });
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    if (!alive()) return;
+    void this.ctx.instruct('helperslesson.groups.you', { m });
+  }
+
+  /**
+   * Level 8 (school), a big helper counts two: the pet sends one big helper (the count jumps to two), then on, mixing big
+   * and little ones to make the need, and says big ones count two, little ones one. They walk back, the pet sends the first
+   * big one again and she makes the rest (a faded example).
+   */
+  private async teachStrong(f: Fruit) {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const n = f.need;
+    const mix = lessonMix(n);
+    const alive = () => !this.finished && this.fruit === f;
+    this.ghosts.clear();
+    await this.ctx.teach?.(true);
+    await this.ctx.say(explain ? 'helperslesson.strong.think' : 'helperslesson.strong.watch', { n });
+    const sendOne = async (big: boolean) => {
+      const h = this.nearestWaiting(this.fruitNode.x, this.fruitNode.y, big);
+      if (h) this.send(0, false, h);
+      await this.ctx.tw.wait(0.8);
+    };
+    for (let i = 0; i < mix.big && alive(); i++) await sendOne(true);
+    for (let i = 0; i < mix.small && alive(); i++) await sendOne(false);
+    if (!alive()) return;
+    const parts = [
+      ...Array.from({ length: mix.big }, () => 2),
+      ...Array.from({ length: mix.small }, () => 1),
+    ];
+    this.showSum(`${parts.join(' + ')} = ${n}`, explain);
+    await this.ctx.say('helperslesson.strong.made', { n });
+    if (!alive()) return;
+    for (const h of this.carrying.reverse()) this.release(h);
+    await this.ctx.tw.wait(0.6);
+    this.showSum(null, explain);
+    if (!alive()) return;
+    const faded = explain && mix.big >= 1;
+    if (faded) {
+      await this.ctx.say('helperslesson.strong.start', { n });
+      await sendOne(true);
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    if (!alive()) return;
+    void this.ctx.instruct('helperslesson.strong.you', { n });
+  }
+
+  /**
+   * Level 6's see-why: each fruit's team places are ringed in turn while the pet counts by the team size, then the usual
+   * line says whether the teams were too small or too big.
+   */
+  private async seeWhyGroups(
+    f: Fruit,
+    line: 'helpers.groups.short' | 'helpers.groups.extra',
+    vars: Record<string, string | number>,
+  ) {
+    const m = f.need / f.groups;
+    const g = this.ghosts;
+    await this.ctx.say('helperslesson.groups.seewhy', { m, list: skipCount(f) });
+    for (let team = 0; team < f.groups && this.fruit === f && !this.finished; team++) {
+      for (let k = 0; k < m; k++) {
+        const at = this.teamSlot(team, k, f);
+        g.circle(at.x, at.y - 24, 32).stroke({ width: 5, color: swatch.yellow.fill });
+      }
+      sfx.pop(5 + Math.min(6, team + 1));
+      await this.ctx.say('count', { n: (team + 1) * m });
+    }
+    await this.ctx.say(line, vars);
+    if (!this.hinting) g.clear();
+  }
+
+  /**
+   * The pet counts on, on the real fruit with the helpers already holding on. Pre-K (guided): it starts at the helpers who
+   * are there and counts on as it sends each one, says how many more that was, sends them back, and she does it. School
+   * (explain): it says why starting at the helpers who are there is quicker than counting from one and writes the sum, then
+   * sends the first helper and she finishes (a faded example). Nothing in it is a miss or a hint.
+   */
+  private async teachMore(f: Fruit) {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const m = f.already,
+      n = f.need,
+      gap = n - m;
+    const alive = () => !this.finished && this.fruit === f;
+    this.ghosts.clear();
+    await this.ctx.teach?.(true);
+    // The helpers already there bob together: they are where the count starts.
+    this.bob(this.carrying.slice(0, m));
+    await this.ctx.say(explain ? 'helperslesson.think' : 'helperslesson.watch', { m, n });
+    for (let i = 0; i < gap && alive(); i++) {
+      this.send();
+      await this.ctx.tw.wait(0.9);
+    }
+    if (!alive()) return;
+    this.showSum(`${m} + ${gap} = ${n}`, explain);
+    await this.ctx.say(explain ? 'helperslesson.why' : 'helperslesson.made', { m, gap, n });
+    if (!alive()) return;
+    // The pet's helpers walk back: the fruit is hers.
+    for (const h of this.carrying.slice(m).reverse()) this.release(h);
+    await this.ctx.tw.wait(0.6);
+    this.showSum(null, explain);
+    if (!alive()) return;
+    if (explain && gap > 1) {
+      // Faded: the pet sends the first one and she finishes.
+      await this.ctx.say('helperslesson.start', { m, next: m + 1 });
+      this.send();
+      await this.ctx.tw.wait(0.8);
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    if (!alive()) return;
+    void this.ctx.instruct(explain && gap > 1 ? 'helperslesson.finish' : 'helperslesson.you', { m, n });
+  }
+
+  /** A row of helpers hops together. */
+  private bob(team: Helper[]) {
+    for (const h of team) h.react('hop');
+    sfx.squeak(7);
+  }
+
+  /** The written sum above the fruit (school only); null takes it away. */
+  private showSum(text: string | null, explain: boolean) {
+    this.sum?.destroy({ children: true });
+    this.sum = null;
+    if (!text || !explain) return;
+    // On a white pill in the sky above the badge, clear of the biggest fruit.
+    const pill = new Container();
+    const t = label(text, 56);
+    t.anchor.set(0.5);
+    pill.addChild(
+      new Graphics()
+        .roundRect(-t.width / 2 - 24, -46, t.width + 48, 92, 30)
+        .fill(0xffffff)
+        .stroke({ width: 5, color: swatch.yellow.line }),
+      t,
+    );
+    pill.eventMode = 'none';
+    pill.position.set(this.fruitNode.x, this.lay.whistle.y - 130);
+    this.ctx.stage.addChild(pill);
+    this.sum = pill;
+  }
+
+  /**
+   * Level 5's see-why for a short team: the helpers holding on bob together (that is where the count starts), then each empty
+   * ring is ringed in turn as the pet counts on to the need, and it says how many more that is.
+   */
+  private async seeWhyShort(f: Fruit) {
+    const m = this.carrying.length,
+      gap = f.need - m;
+    this.bob(this.carrying);
+    await this.ctx.say('helperslesson.seewhy', { m, n: f.need });
+    const g = this.ghosts;
+    for (let k = m; k < f.need && this.fruit === f && !this.finished; k++) {
+      const p = this.slotAt(k);
+      g.circle(p.x, p.y - 24, 32).stroke({ width: 5, color: swatch.yellow.fill });
+      sfx.pop(5 + Math.min(6, k + 1));
+      await this.ctx.say('count', { n: k + 1 });
+    }
+    await this.ctx.say('helperslesson.gap', { gap });
+    // The rings stay only when the hint has drawn them.
+    if (!this.hinting) g.clear();
   }
 
   private async finale() {

@@ -1,15 +1,11 @@
 import { Container, Graphics, Rectangle, Sprite, type Texture } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
-import { swatch, wood } from '../../art/palette';
-import { prop } from '../../art/props';
 import { Backdrop } from '../../art/scenery';
-import { puffs } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { entryId } from '../../content/journal';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
-import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   ANIMALS,
@@ -56,142 +52,27 @@ import { FieldNotes } from './field';
 import { NightSafari } from './night';
 import { PastedIn } from './pasted-scene';
 import { FramePhoto, frameAlbumCard, renderFramePhoto } from './frame-photo';
+import {
+  albumPanel,
+  cameraButtonArt,
+  cameraIcon,
+  chipIcon,
+  drawPlaces,
+  drawViewfinder,
+  hidingPuff,
+  photoCardArt,
+  pinnedFrame,
+  secretBackArt,
+  secretFrontFrame,
+  tellButtonArt,
+  thoughtBubble,
+  thumbButtonArt,
+  wantedStar,
+  WordCard,
+} from './art';
 
 /** Level 13's one big friend, about three times a meadow animal. */
 const BIG_SCALE = 1.7;
-
-/** Small pictures shared by the word cards and the Tell bubble. */
-function chipIcon(chip: Chip): Container {
-  const c = new Container();
-  const g = new Graphics();
-  const blue = swatch.blue.line;
-  if (chip.kind === 'spot') {
-    if (chip.value === 'tree') {
-      g.roundRect(-5, -22, 10, 48, 3).fill(wood.fill);
-      puffs(
-        g,
-        [
-          [-16, -24, 18],
-          [2, -35, 22],
-          [21, -23, 17],
-        ],
-        swatch.green.fill,
-        swatch.green.line,
-        3,
-      );
-    } else if (chip.value === 'bush')
-      puffs(
-        g,
-        [
-          [-22, 4, 18],
-          [0, -5, 24],
-          [22, 4, 18],
-        ],
-        swatch.green.fill,
-        swatch.green.line,
-        3,
-      );
-    else if (chip.value === 'rock')
-      g.poly([-34, 22, -22, -14, 12, -23, 34, 22]).fill(0xb9b2a6).stroke({ width: 3, color: 0x8c857a });
-    else g.ellipse(0, 0, 36, 21).fill(swatch.blue.fill).stroke({ width: 3, color: blue });
-  } else if (chip.value === 'eating') {
-    const apple = prop('apple', 'red');
-    apple.scale.set(0.5);
-    apple.y = 20;
-    c.addChild(apple);
-  } else if (chip.value === 'jumping') {
-    g.moveTo(-32, 18).quadraticCurveTo(0, -48, 32, 18).stroke({ width: 6, color: blue });
-    g.moveTo(0, 10)
-      .lineTo(0, -34)
-      .stroke({ width: 6, color: blue })
-      .poly([-12, -20, 0, -40, 12, -20])
-      .fill(blue);
-  } else if (chip.value === 'waving') {
-    g.moveTo(0, 25).lineTo(0, -8).stroke({ width: 16, color: swatch.orange.fill, cap: 'round' });
-    for (let i = -2; i <= 2; i++)
-      g.moveTo(i * 7, -6)
-        .lineTo(i * 10, -28 + Math.abs(i) * 5)
-        .stroke({ width: 6, color: swatch.orange.line, cap: 'round' });
-    g.circle(0, -4, 16).fill(swatch.orange.fill);
-  } else if (chip.value === 'sleeping') {
-    g.circle(-8, -7, 25).fill(0xffd866).circle(3, -16, 22).fill(0xffffff);
-    const z = label('z', 27, blue);
-    z.position.set(23, 10);
-    c.addChild(z);
-  } else {
-    const note = label('♪', 62, swatch.purple.line);
-    note.y = -4;
-    c.addChild(note);
-  }
-  c.addChild(g);
-  c.eventMode = 'none';
-  return c;
-}
-/** A thumbs-up hand (rotate it for thumbs-down). */
-function thumbIcon(sw: { fill: number; line: number }): Graphics {
-  const g = new Graphics()
-    .roundRect(-24, -44, 22, 46, 11)
-    .fill(sw.fill)
-    .stroke({ width: 4, color: sw.line })
-    .roundRect(-28, -8, 56, 48, 14)
-    .fill(sw.fill)
-    .stroke({ width: 4, color: sw.line });
-  // Curled fingers: three creases across the fist.
-  for (const y of [4, 16, 28])
-    g.moveTo(6, y).lineTo(26, y).stroke({ width: 3, color: sw.line, cap: 'round' });
-  return g;
-}
-function cameraIcon(): Graphics {
-  return new Graphics()
-    .roundRect(-34, -22, 68, 44, 8)
-    .fill(0x5a5a6e)
-    .roundRect(-20, -30, 22, 12, 3)
-    .fill(0x5a5a6e)
-    .circle(2, 0, 15)
-    .fill(0x7cc4f2)
-    .stroke({ width: 4, color: 0x2b2b3a });
-}
-class WordCard extends Container {
-  readonly plate = new Graphics();
-  readonly glow = new Graphics().roundRect(-76, -66, 152, 132, 18).fill({ color: 0xfff3a0, alpha: 0.85 });
-  selected = false;
-  /** Mystery Friend: the friend's answer once asked; the card greys and wears a thumb. */
-  answered: boolean | null = null;
-  private thumb: Graphics | null = null;
-  constructor(
-    readonly chip: Chip,
-    tap: () => void,
-  ) {
-    super();
-    this.glow.visible = false;
-    this.glow.eventMode = 'none';
-    const icon = chipIcon(chip);
-    icon.y = -16;
-    const word = label(chipPhrase([chip]), 22, 0x34475a);
-    word.y = 37;
-    this.addChild(this.glow, this.plate, icon, word);
-    this.hitArea = new Rectangle(-75, -65, 150, 130);
-    onTap(this, tap);
-    this.draw();
-  }
-  draw() {
-    const asked = this.answered !== null;
-    this.plate
-      .clear()
-      .roundRect(-70, -60, 140, 120, 16)
-      .fill(asked ? 0xe3e6ea : this.selected ? 0xd5efff : 0xffffff)
-      .stroke({ width: this.selected ? 6 : 3, color: this.selected ? 0xffffff : 0x7d9db4 });
-    if (asked && !this.thumb) {
-      const up = this.answered === true;
-      this.thumb = thumbIcon(up ? swatch.green : swatch.orange);
-      this.thumb.scale.set(0.42);
-      if (!up) this.thumb.rotation = Math.PI;
-      this.thumb.position.set(48, -38);
-      this.thumb.eventMode = 'none';
-      this.addChild(this.thumb);
-    }
-  }
-}
 
 class PhotoSafari implements Game {
   readonly plan: SafariPlan;
@@ -226,10 +107,7 @@ class PhotoSafari implements Game {
   private readonly tellPictures = new Container();
   private readonly visitor = new Container();
   private friend: Critter | null = null;
-  private readonly wanted = new Graphics()
-    .poly([0, -22, 6, -6, 22, 0, 6, 6, 0, 22, -6, 6, -22, 0, -6, -6])
-    .fill(0xffce45)
-    .stroke({ width: 2, color: 0xb77b10 });
+  private readonly wanted = wantedStar();
   private tellClock = 0;
   private sparkleAt = 0;
   private view: View;
@@ -331,13 +209,7 @@ class PhotoSafari implements Game {
     );
     this.pinned.eventMode = 'none';
     if (this.plan.mode === 'changed') {
-      const plate = new Graphics()
-        .roundRect(-75, -58, 150, 116, 22)
-        .fill(0xe6f5ff)
-        .stroke({ width: 5, color: 0x527da0 });
-      const cam = cameraIcon();
-      cam.scale.set(1.3);
-      this.cameraButton.addChild(plate, cam);
+      this.cameraButton.addChild(...cameraButtonArt());
       this.cameraButton.hitArea = new Rectangle(-75, -58, 150, 116);
       this.cameraButton.visible = false;
       onTap(this.cameraButton, () => void this.photographMeadow());
@@ -347,16 +219,8 @@ class PhotoSafari implements Game {
     if (this.plan.mode === 'true' || this.plan.mode === 'frame') {
       for (const up of [true, false]) {
         const b = new Container();
-        const glow = new Graphics().roundRect(-80, -66, 160, 132, 22).fill({ color: 0xfff3a0, alpha: 0.85 });
-        glow.visible = false;
-        glow.eventMode = 'none';
-        const plate = new Graphics()
-          .roundRect(-72, -58, 144, 116, 20)
-          .fill(0xffffff)
-          .stroke({ width: 5, color: up ? swatch.green.line : swatch.orange.line });
-        const hand = thumbIcon(up ? swatch.green : swatch.orange);
-        if (!up) hand.rotation = Math.PI;
-        b.addChild(glow, plate, hand);
+        const { glow, face } = thumbButtonArt(up);
+        b.addChild(glow, ...face);
         b.hitArea = new Rectangle(-75, -60, 150, 120);
         b.visible = false;
         onTap(b, () => void this.judge(up));
@@ -366,25 +230,9 @@ class PhotoSafari implements Game {
     }
     for (const layer of [this.visitor, this.viewfinder, this.wanted]) layer.eventMode = 'none';
     if (this.isTell) {
-      for (const x of [-110, 110])
-        for (const y of [-125, 125]) {
-          this.viewfinder
-            .moveTo(x, y - Math.sign(y) * 30)
-            .lineTo(x, y)
-            .lineTo(x - Math.sign(x) * 30, y)
-            .stroke({ width: 6, color: 0xffffff });
-        }
-      const bubble = new Graphics()
-        .roundRect(-85, -65, 170, 130, 26)
-        .fill(0xe6f5ff)
-        .stroke({ width: 5, color: 0x527da0 });
-      const cam = cameraIcon();
-      cam.position.set(-40, -22);
-      cam.scale.set(0.7);
-      const text = label('Tell', 27, 0x34475a);
-      text.position.set(22, -22);
+      drawViewfinder(this.viewfinder);
       this.tellPictures.y = 27;
-      this.tellButton.addChild(bubble, cam, text, this.tellPictures);
+      this.tellButton.addChild(...tellButtonArt(), this.tellPictures);
       this.tellButton.hitArea = new Rectangle(-85, -65, 170, 130);
       onTap(this.tellButton, () => void this.tell());
       this.tray.addChild(this.tellButton);
@@ -541,73 +389,14 @@ class PhotoSafari implements Game {
       this.plan.mode !== 'frame' &&
       !this.plan.big &&
       (!this.sharedPlaces || this.scene?.sightings.some((a) => a.spot === s));
-    const back = new Graphics();
-    // Tree: trunk and canopy, high enough to stand under.
-    if (show('tree')) {
-      back
-        .roundRect(at('tree') - 70, y - 250, 36, 250, 10)
-        .fill(wood.fill)
-        .stroke({ width: 5, color: wood.line });
-      puffs(
-        back,
-        [
-          [at('tree') - 90, y - 270, 70],
-          [at('tree') - 20, y - 300, 80],
-          [at('tree') + 60, y - 265, 66],
-        ],
-        swatch.green.fill,
-        swatch.green.line,
-        6,
-      );
-    }
     // Level 15's three shared places sit closer together, so each is narrower.
     const three = this.sharedPlaces && new Set(this.scene?.sightings.map((a) => a.spot)).size === 3;
     const extent = three ? 105 : this.sharedPlaces ? 155 : 90;
     const pondExtent = three ? 110 : this.sharedPlaces ? 165 : 110;
-    // Rock.
-    if (show('rock'))
-      back
-        .moveTo(at('rock') - extent, y + 4)
-        .bezierCurveTo(at('rock') - extent, y - 90, at('rock') + extent, y - 90, at('rock') + extent, y + 4)
-        .closePath()
-        .fill(0xb9b2a6)
-        .stroke({ width: 5, color: 0x8c857a });
-    // Pond, back half.
-    if (show('pond'))
-      back
-        .ellipse(at('pond'), y + 20, pondExtent, 34)
-        .fill(0x7cc4f2)
-        .stroke({ width: 5, color: 0x5aa9e0 });
-    this.backs.addChild(back);
+    const back = new Graphics();
     const front = new Graphics();
-    // Low enough that a face still peeks over the top.
-    if (show('bush'))
-      puffs(
-        front,
-        [
-          [at('bush') - 62, y + 2, 38],
-          [at('bush'), y - 12, 43],
-          [at('bush') + 62, y + 2, 38],
-        ],
-        0x7cc463,
-        0x4a9a35,
-        6,
-      );
-    // The pond's near edge covers a swimmer's legs.
-    if (show('pond'))
-      front
-        .moveTo(at('pond') - pondExtent, y + 20)
-        .bezierCurveTo(
-          at('pond') - pondExtent,
-          y + 70,
-          at('pond') + pondExtent,
-          y + 70,
-          at('pond') + pondExtent,
-          y + 20,
-        )
-        .closePath()
-        .fill(0x7cc4f2)
-        .stroke({ width: 5, color: 0x5aa9e0 });
+    drawPlaces(back, front, y, at, show, extent, pondExtent);
+    this.backs.addChild(back);
     this.fronts.addChild(front);
   }
 
@@ -826,13 +615,7 @@ class PhotoSafari implements Game {
     const animals = this.scene!.sightings.map((s) => s.animal);
     this.friend = new Critter(CRITTERS[this.ctx.rng.pick(ANIMALS.filter((a) => !animals.includes(a)))]);
     this.friend.scale.set(0.45);
-    const thought = new Graphics()
-      .roundRect(-190, -168, 150, 105, 24)
-      .fill(0xffffff)
-      .circle(-46, -51, 10)
-      .fill(0xffffff)
-      .circle(-27, -33, 6)
-      .fill(0xffffff);
+    const thought = thoughtBubble(-168, 105);
     const camera = cameraIcon();
     camera.position.set(-115, -115);
     this.visitor.addChild(this.friend, thought, camera);
@@ -874,21 +657,10 @@ class PhotoSafari implements Game {
     const others = ANIMALS.filter((a) => !animals.includes(a));
     this.friend = new Critter(CRITTERS[this.ctx.rng.pick(others.length ? others : ANIMALS)]);
     this.friend.scale.set(0.45);
-    const thought = new Graphics()
-      .roundRect(-190, -178, 150, 125, 24)
-      .fill(0xffffff)
-      .circle(-46, -51, 10)
-      .fill(0xffffff)
-      .circle(-27, -33, 6)
-      .fill(0xffffff);
-    // The secret photo, face down: a polaroid back with a question mark.
+    const thought = thoughtBubble(-178, 125);
+    // The secret photo, face down.
     this.secret.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const back = new Graphics()
-      .roundRect(-38, -46, 76, 92, 6)
-      .fill(0xf3efe6)
-      .stroke({ width: 3, color: 0xb9b2a6 });
-    const mark = label('?', 52, 0x527da0);
-    this.secret.addChild(back, mark);
+    this.secret.addChild(...secretBackArt());
     this.secret.scale.set(1);
     this.secret.position.set(-115, -115);
     this.visitor.addChild(this.friend, thought, this.secret);
@@ -1035,15 +807,7 @@ class PhotoSafari implements Game {
     pic.scale.set(Math.min(64 / pic.width, 64 / pic.height));
     pic.y = -6;
     this.secret.removeChildren().forEach((c) => c.destroy({ children: true }));
-    this.secret.addChild(
-      new Graphics()
-        .roundRect(-38, -46, 76, 92, 6)
-        .fill(0xffffff)
-        .stroke({ width: 3, color: 0xd6dde4 })
-        .rect(-32, -40, 64, 64)
-        .fill(0xbfe6fb),
-      pic,
-    );
+    this.secret.addChild(secretFrontFrame(), pic);
     await this.ctx.tw.to(this.secret.scale, { x: 1 }, { duration: 0.15 });
     if (this.destroyed || this.mystery !== play) return;
     await this.ctx.say('safari.found', { animal: scene.sightings[scene.target].animal });
@@ -1186,17 +950,12 @@ class PhotoSafari implements Game {
     const tex = this.ctx.renderer.generateTexture({ target: a, resolution: 1 });
     this.textures.push(tex);
     const card = new Container();
-    const frame = new Graphics()
-      .roundRect(-80, -90, 160, 190, 8)
-      .fill(0xffffff)
-      .stroke({ width: 4, color: 0xd6dde4 });
-    const bg = new Graphics().rect(-66, -76, 132, 132).fill(0xbfe6fb);
     const pic = new Sprite(tex);
     pic.anchor.set(0.5);
     const fit = Math.min(120 / pic.width, 120 / pic.height);
     pic.scale.set(fit);
     pic.y = -10;
-    card.addChild(frame, bg, pic);
+    card.addChild(...photoCardArt(), pic);
     const start = this.album.toLocal(a.getGlobalPosition());
     card.position.set(start.x, start.y - 60);
     this.album.addChild(card);
@@ -1236,11 +995,7 @@ class PhotoSafari implements Game {
     pic.anchor.set(0.5);
     const fit = Math.min(340 / pic.width, 150 / pic.height);
     pic.scale.set(fit);
-    const frame = new Graphics()
-      .roundRect(-pic.width / 2 - 12, -pic.height / 2 - 12, pic.width + 24, pic.height + 24, 10)
-      .fill(0xffffff)
-      .stroke({ width: 4, color: 0xd6dde4 });
-    this.pinned.addChild(frame, pic);
+    this.pinned.addChild(pinnedFrame(pic.width, pic.height), pic);
     this.pinned.alpha = 0;
     this.flash.alpha = 0.85;
     void this.ctx.tw.to(this.flash, { alpha: 0 }, { duration: 0.4 });
@@ -1249,17 +1004,7 @@ class PhotoSafari implements Game {
     if (this.destroyed) return;
     // Everyone hides in a puff; when it clears, one friend has changed one thing.
     const clouds = this.actors.map((a) => {
-      const g = puffs(
-        new Graphics(),
-        [
-          [-45, -50, 48],
-          [10, -80, 58],
-          [52, -45, 46],
-        ],
-        0xffffff,
-        0xd6dde4,
-        4,
-      );
+      const g = hidingPuff();
       g.position.copyFrom(a.position);
       g.scale.set(0);
       g.eventMode = 'none';
@@ -1473,9 +1218,7 @@ class PhotoSafari implements Game {
     // The album opens up big so everyone can look at the photos together.
     const v = this.view;
     const cards = [...this.album.children];
-    const panel = new Graphics()
-      .roundRect(v.w / 2 - 320, v.h * 0.32 - 130, 640, Math.ceil(cards.length / 3) * 220 + 60, 30)
-      .fill({ color: 0xffffff, alpha: 0.75 });
+    const panel = albumPanel(v, cards.length);
     panel.alpha = 0;
     this.ctx.stage.addChildAt(panel, this.ctx.stage.getChildIndex(this.album));
     void this.ctx.tw.to(panel, { alpha: 1 }, { duration: 0.4 });
@@ -1508,7 +1251,7 @@ export const create: GameModule['create'] = (ctx) => {
   const mode = planFor(ctx.level).mode;
   return mode === 'field'
     ? new FieldNotes(ctx)
-    : mode === 'night'
+    : mode === 'night' || mode === 'garden'
       ? new NightSafari(ctx)
       : mode === 'pasted'
         ? new PastedIn(ctx)

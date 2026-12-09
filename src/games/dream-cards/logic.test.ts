@@ -330,3 +330,30 @@ describe('level 3: make your own dream picture', () => {
     expect(petStamp(7)).toEqual(petStamp(7));
   });
 });
+
+describe('level 4: little dreams (pre-K entry)', () => {
+  it('is pre-K only, with its own name; school keeps 1 to 3 and its names', () => {
+    expect(LEVELS.prek).toEqual({ min: 4, max: 4 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+    expect(describeLevel(4)).toBe('Little dreams: hear the clues, point to a picture');
+    expect(describeLevel(1)).toBe('Dream clues: give one clue and read another’s');
+    expect(describeLevel(2)).toBe('Two clues: say more, then look again');
+    expect(describeLevel(3)).toBe('My dream: build a picture, then give its clue');
+  });
+
+  it('pre-K plays level 4 alone; school still starts at 1; a saved 4 lands on school level 1', async () => {
+    const { game: mod } = await import('./index');
+    const { firstLevel, landing, levelsInOrder, stepLevel } = await import('../../progress/difficulty');
+    const prek = mod.levels('prek');
+    expect(levelsInOrder(prek)).toEqual([4]);
+    expect(stepLevel(4, 1, prek)).toBe(4);
+    expect(stepLevel(4, -1, prek)).toBe(4);
+    expect(firstLevel(prek, mod.entryLevels)).toBe(4);
+    const school = mod.levels('school');
+    expect(levelsInOrder(school)).toEqual([1, 2, 3]);
+    expect(firstLevel(school, mod.entryLevels)).toBe(1);
+    expect(mod.entryLevels).toEqual([4]);
+    expect(landing(4, school, mod.entryLevels)).toBe(1);
+    expect(mod.bands).toEqual(['prek', 'school']);
+  });
+});

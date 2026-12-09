@@ -32,10 +32,22 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: "Six flaps, two days. The wind names a side. Its near island's sky comes tomorrow. Its far island's sky crosses the lake the day after and gets one step wetter. Open up to four flaps, pick a weather in each row and press Check.",
     },
+    {
+      from: 7,
+      to: 7,
+      text: "Eight flaps, three days. The wind names a side: its near island's sky comes tomorrow, its far island's the day after, its outer island's the third day; the far and outer skies cross the lake one step wetter. Five flaps come.",
+    },
+    {
+      from: 8,
+      to: 8,
+      text: "Seven flaps, two days, two wind vanes. Tonight's vane names the side whose near island's sky comes tomorrow; tomorrow night's names the side whose far island's sky crosses the lake the day after, one step wetter. Open up to five flaps, pick a weather in each row and press Check.",
+    },
   ],
   finish: [
     { from: 1, to: 5, text: "A right Check shows tomorrow's sky arriving." },
     { from: 6, to: 6, text: "A right Check shows both days' skies arriving." },
+    { from: 7, to: 7, text: "A right Check shows all three days' skies arriving." },
+    { from: 8, to: 8, text: "A right Check shows both nights' winds and the skies they bring." },
   ],
   note: [
     {
@@ -67,6 +79,16 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: "Grown-ups only. The day after is never sunny. Check the temperature if either day could bring rain. Four clues that can't decide or a ruled-out pair count as a miss. Two misses light a hint. The rules are pretend.",
+    },
+    {
+      from: 7,
+      to: 7,
+      text: "Grown-ups only. The thermometer is needed whenever any day could bring rain. Moving up means she applied the card's three pretend rules, not that she can forecast real weather.",
+    },
+    {
+      from: 8,
+      to: 8,
+      text: "Grown-ups only. Read each day's postcard from that day's vane. The thermometer is needed whenever either day could bring rain. The rules are pretend.",
     },
   ],
 };

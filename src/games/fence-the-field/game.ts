@@ -8,25 +8,8 @@ import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { layout, plotAt, railAt, railUnder, type Layout } from './layout';
-import {
-  FULL,
-  Misses,
-  PLOTS,
-  RAILS,
-  completes,
-  drop,
-  hint,
-  petChoices,
-  petReply,
-  pickStart,
-  planFor,
-  railPosts,
-  sound,
-  type Hint,
-  type Pools,
-  type Start,
-} from './logic';
+import { gridAt, layout, plotAt, railAt, railUnder, type Layout } from './layout';
+import { Misses, fieldFor, planFor, type Field, type Hint, type Pools, type Start } from './logic';
 import pools from './pools.json';
 import { lantern, paw } from './common';
 
@@ -44,10 +27,12 @@ const lastClass = new Map<number, number>();
 
 class FenceTheField implements Game {
   readonly level: number;
+  /** The level's field: nine plots for grown-ups, the little field of six at school. */
+  readonly F: Field;
   readonly round: Start;
   /** The rails laid, and who holds each plot. During a replay these show the pet's answer, then step back. */
   mask: number;
-  owners: Owner[] = Array.from({ length: PLOTS }, () => null);
+  owners: Owner[];
   phase: Phase = 'turn';
   finished = false;
   /** The rail glowing as a hint and the position it was given at; asking again there is free. */
@@ -78,7 +63,9 @@ class FenceTheField implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.level = planFor(ctx.level).level;
-    this.round = pickStart((pools as Pools)[this.level], ctx.rng, lastClass.get(this.level));
+    this.F = fieldFor(this.level);
+    this.owners = Array.from({ length: this.F.PLOTS }, () => null);
+    this.round = this.F.pickStart((pools as Pools)[this.level], ctx.rng, lastClass.get(this.level));
     lastClass.set(this.level, this.round.klass);
     this.mask = this.round.mask;
     this.backdrop = new Backdrop(
@@ -92,7 +79,7 @@ class FenceTheField implements Game {
       },
       ctx.view,
     );
-    this.L = layout(ctx.view);
+    this.L = layout(ctx.view, this.F);
     for (const g of [this.ground, this.rails, this.marks, this.glow, this.press]) g.eventMode = 'none';
     this.press.alpha = 0;
     this.strip.eventMode = 'none';
@@ -160,7 +147,7 @@ class FenceTheField implements Game {
 
   /** Lay `e` for `who`: the plots it closes are theirs, each with a rising note. Returns how many it closed. */
   private lay(e: number, who: 'her' | 'pet'): number {
-    const closed = completes(this.mask, e);
+    const closed = this.F.completes(this.mask, e);
     this.mask |= 1 << e;
     sfx.pluck(who === 'her' ? 5 : 1, 0.3);
     for (const p of closed) {
@@ -208,7 +195,7 @@ class FenceTheField implements Game {
       }
       return;
     }
-    if (sound(this.mask, hit.rail)) void this.herRail(hit.rail);
+    if (this.F.sound(this.mask, hit.rail)) void this.herRail(hit.rail);
     else void this.showWhy(hit.rail);
   }
 
@@ -216,16 +203,16 @@ class FenceTheField implements Game {
     const g = ++this.gen;
     this.hintNow = null;
     const closed = this.lay(e, 'her');
-    if (this.mask === FULL) return this.end(g);
+    if (this.mask === this.F.FULL) return this.end(g);
     if (closed) return; // she claimed, so she lays again
     this.phase = 'pet';
     let rails = 0;
     for (;;) {
       await this.ctx.tw.wait(PACE);
       if (g !== this.gen) return;
-      const took = this.lay(this.ctx.rng.pick(petChoices(this.mask)), 'pet');
+      const took = this.lay(this.ctx.rng.pick(this.F.petChoices(this.mask)), 'pet');
       rails++;
-      if (this.mask === FULL) return this.end(g);
+      if (this.mask === this.F.FULL) return this.end(g);
       if (!took) break;
       if (rails === 1) void this.ctx.say(line('fence.again'));
     }
@@ -239,21 +226,27 @@ class FenceTheField implements Game {
   private async showWhy(e: number) {
     const g = ++this.gen;
     const before = { mask: this.mask, owners: this.owners.slice() };
-    const cost = drop(before.mask, e);
+    const cost = this.F.drop(before.mask, e);
     const fresh = this.counted.count(before.mask, e);
     const due = fresh && missEvery(this.score);
     this.phase = 'replay';
     this.hintNow = null;
+    // Level 7 (Count the runs): the quiet rails before the first give replay at half pace, so the longest stays short.
+    const counting = planFor(this.level).test === 5;
+    const ranOut = counting && this.F.ranOut(before.mask, e);
     this.lay(e, 'her');
-    const reply = petReply(before.mask, e);
+    const reply = this.F.petReply(before.mask, e);
     for (const step of reply.steps) {
-      await this.ctx.tw.wait(PACE);
+      const quiet = counting && this.F.kindOf(this.mask, step.rail) === 'safe';
+      await this.ctx.tw.wait(quiet ? PACE / 2 : PACE);
       if (g !== this.gen) return;
       this.lay(step.rail, step.who);
     }
     await this.ctx.tw.wait(0.4);
     if (g !== this.gen) return;
     sfx.boing();
+    if (ranOut) await this.ctx.say(line('fence.ranOut'));
+    if (g !== this.gen) return;
     if (reply.handed)
       await Promise.all([this.ctx.say(line(`fence.handed.${reply.handed}`)), this.ctx.tw.wait(0.8)]);
     if (g !== this.gen) return;
@@ -276,7 +269,7 @@ class FenceTheField implements Game {
   private showHint() {
     if (this.hintNow?.at !== this.mask) {
       hinted(this.score);
-      this.hintNow = { ...hint(this.mask, this.level), at: this.mask };
+      this.hintNow = { ...this.F.hint(this.mask, this.level), at: this.mask };
     }
     void this.ctx.say(line(`fence.hint.${this.hintNow.kind}`));
   }
@@ -296,7 +289,7 @@ class FenceTheField implements Game {
     this.draw();
     this.ctx.pet.cheer();
     sfx.tada();
-    await this.ctx.say(line(`fence.score.${this.herPlots}`));
+    await this.ctx.say(line(`fence.score${this.F.PLOTS === 6 ? '6' : ''}.${this.herPlots}`));
     if (g !== this.gen) return;
     await this.ctx.tw.wait(0.4);
     if (g !== this.gen) return;
@@ -308,18 +301,19 @@ class FenceTheField implements Game {
   private draw() {
     const L = this.L,
       s = L.s;
-    const post = (i: number) => ({ x: L.x0 + (i % 4) * s, y: L.y0 + Math.floor(i / 4) * s });
+    const F = this.F;
+    const post = (i: number) => gridAt(L, i % (F.cols + 1), Math.floor(i / (F.cols + 1)));
     const done = this.phase === 'done';
     this.ground
       .clear()
-      .roundRect(L.x0 - s / 4, L.y0 - s / 4, 3.5 * s, 3.5 * s, 30)
+      .roundRect(L.field.x - L.field.w / 2, L.field.y - L.field.h / 2, L.field.w, L.field.h, 30)
       .fill(done ? swatch.yellow.light : grass)
       .stroke({ width: 6, color: swatch.green.line });
     this.rails.clear();
-    for (let e = 0; e < RAILS; e++) {
-      const [a, b] = railPosts(e);
-      const from = post(a[1] * 4 + a[0]),
-        to = post(b[1] * 4 + b[0]);
+    for (let e = 0; e < F.RAILS; e++) {
+      const [a, b] = F.railPosts(e);
+      const from = post(a[1] * (F.cols + 1) + a[0]),
+        to = post(b[1] * (F.cols + 1) + b[0]);
       const down = (this.mask & (1 << e)) !== 0;
       // An open rail is a pale line where a rail can go; a laid one is wood, hers and the pet's alike.
       this.rails
@@ -331,7 +325,7 @@ class FenceTheField implements Game {
             : { width: s * 0.05, color: cream, alpha: 0.7, cap: 'round' },
         );
     }
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < (F.cols + 1) * (F.rows + 1); i++) {
       const p = post(i);
       this.rails
         .circle(p.x, p.y, s * 0.1)
@@ -351,7 +345,7 @@ class FenceTheField implements Game {
   }
 
   resize(view: View) {
-    this.L = layout(view);
+    this.L = layout(view, this.F);
     const L = this.L;
     this.backdrop.resize(view);
     this.pad.hitArea = new Rectangle(
@@ -402,7 +396,7 @@ class FenceTheField implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished || this.phase !== 'turn') return null;
-    const { x, y } = railAt(this.L, hint(this.mask, this.level).rail);
+    const { x, y } = railAt(this.L, this.F.hint(this.mask, this.level).rail);
     return { tap: { on: this.pad, x, y } };
   }
 }

@@ -63,6 +63,9 @@ export const VOICE = {
   'game.shadow-play': ['Shadow Play!'],
   'shadow.start.lit': ['Slide the cut-outs until the shadow fills the outline.'],
   'shadow.start.dark': ['Set the cut-outs, then light the lamp.'],
+  'shadow.start.school': [
+    'Slide each cut-out, or tap it to move it one mark nearer the lamp, until the shadow fills the outline.',
+  ],
   'shadow.start.turn': [
     'Set the marks, then tap a cut-out to turn it and halve its shadow’s width. Tap Light to check.',
   ],
@@ -72,6 +75,10 @@ export const VOICE = {
   'shadow.next': ['One more skyline. Nearer the lamp is bigger.'],
   'shadow.hint.done': ['Every cut-out is in place. Tap Light.'],
   'shadow.done': ['The shadow fills the outline. The show begins!'],
+  'shadowtwo.start': [
+    'Two lamps tonight. Each cut-out makes two shadows. Set the marks and turns, then tap Light.',
+  ],
+  'shadowtwo.done': ['The nearer a cut-out is to the lamps, the further apart its two shadows.'],
   ...sizes,
   ...misses,
   ...checks,

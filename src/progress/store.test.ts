@@ -1440,3 +1440,75 @@ describe('the daily gift (the progression loop)', () => {
     expect(again.claimGift('2026-11-29')).toBe(0);
   });
 });
+
+describe('finished Bunny Patches meadows', () => {
+  it('saves the best only, with the round and sticker, and carries it through a profile backup', async () => {
+    const store = make();
+    await store.load();
+    const owner = store.activeId;
+    const complete = (id: string, hints: number, seed: number) => {
+      store.recordRound(
+        'bunny-patches',
+        { ...ANY_ROUND, level: 5, hints, seconds: 25, at: NOW },
+        { min: 3, max: 5 },
+      );
+      store.addSticker('bunny-patches', seed);
+      store.recordMeadow(id, hints);
+    };
+    store.flush();
+    const before = disk.get('neo.save');
+    complete('01', 3, 21);
+    expect(disk.get('neo.save')).toEqual(before);
+    store.flush();
+    const saved = disk.get('neo.save') as SaveData;
+    expect(saved.finishedMeadows).toEqual({ '01': 3 });
+    expect(saved.stickers[0].seed).toBe(21);
+    expect(saved.games['bunny-patches'].history[0].hints).toBe(3);
+
+    const tied = store.data.finishedMeadows;
+    complete('01', 3, 22);
+    complete('01', 6, 23);
+    expect(store.data.finishedMeadows).toBe(tied);
+    complete('01', 0, 24);
+    complete('12', 10_000, 25);
+    store.recordMeadow('13', 0);
+    const best = { '01': 0, '12': 9_999 };
+    expect(store.data.finishedMeadows).toEqual(best);
+
+    const backup = await store.exportAll();
+    const other = store.addProfile()!;
+    await store.switchTo(other);
+    expect(store.data.finishedMeadows).toEqual({});
+    await store.switchTo(owner);
+    expect(store.data.finishedMeadows).toEqual(best);
+    store.reset();
+    expect(store.data.finishedMeadows).toEqual({});
+    await store.restoreAll(backup);
+    await store.switchTo(owner);
+    expect(store.data.finishedMeadows).toEqual(best);
+    await store.switchTo(other);
+    expect(store.data.finishedMeadows).toEqual({});
+  });
+
+  it('repairs unrecognised IDs and invalid counts and sorts the shelf in bank order', async () => {
+    disk.set('neo.save', {
+      ...defaults(),
+      finishedMeadows: {
+        '12': 9_999,
+        '09': 2,
+        '01': 0,
+        '02': -1,
+        '03': 1.5,
+        '04': '4',
+        '05': 10_000,
+        '13': 1,
+      },
+    });
+    const store = make();
+    await store.load();
+    const { meadowSelection } = await import('../content/finished-meadows');
+    expect(store.data.finishedMeadows).toEqual({ '01': 0, '09': 2, '12': 9_999 });
+    expect(meadowSelection(store.data.finishedMeadows).next?.id).toBe('02');
+    expect(meadowSelection(store.data.finishedMeadows).finished.map((m) => m.id)).toEqual(['01', '09', '12']);
+  });
+});

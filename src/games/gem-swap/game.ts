@@ -6,6 +6,7 @@ import { HeldDirection, idle, type CouchControls } from '../../engine/controller
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -145,13 +146,13 @@ class GemSwap implements Game {
       this.outlines.push(outline);
       this.tray.addChild(node);
     });
-    for (const [node, text, act] of [
-      [this.undoButton, 'Undo ↶', () => this.undo()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.restartButton, 'Restart ↺', () => this.restart()],
+    for (const [node, kind, text, act] of [
+      [this.undoButton, 'undo', 'Undo', () => this.undo()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.restartButton, 'again', 'Restart', () => this.restart()],
     ] as const) {
       const { w, h } = gemButton(ctx.band);
-      node.addChild(tile(w, h, 'purple'), label(text, 23));
+      node.addChild(tile(w, h, 'purple'), toolFace(kind, text, w, h));
       node.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
       node.visible = this.touch;
       onTap(node, act);
@@ -237,7 +238,7 @@ class GemSwap implements Game {
       ? `Line cleared${this.wave ? ' · a falling line!' : ''}`
       : this.route === null
         ? this.ctx.band === 'school'
-          ? 'No way to clear from here · Undo ↶ or Restart ↺'
+          ? 'No way to clear from here · Undo or Restart'
           : 'No clearing route · Undo or Restart to revise'
         : this.ctx.level === 6
           ? 'Swap neighbours · one swap makes a long line'

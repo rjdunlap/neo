@@ -137,6 +137,8 @@ class Round implements Game {
   private readonly twoClues: boolean;
   /** Level 3: she builds a stamp first (docs/definitions/dream-cards-own-picture.md). */
   private readonly level3: boolean;
+  /** Level 4, pre-K: the pictures and clues are read aloud and a give is confirmed with the tick. */
+  private readonly little: boolean;
   private stamp: Stamp | null = null;
   private readonly parts: (number | null)[] = [null, null, null];
   private readonly buildRoot = new Container();
@@ -160,7 +162,8 @@ class Round implements Game {
   private view: View;
 
   constructor(private readonly ctx: GameContext) {
-    this.level3 = ctx.level >= 3;
+    this.level3 = ctx.level === 3;
+    this.little = ctx.level === 4;
     this.twoClues = ctx.level === 2;
     this.deal = this.level3 ? { pictures: [0, 1, 2], clues: [0, 1, 2] } : dealRound(ctx.rng);
     this.seed = ctx.rng.int(0, 999);
@@ -441,7 +444,22 @@ class Round implements Game {
     }
     this.state = { phase: 'choose', deal: this.deal, giverPick: null, clue: null, clue2: null, first: null };
     this.pet2 = null;
+    if (this.little && this.turn === 1) {
+      // Level 4: each picture is named as it pulses, before anyone gives a clue.
+      this.busy = true;
+      for (const c of this.cards) if (!(await this.pulse(c.root, this.nameOf(c.picture)))) return;
+    }
     if (this.humanGiver) {
+      if (this.little) {
+        // Level 4: the pet reads her the three clues before she chooses, and the tick confirms her give.
+        this.busy = true;
+        for (const k of this.tokens) if (!(await this.pulse(k.root, CLUES[k.clue]))) return;
+        this.tickBtn.visible = true;
+        this.tickBtn.alpha = 0.4;
+        this.busy = false;
+        await this.ctx.instruct('dream-cards.little-give', { name: this.ctx.childName });
+        return;
+      }
       this.busy = false;
       await this.ctx.instruct('dream-cards.ask-give', { name: this.ctx.childName });
       return;
@@ -458,15 +476,35 @@ class Round implements Game {
     if (!this.ctx.alive) return;
     await this.fall();
     if (!this.ctx.alive) return;
+    if (this.little) await this.ctx.say('dream-cards.little-cover', { name: this.ctx.childName });
+    if (!this.ctx.alive) return;
     await this.ctx.tw.wait(1.2);
     if (this.ctx.alive) await this.rise();
     if (this.ctx.alive) await this.toPoint();
+  }
+
+  /** Level 4: a card or clue token grows a little while its word is said; false once the scene is gone. */
+  private async pulse(node: Container, word: string) {
+    const s = node.scale.x;
+    await this.ctx.tw.to(node.scale, { x: s * 1.12, y: s * 1.12 }, { duration: 0.18 });
+    if (!this.ctx.alive) return false;
+    await this.ctx.say('dream-cards.word', { a: word });
+    if (!this.ctx.alive) return false;
+    await this.ctx.tw.to(node.scale, { x: s, y: s }, { duration: 0.18 });
+    if (this.ctx.alive) this.place(); // a resize during the pulse changed the layout scale
+    return this.ctx.alive;
+  }
+
+  /** Level 4: the tick is at full strength once a picture and a clue are both chosen. */
+  private markGiveReady() {
+    if (this.little) this.tickBtn.alpha = this.selCard !== null && this.selToken !== null ? 1 : 0.4;
   }
 
   /** The giver confirms a picture and a clue; the blanket falls over the cards. */
   private async confirmGive() {
     if ((this.selCard === null && !this.level3) || this.selToken === null || this.busy) return;
     this.busy = true;
+    this.tickBtn.visible = false;
     const picture = this.selCard === null ? STAMP_CARD : this.cards[this.selCard].picture;
     const clue = this.tokens[this.selToken].clue;
     this.state = {
@@ -543,6 +581,10 @@ class Round implements Game {
 
   private pointNow() {
     if (this.busy || this.selCard === null) return;
+    if (this.little && this.state.phase === 'choose') {
+      void this.confirmGive();
+      return;
+    }
     const picked = this.cards[this.selCard].picture;
     if (this.state.phase === 'point') {
       if (this.twoClues) void this.toSecond(picked);
@@ -718,6 +760,7 @@ class Round implements Game {
     this.selCard = i;
     if (mayPoint)
       this.tickBtn.alpha = phase === 'again' && this.cards[i].picture === this.state.first ? 0.4 : 1;
+    else this.markGiveReady();
     sfx.bell(2 + i, 0.25);
     void this.ctx.say('dream-cards.word', { a: this.nameOf(this.cards[i].picture) });
   }
@@ -745,12 +788,13 @@ class Round implements Game {
       return;
     }
     if (this.state.phase !== 'choose' || !this.humanGiver) return;
-    if (this.selToken === i && (this.selCard !== null || this.level3)) {
+    if (this.selToken === i && (this.selCard !== null || this.level3) && !this.little) {
       void this.confirmGive();
       return;
     }
     this.tokens.forEach((k, j) => ((k.sel.visible = j === i), (k.glow.visible = false)));
     this.selToken = i;
+    this.markGiveReady();
     sfx.bell(3 + i, 0.25);
     void this.ctx.say('dream-cards.word', { a: CLUES[this.tokens[i].clue] });
   }
@@ -874,8 +918,7 @@ class Round implements Game {
     this.place();
   }
 
-  /** The ghost finger: pick a seat, a picture and a clue (or point), then finish. */
-  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  /** The ghost finger: pick a seat, a picture and a clue (or point), then finish. Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
     return this.autotouch();
   }
@@ -888,8 +931,10 @@ class Round implements Game {
     if (phase === 'choose' && this.humanGiver) {
       if (this.selCard === null) return { tap: { on: this.cards[0].root } };
       const best = this.tokens.findIndex((k) => fits(this.cards[this.selCard as number].picture, k.clue));
-      const want = this.tokens[best < 0 ? 0 : best];
-      return { tap: { on: want.root } };
+      const want = best < 0 ? 0 : best;
+      // Level 4 confirms with the tick once the fitting clue is chosen; levels 1 and 2 tap it twice.
+      if (this.little && this.selToken === want) return { tap: { on: this.tickBtn } };
+      return { tap: { on: this.tokens[want].root } };
     }
     if (phase === 'point' && this.humanListener) {
       if (this.selCard === null) {

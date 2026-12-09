@@ -21,9 +21,14 @@ export const PLANS = [
   { pairs: 3, mode: 'clocks', name: 'Same time: match hour and half-hour clocks' },
   { pairs: 3, mode: 'totals', name: 'Same total: two groups of dots and the number they make' },
   { pairs: 3, mode: 'shares', name: 'Same share: equal fractions with different pieces' },
+  // Level 15, toddler's entry (`entryLevels`): level 1's deck with every card face up, so a pair is matched by sight.
+  { pairs: 2, mode: 'pictures', faceUp: true, name: 'Four cards face up: two picture pairs' },
 ] as const;
+/** The face-up toddler entry (level 15): nothing is hidden, so every card counts as seen from the deal. */
+export const FACE_UP_LEVEL = 15;
+export const isFaceUp = (plan: (typeof PLANS)[number]): boolean => 'faceUp' in plan && plan.faceUp;
 export const LEVELS: BandLevels = {
-  toddler: { min: 1, max: 1 },
+  toddler: { min: 1, max: 15, order: [FACE_UP_LEVEL, 1] },
   preschool: { min: 1, max: 5 },
   prek: { min: 3, max: 9 },
   school: { min: 8, max: 14, order: [8, 12, 13, 9, 10, 11, 14] },

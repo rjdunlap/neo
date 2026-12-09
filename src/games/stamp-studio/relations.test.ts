@@ -79,7 +79,7 @@ describe('Next to, between, above (level 13)', () => {
   it('starts at pre-K, after Where does it go?, and leaves preschool, lap and toddler alone', () => {
     expect(levelsInOrder(stampStudio.levels('prek'))).toEqual([4, 5, 6, 12, 13, 14]);
     expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14, 15, 16]);
-    expect(levelsInOrder(stampStudio.levels('preschool'))).toEqual([3, 4, 5, 6, 12]);
+    expect(levelsInOrder(stampStudio.levels('preschool'))).toEqual([3, 17, 4, 5, 6, 12]);
     expect(levelsInOrder(stampStudio.levels('lap'))).toEqual([7, 8, 1, 10, 2]);
     expect(levelsInOrder(stampStudio.levels('toddler'))).toEqual([9, 10, 2, 11, 3]);
     expect(firstLevel(stampStudio.levels('prek'), stampStudio.entryLevels)).toBe(4);

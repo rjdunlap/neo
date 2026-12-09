@@ -1175,3 +1175,38 @@ export function measureLayer(
   }
   return { layer, mover };
 }
+
+// ----- level 12: the stage -----
+
+const STAGE = { fill: 0xf3a65a, line: 0xb86a24, dim: 0xd9cfc0, dimLine: 0xa89c8a };
+
+/** A stage arrow (level 12): a fat paper arrow pointing left or right, greyed at the end of the slide. */
+export function stageArrowArt(dir: 'left' | 'right', dim: boolean): Graphics {
+  const k = dir === 'left' ? -1 : 1;
+  const g = new Graphics()
+    .poly([k * 34, 0, k * 2, -30, k * 2, -14, -k * 30, -14, -k * 30, 14, k * 2, 14, k * 2, 30])
+    .fill(dim ? STAGE.dim : STAGE.fill)
+    .stroke(line(dim ? STAGE.dimLine : STAGE.line, 5));
+  return g;
+}
+
+/** The spot strip under the lens (level 12): three dots in a row, the one under the microscope filled. A picture, not a target. */
+export function spotStripArt(at: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-66, -18, 132, 36, 18).fill(0xfffbf2).stroke(line(0xb9a27a, 3));
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1) * 40;
+    if (i === at) g.circle(x, 0, 11).fill(STAGE.fill).stroke(line(STAGE.line, 4));
+    else g.circle(x, 0, 9).fill(0xfffbf2).stroke(line(0xb9a27a, 3));
+  }
+  return g;
+}
+
+/** At the hand-lens stops (level 12): a thin ring on the drop marking the part of the slide the microscope stops will show. */
+export function stageRingArt(stop: Stop, spot: number): Graphics {
+  const d = stop === 1 ? 120 : 370;
+  const r = d * 0.22;
+  return new Graphics()
+    .circle((spot - 1) * d * 0.3, 0, r)
+    .stroke({ width: stop === 1 ? 3 : 5, color: 0x2f6f8f, alpha: 0.85 });
+}

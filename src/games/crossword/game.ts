@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Critter } from '../../art/critter';
 import { cream, ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
@@ -8,9 +8,11 @@ import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import { safeArea, type View } from '../../engine/view';
-import { label } from '../../ui/text';
+import { FONT, label } from '../../ui/text';
 import { typingPicture } from '../../art/word-pictures';
 import { GrownCrossword } from './grownup';
+import { numbers } from './grown';
+import { acrossFirst, clueName, makeSchool, schoolLayout, tapWord, type SchoolLayout } from './school';
 import type { LineId } from '../../content/voice-script';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -36,7 +38,14 @@ import {
   type Puzzle,
 } from './logic';
 
-const INSTRUCT = ['cw.one', 'cw.two', 'cw.three', 'cw.four'] as const;
+/** Each children's level's spoken instruction (levels 5–6 are `grownup.ts`). */
+const INSTRUCT: Record<number, LineId> = {
+  1: 'cw.one',
+  2: 'cw.two',
+  3: 'cw.three',
+  4: 'cw.four',
+  7: 'cw.seven',
+};
 
 const SQ = 100;
 const PITCH = 104;
@@ -100,6 +109,13 @@ class Crossword implements Game {
   readonly revealed = new Set<number>();
   /** Level 4's Show me button: the active word's picture, for one hint. */
   readonly show = new Container();
+  /** Level 7's clue bar: the active word's number, direction and written clue, with a speaker that reads it again. */
+  private readonly bar = new Container();
+  private readonly barBg = new Graphics();
+  private readonly clueText: Text;
+  readonly speaker = new Container();
+  /** Level 7: the square tapped last, so a second tap on it switches to its other word. */
+  private lastTap: string | null = null;
   private wordMisses: number[] = [];
   private decoys: string[][] = [];
   private view: View;
@@ -109,7 +125,7 @@ class Crossword implements Game {
     this.view = ctx.view;
     this.rng = ctx.rng;
     this.plan = planFor(ctx.level);
-    this.puzzles = makeRound(this.plan, ctx.rng);
+    this.puzzles = this.plan.school ? [makeSchool(ctx.rng)] : makeRound(this.plan, ctx.rng);
     this.backdrop = new Backdrop(
       { sky: [0xd6efc8, 0xfff6e0], hills: [0x9fd3a8, 0x8fcf73], horizon: 0.7, clouds: 2, seed: 211 },
       ctx.view,
@@ -141,7 +157,29 @@ class Crossword implements Game {
     this.show.hitArea = new Rectangle(-60, -50, 120, 100);
     this.show.visible = !!this.plan.riddles;
     onTap(this.show, () => this.showMe(), { cooldown: 500 });
-    ctx.stage.addChild(this.backdrop, this.board, this.help, this.show, this.layer);
+    this.clueText = new Text({
+      text: '',
+      style: { fontFamily: FONT, fontSize: 26, fill: ink, fontWeight: '600', wordWrap: true, lineHeight: 30 },
+    });
+    this.clueText.anchor.set(0, 0.5);
+    this.clueText.eventMode = 'none';
+    this.barBg.eventMode = 'none';
+    this.speaker.addChild(
+      new Graphics()
+        .roundRect(-50, -50, 100, 100, 24)
+        .fill(swatch.green.light)
+        .stroke({ width: 5, color: swatch.green.line })
+        .poly([-28, -11, -14, -11, 2, -26, 2, 26, -14, 11, -28, 11])
+        .fill(ink)
+        .moveTo(12, -18)
+        .quadraticCurveTo(30, 0, 12, 18)
+        .stroke({ width: 5, color: ink, cap: 'round' }),
+    );
+    this.speaker.hitArea = new Rectangle(-50, -50, 100, 100);
+    onTap(this.speaker, () => this.readClue(), { cooldown: 400 });
+    this.bar.addChild(this.barBg, this.clueText, this.speaker);
+    this.bar.visible = !!this.plan.school;
+    ctx.stage.addChild(this.backdrop, this.bar, this.board, this.help, this.show, this.layer);
   }
 
   get puzzle(): Puzzle | undefined {
@@ -157,7 +195,12 @@ class Crossword implements Game {
   private async intro() {
     const theme = this.puzzle?.theme;
     if (theme) await this.ctx.say('cw.theme', { theme: theme.name });
-    const told = this.ctx.instruct(INSTRUCT[Math.min(INSTRUCT.length, this.plan.level) - 1]);
+    const told = this.ctx.instruct(INSTRUCT[this.plan.level] ?? 'cw.four');
+    // Level 7 reads the first word's clue once the instruction ends.
+    if (this.plan.school) {
+      await told;
+      if (!this.finished) void this.readClue();
+    }
     // A riddle round reads the first word's riddle straight away, so she never has to find the speaker first.
     if (this.plan.riddles) {
       await told;
@@ -191,7 +234,9 @@ class Crossword implements Game {
     const gw = p.w * PITCH - 4,
       gh = p.h * PITCH - 4;
     const safe = safeArea(v);
-    if (this.upright) {
+    if (this.plan.school) {
+      this.layoutSchool(schoolLayout(v, safe.x));
+    } else if (this.upright) {
       this.board.position.set((v.w - gw) / 2, Math.max(160, v.h * 0.18));
       const y = this.board.y + gh + (this.wideBank ? 170 : 110);
       this.help.position.set(Math.min(v.w - 110, v.w / 2 + 300), y);
@@ -216,6 +261,23 @@ class Crossword implements Game {
     this.drawGlow();
   }
 
+  /** Level 7: the bar, grid, Help and speaker from `schoolLayout`; the bank follows in `layoutBank`. */
+  private layoutSchool(l: SchoolLayout) {
+    this.board.position.set(l.grid.x, l.grid.y);
+    this.help.position.set(l.help.x, l.help.y);
+    this.bar.position.set(0, 0);
+    this.barBg
+      .clear()
+      .roundRect(l.bar.x, l.bar.y, l.bar.w, l.bar.h, 20)
+      .fill({ color: 0xffffff, alpha: 0.95 })
+      .stroke({ width: 4, color: swatch.blue.line });
+    this.clueText.position.set(l.text.x, l.text.y);
+    this.clueText.style.wordWrapWidth = l.text.w;
+    this.clueText.style.fontSize = l.text.w < 400 ? 24 : 28;
+    this.clueText.style.lineHeight = l.text.w < 400 ? 26 : 32;
+    this.speaker.position.set(l.speaker.x, l.speaker.y);
+  }
+
   /** A square's middle in stage units. */
   center(k: string) {
     const [r, c] = k.split(',').map(Number);
@@ -226,8 +288,16 @@ class Crossword implements Game {
     const v = this.view;
     const n = this.bank.length;
     const uprightCenter = v.w / 2 - (v.upright ? 70 : 120);
+    const school = this.plan.school ? schoolLayout(v, safeArea(v).x) : null;
     this.bank.forEach((t, i) => {
-      if (this.upright && this.wideBank) {
+      if (school) {
+        // Upright, a short last row is centred under the full one, as at level 3; sideways the columns stay put.
+        const at = school.bank[i];
+        const row = Math.floor(i / 3),
+          cols = Math.min(3, n - row * 3);
+        if (this.upright) t.position.set(school.bank[row * 3 + 1].x + ((i % 3) - (cols - 1) / 2) * 112, at.y);
+        else t.position.copyFrom(at);
+      } else if (this.upright && this.wideBank) {
         const row = Math.floor(i / 3),
           cols = Math.min(3, n - row * 3);
         t.position.set(uprightCenter - ((cols - 1) / 2) * 112 + (i % 3) * 112, this.help.y - 54 + row * 108);
@@ -254,6 +324,8 @@ class Crossword implements Game {
     this.decoys = p.words.map((_, i) => decoysFor(this.plan, p, i, this.rng));
     const letters = new Map<string, string>();
     for (const w of p.words) for (const s of squaresOf(w)) letters.set(s.key, s.letter);
+    // Level 7 has no clue squares: its words start at the grid's standard numbers.
+    const numbered = this.plan.school ? numbers(p) : new Map<string, number>();
     for (const [k, letter] of letters) {
       const [r, c] = k.split(',').map(Number);
       const sq = new Container();
@@ -269,11 +341,31 @@ class Crossword implements Game {
         t.position.set(SQ / 2, SQ / 2);
         sq.addChild(t);
       }
+      const n = numbered.get(k);
+      if (n) {
+        const t = label(String(n), 22, swatch.purple.line);
+        t.anchor.set(0, 0);
+        t.position.set(10, 6);
+        t.eventMode = 'none';
+        sq.addChild(t);
+      }
       sq.position.set(c * PITCH, r * PITCH);
       sq.hitArea = new Rectangle(0, 0, SQ, SQ);
       onTap(sq, () => this.tapSquare(k), { cooldown: 300 });
       this.grid.addChild(sq);
     }
+    if (!this.plan.school) this.addClueSquares(p);
+    this.active = 0;
+    this.lastTap = null;
+    this.board.alpha = 0;
+    void this.ctx.tw.to(this.board, { alpha: 1 }, { duration: 0.35 }).then(() => (this.busy = false));
+    this.rebuildBank();
+    this.resize(this.view);
+    this.drawOutline();
+  }
+
+  /** Levels 1–4: each word's picture (or riddle speaker) square just before its first letter. */
+  private addClueSquares(p: Puzzle) {
     p.words.forEach((w, i) => {
       const at = clueOf(w);
       const sq = new Container();
@@ -316,12 +408,6 @@ class Crossword implements Game {
       onTap(sq, () => this.tapClue(i), { cooldown: 300 });
       this.grid.addChild(sq);
     });
-    this.active = 0;
-    this.board.alpha = 0;
-    void this.ctx.tw.to(this.board, { alpha: 1 }, { duration: 0.35 }).then(() => (this.busy = false));
-    this.rebuildBank();
-    this.resize(this.view);
-    this.drawOutline();
   }
 
   private drawOutline() {
@@ -334,6 +420,10 @@ class Crossword implements Game {
         width: 6,
         color: swatch.blue.line,
       });
+    if (p.clues) {
+      this.clueText.text = `${clueName(p.words, this.active)}:  ${p.clues[this.active]}`;
+      return;
+    }
     const c = clueOf(p.words[this.active]);
     g.roundRect(c.col * PITCH - 6, c.row * PITCH - 6, SQ + 12, SQ + 12, 20).stroke({
       width: 6,
@@ -418,6 +508,13 @@ class Crossword implements Game {
   private tapSquare(k: string) {
     if (this.busy || this.finished) return;
     const p = this.puzzle!;
+    if (this.plan.school) {
+      // Across first; the same square again switches to its down word. Either way the clue is read, free.
+      this.activate(tapWord(p.words, this.active, k, this.lastTap));
+      this.lastTap = k;
+      sfx.pop(5);
+      return void this.readClue();
+    }
     const ws = wordsAt(p.words, k);
     const at = ws.indexOf(this.active);
     this.activate(at >= 0 ? ws[(at + 1) % ws.length] : ws[0]);
@@ -426,6 +523,19 @@ class Crossword implements Game {
       (p.blanks.includes(k) ? undefined : squaresOf(p.words[ws[0]]).find((s) => s.key === k)!.letter);
     if (letter) void this.ctx.say('cw.letter', { letter: letter.toUpperCase() });
     sfx.pop(5);
+  }
+
+  /** Level 7: says the active word's clue. Free, whenever she asks or a new word becomes active. */
+  readClue(): Promise<void> {
+    const p = this.puzzle;
+    if (!p?.clues || this.finished) return Promise.resolve();
+    return this.ctx.say('cw.clue', { clue: p.clues[this.active] });
+  }
+
+  /** The words through a square, in the order a touch picks them: across first at level 7. */
+  private wordsThrough(k: string): number[] {
+    const p = this.puzzle!;
+    return this.plan.school ? acrossFirst(p.words, k) : wordsAt(p.words, k);
   }
 
   // Tiles --------------------------------------------------------------------------------
@@ -451,7 +561,7 @@ class Crossword implements Game {
     if (this.bank.some((t) => t.drag?.dragging)) return;
     const letters = wordRight(p, this.fills, this.active)
       ? []
-      : bankFor(p, this.fills, this.active, this.decoys[this.active]);
+      : bankFor(p, this.fills, this.active, this.decoys[this.active], this.plan.bank);
     // The same letters stay put rather than popping again.
     const same = (a: string[]) => [...a].sort().join('');
     if (this.bank.length && same(letters) === same(this.bank.map((t) => t.letter))) return this.drawGlow();
@@ -471,7 +581,7 @@ class Crossword implements Game {
     sfx.pop(6);
     // A tile in a square makes its word active, as tapping the square would.
     if (t.square && !this.busy) {
-      const ws = wordsAt(this.puzzle!.words, t.square);
+      const ws = this.wordsThrough(t.square);
       if (!ws.includes(this.active)) this.activate(ws[0]);
     }
     void this.ctx.say('cw.letter', { letter: t.letter.toUpperCase() });
@@ -525,8 +635,7 @@ class Crossword implements Game {
     if (t.drag) t.drag.home = { ...c };
     void this.ctx.tw.to(t, { x: c.x, y: c.y }, { duration: 0.2, ease: ease.outBack });
     sfx.squish();
-    const p = this.puzzle!;
-    const ws = wordsAt(p.words, k);
+    const ws = this.wordsThrough(k);
     if (!ws.includes(this.active)) this.active = ws[0];
   }
 
@@ -552,7 +661,9 @@ class Crossword implements Game {
               .then(() => this.dropTile(t));
           }
         }
-        if (i === j.wrong[0])
+        // Level 7 repeats the clue, which counts as that word's reading.
+        if (i === j.wrong[0] && p.clues) void this.ctx.say('cw.wrong.7', { spelled: said, clue: p.clues[i] });
+        else if (i === j.wrong[0])
           void this.ctx.say(this.plan.riddles ? 'cw.spellsRiddle' : 'cw.spells', {
             spelled: said,
             word: named(p.words[i].word),
@@ -599,6 +710,7 @@ class Crossword implements Game {
     const done = solved(p, this.fills);
     if (done) this.busy = true;
     this.settle();
+    const next = this.active;
     for (const i of words) {
       this.reveal(i);
       this.bounce(i);
@@ -617,6 +729,8 @@ class Crossword implements Game {
       const w = p.words[i].word;
       await this.ctx.say('cw.spellout', { letters: w.toUpperCase().split('').join(', '), word: w });
     }
+    // Level 7: the next word's clue once the spelling ends, unless she has already moved on to hear another.
+    if (!done && p.clues && this.active === next && !this.finished && this.puzzle === p) void this.readClue();
     if (!done || this.finished) return;
     sfx.tada();
     this.outline.clear();
@@ -668,7 +782,8 @@ class Crossword implements Game {
     if (wordRight(p, this.fills, this.active)) {
       const open = firstOpen(p, this.fills);
       if (open < 0) return null;
-      const c = clueOf(p.words[open]);
+      // Level 7 taps the open word's first square (a second tap there switches a down word in).
+      const c = p.clues ? squaresOf(p.words[open])[0] : clueOf(p.words[open]);
       return { tap: { on: this.grid, x: c.col * PITCH + SQ / 2, y: c.row * PITCH + SQ / 2 } };
     }
     const s = nextFill(p, this.fills, this.active);

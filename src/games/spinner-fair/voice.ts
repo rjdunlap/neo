@@ -10,7 +10,18 @@ export const VOICE = {
   'sf.right-most': ['Yes! {kind} came up most: {n} times.'],
   'sf.tie': ['{kind} and {other} came up the same! Either one is right.'],
   'sf.count-blocks': ['Count the blocks.', 'Look at the bars and count the blocks.'],
-  'sf.more-of': ['Which wheel has more {kind}?'],
+  // The pet's lesson at level 3 (more of the wheel, a better chance): device speech until `sflesson` is rendered.
+  'sflesson.look': [
+    '{kind} is my favourite. To choose a spinner, I look at how much of each wheel is {kind}.',
+  ],
+  'sflesson.this': ['On this wheel, the glowing part is {kind}.'],
+  'sflesson.other': ['On this wheel, the glowing part is {kind}. Look how big it is.'],
+  'sflesson.more': [
+    'The arrow can stop anywhere, so it lands more often on a bigger part. More of the wheel is {kind}: a better chance for {kind}.',
+  ],
+  'sflesson.why': [
+    'Look at both glowing parts. The wheel you picked has less {kind}, so {kind} has a smaller chance. Which wheel has more {kind}?',
+  ],
   'sf.picked': ['Yes! That wheel has more {kind}: a better chance.'],
   'sf.fav-won': ['{kind} came up most. More of the wheel, a better chance!'],
   'sf.still-better': [

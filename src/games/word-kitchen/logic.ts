@@ -6,10 +6,12 @@ import type { BandLevels } from '../../progress/difficulty';
  * an order, then spells its ingredients from one shared letter rack: letters go into the tray in any order, and a made
  * ingredient keeps its letters. When the tray holds the right letters in the wrong order (MILE for LIME), she taps two of
  * them to swap them. From level 2 the rack can serve only one of the two orders, so she plans around the second
- * ingredient. The seventh word and arcade playtest prototype (docs/IDEAS.md#word-and-arcade-hybrids).
+ * ingredient. The grown-up rung (level 4) serves both orders from one rack: each order's second food has a swap, and only
+ * one choice of swaps leaves letters for both. The seventh word and arcade playtest prototype
+ * (docs/IDEAS.md#word-and-arcade-hybrids).
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } };
 
 /** The ingredients, by the word she spells. Each has a picture (art.ts). */
 export const INGREDIENTS = [
@@ -45,6 +47,8 @@ export type Order = readonly [Ingredient, Ingredient];
 interface Board {
   orders: readonly [Order, Order];
   rack: string;
+  /** Level 4: each order's swap for its second food. Both orders are served, and one choice of swaps fits the rack. */
+  swaps?: readonly [Ingredient, Ingredient];
 }
 
 /**
@@ -110,6 +114,29 @@ export const LEVEL_BOARDS: Record<number, { name: string; boards: Board[] }> = {
       },
     ],
   },
+  4: {
+    name: 'Two orders, one rack',
+    boards: [
+      {
+        // BUN takes the U that NUT needs; PEA takes the P that PIE needs: TEA and PIE, NUT and BEAN.
+        orders: [
+          ['TEA', 'BUN'],
+          ['NUT', 'PEA'],
+        ],
+        swaps: ['PIE', 'BEAN'],
+        rack: 'NTEABPUEIANTE',
+      },
+      {
+        // PIE and PLUM need three Ps between them and PEA; PLUM and LIME need two Ls: BUN and LIME, PEA and PEAR.
+        orders: [
+          ['BUN', 'PIE'],
+          ['PEA', 'PLUM'],
+        ],
+        swaps: ['LIME', 'PEAR'],
+        rack: 'PEMBRALIUENPAE',
+      },
+    ],
+  },
 };
 
 export const describeLevel = (level: number) => LEVEL_BOARDS[level]?.name ?? LEVEL_BOARDS[1].name;
@@ -118,15 +145,47 @@ export interface Plan {
   level: number;
   orders: readonly [Order, Order];
   rack: string[];
+  /** Level 4: both orders are served, and each order's second food may be swapped for this one. */
+  swaps: readonly [Ingredient, Ingredient] | null;
 }
 
-/** A seeded round: one of the level's boards, its two orders either way round. */
+/** A seeded round: one of the level's boards, its two orders (with their swaps) either way round. */
 export function planRound(level: number, rng: () => number): Plan {
   const lv = LEVEL_BOARDS[level] ? level : 1;
   const { boards } = LEVEL_BOARDS[lv];
   const b = boards[Math.min(boards.length - 1, Math.floor(rng() * boards.length))];
-  const orders: readonly [Order, Order] = rng() < 0.5 ? b.orders : [b.orders[1], b.orders[0]];
-  return { level: lv, orders, rack: [...b.rack] };
+  const flip = rng() >= 0.5;
+  const orders: readonly [Order, Order] = flip ? [b.orders[1], b.orders[0]] : b.orders;
+  const swaps = b.swaps ? (flip ? ([b.swaps[1], b.swaps[0]] as const) : b.swaps) : null;
+  return { level: lv, orders, rack: [...b.rack], swaps };
+}
+
+/** What can fill an order's slot: its food, or at level 4 the second slot's swap too. */
+export function slotOptions(plan: Plan, order: number, slot: number): Ingredient[] {
+  const food = plan.orders[order][slot];
+  const swap = slot === 1 ? plan.swaps?.[order] : undefined;
+  return swap ? [food, swap] : [food];
+}
+
+/**
+ * Level 4's planning question: a choice of food for every slot still open (`open`, as [order, slot] pairs) whose letters
+ * all fit in `letters`, main foods tried before swaps; null when none fits.
+ */
+export function fillOpen(
+  plan: Plan,
+  open: readonly (readonly [number, number])[],
+  letters: Iterable<string>,
+): Ingredient[] | null {
+  const pool = [...letters];
+  const pick = (k: number, chosen: Ingredient[]): Ingredient[] | null => {
+    if (k === open.length) return fitsIn(chosen.join(''), pool) ? chosen : null;
+    for (const w of slotOptions(plan, open[k][0], open[k][1])) {
+      const got = pick(k + 1, [...chosen, w]);
+      if (got) return got;
+    }
+    return null;
+  };
+  return pick(0, []);
 }
 
 // ---- letters as bags ----
@@ -171,8 +230,17 @@ export type OrderOutcome =
 /** After the tray changes: what its letters make now. */
 export type TrayResult =
   | { kind: 'partial' }
-  /** An ingredient made; `served` when it was the order's last, `stuck` when the rack cannot make what is left. */
-  | { kind: 'made'; word: Ingredient; served: boolean; stuck: { letter: string; word: Ingredient } | null }
+  /**
+   * An ingredient made; `served` when it ends the round, `plated` (level 4) when it finished its order, `stuck` when the
+   * rack cannot make what is left.
+   */
+  | {
+      kind: 'made';
+      word: Ingredient;
+      served: boolean;
+      plated?: boolean;
+      stuck: { letter: string; word: Ingredient } | null;
+    }
   /** The right letters in another order that is a word too (MILE for LIME). */
   | { kind: 'found'; found: string; word: Ingredient }
   /** The right letters in another order. */
@@ -205,8 +273,8 @@ export type BackOutcome =
 export class KitchenRound implements Tally {
   /** The order she is making, or -1. */
   chosen = -1;
-  /** Ingredients made, in order, with the rack tiles each used. */
-  made: { word: Ingredient; tiles: number[] }[] = [];
+  /** Ingredients made, in order, with the order and slot each fills and the rack tiles each used. */
+  made: { word: Ingredient; tiles: number[]; order: number; slot: number }[] = [];
   /** Rack tiles in the tray, in the order they stand. */
   tray: number[] = [];
   /** A tray position lifted to swap, or -1. */
@@ -233,13 +301,35 @@ export class KitchenRound implements Tally {
     return this.chosen < 0 ? null : this.plan.orders[this.chosen];
   }
 
-  /** The chosen order's ingredients not made yet. */
+  /** Level 4: both orders are served from the one rack. */
+  get both() {
+    return this.plan.swaps !== null;
+  }
+
+  /** An order's slots not filled yet. */
+  openSlots(order: number): number[] {
+    return [0, 1].filter((k) => !this.made.some((m) => m.order === order && m.slot === k));
+  }
+
+  /** Whether every slot of an order is filled. */
+  plated(order: number) {
+    return order >= 0 && this.openSlots(order).length === 0;
+  }
+
+  /** The chosen order's ingredients not made yet (at level 4, either food of an open slot with a swap). */
   get needed(): Ingredient[] {
-    const o = this.order;
-    if (!o) return [];
-    const left = [...o];
-    for (const m of this.made) left.splice(left.indexOf(m.word), 1);
-    return left;
+    if (this.chosen < 0) return [];
+    return this.openSlots(this.chosen).flatMap((k) => slotOptions(this.plan, this.chosen, k));
+  }
+
+  /** Every open slot of both orders, as [order, slot] pairs (level 4). */
+  private allOpen(): [number, number][] {
+    return [0, 1].flatMap((o) => this.openSlots(o).map((k): [number, number] => [o, k]));
+  }
+
+  /** Level 4: foods for every open slot that the letters not yet made into food can still spell, or null. */
+  plan4(): Ingredient[] | null {
+    return fillOpen(this.plan, this.allOpen(), this.unmade());
   }
 
   /** Whether a rack tile is in the tray or in a made ingredient. */
@@ -257,10 +347,21 @@ export class KitchenRound implements Tally {
     return this.plan.orders.map((o) => canServe(o, this.rack));
   }
 
-  /** Tap an order card: it is chosen; letters from the other order go back to the rack. */
+  /**
+   * Tap an order card: it is chosen; letters from the other order go back to the rack. At level 4 both orders keep their
+   * foods, and only the tray's letters go back; a plated order is said again.
+   */
   tapOrder(o: number): OrderOutcome {
     if (this.done || o < 0 || o > 1) return { kind: 'none' };
-    if (o === this.chosen) return { kind: 'again', order: o };
+    if (o === this.chosen || (this.both && this.plated(o))) return { kind: 'again', order: o };
+    if (this.both) {
+      const cleared = this.tray.length > 0;
+      this.chosen = o;
+      this.tray = [];
+      this.lifted = -1;
+      this.glowing = false;
+      return { kind: 'choose', order: o, cleared };
+    }
     const cleared = this.made.length > 0 || this.tray.length > 0;
     this.chosen = o;
     this.made = [];
@@ -322,8 +423,11 @@ export class KitchenRound implements Tally {
       }
       return { kind: 'jumble', word };
     }
-    this.made.push({ word, tiles: this.tray });
+    const order = this.chosen;
+    const slot = this.openSlots(order).find((k) => slotOptions(this.plan, order, k).includes(word))!;
+    this.made.push({ word, tiles: this.tray, order, slot });
     this.tray = [];
+    if (this.both) return this.settleBoth(word, order);
     const left = this.needed;
     if (!left.length) {
       this.done = true;
@@ -331,6 +435,35 @@ export class KitchenRound implements Tally {
     }
     const letter = missingLetter(left, this.unmade());
     return { kind: 'made', word, served: false, stuck: letter ? { letter, word: left[0] } : null };
+  }
+
+  /**
+   * Level 4, after a food is made: a plated order hands the counter to the other one; both plated serve the round. When no
+   * choice of swaps can fill what is left, `stuck` names a letter it runs out of (free: the back arrow takes food apart).
+   */
+  private settleBoth(word: Ingredient, order: number): TrayResult {
+    const plated = this.plated(order);
+    if (plated && this.plated(1 - order)) {
+      this.done = true;
+      return { kind: 'made', word, served: true, plated, stuck: null };
+    }
+    if (plated) this.chosen = 1 - order;
+    if (this.plan4()) return { kind: 'made', word, served: false, plated, stuck: null };
+    // Nothing fits: name the first letter the main foods (then the swaps) run out of.
+    const open = this.allOpen();
+    const letters = this.unmade();
+    for (const choice of [0, 1]) {
+      const words = open.map(([o, k]) => {
+        const opts = slotOptions(this.plan, o, k);
+        return opts[Math.min(choice, opts.length - 1)];
+      });
+      const letter = missingLetter(words, letters);
+      if (letter) {
+        const short = words.find((w) => w.includes(letter))!;
+        return { kind: 'made', word, served: false, plated, stuck: { letter, word: short } };
+      }
+    }
+    return { kind: 'made', word, served: false, plated, stuck: null };
   }
 
   /** The back arrow: the last letter leaves the tray; with the tray empty, the last ingredient comes apart. */
@@ -343,7 +476,11 @@ export class KitchenRound implements Tally {
       return { kind: 'letter' };
     }
     const last = this.made.pop();
-    if (last) return { kind: 'unmade', word: last.word };
+    if (last) {
+      // Level 4: the food comes off its own order, which is the one being made again.
+      if (this.both) this.chosen = last.order;
+      return { kind: 'unmade', word: last.word };
+    }
     if (this.chosen >= 0) {
       this.chosen = -1;
       return { kind: 'unchoose' };
@@ -367,6 +504,7 @@ export class KitchenRound implements Tally {
    */
   nextMove(): Move | null {
     if (this.done) return null;
+    if (this.both) return this.nextMove4();
     const o = this.order;
     const good = this.servable.findIndex(Boolean);
     if (!o || !canServe(o, this.rack)) return good >= 0 && good !== this.chosen ? { order: good } : null;
@@ -386,6 +524,34 @@ export class KitchenRound implements Tally {
     if (!target) return { back: true };
     const letter = target[s.length];
     const tile = this.rack.findIndex((l, i) => l === letter && !this.used(i));
+    return tile < 0 ? { back: true } : { tile };
+  }
+
+  /**
+   * Level 4's next helpful touch: with no choice of swaps left that fills both orders, back (a tray letter, then the last
+   * food); otherwise an open order, then the planned food's letters, swapping a jumble back as at level 3.
+   */
+  private nextMove4(): Move | null {
+    // The tray's letters count as free here; a plan that needs them back is still a plan.
+    const fill = this.plan4();
+    if (!fill) return { back: true };
+    if (this.chosen < 0 || this.plated(this.chosen)) {
+      const open = [0, 1].find((o) => !this.plated(o));
+      return open === undefined ? null : { order: open };
+    }
+    const open = this.allOpen();
+    const targets = fill.filter((_, k) => open[k][0] === this.chosen);
+    const s = this.spelled;
+    const word = targets.find((w) => sameLetters(s, w));
+    if (word) {
+      const p = [...s].findIndex((l, k) => l !== word[k]);
+      if (this.lifted >= 0 && this.lifted !== p) return { tray: this.lifted };
+      if (this.lifted === p) return { tray: [...s].findIndex((l, k) => k > p && l === word[p]) };
+      return { tray: p };
+    }
+    const target = targets.find((w) => w.startsWith(s));
+    if (!target) return { back: true };
+    const tile = this.rack.findIndex((l, i) => l === target[s.length] && !this.used(i));
     return tile < 0 ? { back: true } : { tile };
   }
 

@@ -1,18 +1,17 @@
 import { Container, Ellipse, Graphics, Rectangle } from 'pixi.js';
 import { sheepArt } from '../../art/animals';
 import { ink, swatch } from '../../art/palette';
-import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import type { LineId } from '../../content/voice-script';
+import { TabletBase } from './base';
+import { SignTablets } from './sign-game';
 import {
   ballArt,
   basketArt,
-  CLAY,
   cantTellArt,
   cartArt,
   cellArt,
@@ -26,14 +25,8 @@ import {
   pairTabletArt,
   penArt,
   pickArt,
-  readArt,
-  detCellArt,
-  detSignArt,
-  rebusCellArt,
-  rebusSignArt,
   riverArt,
   rowArt,
-  sentenceBarArt,
   signArt,
   stampArt,
   storeArt,
@@ -50,20 +43,7 @@ import {
   arrive,
   askCheck,
   askDisagree,
-  askDeterminative,
-  askRebus,
-  determinativeHint,
-  determinativeTally,
-  pickDeterminative,
-  startDeterminative,
-  DET_SIGNS,
   disagreeTally,
-  liftSlot,
-  placeSign,
-  readRebus,
-  rebusHint,
-  rebusTally,
-  startRebus,
   pickAnswer,
   startDisagree,
   askEnvelope,
@@ -89,7 +69,6 @@ import {
   pressRow,
   readBack,
   readyToTip,
-  sentenceFor,
   ROW_CELLS,
   SCATTER_COLS,
   SCATTER_ROWS,
@@ -116,54 +95,32 @@ import {
   type DisagreeState,
   type CartVerdict,
   type CheckState,
+  type DeterminativeBrief,
+  type RebusBrief,
   type EnvelopeState,
   type Kind,
   type Mark,
   type PenState,
-  type DetId,
-  type DetState,
-  type RebusState,
-  type SignId,
   type Pt,
   type Reading,
   type Rect,
   type TabletLayout,
   type TabletState,
   type TensState,
+  cartCount,
 } from './logic';
 
 /** Spoken counts come from bounded slots, never free text. */
 const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 const word = (n: number) => WORDS[Math.min(n, WORDS.length - 1)];
 /** The jar glows when a sheep has waited this long for its token. */
-/** What the pet calls each picture-sign (bounded spoken words, never free text). */
-const SIGN_NAMES: Record<SignId, string> = {
-  eye: 'Eye',
-  sea: 'Sea',
-  deer: 'Deer',
-  sun: 'Sun',
-  wood: 'Wood',
-  knot: 'Knot',
-  bee: 'Bee',
-  pear: 'Pear',
-  flower: 'Flower',
-  jar: 'Jar',
-  sheep: 'Sheep',
-  crate: 'Crate',
-  leaf: 'Leaf',
-  moon: 'Moon',
-  cup: 'Cup',
-  boot: 'Boot',
-  drum: 'Drum',
-  ant: 'Ant',
-  fir: 'Fir',
-};
-const DET_NAMES: Record<DetId, string> = { person: 'person', sky: 'sky', plant: 'plant', animal: 'animal' };
 const IDLE_GLOW = 8;
 const PEEK_SECONDS = 2;
 
-class RiverTablets implements Game {
-  readonly brief: Brief;
+type LedgerBrief = Exclude<Brief, RebusBrief | DeterminativeBrief>;
+
+/** Levels 1–6: tokens, envelopes, rows, the yard and the tablet, the cart's check and two tablets that disagree. */
+class RiverTablets extends TabletBase<LedgerBrief> implements Game {
   pen: PenState | null = null;
   envelopes: EnvelopeState[] = [];
   envelopeIndex = 0;
@@ -175,20 +132,10 @@ class RiverTablets implements Game {
   /** Level 6: one state per case (two tablets against one cart); `cartIndex` is the case in the yard. */
   cases: DisagreeState[] = [];
   cartIndex = 0;
-  /** Level 7: one state per sentence (`cartIndex` is the one on the tablet). */
-  rebuses: RebusState[] = [];
-  /** Level 8: one state per sentence (`cartIndex` is the one on the tablet). */
-  dets: DetState[] = [];
   /** Level 6: which tablet the help lineup is playing against now (its tablet glows), or null. */
   linedAgainst: 0 | 1 | null = null;
   /** Level 4: the pet has counted the yard for this cart (the ghost finger asks once). */
   yardCounted = false;
-  /** An animation is running; inputs wait. */
-  busy = false;
-  finished = false;
-  private alive = true;
-  private epoch = 0;
-  private clock = 0;
   private idle = 0;
   peekLeft = 0;
   private peeked = false;
@@ -197,14 +144,8 @@ class RiverTablets implements Game {
   /** The ball is shown open (filling or cracked). */
   private opened = false;
   private firstToken = true;
-  private view: View;
-  private relayout = false;
-  layoutNow: TabletLayout | null = null;
   private readonly walkSeconds: number;
 
-  private readonly backdrop: Backdrop;
-  private readonly board = new Container();
-  private readonly glow = new Graphics();
   jarNode: Container | null = null;
   ballNode: Container | null = null;
   cellNodes: Container[] = [];
@@ -229,49 +170,23 @@ class RiverTablets implements Game {
   neitherNode: Container | null = null;
   cantTellNode: Container | null = null;
   numberNodes: Container[] = [];
-  /** Level 7: the sentence bar, the tablet's three cells, the tray's six signs (tray order) and Read. */
-  barNode: Container | null = null;
-  slotNodes: Container[] = [];
-  trayNodes: Container[] = [];
-  readNode: Container | null = null;
-  /** Level 8: the sound-sign cell, the meaning cell and the four meaning-sign buttons. */
-  soundNode: Container | null = null;
-  detCellNode: Container | null = null;
-  detNodes: Container[] = [];
   crateNodes: Container[] = [];
   private basketNodes: Container[] = [];
   private openCrate = -1;
+  /** Level 2's lesson is on (watch and together): Crack, peek and help wait, and `lessonCell` glows for her mark. */
+  private teaching = false;
+  private lessonCell = -1;
 
-  constructor(private readonly ctx: GameContext) {
-    this.view = ctx.view;
-    this.brief = briefFor(ctx.level, ctx.rng);
+  constructor(ctx: GameContext, brief: LedgerBrief) {
+    super(ctx, brief);
     this.walkSeconds = ctx.demo ? 0.5 : 1.2;
-    this.backdrop = new Backdrop(
-      {
-        sky: [0xcfe9f7, 0xfff6e0],
-        hills: [0xd9c58f, 0xcfe0a3],
-        horizon: 0.42,
-        clouds: 2,
-        sun: true,
-        seed: 211,
-      },
-      ctx.view,
-    );
-    this.glow.eventMode = 'none';
     this.lineupLayer.eventMode = 'none';
-    ctx.stage.addChild(this.backdrop, this.board);
     if (this.brief.id === 'tokens') this.pen = startPen(this.brief.sheep);
     if (this.brief.id === 'envelope') this.envelopes = this.brief.envelopes.map((n) => startEnvelope(n));
     if (this.brief.id === 'rows') this.tablets = this.brief.deliveries.map((d) => startTablet(d));
     if (this.brief.id === 'tens') this.tens = this.brief.carts.map((c) => startTens(10 * c.crates + c.loose));
     if (this.brief.id === 'check') this.checks = this.brief.deliveries.map((d) => startCheck(d));
     if (this.brief.id === 'disagree') this.cases = this.brief.cases.map((c) => startDisagree(c));
-    if (this.brief.id === 'rebus') this.rebuses = this.brief.cases.map((c) => startRebus(c));
-    if (this.brief.id === 'determinative') this.dets = this.brief.cases.map((c) => startDeterminative(c));
-  }
-
-  get level() {
-    return this.brief.level;
   }
 
   get envelope(): EnvelopeState {
@@ -282,15 +197,12 @@ class RiverTablets implements Game {
     return this.tablets[this.tabletIndex];
   }
 
-  /** Round totals so far, for a check or the finish. */
   get tally() {
     if (this.brief.id === 'envelope') return envelopeTally(this.envelopes);
     if (this.brief.id === 'rows') return tabletTally(this.tablets);
     if (this.brief.id === 'tens') return tensTally(this.tens);
     if (this.brief.id === 'check') return checkTally(this.checks);
     if (this.brief.id === 'disagree') return disagreeTally(this.cases);
-    if (this.brief.id === 'rebus') return rebusTally(this.rebuses);
-    if (this.brief.id === 'determinative') return determinativeTally(this.dets);
     return { misses: 0, hints: 0 };
   }
 
@@ -304,17 +216,14 @@ class RiverTablets implements Game {
       });
       return;
     }
-    if (this.brief.id === 'rebus') {
-      // One line at a time: the instruction, then the first sentence.
-      void this.ctx.instruct('rt.instruct.7').then(() => {
-        if (this.alive && !this.finished) void this.sayRebusSentence();
-      });
+    if (this.brief.id === 'envelope' && this.ctx.lesson && !this.ctx.demo) {
+      void this.ctx.instruct('rt.instruct.2');
+      void this.fillEnvelope().then(() => this.teachMarks());
       return;
     }
-    if (this.brief.id === 'determinative') {
-      void this.ctx.instruct('rt.instruct.8').then(() => {
-        if (this.alive && !this.finished) void this.sayDetSentence();
-      });
+    if (this.brief.id === 'tens' && this.ctx.lesson && !this.ctx.demo && this.cart.crates >= 1) {
+      void this.begin();
+      void this.teachTens();
       return;
     }
     void this.ctx.instruct(`rt.instruct.${this.level}` as LineId);
@@ -323,29 +232,9 @@ class RiverTablets implements Game {
     void this.begin();
   }
 
-  destroy() {
-    this.alive = false;
-  }
-
-  resize(v: View) {
-    this.view = v;
-    this.backdrop.resize(v);
-    if (!this.layoutNow) return;
-    if (this.busy || this.finished) {
-      this.relayout = true;
-      return;
-    }
-    this.build();
-  }
-
-  /** A guard after every await: the scene is alive and nothing rebuilt the board meanwhile. */
-  private live(epoch: number) {
-    return this.alive && epoch === this.epoch && !this.finished;
-  }
-
   // ——— Building ———
 
-  private build() {
+  protected build() {
     this.epoch++;
     this.relayout = false;
     this.jarNode = this.ballNode = this.crackNode = this.storeNode = this.cartNode = this.goodNode = null;
@@ -354,9 +243,6 @@ class RiverTablets implements Game {
     this.stampNodes = [];
     this.verdictNodes = [];
     this.numberNodes = [];
-    this.barNode = this.readNode = null;
-    this.slotNodes = [];
-    this.trayNodes = [];
     this.pairNodes = [];
     this.pickNodes = [];
     this.neitherNode = this.cantTellNode = null;
@@ -391,16 +277,6 @@ class RiverTablets implements Game {
       // A rebuild keeps the help on screen: both lineups held (a cart), or the empty cart's glow (gone).
       const c = this.pairCase;
       if (c.lined && c.cart !== null && !c.done) this.drawPairLineups(true);
-      return;
-    }
-    if (this.brief.id === 'rebus') {
-      this.buildRebus(l);
-      this.board.addChild(this.lineupLayer, this.glow);
-      return;
-    }
-    if (this.brief.id === 'determinative') {
-      this.buildDet(l);
-      this.board.addChild(this.lineupLayer, this.glow);
       return;
     }
     const river = riverArt(l.lane.w, l.lane.h * 0.5);
@@ -796,6 +672,11 @@ class RiverTablets implements Game {
 
   pressCell(i: number) {
     if (this.finished || this.busy) return;
+    // In the lesson's together step only the glowing cell takes her mark, and the lesson goes on at once.
+    if (this.teaching) {
+      if (i !== this.lessonCell) return;
+      this.busy = true;
+    }
     const node = this.cellNodes[i];
     node.scale.set(0.92);
     void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
@@ -809,7 +690,7 @@ class RiverTablets implements Game {
 
   /** Tapping the ball shows the tokens inside for a moment; never counted. */
   peek() {
-    if (this.finished || this.busy) return;
+    if (this.finished || this.busy || this.teaching) return;
     this.peekLeft = this.ctx.demo ? 1 : PEEK_SECONDS;
     if (!this.peeked) {
       this.peeked = true;
@@ -821,7 +702,7 @@ class RiverTablets implements Game {
 
   /** Crack is the one commit: the ball splits and the tokens line up under the marks. */
   private async crack() {
-    if (this.finished || this.busy || !this.crackNode) return;
+    if (this.finished || this.busy || this.teaching || !this.crackNode) return;
     const epoch = this.epoch;
     this.busy = true;
     this.peekLeft = 0;
@@ -1072,302 +953,6 @@ class RiverTablets implements Game {
     this.build();
     void this.ctx.say('rt.next-tablet');
     void this.arrival();
-  }
-
-  // ——— Level 7: say it with pictures ———
-
-  get rebusNow(): RebusState {
-    return this.rebuses[this.cartIndex];
-  }
-
-  private buildRebus(l: TabletLayout) {
-    const bar = new Container();
-    bar.position.set(l.lane.x, l.lane.y);
-    bar.addChild(sentenceBarArt(l.lane.w, l.lane.h));
-    bar.hitArea = new Rectangle(0, 0, l.lane.w, l.lane.h);
-    onTap(bar, () => void this.sayRebusSentence(), { cooldown: 300 });
-    this.board.addChild(bar);
-    this.barNode = bar;
-    const t = l.tablet!;
-    const face = new Graphics();
-    face.roundRect(t.x, t.y + 8, t.w, t.h, 30).fill(CLAY.dark);
-    face.roundRect(t.x, t.y, t.w, t.h, 30).fill(CLAY.fill).stroke({ width: 6, color: CLAY.line });
-    face.eventMode = 'none';
-    this.board.addChild(face);
-    this.slotNodes = l.slots!.map((r, i) => this.rebusNode(r, () => this.tapSlot(i)));
-    this.trayNodes = l.signs!.map((r, i) => this.rebusNode(r, () => this.tapSign(i)));
-    const rd = l.handIn!;
-    const read = new Container();
-    read.position.copyFrom(centre(rd));
-    read.addChild(readArt(rd.w, rd.h));
-    read.hitArea = new Rectangle(-rd.w / 2 - 6, -rd.h / 2 - 6, rd.w + 12, rd.h + 12);
-    onTap(read, () => void this.readRebusTablet(), { cooldown: 300 });
-    this.board.addChild(read);
-    this.readNode = read;
-    this.redrawRebus();
-  }
-
-  /** A centred tap target for one cell or sign. */
-  private rebusNode(r: Rect, on: () => void): Container {
-    const node = new Container();
-    node.position.copyFrom(centre(r));
-    node.hitArea = new Rectangle(-r.w / 2 - 4, -r.h / 2 - 4, r.w + 8, r.h + 8);
-    onTap(node, on, { cooldown: 150 });
-    this.board.addChild(node);
-    return node;
-  }
-
-  /** The cells show what is on the tablet; a placed sign leaves its tray place empty. */
-  private redrawRebus() {
-    const l = this.layoutNow;
-    if (!l?.slots) return;
-    const s = this.rebusNow;
-    s.slots.forEach((id, i) => {
-      const node = this.slotNodes[i];
-      if (!node) return;
-      for (const ch of node.removeChildren()) ch.destroy({ children: true });
-      node.addChild(rebusCellArt(l.slots![i].w, id));
-    });
-    s.tray.forEach((id, i) => {
-      const node = this.trayNodes[i];
-      if (!node) return;
-      for (const ch of node.removeChildren()) ch.destroy({ children: true });
-      if (!s.slots.includes(id)) node.addChild(rebusSignArt(id, l.signs![i].w));
-    });
-  }
-
-  private async sayRebusSentence() {
-    if (this.finished) return;
-    await this.ctx.say('rt.rebus.sentence', { sentence: sentenceFor(this.rebusNow.id).text });
-  }
-
-  private pulse(node: Container | null | undefined) {
-    if (!node) return;
-    node.scale.set(0.9);
-    void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
-  }
-
-  /** A tray sign goes in the leftmost empty cell and says its name; a full tablet only wobbles. Never counted. */
-  private tapSign(i: number) {
-    if (this.finished || this.busy || this.brief.id !== 'rebus') return;
-    const s = this.rebusNow;
-    const id = s.tray[i];
-    if (s.slots.includes(id)) return;
-    const r = placeSign(s, id);
-    if (r.result === 'none') return;
-    if (r.result === 'full') {
-      this.pulse(this.trayNodes[i]);
-      sfx.clunk();
-      void this.ctx.say('rt.rebus.full');
-      return;
-    }
-    this.rebuses[this.cartIndex] = r.state;
-    const at = r.state.slots.indexOf(id);
-    sfx.pop(at + 3);
-    this.redrawRebus();
-    this.pulse(this.slotNodes[at]);
-    void this.ctx.say('rt.rebus.sign', { sign: SIGN_NAMES[id] });
-  }
-
-  /** Tapping a filled cell lifts its sign back to the tray, free. */
-  private tapSlot(i: number) {
-    if (this.finished || this.busy || this.brief.id !== 'rebus') return;
-    const s = this.rebusNow;
-    if (s.slots[i] === null) return;
-    this.rebuses[this.cartIndex] = liftSlot(s, i);
-    sfx.pop(2);
-    this.redrawRebus();
-  }
-
-  /** Read is the commit: three right signs finish the sentence; a wrong reading is one miss and the pet says the pictures it heard. */
-  private async readRebusTablet() {
-    if (this.finished || this.busy || this.brief.id !== 'rebus') return;
-    this.pulse(this.readNode);
-    const before = this.rebusNow;
-    const r = readRebus(before);
-    if (r.result === 'none') return;
-    if (r.result === 'fill') {
-      sfx.clunk();
-      void this.ctx.say('rt.rebus.fill-first');
-      return;
-    }
-    this.rebuses[this.cartIndex] = r.state;
-    const epoch = this.epoch;
-    this.busy = true;
-    sfx.clunk();
-    if (r.result === 'right') {
-      sfx.sparkle();
-      await this.ctx.say('rt.rebus.sentence', { sentence: sentenceFor(r.state.id).text });
-      if (!this.live(epoch)) return;
-      await this.ctx.say('rt.rebus.right');
-      if (!this.live(epoch)) return;
-      void this.nextRebus();
-      return;
-    }
-    sfx.boing();
-    for (const id of r.state.slots) {
-      if (id) await this.ctx.say('rt.rebus.sign', { sign: SIGN_NAMES[id] });
-      if (!this.live(epoch)) return;
-    }
-    await this.ctx.say('rt.rebus.wrong');
-    if (!this.live(epoch)) return;
-    if (r.state.glowing && !before.glowing) await this.sayRebusHelp();
-    if (!this.live(epoch)) return;
-    this.busy = false;
-    if (this.relayout) this.build();
-  }
-
-  /** What the glow is pointing at, in words. */
-  private async sayRebusHelp() {
-    const h = rebusHint(this.rebusNow);
-    await this.ctx.say(
-      h.action === 'lift'
-        ? 'rt.rebus.help.lift'
-        : h.action === 'place'
-          ? 'rt.rebus.help.place'
-          : 'rt.rebus.help.read',
-    );
-  }
-
-  /** The next sentence, or the round is done. */
-  private async nextRebus() {
-    if (this.cartIndex + 1 >= this.rebuses.length) {
-      this.celebrate();
-      return;
-    }
-    this.cartIndex++;
-    this.busy = false;
-    this.build();
-    sfx.ratchet(3);
-    await this.ctx.say('rt.history.rebus');
-    if (!this.alive || this.finished) return;
-    await this.sayRebusSentence();
-  }
-
-  /** The rect the glow points at now: the cell to lift, the tray sign to place, or Read. */
-  private rebusGlowRect(): Rect | null {
-    const l = this.layoutNow;
-    const s = this.rebuses[this.cartIndex];
-    if (!l?.slots || !s || s.done || !s.glowing) return null;
-    const h = rebusHint(s);
-    if (h.action === 'lift') return l.slots[h.slot];
-    if (h.action === 'place') return l.signs![s.tray.indexOf(h.sign as SignId)];
-    return l.handIn!;
-  }
-
-  // ——— Level 8: which one do I mean? ———
-
-  get detNow(): DetState {
-    return this.dets[this.cartIndex];
-  }
-
-  private buildDet(l: TabletLayout) {
-    const bar = new Container();
-    bar.position.set(l.lane.x, l.lane.y);
-    bar.addChild(sentenceBarArt(l.lane.w, l.lane.h));
-    bar.hitArea = new Rectangle(0, 0, l.lane.w, l.lane.h);
-    onTap(bar, () => void this.sayDetSentence(), { cooldown: 300 });
-    this.board.addChild(bar);
-    this.barNode = bar;
-    const t = l.tablet!;
-    const face = new Graphics();
-    face.roundRect(t.x, t.y + 8, t.w, t.h, 30).fill(CLAY.dark);
-    face.roundRect(t.x, t.y, t.w, t.h, 30).fill(CLAY.fill).stroke({ width: 6, color: CLAY.line });
-    face.eventMode = 'none';
-    this.board.addChild(face);
-    this.soundNode = this.rebusNode(l.soundCell!, () => this.tapDetSound());
-    this.detCellNode = new Container();
-    this.detCellNode.position.copyFrom(centre(l.detCell!));
-    this.detCellNode.eventMode = 'none';
-    this.board.addChild(this.detCellNode);
-    this.detNodes = l.dets!.map((r, i) => this.rebusNode(r, () => void this.tapDet(i)));
-    this.redrawDet();
-  }
-
-  private redrawDet() {
-    const l = this.layoutNow;
-    if (!l?.dets) return;
-    const s = this.detNow;
-    const clear = (n: Container | null) => {
-      if (n) for (const ch of n.removeChildren()) ch.destroy({ children: true });
-    };
-    clear(this.soundNode);
-    this.soundNode?.addChild(rebusCellArt(l.soundCell!.w, s.sound));
-    clear(this.detCellNode);
-    this.detCellNode?.addChild(detCellArt(l.detCell!.w, s.stamped));
-    DET_SIGNS.forEach((id, i) => {
-      const node = this.detNodes[i];
-      if (!node) return;
-      clear(node);
-      node.addChild(detSignArt(id, l.dets![i].w));
-    });
-  }
-
-  private async sayDetSentence() {
-    if (this.finished) return;
-    await this.ctx.say('rt.rebus.sentence', { sentence: this.detNow.text });
-  }
-
-  /** Tapping the sound-sign says its name: free, as often as she likes. */
-  private tapDetSound() {
-    if (this.finished || this.busy || this.brief.id !== 'determinative') return;
-    this.pulse(this.soundNode);
-    sfx.pop(3);
-    void this.ctx.say('rt.rebus.sign', { sign: SIGN_NAMES[this.detNow.sound] });
-  }
-
-  /** A meaning-sign is the commit: the right one is stamped beside the sound-sign; a wrong one is one miss. */
-  private async tapDet(i: number) {
-    if (this.finished || this.busy || this.brief.id !== 'determinative') return;
-    const pick = DET_SIGNS[i];
-    const r = pickDeterminative(this.detNow, pick);
-    if (r.result === 'none') return;
-    this.pulse(this.detNodes[i]);
-    const before = this.detNow;
-    this.dets[this.cartIndex] = r.state;
-    const epoch = this.epoch;
-    this.busy = true;
-    if (r.result === 'right') {
-      sfx.sparkle();
-      this.redrawDet();
-      this.pulse(this.detCellNode);
-      await this.ctx.say('rt.det.right', { sign: DET_NAMES[pick] });
-      if (!this.live(epoch)) return;
-      void this.nextDet();
-      return;
-    }
-    sfx.boing();
-    await this.ctx.say('rt.det.wrong', { sign: DET_NAMES[pick] });
-    if (!this.live(epoch)) return;
-    await this.sayDetSentence();
-    if (!this.live(epoch)) return;
-    if (r.state.glowing && !before.glowing) await this.ctx.say('rt.det.help');
-    if (!this.live(epoch)) return;
-    this.busy = false;
-    if (this.relayout) this.build();
-  }
-
-  /** The next sentence, or the round is done. */
-  private async nextDet() {
-    if (this.cartIndex + 1 >= this.dets.length) {
-      this.celebrate();
-      return;
-    }
-    this.cartIndex++;
-    this.busy = false;
-    this.build();
-    sfx.ratchet(3);
-    await this.ctx.say('rt.history.det');
-    if (!this.alive || this.finished) return;
-    await this.sayDetSentence();
-  }
-
-  /** The glow points at the right meaning-sign. */
-  private detGlowRect(): Rect | null {
-    const l = this.layoutNow;
-    const s = this.dets[this.cartIndex];
-    if (!l?.dets || !s || s.done || !s.glowing) return null;
-    return l.dets[DET_SIGNS.indexOf(determinativeHint(s))];
   }
 
   // ——— Levels 4–5: the yard and the tablet ———
@@ -1826,6 +1411,193 @@ class RiverTablets implements Game {
     this.redrawTablet();
   }
 
+  /**
+   * "Show me how" at level 2 replays the lesson while the ball has no marks yet, and at level 4 while her tablet is empty, so
+   * it never wipes her marks.
+   */
+  showLesson() {
+    if (this.finished || this.busy || this.teaching) return;
+    if (this.brief.id === 'envelope') {
+      if (this.filled && markCount(this.envelope) === 0) void this.teachMarks();
+      return;
+    }
+    if (this.brief.id !== 'tens') return;
+    const t = this.tensNow;
+    if (t.tens || t.ones || this.cart.crates < 1) return;
+    void this.teachTens();
+  }
+
+  /**
+   * Preschool and pre-K (guided), level 2 (docs/definitions/pet-lessons.md): one mark for each token. The ball opens so the
+   * tokens show; the pet hops the first token and presses a mark for it, then the second (watch). Together: the third token
+   * hops, its cell glows and the pet waits for her press. Then the ball closes and she marks the rest and cracks it. The pet's
+   * marks stay hers (a faded example); nothing in it is a miss or a hint.
+   */
+  private async teachMarks() {
+    if (this.brief.id !== 'envelope' || !this.filled || this.finished || this.busy || this.teaching) return;
+    if (markCount(this.envelope) > 0 || this.envelope.matched) return;
+    const epoch = this.epoch;
+    this.teaching = true;
+    this.busy = true;
+    this.peekLeft = 0;
+    try {
+      await this.ctx.teach?.(true);
+      if (!this.live(epoch)) return;
+      this.opened = true;
+      this.redrawBall();
+      await this.lineUpTokens(epoch, true);
+      if (!this.live(epoch)) return;
+      await this.ctx.say('rtlesson2.look', { n: 2 });
+      if (!this.live(epoch)) return;
+      // Watch: a hop for each token, and a mark for it.
+      for (let i = 0; i < 2; i++) {
+        await this.hopToken(i, epoch);
+        if (!this.live(epoch)) return;
+        this.envelopes[this.envelopeIndex] = press(this.envelope, i);
+        sfx.marimba(2 + i, 0.35);
+        this.redrawBall();
+        await this.ctx.say('rtlesson2.pair', { n: i + 1 });
+        if (!this.live(epoch)) return;
+      }
+      // Together: the third token hops and its mark is hers to press (any cell counts).
+      void this.hopToken(2, epoch);
+      this.lessonCell = this.envelope.marks.indexOf(false);
+      this.busy = false;
+      await this.ctx.say('rtlesson2.together', { n: 3 });
+      let quiet = 0;
+      while (this.live(epoch) && markCount(this.envelope) < 3) {
+        await this.ctx.tw.wait(0.25);
+        quiet += 0.25;
+        if (quiet >= 8 && this.live(epoch) && markCount(this.envelope) === 2) {
+          quiet = 0;
+          void this.hopToken(2, epoch);
+          await this.ctx.say('rtlesson2.together', { n: 3 });
+        }
+      }
+      if (!this.live(epoch)) return;
+      this.lessonCell = -1;
+      this.busy = true;
+      sfx.sparkle();
+      await this.ctx.say('rtlesson2.yes', { n: 3 });
+      if (!this.live(epoch)) return;
+      const left = this.envelope.tokens - markCount(this.envelope);
+      if (left > 1) await this.ctx.say('rtlesson2.you', { n: left });
+      else if (left === 1) await this.ctx.say('rtlesson2.you1', { n: this.envelope.tokens });
+      else await this.ctx.say('rtlesson2.crack', { n: this.envelope.tokens });
+      if (!this.live(epoch)) return;
+      await this.lineUpTokens(epoch, false);
+      if (!this.live(epoch)) return;
+      await this.ctx.teach?.(false);
+    } finally {
+      this.teaching = false;
+      this.lessonCell = -1;
+      if (this.alive && !this.finished && epoch === this.epoch) {
+        void this.lineUpTokens(epoch, false, true);
+        this.opened = false;
+        this.busy = false;
+        this.redrawBall();
+        if (this.relayout) this.build();
+      } else if (this.alive && !this.finished) {
+        // A rotation rebuilt the board mid-lesson: the ball closes again, the pet walks off and play goes on.
+        void this.ctx.teach?.(false);
+        this.opened = false;
+        this.busy = false;
+        this.redrawBall();
+      }
+    }
+  }
+
+  /**
+   * The lesson lifts the ball's tokens into a row above it, so each one can be seen and matched with its mark, and puts them
+   * back in the ball when it hands over (`now` puts them back at once).
+   */
+  private async lineUpTokens(epoch: number, up: boolean, now = false) {
+    const ball = this.ballNode;
+    const r = this.layoutNow?.ball;
+    if (!ball || !r) return;
+    const n = this.insideNodes.length;
+    const step = Math.min(64, (r.w - 40) / Math.max(1, n - 1));
+    const moves = this.insideNodes.map((t, i) => {
+      if (t.destroyed) return Promise.resolve();
+      if (up) this.board.addChild(t);
+      else this.board.addChildAt(t, this.board.getChildIndex(ball));
+      const to = up
+        ? { x: ball.x - (step * (n - 1)) / 2 + i * step, y: ball.y - r.h / 2 - 34 }
+        : this.insideAt(i);
+      if (now) {
+        this.ctx.tw.kill(t.position);
+        t.position.set(to.x, to.y);
+        return Promise.resolve();
+      }
+      return this.ctx.tw.to(t.position, to, { duration: 0.4, delay: i * 0.06, ease: ease.inOutSine });
+    });
+    await Promise.all(moves);
+    if (!this.live(epoch)) return;
+  }
+
+  /** A token inside the open ball hops once, so the pet's words point at it. */
+  private async hopToken(i: number, epoch: number) {
+    const t = this.insideNodes[i];
+    if (!t || t.destroyed) return;
+    const y = t.y;
+    await this.ctx.tw.to(t.position, { y: y - 22 }, { duration: 0.18, ease: ease.outQuad });
+    if (!this.live(epoch) || t.destroyed) return;
+    await this.ctx.tw.to(t.position, { y }, { duration: 0.22, ease: ease.inQuad });
+  }
+
+  /**
+   * School (explain), level 4 (docs/definitions/pet-lessons.md): a ten is one big mark. The pet opens the first crate and
+   * presses a small mark for each of its ten baskets, counting, then says that is slow; it lifts the ten small marks and
+   * presses one big mark in their place, "the same ten". That big mark stays as the first crate's mark (a faded example)
+   * and she marks the rest. Nothing in it is a miss or a hint; touches wait while it plays.
+   */
+  private async teachTens() {
+    if (this.brief.id !== 'tens') return;
+    const epoch = this.epoch;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!this.live(epoch)) return;
+    const n = cartCount(this.cart);
+    await this.ctx.say('rtlesson.think', { n });
+    if (!this.live(epoch)) return;
+    const crate = this.crateNodes[0];
+    if (crate) {
+      this.openCrate = 0;
+      this.redrawCrate(crate, true);
+    }
+    // Ten small marks, one for each basket in the crate.
+    for (let i = 1; i <= 10; i++) {
+      this.tens[this.cartIndex] = { ...this.tensNow, ones: i };
+      sfx.marimba(7, 0.3);
+      this.redrawTablet();
+      await this.ctx.tw.wait(0.28);
+      if (!this.live(epoch)) return;
+    }
+    await this.ctx.say('rtlesson.slow', { n: 10 });
+    if (!this.live(epoch)) return;
+    // The ten small marks lift, and one big mark stands for them.
+    for (let i = 9; i >= 0; i--) {
+      this.tens[this.cartIndex] = { ...this.tensNow, ones: i };
+      this.redrawTablet();
+      await this.ctx.tw.wait(0.06);
+      if (!this.live(epoch)) return;
+    }
+    sfx.whoosh();
+    this.tens[this.cartIndex] = { ...this.tensNow, tens: 1, ones: 0 };
+    sfx.marimba(0, 0.4);
+    this.redrawTablet();
+    await this.ctx.say('rtlesson.big', { n: 10 });
+    if (!this.live(epoch)) return;
+    if (crate && !crate.destroyed) this.redrawCrate(crate, false);
+    this.openCrate = -1;
+    await this.ctx.say('rtlesson.you', { n });
+    if (!this.live(epoch)) return;
+    await this.ctx.teach?.(false);
+    if (!this.live(epoch)) return;
+    this.busy = false;
+    if (this.relayout) this.build();
+  }
+
   /** Hand in is level 4's one commit: the goods line up under the marks while the pet reads both. */
   private async handInTablet() {
     if (this.finished || this.busy || this.brief.id !== 'tens' || !this.handInNode) return;
@@ -2043,27 +1815,6 @@ class RiverTablets implements Game {
 
   // ——— Finishing and help ———
 
-  private celebrate() {
-    if (this.finished) return;
-    this.busy = true;
-    sfx.tada();
-    this.ctx.pet.cheer();
-    const l = this.layoutNow;
-    if (l)
-      this.ctx.particles.burst(l.lineup.x + l.lineup.w / 2, l.lineup.y + 40, {
-        colors: [swatch.yellow.fill, swatch.orange.fill, 0xffffff],
-        count: 14,
-      });
-    const result = this.tally;
-    void this.ctx.say('rt.done').then(() => {
-      if (!this.alive || this.finished) return;
-      this.finished = true;
-      this.ctx.finish(result);
-    });
-  }
-
-  hintLabel = 'Help';
-
   /** The pet's Help: at level 1 the ask again (free); at levels 2–6 the help, the part's one hint if not yet spent. */
   askForHint() {
     if (this.finished) return;
@@ -2071,7 +1822,7 @@ class RiverTablets implements Game {
       void this.ctx.instruct('rt.instruct.1');
       return;
     }
-    if (this.busy) return;
+    if (this.busy || this.teaching) return;
     if (this.brief.id === 'envelope') {
       this.envelopes[this.envelopeIndex] = askEnvelope(this.envelope);
       this.redrawBall();
@@ -2106,18 +1857,6 @@ class RiverTablets implements Game {
       });
       return;
     }
-    if (this.brief.id === 'rebus') {
-      if (this.rebusNow.done) return;
-      this.rebuses[this.cartIndex] = askRebus(this.rebusNow);
-      void this.sayRebusHelp();
-      return;
-    }
-    if (this.brief.id === 'determinative') {
-      if (this.detNow.done) return;
-      this.dets[this.cartIndex] = askDeterminative(this.detNow);
-      void this.ctx.say('rt.det.help');
-      return;
-    }
     this.tablets[this.tabletIndex] = askTablet(this.tablet);
     this.redrawRows();
     const good = waiting(this.tablet);
@@ -2142,6 +1881,12 @@ class RiverTablets implements Game {
     this.glow.clear();
     if (this.finished || !this.layoutNow) return;
     const r = 1 + 0.05 * Math.sin(this.clock * 5);
+    if (this.brief.id === 'envelope' && this.teaching && this.lessonCell >= 0) {
+      const c = this.layoutNow.cells![this.lessonCell];
+      this.glow
+        .roundRect(c.x - 8 * r, c.y - 8 * r, c.w + 16 * r, c.h + 16 * r, 24)
+        .stroke({ width: 8, color: swatch.yellow.fill });
+    }
     if (this.brief.id === 'envelope' && this.envelope.glowing && !this.busy) {
       const h = hintFor(this.envelope);
       if (h) {
@@ -2178,16 +1923,6 @@ class RiverTablets implements Game {
           .roundRect(c.x - 10 * r, c.y - 10 * r, c.w + 20 * r, c.h + 20 * r, 28)
           .stroke({ width: 8, color: swatch.yellow.fill });
     }
-    const glowRect = this.brief.id === 'rebus' && !this.busy ? this.rebusGlowRect() : null;
-    if (glowRect)
-      this.glow
-        .roundRect(glowRect.x - 10 * r, glowRect.y - 10 * r, glowRect.w + 20 * r, glowRect.h + 20 * r, 28)
-        .stroke({ width: 8, color: swatch.yellow.fill });
-    const detGlow = this.brief.id === 'determinative' && !this.busy ? this.detGlowRect() : null;
-    if (detGlow)
-      this.glow
-        .roundRect(detGlow.x - 10 * r, detGlow.y - 10 * r, detGlow.w + 20 * r, detGlow.h + 20 * r, 28)
-        .stroke({ width: 8, color: swatch.yellow.fill });
     const glowRow = this.brief.id === 'rows' ? this.glowRow() : null;
     if (glowRow && !this.busy) {
       const i = KINDS.indexOf(glowRow);
@@ -2205,6 +1940,7 @@ class RiverTablets implements Game {
    */
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
+    if (this.teaching) return null;
     return this.autotouch();
   }
 
@@ -2258,24 +1994,6 @@ class RiverTablets implements Game {
               : this.cantTellNode;
       return node ? { tap: { on: node }, pause: 1.2 } : null;
     }
-    if (this.brief.id === 'rebus') {
-      const s = this.rebusNow;
-      if (s.done) return null;
-      const h = rebusHint(s);
-      const node =
-        h.action === 'lift'
-          ? this.slotNodes[h.slot]
-          : h.action === 'place'
-            ? this.trayNodes[s.tray.indexOf(h.sign)]
-            : this.readNode;
-      return node ? { tap: { on: node }, pause: 0.8 } : null;
-    }
-    if (this.brief.id === 'determinative') {
-      const s = this.detNow;
-      if (s.done) return null;
-      const node = this.detNodes[DET_SIGNS.indexOf(determinativeHint(s))];
-      return node ? { tap: { on: node }, pause: 0.8 } : null;
-    }
     const good = waiting(this.tablet);
     if (good === null) return null;
     return { tap: { on: this.rowNodes[KINDS.indexOf(good)] }, pause: 0.5 };
@@ -2283,4 +2001,10 @@ class RiverTablets implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new RiverTablets(ctx);
+export const create: GameModule['create'] = (ctx) => {
+  // The brief is drawn once, here, so the seeded round is the same whichever class plays it.
+  const brief = briefFor(ctx.level, ctx.rng);
+  return brief.id === 'rebus' || brief.id === 'determinative'
+    ? new SignTablets(ctx, brief)
+    : new RiverTablets(ctx, brief);
+};

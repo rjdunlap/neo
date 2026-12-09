@@ -64,6 +64,8 @@ export const mailCarrier: GameModule = {
   music: STYLES.hub,
   touchDemo: true,
   entryLevels: [10],
+  // Level 11 brings odd and even sides of a street, counting by twos (docs/definitions/pet-lessons.md).
+  lessons: [11],
   coplayHint: 'Read the house numbers together as you pass them: "two, four, five..."',
   coplayHintLap: 'Read the house numbers out loud as you pass them: "two, four, five..."',
   offScreen: {

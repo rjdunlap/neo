@@ -77,4 +77,25 @@ export const VOICE = {
   'ps.waited.c2': ['Dog waited for Cat to sneak in.'],
   'ps.waited.c3': ['Cow waited for Cat to say boo.'],
   'ps.cheer': ['Hooray! The whole show!'],
+  // Level 7, Your way (psway.*, all slot-free and rendered as clips): the pet's lines read the asking cards and name the
+  // face; the puppets' like, prop and pick-a-thing lines have clips too but play as device speech in a puppet's voice
+  // through sayIn, as the ps.* puppet lines do.
+  'psway.instruct': ['Act the whole show your way: pick a voice, and pick a toy to pretend with!'],
+  'psway.card.a2': ['Sleepy Bear opens the door.'],
+  'psway.card.a3': ['Bear rides his horse to the tree.'],
+  'psway.card.b2': ['Duck finds a hat in the pond.'],
+  'psway.card.b3': ['Bunny gets her hat and shouts hooray!'],
+  'psway.card.c1': ['Duck naps on her pillow by the pond.'],
+  'psway.card.c3': ['Cat tiptoes to the pond and says a sneaky boo!'],
+  'psway.cue.sleepy': ['The card shows the sleepy face.'],
+  'psway.cue.tiny': ['The card shows the tiny face.'],
+  'psway.cue.big': ['The card shows the big face.'],
+  'psway.pick.voice': ['Pick a voice from the bubbles!'],
+  'psway.like': ['Like this?'],
+  'psway.prop.horse': ['This is my horse! Giddy-up!'],
+  'psway.prop.hat': ['This is the hat!'],
+  'psway.prop.pillow': ['This is my pillow!'],
+  'psway.pick.horse': ['I need something to be my horse!'],
+  'psway.pick.hat': ['I need something to be the hat!'],
+  'psway.pick.pillow': ['I need something to be my pillow!'],
 } satisfies Record<string, string[]>;

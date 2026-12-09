@@ -1,12 +1,20 @@
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the one authored board; grown-ups also get level 2's big camps (docs/definitions/campsite-2.md). */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 2 } };
+/**
+ * School plays the authored board, then level 3's bigger camp (docs/definitions/campsite-3.md); grown-ups meet the bigger
+ * camp on the way to level 2's big ones (docs/definitions/campsite-2.md).
+ */
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 3, order: [1, 3] },
+  grownup: { min: 1, max: 3, order: [1, 3, 2] },
+};
 
 export const describeLevel = (level: number) =>
-  level >= 2
-    ? 'Big camp: 7×7, eight trees, the same rules; read the counts to find the tents one at a time'
-    : 'Pitch the tents: 4×4 camp, three trees, a tent beside each tree, row and column counts, no tents touching';
+  level === 3
+    ? 'Bigger camp: 5×5, five trees, the same rules; look for a forced line or a forced tree'
+    : level >= 2
+      ? 'Big camp: 7×7, eight trees, the same rules; read the counts to find the tents one at a time'
+      : 'Pitch the tents: 4×4 camp, three trees, a tent beside each tree, row and column counts, no tents touching';
 
 /** Level 1's side. Every helper takes the camp's side `n`, 4 unless told. */
 export const N = 4;
@@ -338,11 +346,29 @@ export function turned(rows: readonly string[], k: number): string[] {
   return g.slice(0, n).map((row) => row.join(''));
 }
 
-/** Level 2's camp for a round: a bank camp, turned or mirrored, its answer in the rule solver's order. */
-export function bigCamp(pick: number, turn: number): Camp {
-  const camp = campFrom(turned(BIG_CAMPS[pick % BIG_CAMPS.length], turn));
+/**
+ * Level 3's audited bank (docs/definitions/campsite-3.md): 5 × 5 camps with five trees, each with one answer the rule
+ * solver reaches, each with a zero row or column to open on. Turned or mirrored by the seed, like level 2's.
+ */
+export const MID_CAMPS: readonly string[][] = [
+  ['^..^.', 'T..TT', '....^', '.T^.T', '....^'],
+  ['T.^.^', '^.T.T', '.T...', '.^.T^', '.....'],
+  ['...^.', '^..T.', 'T.^..', '^TT..', '...^T'],
+  ['.^.^.', '.T.TT', 'T.^T^', '^....', '.....'],
+  ['.....', '^T.^.', '...T.', 'T.^.^', '^.T.T'],
+  ['^T..^', '..^TT', '^....', 'T....', '.^T..'],
+  ['...^T', '.^T..', '.....', 'T.^.^', '^.T.T'],
+  ['.^TT^', 'T....', '^...T', '.T^.^', '.....'],
+];
+
+/** A round's camp from a bank (level 2's big one unless told), turned or mirrored, its answer in the rule solver's order. */
+export function bigCamp(pick: number, turn: number, bank: readonly string[][] = BIG_CAMPS): Camp {
+  const camp = campFrom(turned(bank[pick % bank.length], turn));
   return { ...camp, solution: solveBig(camp).steps.map((s) => s.cell) };
 }
+
+/** Level 3's camp for a round: a mid bank camp, turned or mirrored. */
+export const midCamp = (pick: number, turn: number) => bigCamp(pick, turn, MID_CAMPS);
 
 /** Level 2's next help: a tent outside the answer comes down; otherwise the rule solver's next tent she lacks. */
 export function bigHint(camp: Camp, tents: readonly number[]): Hint | BigHint | null {

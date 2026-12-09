@@ -66,7 +66,7 @@ import {
 
 /** Each level's authored case leads its first round of a session; later rounds remember the ones before. */
 const authoredShown = new Set<number>();
-const history: Record<Exclude<Plan['level'], 6>, History> = {
+const history: Record<Exclude<Plan['level'], 6 | 7 | 8>, History> = {
   1: freshHistory(),
   2: freshHistory(),
   3: freshHistory(),
@@ -128,7 +128,7 @@ class ForecastDetective implements Game {
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
     const lv = this.plan.level;
-    if (lv === 6) throw new Error('Lantern Lake uses the two-day board');
+    if (lv === 6 || lv === 7 || lv === 8) throw new Error('Lantern Lake uses its own board');
     const first = ctx.demo || !authoredShown.has(lv);
     if (first && !ctx.demo) authoredShown.add(lv);
     const made = makeCase(lv, ctx.rng, first, ctx.demo ? freshHistory() : history[lv]);
@@ -837,4 +837,4 @@ class ForecastDetective implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).level === 6 ? new LanternLake(ctx) : new ForecastDetective(ctx);
+  planFor(ctx.level).level >= 6 ? new LanternLake(ctx) : new ForecastDetective(ctx);

@@ -1,7 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import { blanketArt } from '../../art/picnic';
 import { cream, ink, swatch, wood, type ColorName } from '../../art/palette';
+import { thoughtBubble } from '../../art/invitations';
 import { prop, type PropKind } from '../../art/props';
+import { shapePath } from '../../art/shapes';
 import { label } from '../../ui/text';
 import type { Case, Dish, Ingredient } from './logic';
 
@@ -74,6 +76,19 @@ export const JAR_SLOTS = [
   { x: -30, y: -46 },
   { x: 30, y: -46 },
 ] as const;
+
+/** Level 2's jars hold up to six tokens: three across and two up, clear of the lid and the picture tag. */
+export const JAR_SLOTS_SIX = [
+  { x: -46, y: 2 },
+  { x: 0, y: 2 },
+  { x: 46, y: 2 },
+  { x: -46, y: -46 },
+  { x: 0, y: -46 },
+  { x: 46, y: -46 },
+] as const;
+
+/** The token slots for a case's jars: four while every pantry count fits in four, else six. */
+export const jarSlots = (c: Case) => (c.pantry.some((n) => n > 4) ? JAR_SLOTS_SIX : JAR_SLOTS);
 
 /** A glass jar 150 wide and 170 tall with a lid and a picture tag on its front, centered on (0, 0). Tokens are added by the game. */
 export function jarArt(kind: Ingredient): Container {
@@ -157,17 +172,20 @@ export const CARD_W = 236;
 export const CARD_H = 150;
 
 /** A dish card: the picture, the name, the cost as a row of token pictures and two small cushions for "serves two". */
-export function cardArt(c: Case, dish: Dish): Container {
+export function cardArt(c: Case, dish: Dish, w = CARD_W, h = CARD_H): Container {
   const out = new Container();
   const back = new Graphics()
-    .roundRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 20)
+    .roundRect(-w / 2, -h / 2, w, h, 20)
     .fill(cream)
     .stroke(round(wood.line, 5));
   const picture = dishArt(c, dish, 92);
-  picture.position.set(-64, -8);
+  picture.position.set(-w / 2 + 54, -8);
   const name = label(dish.name, 22, ink);
-  name.position.set(48, -50);
-  name.scale.set(Math.min(1, 124 / name.width));
+  // The whole strip right of the picture (it ends 100 units in), so a long name such as "Sunny Squares" stays over 10 px
+  // upright; level 3's wider upright cards give it more room, and their shorter height keeps the name 15 units from the top.
+  const strip = w - 104;
+  name.position.set(49, Math.max(-50, -h / 2 + 25));
+  name.scale.set(Math.min(1, strip / name.width));
   out.addChild(back, picture, name);
   let i = 0;
   const total = dish.cost[0] + dish.cost[1] + dish.cost[2];
@@ -185,6 +203,22 @@ export function cardArt(c: Case, dish: Dish): Container {
     out.addChild(seat);
   }
   for (const child of out.children) child.eventMode = 'none';
+  return out;
+}
+
+/** A card's batch count at level 2: a round tag reading ×2 or ×3, hidden at one batch or none. */
+export function badgeArt(): Container & { setCount(n: number): void } {
+  const disc = new Graphics().circle(0, 0, 26).fill(swatch.yellow.fill).stroke(round(swatch.yellow.line, 4));
+  const words = [label('×2', 24, ink), label('×3', 24, ink)];
+  const out = Object.assign(new Container(), {
+    setCount(n: number) {
+      out.visible = n > 1;
+      words.forEach((w, i) => (w.visible = n === i + 2));
+    },
+  });
+  out.addChild(disc, ...words);
+  out.setCount(0);
+  out.eventMode = 'none';
   return out;
 }
 
@@ -279,7 +313,7 @@ export function iconArt(c: Case): Container {
   return out;
 }
 
-export function stickerArt(c: Case, pair: readonly [number, number]): Container {
+export function stickerArt(c: Case, pair: readonly number[]): Container {
   const out = new Container();
   const basket = new Graphics()
     .moveTo(-52, 4)
@@ -297,4 +331,23 @@ export function stickerArt(c: Case, pair: readonly [number, number]): Container 
   });
   out.addChild(basket);
   return out;
+}
+
+/**
+ * A wishing friend's thought bubble (level 3): the wished ingredient's own token, so colour is never the only cue, and a small
+ * heart that shows while a placed dish keeps the wish. About 90 units across, centered on the bubble.
+ */
+export function wishBubbleArt(kind: Ingredient): Container & { setKept(kept: boolean): void } {
+  const token = tokenArt(kind, 120);
+  const bubble = thoughtBubble(token, 36) as Container & { setKept(kept: boolean): void };
+  const heart = shapePath(new Graphics(), 'heart', 15)
+    .fill(swatch.pink.fill)
+    .stroke(round(swatch.pink.line, 3));
+  heart.position.set(36, -26);
+  heart.visible = false;
+  bubble.addChild(heart);
+  bubble.setKept = (kept) => (heart.visible = kept);
+  for (const child of bubble.children) child.eventMode = 'none';
+  bubble.eventMode = 'none';
+  return bubble;
 }

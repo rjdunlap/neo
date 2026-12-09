@@ -74,6 +74,7 @@ const STIR_NAMES: Record<StirDiscovery, string> = {
   settles: 'Things that sink and stay',
   floats: 'Things that float',
   'still-there': 'Still in there',
+  'only-so-much': 'Only so much salt',
 };
 
 const STIR_SOURCES: Record<StirDiscovery, JournalEntry['source']> = {
@@ -92,6 +93,10 @@ const STIR_SOURCES: Record<StirDiscovery, JournalEntry['source']> = {
   'still-there': {
     find: 'tap a cup where something vanished',
     found: 'the shimmer showed it was still in the water',
+  },
+  'only-so-much': {
+    find: 'stir salt into a cup of water, a spoon at a time',
+    found: 'some salt stayed on the bottom: the water held all the salt it could',
   },
 };
 

@@ -34,7 +34,7 @@ export async function createFixture(browser, suite) {
     (suite === 'batch' && ['19', '20'].some((l) => process.env.SAFARI_LEVELS?.split(',').includes(l))) ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||
-    (suite === 'gardenrows' && process.env.GARDEN_ROWS_ONLY === 'bee') ||
+    (suite === 'gardenrows' && ['bee', 'bee4'].includes(process.env.GARDEN_ROWS_ONLY)) ||
     (suite === 'boltboards' && process.env.BOLT_BOARDS_CASE === 'lap') ||
     (suite === 'logicgrid' && process.env.LOGICGRID_PHONE === '1') ||
     (suite === 'comeback' && process.env.COMEBACK_PHONE === '1') ||
@@ -43,8 +43,8 @@ export async function createFixture(browser, suite) {
     (suite === 'movienight' && process.env.MOVIE_PHONE === '1') ||
     (suite === 'mossypath' && process.env.MOSSY_ONLY === 'upright') ||
     (suite === 'raingarden' && Number(process.env.FROM_LEVEL) >= 5) ||
-    (suite === 'bunnypatches' && process.env.BUNNY_ONLY === 'upright') ||
-    (suite === 'sumcrates' && process.env.SUMCRATES_ONLY === 'upright') ||
+    (suite === 'bunnypatches' && ['upright', 'par'].includes(process.env.BUNNY_ONLY)) ||
+    (suite === 'sumcrates' && ['upright', 'little', 'twoways'].includes(process.env.SUMCRATES_ONLY)) ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
     (suite === 'originals' &&
       (process.env.ORIGINALS_ONLY === 'jellysets' ||
@@ -65,22 +65,24 @@ export async function createFixture(browser, suite) {
     (suite === 'memory' && process.env.MEMORY_LEVELS === '10') ||
     (suite === 'crossword' && process.env.FROM_LEVEL === '6') ||
     (suite === 'expansion' && ['storygrow', 'storywatch'].includes(process.env.EXPANSION_ONLY)) ||
-    (suite === 'twotablets' && process.env.TABLETS_LEVELS === '3') ||
+    (suite === 'twotablets' && ['3', '5', '6'].includes(process.env.TABLETS_LEVELS)) ||
     (suite === 'fruitsums' && process.env.FROM_LEVEL === '8') ||
     (suite === 'meadow' && process.env.MEADOW_LEVELS === '8') ||
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
-    (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
+    (suite === 'orchard' && ['10', '11'].includes(process.env.ORCHARD_LEVELS)) ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
-    (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
-    (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
+    (suite === 'memorydesk' && ['4', '5'].includes(process.env.MEMORY_DESK_LEVELS)) ||
+    (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
-    // Story Steps' Which comes first? (level 17) is played upright on a 390 × 844 touch phone.
-    (suite === 'storytheater' && process.env.THEATER_LEVELS === '17') ||
+    // Story Steps' Which comes first? (17) and Neighbor Visits (18) are played upright on a 390 × 844 touch phone.
+    (suite === 'storytheater' && ['17', '18'].includes(process.env.THEATER_LEVELS)) ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // Monster Munch's Lunch boxes (level 14) is played upright on a 390 × 844 touch phone.
     (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
+    // Pixel Pictures level 15 (Bead cups) is played on a touch phone.
+    (suite === 'woods' && process.env.WOODS_ONLY === 'beads') ||
     // Roll Table's level 3 is played upright on a touch phone.
     suite === 'rolltable' ||
     // Observatory Files plays upright on a touch phone.
@@ -97,7 +99,18 @@ export async function createFixture(browser, suite) {
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
     // Lift Rounds plays upright on a 390 × 844 touch phone.
     suite === 'liftrounds' ||
+    // FROM_LEVEL=4 or 5 plays Recipe Workshop's school levels upright on a 390 × 844 touch phone.
+    (suite === 'recipeworkshop' && ['4', '5'].includes(process.env.FROM_LEVEL)) ||
+    // MARKET_PHONE=1 plays Market Days level 4 upright on a 390 × 844 touch phone.
+    (suite === 'marketdays' && process.env.MARKET_PHONE === '1') ||
+    // Bubble Cannon plays upright on a 390 × 844 touch phone.
+    suite === 'bubblecannon' ||
     suite === 'rowtogether' ||
+    (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
+    // Filtered Drop's Journey plays in a touch-phone context.
+    (suite === 'dropsjourney' && ['4', '5', '6'].includes(process.env.DROPS_LEVELS)) ||
+    // Island Bridges level 8 (Molecule seas) is played upright on a 390 × 844 touch phone.
+    (suite === 'bridgestouch' && process.env.BRIDGES_ONLY === '8') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

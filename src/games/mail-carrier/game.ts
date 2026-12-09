@@ -70,6 +70,9 @@ class MailCarrier implements Game {
   private unasked: (() => unknown) | null = null;
   /** Bumped by every post and spoken ask, so a right post's chained thanks never plays over what came next. */
   private lineSerial = 0;
+  /** Level 11's lesson opens the first letter; cleared once it plays. */
+  private lessonDue = false;
+  private teaching = false;
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
@@ -80,6 +83,7 @@ class MailCarrier implements Game {
       ctx.rng,
     );
     this.letters = makeLetters(this.plan, this.street, ctx.rng);
+    this.lessonDue = this.plan.mode === 'sides' && !!ctx.lesson && !ctx.demo;
     const kinds = ctx.rng.shuffle([...NEIGHBORS]);
     // Cosmetic draws come after the letters, so a seed's deliveries stay the same.
     this.backdrop = new Backdrop(
@@ -231,6 +235,70 @@ class MailCarrier implements Game {
 
   destroy() {}
 
+  /** The pause sheet's "Show me how" at level 11, while a letter waits for her. */
+  showLesson() {
+    if (this.plan.mode !== 'sides' || this.busy || this.finished || this.teaching || !this.letter) return;
+    this.unasked = null;
+    void this.teachSides();
+  }
+
+  /**
+   * School (explain), level 11 (docs/definitions/pet-lessons.md): odd numbers live on the top side and even numbers on the
+   * bottom, each side counting up by twos. Watch: the pet walks each side's numbers, house by house. Faded: for the letter
+   * in her hand it says whether its number is odd or even, so which side, then counts along that side by twos and stops
+   * one house short; she posts it. Nothing in it is a miss or a hint; a wrong post already names the side or the way.
+   */
+  private async teachSides() {
+    const at = this.index;
+    const live = () => !this.finished && this.index === at;
+    this.teaching = true;
+    this.busy = true;
+    const hinted = this.houses.filter((h) => h.glow.visible);
+    const columns = this.houses.length / 2;
+    const top = this.houses.slice(0, columns),
+      bottom = this.houses.slice(columns);
+    const walk = async (side: readonly HouseView[]) => {
+      for (const h of side) {
+        if (!live()) return;
+        h.glow.visible = true;
+        void h.wave(this.ctx.tw);
+        sfx.pop(4);
+        await this.ctx.say('count', { n: h.house.number });
+        h.glow.visible = false;
+      }
+    };
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      await this.ctx.say('mclesson.odd', { n: top[0].house.number });
+      await walk(top);
+      if (!live()) return;
+      await this.ctx.say('mclesson.even', { n: bottom[0].house.number });
+      await walk(bottom);
+      const to = this.letter;
+      if (!live() || !to) return;
+      const n = to.house.number;
+      const side = parity(n);
+      await this.ctx.say('mclesson.find', {
+        n,
+        side,
+        where: side === parity(top[0].house.number) ? 'top' : 'bottom',
+      });
+      const row = parity(top[0].house.number) === side ? top : bottom;
+      await walk(row.slice(0, Math.max(0, row.indexOf(to))));
+      if (!live()) return;
+      // Her ask: the guide repeats it, as it would the letter's own.
+      await this.ctx.instruct('mclesson.you', { n });
+      if (!live()) return;
+      await this.ctx.teach?.(false);
+    } finally {
+      this.teaching = false;
+      for (const h of this.houses) h.glow.visible = hinted.includes(h);
+      if (!this.finished && this.index === at) this.busy = false;
+      else void this.ctx.teach?.(false);
+    }
+  }
+
   /** The next letter comes out of the bag; behind `after` (a right post's lines) its ask waits for them. */
   private async next(after?: Promise<unknown>) {
     this.busy = true;
@@ -244,6 +312,10 @@ class MailCarrier implements Game {
     this.drawEnvelope(to.house);
     this.envelope.scale.set(0);
     await this.ctx.tw.to(this.envelope.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
+    if (this.lessonDue && !this.finished) {
+      this.lessonDue = false;
+      return void this.teachSides();
+    }
     this.busy = false;
     const ask = this.askFor(to);
     if (!ask) return;

@@ -1,6 +1,7 @@
-// Observatory Files levels 1–5 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
-// watcher stood until one lettered setting fits every drawing; at level 4, set an invented cluster's age until it fits
+// Observatory Files levels 1–9 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// watcher stood until one lettered setting fits every drawing (levels 6 and 7 seed a new file each round); at level 4, set an invented cluster's age until it fits
 // every snapshot; at level 5, set a dust cloud and switch between eye and infrared views until one setting fits every photo.
+// Levels 8 and 9 seed new cluster and dust-cloud files each round.
 // Never import ./index from here (G3c).
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
@@ -48,6 +49,10 @@ const INSTRUCT: Record<number, LineId> = {
   3: 'observatory.instruct.3',
   4: 'observatory.instruct.4',
   5: 'observatory.instruct.5',
+  6: 'observatory.instruct.6',
+  7: 'observatory.instruct.7',
+  8: 'observatory.instruct.8',
+  9: 'observatory.instruct.9',
 };
 /** The cluster file's reply to a Look closer that does not help: the look both surviving ages share. */
 const SAME: Record<Look, LineId> = {
@@ -84,19 +89,19 @@ class Round implements Game {
   private readonly claim: Button;
   private readonly cant: Button;
   private readonly glow = new Graphics();
-  /** The cluster file's fixed mass legend in the viewpoint slots (level 4 only), and its dial's ends. */
+  /** The cluster file's fixed mass legend in the viewpoint slots (levels 4 and 8), and its dial's ends. */
   private legend: Container | null = null;
   private readonly ends: ReturnType<typeof label>[] = [];
   /** The record a wrong claim outlined, or -1. */
   private outlined = -1;
   private busy = false;
   private finished = false;
-  /** The demonstration jumps to every candidate once (and switches to infrared once at level 5) before it decides. */
+  /** The demonstration jumps to every candidate once (and switches to infrared once in a dust-cloud file) before it decides. */
   private readonly visited = new Set<number>();
   private switchedLight = false;
 
   constructor(private readonly ctx: GameContext) {
-    this.round = new CaseRound(ctx.level);
+    this.round = new CaseRound(ctx.level, ctx.rng);
     this.L = chartLayout(ctx.view);
     ctx.stage.addChild(this.root);
     this.chartR = this.L.sky.r;
@@ -328,7 +333,7 @@ class Round implements Game {
         void this.ctx.instruct(
           this.cluster
             ? 'observatory.instruct.look'
-            : this.cloud
+            : this.cloud && this.round.c.level === 5
               ? 'observatory.instruct.view'
               : 'observatory.instruct.ask',
         );
@@ -404,7 +409,7 @@ class Round implements Game {
 
   // Demonstration ----------------------------------------------------------------------------------------------------
 
-  /** The ghost finger: jump to each candidate once (toggling infrared once at level 5), then follow the next helpful action. */
+  /** The ghost finger: jump to each candidate once (toggling infrared once in a dust-cloud file), then follow the next helpful action. */
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy || this.ctx.tw.busy(this.turn)) return null;
     const r = this.round;
@@ -546,7 +551,7 @@ class Round implements Game {
         );
         this.setArt(b, viewArt(v, 1));
       }
-    // Notches, or (levels 2–5, asking) the questions in their places.
+    // Notches, or (levels 2–6, 8 and 9, asking) the questions in their places.
     const asking = r.stage === 'ask';
     const cur = this.current;
     this.notches.forEach((b, i) => {

@@ -42,24 +42,24 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     const help = () => tap('neo.scene.game.helpButton.node');
     /** Taps an islander until their mark is `kind`. */
     const mark = async (i, kind) => {
-      for (let n = 0; n < 3 && (await state()).marks[i] !== kind; n++) await seat(i);
+      for (let n = 0; n < 4 && (await state()).marks[i] !== kind; n++) await seat(i);
       assert.equal((await state()).marks[i], kind);
     };
     const flip = (kind) => (kind === 'straight' ? 'topsy' : 'straight');
     const stickers = () =>
       page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
-    const landOpen = async (level) => {
+    const landOpen = async (level, band = 'grownup') => {
       // The classic map still asks for landscape. An upright round can then rotate into portrait.
       await page.setViewportSize(landscape);
       await page.evaluate(
-        ({ id, level }) => {
+        ({ id, level, band }) => {
           kit.store.entry.birth = null;
-          kit.store.entry.startBand = kit.store.data.profile.band = 'grownup';
+          kit.store.entry.startBand = kit.store.data.profile.band = band;
           kit.store.data.settings.showWords = true;
           kit.store.stats(id).pinned = level;
           neo.go.land('lantern-lake');
         },
-        { id, level },
+        { id, level, band },
       );
       await scene('LandScene');
       while (await page.evaluate((id) => !neo.scene.showing.some(({ mod }) => mod.id === id), id)) {
@@ -97,6 +97,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     if (process.env.TRUTH_BRIDGE_BATCH === '2') return advancedLevels();
+    if (process.env.TRUTH_BRIDGE_BATCH === 'school') return schoolLevels();
+    if (process.env.TRUTH_BRIDGE_BATCH === 'either') return eitherLevel();
     const before = await stickers();
     const firstPage = await landOpen(1);
     // Cross on blank marks names the first islander, free.
@@ -161,6 +163,51 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       'Truth Bridge: both levels from Lantern Lake at 390×625 with captions, a blank Cross, a wrong Cross counted once, Help counted once, rotation, one sticker per round and return passed',
     );
     await advancedLevels();
+    await schoolLevels();
+
+    async function schoolLevels() {
+      const startStickers = await stickers();
+      const s1Page = await landOpen(1, 'school');
+      assert.equal(await page.evaluate(() => neo.scene.band), 'school');
+      for (const board of [0, 1]) {
+        await page.waitForFunction((board) => neo.scene.game.at === board && !neo.scene.game.busy, board);
+        const s1 = await state();
+        for (let i = 0; i < s1.seats.length; i++) await mark(i, s1.solution[i]);
+        await cross();
+      }
+      await finished(id);
+      assert.equal(await stickers(), startStickers + 1);
+      assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 1 });
+      await back(s1Page);
+
+      const s2Page = await landOpen(2, 'school');
+      assert.equal(await page.evaluate(() => neo.scene.band), 'school');
+      const s2 = await state();
+      assert.equal(s2.seats.length, 3);
+      assert.equal(s2.sound, null);
+      const wrongMarks = [flip(s2.solution[0]), s2.solution[1], s2.solution[2]];
+      for (const i of [0, 1, 2]) await mark(i, wrongMarks[i]);
+      await cross();
+      assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+      await help();
+      const helped = await state();
+      assert.deepEqual(helped.counts, { misses: 1, hints: 1 });
+      assert.equal(helped.hint.suppose, undefined);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => neo.view.upright);
+      await screenshot('truth-bridge-school-level-2-portrait');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      await mark(helped.hint.seat, helped.hint.kind);
+      await cross();
+      await finished(id);
+      assert.equal(await stickers(), startStickers + 2);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 2 });
+      await back(s2Page);
+      log(
+        'Truth Bridge school opening: levels 1–2 from Lantern Lake (wrong Cross, Help, 390×844 capture, one sticker each) passed',
+      );
+    }
 
     async function advancedLevels() {
       const afterEntry = await stickers();
@@ -222,6 +269,69 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       await back(fourthPage);
       log(
         'Truth Bridge: levels 3–4 from Lantern Lake, supposition and plank hints, one counted wrong plank, rotation and one sticker per round passed',
+      );
+    }
+
+    /** Level 5, Either way: one Straight, one Topsy and one Either. */
+    async function eitherLevel() {
+      const before = await stickers();
+      const fifthPage = await landOpen(5);
+      const { solution } = await state();
+      assert.deepEqual([...solution].sort(), ['either', 'straight', 'topsy']);
+      // Tapping cycles blank, Straight, Topsy, Either, blank.
+      for (const kind of ['straight', 'topsy', 'either', null]) {
+        await seat(0);
+        assert.equal((await state()).marks[0], kind);
+      }
+      // Three Either marks would fit every sentence, so Cross asks for one of each: one counted miss, free to repeat.
+      for (const i of [0, 1, 2]) await mark(i, 'either');
+      await cross();
+      let s = await state();
+      assert.equal(s.status, 'One speaks straight, one is Topsy, and one goes either way.');
+      assert.equal(s.wrong, null);
+      assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+      await cross();
+      assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+      // A wrong one-of-each marking names a Straight or Topsy speaker whose words do not fit.
+      const orders = [
+        ['straight', 'topsy', 'either'],
+        ['straight', 'either', 'topsy'],
+        ['topsy', 'straight', 'either'],
+        ['topsy', 'either', 'straight'],
+        ['either', 'straight', 'topsy'],
+        ['either', 'topsy', 'straight'],
+      ];
+      const wrongOrder = orders.find((o) => o.join() !== solution.join());
+      for (const [i, kind] of wrongOrder.entries()) await mark(i, kind);
+      await cross();
+      s = await state();
+      assert.equal(s.counts.misses, 2);
+      assert.ok(s.wrong !== null && wrongOrder[s.wrong] !== 'either');
+      assert.match(s.status, /is marked (Straight|Topsy), so these words/);
+      await help();
+      s = await state();
+      assert.ok(s.hint && 'seat' in s.hint && !s.hint.suppose);
+      await screenshot('truth-bridge-level-5-portrait');
+      await page.setViewportSize(landscape);
+      await page.waitForFunction(() => !neo.view.upright);
+      await screenshot('truth-bridge-level-5-sideways');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      for (let n = 0; n < 3; n++) {
+        await help();
+        const { hint } = await state();
+        if (!hint) break;
+        await mark(hint.seat, hint.kind);
+      }
+      assert.deepEqual((await state()).marks, solution);
+      await cross();
+      await finished(id);
+      assert.equal(await stickers(), before + 1);
+      assert.equal((await lastRound()).level, 5);
+      assert.equal((await lastRound()).misses, 2);
+      await back(fifthPage);
+      log(
+        'Truth Bridge level 5: cycle with Either, one-of-each miss, wrong marking, Help, rotate, one sticker passed',
       );
     }
   }

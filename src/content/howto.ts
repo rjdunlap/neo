@@ -14,6 +14,7 @@ import { HOW_TO as bounceBackHowTo } from '../games/bounce-back/howto.ts';
 import { HOW_TO as bouncyLaunchHowTo } from '../games/bouncy-launch/howto.ts';
 import { HOW_TO as boxBalanceHowTo } from '../games/box-balance/howto.ts';
 import { HOW_TO as brainBreakHowTo } from '../games/brain-break/howto.ts';
+import { HOW_TO as bubbleCannonHowTo } from '../games/bubble-cannon/howto.ts';
 import { HOW_TO as bubblePopHowTo } from '../games/bubble-pop/howto.ts';
 import { HOW_TO as bugBuilderHowTo } from '../games/bug-builder/howto.ts';
 import { HOW_TO as bumperGardenHowTo } from '../games/bumper-garden/howto.ts';
@@ -202,6 +203,7 @@ import { HOW_TO as thoughtBubblesHowTo } from '../games/thought-bubbles/howto.ts
 import { HOW_TO as tideLineHowTo } from '../games/tide-line/howto.ts';
 import { HOW_TO as tideTablesHowTo } from '../games/tide-tables/howto.ts';
 import { HOW_TO as tilePairsHowTo } from '../games/tile-pairs/howto.ts';
+import { HOW_TO as timeZoomHowTo } from '../games/time-zoom/howto.ts';
 import { HOW_TO as timelineTrailHowTo } from '../games/timeline-trail/howto.ts';
 import { HOW_TO as toyDrawerHowTo } from '../games/toy-drawer/howto.ts';
 import { HOW_TO as trackwayTalesHowTo } from '../games/trackway-tales/howto.ts';
@@ -228,6 +230,7 @@ import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
 import { HOW_TO as wordTrailsHowTo } from '../games/word-trails/howto.ts';
 import { HOW_TO as workshopCasesHowTo } from '../games/workshop-cases/howto.ts';
 import { HOW_TO as workshopDetectiveHowTo } from '../games/workshop-detective/howto.ts';
+import { HOW_TO as zoomWalkHowTo } from '../games/zoom-walk/howto.ts';
 // END game imports
 
 /**
@@ -259,6 +262,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'bouncy-launch': bouncyLaunchHowTo,
   'box-balance': boxBalanceHowTo,
   'brain-break': brainBreakHowTo,
+  'bubble-cannon': bubbleCannonHowTo,
   'bubble-pop': bubblePopHowTo,
   'bug-builder': bugBuilderHowTo,
   'bumper-garden': bumperGardenHowTo,
@@ -447,6 +451,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'tide-line': tideLineHowTo,
   'tide-tables': tideTablesHowTo,
   'tile-pairs': tilePairsHowTo,
+  'time-zoom': timeZoomHowTo,
   'timeline-trail': timelineTrailHowTo,
   'toy-drawer': toyDrawerHowTo,
   'trackway-tales': trackwayTalesHowTo,
@@ -473,6 +478,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-trails': wordTrailsHowTo,
   'workshop-cases': workshopCasesHowTo,
   'workshop-detective': workshopDetectiveHowTo,
+  'zoom-walk': zoomWalkHowTo,
   // END game entries
 };
 

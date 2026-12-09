@@ -1,6 +1,6 @@
-# Row Together, levels 1–3 (definition)
+# Row Together, levels 1–5 (definition)
 
-**Built:** levels 1–3 ([PR #2714](https://github.com/rjdunlap/neo/pull/2714)); the [game page](../games/row-together.md) records the shipped rules.
+**Built:** levels 1–5 ([PR #2714](https://github.com/rjdunlap/neo/pull/2714), [PR #2834](https://github.com/rjdunlap/neo/pull/2834), [PR #2931](https://github.com/rjdunlap/neo/pull/2931)); the [game page](../games/row-together.md) records the shipped rules. Nothing is left to build here; later proposals need their own definition.
 
 Defined 2026-12-03 for [chunk 16](../ROADMAP.md#chunks) (the family table), from its [IDEAS row](../IDEAS.md#candidates-for-two) and the family table's [suggested order](../IDEAS.md#order-and-decisions-for-the-family-table) (step 3: "Row Together's lap and toddler slice: she is about one, and a grown-up-led rowing song is the first thing here she can use"). Every call below follows a decision already recorded on [2026-10-23](../archive/DECISIONS-2026-10-23.md#decisions): where games for two live, the second seat's contract, and cooperative play by default. None needs the developer, a reviewer or a device. Game ID `row-together`; **upright-ready from its first build** (`upright: true`), since a river running up the screen is a tall scene.
 
@@ -112,8 +112,133 @@ From a throwaway script of the model above while writing this page (the build's 
 
 1. **Built: levels 1–3 as a registered, upright-ready game** (new-game and new-interaction tier): `logic.ts` with the model, the other oar, the berth and the layout, its rule tests and `upright.test.ts`; the scene, oars, chant, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. The [verification entry](../verification/2026-12-03-row-together-levels-1-3.md) records the filtered play and ghost finger.
 
-Later, as proposals only (each needs its own definition): preschool lily pads to steer round, pre-K forks where a picture clue says which way (Mail Carrier's map reading), a school counted load and a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
+2. **Built: [Lily pads](#lily-pads-preschool-level-4), preschool level 4** ([PR #2834](https://github.com/rjdunlap/neo/pull/2834)): authored trips and swept leaf contact in `logic.ts`, the scene, dock arrows, level-4 how-to card and ghost finger, with a filtered browser play and `fingerdemo` run.
+
+3. **Built: [Follow the picture](#follow-the-picture-pre-k-level-5), pre-K level 5** ([PR #2931](https://github.com/rjdunlap/neo/pull/2931); new levels on an existing interaction): the island fork, the authored picture trips, the wrong-channel drift and the level-5 how-to card and ghost finger.
+
+The school counted load is [defined as level 6, *Just enough*](row-together-6.md) (2026-12-08). Later, as proposals only (each needs its own definition): a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
+
+## Lily pads (preschool level 4)
+
+**Built** (level 4, [PR #2834](https://github.com/rjdunlap/neo/pull/2834); [verification entry](../verification/2026-12-05-row-together-level-4-lily-pads.md); shipped rules on the [game page](../games/row-together.md)). Spec as built: Preserve the lap and toddler windows and add `preschool: { min: 3, max: 4 }`. *Row to the jetty* introduces steering toward a friend. *Lily pads* asks her to look ahead, choose open water, and use the same two oars to steer around one floating leaf. Deliver four baskets to full-width jetties, with a friend waving at each arrival.
+
+### Trips and steering
+
+Use the built level-3 steering physics without the sideways pull and with no pet strokes. The full-width berth accepts every route. Both pads belong to the child in this rung, as in solo level 3. A grown-up may point to the opening or say “Row this way” while she chooses an oar. This rung has no second seat and adds no touch ownership, profile or co-play accounting.
+
+The raft starts at `(0, 0)` each trip. Use these four authored pad centres in order. The sign reversals let her practise turning both ways. Keep the same order on replay so she can try the route again.
+
+| Trip | Friend | Pad centre in river units | Open water | Steering oar |
+| --- | --- | --- | --- | --- |
+| 1 | Duck | (75, 260) | Left | Right |
+| 2 | Bunny | (−75, 260) | Right | Left |
+| 3 | Duck | (65, 310) | Left | Right |
+| 4 | Bunny | (−65, 310) | Right | Left |
+
+Use a round leaf with a notch and a visible 91-unit ripple boundary around its centre. Give the raft a contrasting water marker at its steering centre. The marker touching the ripple is contact. Check the segment between consecutive raft positions against the circle, including tangency. A contact rustles and folds the leaf aside, with the raft's heading, boost and position unchanged. Draw the next leaf only when its trip starts. Bank bumps keep their existing response and never count as leaf contacts.
+
+Use the existing river layout and two 200-unit controls. Show the pad, water opening and dock together. Briefly trace the opening in the water before the raft sets out on the first trip, and say “See the lily pad? Row through the open water.” Keep the trip-one introduction separate from scored aid. At the dock, show a 100-unit arrow within the river for the next trip and use the same arrow to finish on the fourth. Waiting there stops progression until she taps. The first trip uses the existing instruction and departure sequence.
+
+### Feedback, help and completion
+
+Score one miss when a leaf first folds after an oar stroke, including a stroke on that frame. A leaf that folds while she only watches gets a quiet rustle with no miss. Later rowing on that trip leaves the recorded outcome alone. A miss plays the gentle boing and names the opening (“Open water is on the left. Try your right oar next time”). Every trip finishes at its jetty, even with a leaf contact or no strokes.
+
+After two misses, each remaining trip starts with the opening traced and the steering oar glowing, plus “Try this oar to go around.” Count one hint per trip that presents this help. The oar remains hers to tap. The ordinary how-to card can replay the explanation without starting a trip. Docking for the fourth time and tapping the finish arrow calls `ctx.finish({ misses, hints })` once for one sticker. Replay starts the same four trips and clears the tally.
+
+### Build and proof
+
+Implement authored trip data and swept contact in `logic.ts` with the existing fixed step, and keep feedback and art in the scene. Use the built layout, pentatonic strokes and device-speech voice prefix. Add a level-4 how-to card and a ghost-finger run. The finger can clear every pad by tapping the named oar at 0.4, 1.2 and 2.0 seconds after departure, then tap the dock arrows.
+
+The definition probe used the shipped fixed step with the full-width berth and level-3 current. It checked 60 three-stroke schedules (first taps at 0, 0.3, 0.6, 0.9 and 1.2 seconds, at 0.6, 0.8 and 1.0-second intervals) and eight watch/toward-pad schedules. The clean paths cleared the ripple by at least 20 river units. Watch and toward-pad routes touched the leaf and still docked. The build tests should also prove mirrored outcomes, tangency, one contact per trip, late-stroke and bank-bump accounting, two misses followed by two hints, and no interference with levels 1–3.
+
+Use the new-interaction tier. Filter the Row Together browser play to preschool level 4 and cover a clean pass on each side, two contacts, the two assisted trips and one sticker. Include one portrait screenshot, the level-4 ghost finger, and layout assertions for the dock arrow, two oars and unobstructed leaf at upright, short captioned and sideways views. Verify that waiting at a dock keeps the next trip still.
+
+## Follow the picture (pre-K level 5)
+
+**Built** (level 5, [PR #2931](https://github.com/rjdunlap/neo/pull/2931); [verification entry](../verification/2026-12-07-row-together-level-5-follow-the-picture.md); shipped rules on the [game page](../games/row-together.md)). Deliberate deviations from the spec below: the picture board stands on a post on the island where the river splits, not on the start dock, because a 120-unit board below the raft collides with the two 200-unit oar pads on phones (the basket also carries a small picture tag; board 96 and signs 104 scene units); the four picture names are device speech passed as plain slot text, not separate voice lines; and the signs sit beside the friend on each jetty rather than held up by it. Spec as defined 2026-12-07: the pre-K rung the later proposals named: the river splits around a sandy island into two channels, each ending at its own jetty with a picture sign, and a picture board on the start dock says which jetty gets the basket. It takes the matching step from [Mail Carrier](../games/mail-carrier.md)'s picture map (level 10's tool on the letter, level 6's sign key): look at a picture, find the sign that matches, go there. The new thinking over *Row to the jetty* is that the clue is a picture to match, not a friend she can see, so she has to look at the board and both signs before choosing an oar. The school counted load, the loop and the couch's Raft Delivery stay later.
+
+**Bands:** add `prek: { min: 4, max: 5 }`; lap, toddler and preschool keep their windows. The ID is 5, the next free one, and `describeLevel(5)` is "Follow the picture". Adding the `prek` band puts the game on Bubble Beach's pre-K page, so the build reruns the lands test (every land page fits one screen at every band).
+
+### The fork and the island
+
+Use level 3's steering physics unchanged: no sideways pull, no pet oar, both pads hers, a grown-up may point or say "Row this way" while she chooses. Add an island to `step` itself, not as a clamp after it:
+
+- **The nose** is at y **300**. On the first frame the raft's centre reaches it, the raft takes a **channel**: the side its centre is on. A centre within **5** of the middle (a trip she only watched, or both oars dipped at once) is carried by the current into the **picture's channel**.
+- **The island's wall** runs from the nose to its tip at y **440**. On the raft's channel side, its centre is kept at least `min(150, 2·(y − 300))` from the middle, so the wall widens from the nose and is full width from y 375. The wall behaves like the outer banks: the raft stops sideways, its heading turns 6° back toward its channel, and a soft squish plays at most once a second (the existing `bump` flag). A raft in either channel can never cross to the other.
+- **The pool** from the tip (y 440) to the far end (y 500) is open water. The two jetties are level 3's berths, centred at x ±170 and 220 wide. The picture's jetty is the trip's `berth`. A raft that came down the picture's channel always arrives inside its berth: from x 150–210 it cannot travel more than about 35 sideways in the last 60 units. A raft from the other channel arrives at the other jetty and **drifts along the end of the pool**, below the island's tip, to the picture's jetty at level 3's 120 units a second. Strokes do nothing while it drifts, and the river still delivers the basket.
+- **Drawing.** The island is a sandbar with a few reeds, drawn 90 inside the wall (the raft is 180 wide), so the raft visibly slides along its beach. Its tip stops short of the jetties, leaving the pool in view.
+
+### The pictures and the four trips
+
+Four beach pictures, drawn with the existing `src/art/shore.ts` helpers in `palette.ts` colours: **star** (`star`), **shell** (`shell`), **crab** (`crab`) and **feather** (`feather`). The crab carries a whelk shell, so the crab and the shell are never on the same trip. `pail` is not used, because it has a star painted on it.
+
+- **The picture board** stands on the start dock, centred below the raft so it points to neither side. It is about 120 scene units across, which is about 100 on screen at the smallest upright scale. The same picture hangs as a small tag on the basket, so it rides along. Neither is a tap target.
+- **The signs** stand on posts at both jetties, each about 110 scene units across and held up by the friend waiting there. **A friend waits on both jetties**, so a waiting friend never gives the answer away. Duck and Bunny change sides between trips, independently of the picture's side.
+- **Four authored trips, in order.** No side comes up three times running, and the sides do not simply alternate:
+
+| Trip | Board | Left jetty | Right jetty | Picture's side | Steering oar |
+| --- | --- | --- | --- | --- | --- |
+| 1 | shell | star (Duck) | shell (Bunny) | right | left |
+| 2 | crab | crab (Bunny) | feather (Duck) | left | right |
+| 3 | star | star (Duck) | shell (Bunny) | left | right |
+| 4 | feather | crab (Bunny) | feather (Duck) | right | left |
+
+Trips 1 and 3 show the same pair of signs with a different picture, so the board has to be read each time. The friend at the picture's jetty goes Bunny, Bunny, Duck, Duck, while the side goes right, left, left, right.
+
+- **A mirrored round.** At the start of each round, `ctx.rng` decides once, with even chances, whether to mirror all four trips left to right. Mirroring swaps the signs, the friends and the sides, as Mail Carrier mirrors its woods map. A replay therefore keeps the authored pairs without becoming a memorised left-right sequence. `newTrip` takes the trip index and the round's mirror flag, and `farSide(trip)` already gives the steering oar from `berth`.
+
+### First round, voice and the dock
+
+- **Trip 1.** The raft waits on the dock. The pet points to the board, then to each sign in turn: "The river splits! Here's a shell. Which sign has a shell?" Then comes the trip instruction, `ctx.instruct`: "Take the shell to the shell sign!" The instruction names the picture and **never the side**. Level 3's "Bunny is over on the left!" would give the answer away here. The raft sets off when the instruction ends, through level 4's departure sequence. The trip-1 pointing is an introduction, not scored help.
+- **Later trips** start from level 4's dock arrow. After each delivery the friend takes the basket and waves, and the 124-unit arrow waits in the river until she taps it. The next trip waits too. Its board and signs are already showing while the arrow waits, so there is time to look. The pet then gives that trip's instruction and the raft sets off.
+- **Voice lines** go under the existing `row-together.*` prefix (device speech, no clip render). `fork-intro` is "The river splits! Here's a {picture}. Which sign has a {picture}?". `fork-instruct` is "Take the {picture} to the {picture} sign!". `fork-wrong` is "That way goes to the {other} sign. The {picture} sign is on the {side}. To go {side}, row on the {oar}." `fork-glow` is "Find the {picture} sign. Try this oar!". Add the four picture names as lines too. Then run `node scripts/content-barrels.mjs`.
+
+### The wrong way, help and finishing
+
+- **A miss** is the raft taking the other channel at the nose **after at least one stroke**, counted once per trip on that frame. The gentle response comes straight away, at the nose, not at the far end. It is the boing and `fork-wrong`, which names the other sign, the picture's side and the oar. At the other jetty the friend shakes the sign gently with two soft pentatonic notes and no speech. Then the raft drifts below the island's tip to the picture's jetty, and that friend takes the basket. A trip she only watched, or rowed only after the nose, takes the picture's channel and is never a miss. Strokes after the nose never change a trip's result.
+- **Rowing both oars.** Both oars dipped on the same frame keep the raft in the middle, and the current takes it down the picture's channel. Pairs even 0.05 s apart leave the dead zone and act as a small turn away from the first oar, as they do at level 3, where rowing both alternately ends outside the berth. They take that channel like any other turn.
+- **After two misses**, each later trip starts with help. The board and the matching sign pulse together, a dotted line traces into the picture's channel, and the steering oar glows with level 3's pointing hand while the pet says `fork-glow`. Each trip that starts with this help counts as **one hint**. She still rows herself.
+- **Finish.** After the fourth delivery and the arrow tap, `ctx.finish({ misses, hints })` is called once for one sticker, assisted play included. A replay restarts the four trips (with a fresh mirror flag) and clears the tally.
+- **How-to card** (`howto.ts`, `{ from: 5, to: 5 }`). The goal stays the same. Steps: "Look at the picture on the dock", "Find the sign with the same picture", "Row on the other side to turn toward it". Note: "Four trips. Taking the other channel after rowing counts as a miss, and the raft still drifts round to the right jetty. After two, each later trip starts with the sign and oar glowing, which counts as a hint." The card's pictures are drawn, so it needs no reading.
+- **Ghost finger.** `autotouch()` at level 5 taps `farSide`'s pad at 0.5, 1.3 and 2.1 seconds after departure, then the dock arrow. It never demonstrates a miss.
+
+### Sampled estimates
+
+From a throwaway script that ran the shipped `step` (level 3's physics, picture's berth) with this island added. The build's rule tests replace these figures.
+
+- **Watching:** the raft reaches the nose at x 0 after 6.0 s, takes the picture's channel and docks in about 10.0 s.
+- **One stroke** moves the raft at most about 17.6 sideways by the nose. A stroke made by 3 s after departure leaves it at least 15.9 from the middle (three times the 5-unit dead zone), so it decides the channel by its side. Strokes after about 5.4 s land inside the dead zone and fall to the picture's channel.
+- **The steering oar:** 99 of 99 schedules took the picture's channel and docked directly, on both sides. These were one to three strokes on the far side, first at 0 to 5 s, 0.6 to 1.0 s apart. The slowest arrived after 9.3 s.
+- **The other oar:** 30 of 30 schedules took the other channel. These were one to three strokes on the near side, first at 0 to 4.5 s, 0.8 s apart.
+- **Together pairs:** for 1 to 6 pairs in either order, the largest distance from the middle at the nose was 5.3 for strokes 0.05 s apart, 10.2 for 0.1 s and 32.4 for 0.4 s. So only same-frame pairs stay in the dead zone; 0.05 s apart reaches 5.3, just past it, and looser pairs are clearer turns.
+- **2,000 random stroke patterns** per side: about half took the picture's channel. The longest trip took 7.2 s of river travel before any drift. Drifting across the pool adds at most 380 ÷ 120 ≈ 3.2 s.
+
+### Build and proof
+
+`logic.ts` needs these changes. The current code would silently do the wrong thing at level 5 without them:
+
+- `LEVELS` gains `prek`, and `TITLES` gains "Follow the picture".
+- `planFor(5)` gives four trips, as levels 3 and 4 do.
+- `FORK_TRIPS` holds the table above, and `newTrip` returns the indexed trip for level 5, mirrored or not, with `berth`, `picture` and the two `signs` with their friends. Today any level other than 3 or 4 gets a null berth.
+- `step` gains the nose commit (a `channel` in the state, plus a one-frame `forked` flag and whether she had rowed by then) and the island wall at level 5 only.
+- `outcome` gains a level 5 branch: `miss` when she had rowed and the channel is not the berth's side, otherwise `direct` or `drift` as the arrival gives. Today it returns `drift`, not `miss`, for any level but 3.
+
+The scene, board, signs, island, help and arrows live in `game.ts` and `art.ts`.
+
+**Rule tests:**
+- Determinism and mirror symmetry, as at levels 1 to 4.
+- Any single far-side stroke made by 3 s takes the picture's channel, and any single near-side stroke made by 3 s takes the other.
+- Two or three far-side strokes from the schedules above always dock directly.
+- A watched trip, and both oars dipped on the same frame, take the picture's channel with no miss.
+- The wall: the centre never crosses the middle between the nose and the tip, and a channel never changes once taken.
+- Every pattern arrives within 11.6 s of river travel plus 3.2 s of drift.
+- Accounting: one miss per trip at most, strokes after the nose never add one, and a scripted round of two misses then two helped trips records 2 misses and 2 hints.
+- The authored table: the crab and the shell are never paired, no side comes up three times running, the friend at the picture's jetty is not tied to a side, and the mirror flag swaps every side.
+- Levels 1 to 4 are unchanged.
+- In `upright.test.ts`: the board, both signs, the island and the dock arrow sit inside `view` at the upright, short captioned and sideways views. Both 200-unit oars stay clear of the river, the pet corner and the shell buttons, and the signs are not hidden behind the friends.
+
+Use the new-levels-on-an-existing-interaction tier, plus the build line's filtered play: Row Together's browser play filtered to level 5, covering a clean trip on each side, two wrong channels, the two helped trips and one sticker, with one portrait screenshot and the level-5 `fingerdemo`.
 
 ## Phone playtest questions
 
-Whether two 200-unit oar pads below the river are comfortable for two people holding one phone, whether ten seconds for an untouched trip feels too slow to a grown-up, and whether a one-year-old notices the chant answering her touch are for the [phone playtest](../OBSERVATIONS.md).
+Whether two 200-unit oar pads below the river are comfortable for two people holding one phone, whether ten seconds for an untouched trip feels too slow to a grown-up, whether a one-year-old notices the chant answering her touch, whether the 124-unit dock arrow reads as "go on" to a preschooler, and whether the dock's picture board and the jetty signs are easy to match at phone size are for the [phone playtest](../OBSERVATIONS.md).

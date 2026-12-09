@@ -84,7 +84,7 @@ New interaction (the line rule is unchanged, but the lanes, post, scattered nose
 
 ## Later
 
-A second pack (another set of animals, or a living bird lined up with long-ago ones at one scale) needs its own definition and source check. A height or mass comparison is not this level: height brings back the trick question, and mass belongs to Seesaw Balance.
+A second pack of animals is [built as level 19](size-parade-second-dino-pack.md) (2026-12-05). A living bird lined up with long-ago ones at one scale is [built as level 20](size-parade-living-bird.md) (2026-12-07). A mixed line from this pack and level 19's at one scale is [built as level 21](size-parade-mixed-line.md) (2026-12-09). A height or mass comparison is not this level: height brings back the trick question, and mass belongs to Seesaw Balance.
 
 ## As built (2026-12-01)
 

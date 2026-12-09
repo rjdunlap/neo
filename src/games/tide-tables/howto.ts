@@ -11,7 +11,17 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Six times and a shell walk: it needs water lower than at the time before. The picnic goes between the boat and the shells.',
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'Choose Gull Point or Reed Bay above the height columns, then fit the three jobs and the picnic order at that harbor.',
+    },
+    {
+      from: 5,
+      text: "Compare the Last week and Today columns. Last week's plan is on the board: swap or move two jobs so it fits today.",
     },
   ],
   finish: 'Tap Check when every job has a time. The keeper works through a fitting plan in time order.',

@@ -348,9 +348,9 @@ describe('Jar Clues hints', () => {
           for (let j = 0; j < rng.int(0, 12); j++) m = toggled(m, rng.int(1, 60));
           let steps = 0;
           for (let h = hint(b, k, m); h; h = hint(b, k, m)) {
-            const wrongRowsBefore = new Set(wrongNumbers(b, k, m).map(rowOf));
+            const wrongRowsBefore = new Set(wrongNumbers(b, k, m).map((n) => rowOf(n)));
             const next = follow(b, k, m, h);
-            const wrongRowsAfter = new Set(wrongNumbers(b, k, next).map(rowOf));
+            const wrongRowsAfter = new Set(wrongNumbers(b, k, next).map((n) => rowOf(n)));
             expect(wrongRowsAfter.has(h.row)).toBe(false);
             expect(wrongRowsAfter.size).toBe(wrongRowsBefore.size - 1);
             // Other rows are left as they were.
@@ -380,10 +380,19 @@ describe('Jar Clues guess and last choice', () => {
 });
 
 describe('Jar Clues levels', () => {
-  it('has levels 1–4, the ten line at 1–2 and a plain jar at 3–4', () => {
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4]);
-    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false]);
-    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5]);
+  it('has levels 1–6, the ten line at 1–2 and 5, a plain jar at 3–4 and the half mark at 6', () => {
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true, false]);
+    expect(PLANS.map((p) => p.halfMark)).toEqual([false, false, false, false, false, true]);
+    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2, 4]);
+    expect(PLANS.map((p) => [p.top, p.across])).toEqual([
+      [60, 10],
+      [60, 10],
+      [60, 10],
+      [60, 10],
+      [30, 5],
+      [60, 10],
+    ]);
   });
 });
 
@@ -419,12 +428,12 @@ describe('Jar Clues ghost finger', () => {
   it('sweeps only numbers its stroke makes right, and reaches the board that holds at every clue', () => {
     for (const level of PLANS.map((p) => p.level))
       for (const b of boards(level, 40, 12000)) {
-        let m = fresh();
+        let m = fresh(planFor(level).top);
         for (let k = 1; k <= b.clues.length; k++) {
           let strokes = 0;
           for (let run = sweepRun(b, k, m); run; run = sweepRun(b, k, m)) {
             const crossed = !m[run[0] - 1];
-            const ok = new Set(allowedBy(b.clues.slice(0, k)));
+            const ok = new Set(allowedBy(b.clues.slice(0, k), planFor(level).top));
             for (const n of run) expect(!ok.has(n)).toBe(crossed);
             for (const n of run) m = toggled(m, n, crossed);
             expect(++strokes).toBeLessThan(40);

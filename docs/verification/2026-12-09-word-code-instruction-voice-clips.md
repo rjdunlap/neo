@@ -1,0 +1,5 @@
+# 2026-12-09 — Word Code instruction voice clips (PR #3033)
+
+**Changed:** `wclittle` (level 5, *Three pictures*) and `wordsix` (level 4, *Six-letter words*) added to the rendered `PREFIXES` in `scripts/voice-clips/clips.mjs`; their two slot-free instruction lines rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings; about 9 and 10 seconds) and committed with `src/content/voice-clips.json` (7771 entries; 2 added, none deleted). The slotted `wclittle.letter` and `wclittle.spell` stay on device speech. The [game page](../games/word-code.md) and the two comments in `src/games/word-code/voice.ts` that said these lines used device speech are updated. Next ten line 3379 removed.
+**Ran:** `npm run typecheck`, `npm run format:check`, ESLint on the changed files, `node scripts/content-barrels.mjs` (current), `npm run game-docs`, vitest on `scripts/voice-clips`, `src/content` and `src/games/word-code`, `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** browser play (no game code changed; the clips play through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clips on a phone.

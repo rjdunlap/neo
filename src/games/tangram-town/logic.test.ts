@@ -161,6 +161,7 @@ it('level pools match the level: fewer pieces low down, a complementary pair at 
     true,
     true,
     true,
+    false,
   ]);
 });
 it('a piece dropped on any slot goes to a slot of its own shape and turn, so every slot can be filled in any order', () => {

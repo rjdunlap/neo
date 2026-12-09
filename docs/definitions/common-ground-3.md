@@ -110,4 +110,4 @@ New interaction on an existing game: typecheck, rule tests, the lands and regist
 1. **Grown-up start.** Default: `grownup` plays level 3 only. If a 13-and-up player finds a 2×3 board too thin, a larger floor is a separate later definition, not a change here.
 2. **The clash rule.** Default: `clash` is shown but not a miss. If it is seen as hiding a real error, count it; the rule tests change only the accounting line.
 3. **Wish marks.** Default: a star on a served wish and a neutral "not this time" otherwise. If the neutral mark still reads as a loss, hide wish marks until *Keep this plan*.
-4. **Later cases.** Separating a character's assumption from a confirmed requirement, and a genuinely infeasible case where the valid ending is adding a space or a separate scene, are the study's later sessions; each needs its own definition.
+4. **Later cases.** Separating a character's assumption from a confirmed requirement is defined in [level 5, *Guess or ask*](common-ground-5.md); a genuinely infeasible case where the valid ending is adding a space or a separate scene stays its own later definition.

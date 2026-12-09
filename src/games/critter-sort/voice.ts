@@ -123,6 +123,19 @@ export const VOICE = {
   ],
   'sortwhich.done': ['You picked the critters that told the rules apart!'],
 
+  // Whose seeds? (level 17): sort by looks, then the seed packets tell which look-alike grew from the big plant.
+  'sortseed.sort': [
+    "Match the big plant's leaves and petals. If a plant matches both signs, put it in the middle.",
+  ],
+  'sortseed.match': ['These two plants match both signs.'],
+  'sortseed.big': ['This packet shows seeds from the big plant.'],
+  'sortseed.neighbour': ['This one shows seeds from its neighbour.'],
+  'sortseed.tap': [
+    "One packet shows the big plant. The other shows its neighbour. Tap the little plant that grew from the big plant's seeds.",
+  ],
+  'sortseed.wrong': ["That packet shows the neighbour's seeds. Look for the big plant on the packet."],
+  'sortseed.yes': ['Both plants looked alike. The packets showed whose seeds they grew from.'],
+
   // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
   'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
   'sortlesson.in': ['Is the {who} {rule}? Yes! In the hoop.'],

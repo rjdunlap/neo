@@ -13,6 +13,7 @@ import { VOICE as bounceBackVoice } from '../games/bounce-back/voice.ts';
 import { VOICE as bouncyLaunchVoice } from '../games/bouncy-launch/voice.ts';
 import { VOICE as boxBalanceVoice } from '../games/box-balance/voice.ts';
 import { VOICE as brainBreakVoice } from '../games/brain-break/voice.ts';
+import { VOICE as bubbleCannonVoice } from '../games/bubble-cannon/voice.ts';
 import { VOICE as bubblePopVoice } from '../games/bubble-pop/voice.ts';
 import { VOICE as bugBuilderVoice } from '../games/bug-builder/voice.ts';
 import { VOICE as bumperGardenVoice } from '../games/bumper-garden/voice.ts';
@@ -201,6 +202,7 @@ import { VOICE as thoughtBubblesVoice } from '../games/thought-bubbles/voice.ts'
 import { VOICE as tideLineVoice } from '../games/tide-line/voice.ts';
 import { VOICE as tideTablesVoice } from '../games/tide-tables/voice.ts';
 import { VOICE as tilePairsVoice } from '../games/tile-pairs/voice.ts';
+import { VOICE as timeZoomVoice } from '../games/time-zoom/voice.ts';
 import { VOICE as timelineTrailVoice } from '../games/timeline-trail/voice.ts';
 import { VOICE as toyDrawerVoice } from '../games/toy-drawer/voice.ts';
 import { VOICE as trackwayTalesVoice } from '../games/trackway-tales/voice.ts';
@@ -227,6 +229,7 @@ import { VOICE as wordStackVoice } from '../games/word-stack/voice.ts';
 import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
+import { VOICE as zoomWalkVoice } from '../games/zoom-walk/voice.ts';
 // END game imports
 
 /**
@@ -749,6 +752,7 @@ export const SCRIPT = {
   ...bouncyLaunchVoice,
   ...boxBalanceVoice,
   ...brainBreakVoice,
+  ...bubbleCannonVoice,
   ...bubblePopVoice,
   ...bugBuilderVoice,
   ...bumperGardenVoice,
@@ -937,6 +941,7 @@ export const SCRIPT = {
   ...tideLineVoice,
   ...tideTablesVoice,
   ...tilePairsVoice,
+  ...timeZoomVoice,
   ...timelineTrailVoice,
   ...toyDrawerVoice,
   ...trackwayTalesVoice,
@@ -963,6 +968,7 @@ export const SCRIPT = {
   ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
+  ...zoomWalkVoice,
   // END game entries
 } satisfies Record<string, string[]>;
 

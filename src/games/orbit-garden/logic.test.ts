@@ -4,19 +4,27 @@ import {
   type Dir,
   EDGE_R,
   flight,
+  flightSpeed,
   formulaR,
-  HOOP_HALF,
   hintFor,
+  hintSpeed,
+  HOOP_HALF,
   HOOP_HALF_3,
+  HOOP_HALF_4,
   judge,
+  judgeSpeed,
   makeRound,
   passHoop,
   pointAt,
   radiusAt,
   SPEED,
+  speedBand,
   startEnergy,
   type Toss,
   TOSSES,
+  V_MAX,
+  V_MIN,
+  V_START,
   WORLD_R,
 } from './logic';
 
@@ -127,7 +135,7 @@ describe('Orbit Garden gardens', () => {
       expect(round.gardens.map((g) => g.target).sort()).toEqual(['dip', 'middleDip', 'round'].sort());
       for (const g of round.gardens) {
         seen.add(`${round.dir}:${g.target}:${Math.round(rad(g.hoops[0].theta))}`);
-        expect(g.hoops[0].r).toBeCloseTo(formulaR(SPEED[g.target], g.hoops[0].theta), 12);
+        expect(g.hoops[0].r).toBeCloseTo(formulaR(SPEED[g.target!], g.hoops[0].theta), 12);
         const through = round.tosses.filter((t) => judge(g, t, round.dir) === 'through');
         expect(through).toEqual([g.target]);
         expect(judge(g, hintFor(g), round.dir)).toBe('through');
@@ -136,7 +144,7 @@ describe('Orbit Garden gardens', () => {
           const r = radiusAt(flight(t, round.dir), g.hoops[0].theta)!;
           expect(Math.abs(r - g.hoops[0].r)).toBeGreaterThan(2 * HOOP_HALF);
           // A softer toss dips inside the hoop; a harder one passes wide of it.
-          expect(judge(g, t, round.dir)).toBe(SPEED[t] < SPEED[g.target] ? 'inside' : 'wide');
+          expect(judge(g, t, round.dir)).toBe(SPEED[t] < SPEED[g.target!] ? 'inside' : 'wide');
         }
       }
     }
@@ -234,11 +242,94 @@ describe('Orbit Garden level 3, two hoops on one trail', () => {
           if (t === g.target) continue;
           const each = g.hoops.map((h) => passHoop(flight(t, round.dir), h)).filter((e) => e !== 'through');
           expect(new Set(each).size).toBe(1);
-          const softer = SPEED[t] < SPEED[g.target];
+          const softer = SPEED[t] < SPEED[g.target!];
           expect(each[0]).toBe(softer ? 'inside' : 'wide');
           const result = judge(g, t, round.dir);
           const one = each.length === 1;
           expect(result).toBe(softer ? (one ? 'oneInside' : 'inside') : one ? 'oneWide' : 'wide');
         }
+  });
+});
+
+describe('Orbit Garden level 4, continuous speed slider', () => {
+  const speeds101 = Array.from({ length: 101 }, (_, i) => (50 + i) / 100);
+  const regimes: [number, number][] = [
+    [0.72, 0.78],
+    [0.85, 0.92],
+    [1.0, 1.04],
+  ];
+  const angles4 = [120, 150, 180, 210, 240];
+
+  it('all 101 speeds 0.50..1.50 match endings at 2000 and 4000 steps with zero limits and low energy drift', () => {
+    expect(V_MIN).toBe(0.5);
+    expect(V_MAX).toBe(1.5);
+    for (const v of speeds101) {
+      const f2 = flightSpeed(v, 1, 2000);
+      const f4 = flightSpeed(v, 1, 4000);
+      const expected = v <= 0.63 ? 'landed' : v <= 1.08 ? 'round' : 'away';
+      expect(f2.ending).toBe(expected);
+      expect(f4.ending).toBe(expected);
+      expect(f2.drift).toBeLessThan(1e-3);
+      expect(f4.drift).toBeLessThan(1e-3);
+    }
+  });
+
+  it('every (targetV, angle) across 3 regimes × 5 angles has a contiguous speedBand >= 3 ticks matching at 2000 and 4000 steps', () => {
+    for (const v of regimes.flat()) {
+      for (const a of angles4) {
+        const theta = deg(a);
+        const hoop = { theta, r: formulaR(v, theta), half: HOOP_HALF_4 };
+        const b2 = speedBand(hoop, 1, 2000);
+        const b4 = speedBand(hoop, 1, 4000);
+        expect(b2.speeds).toEqual(b4.speeds);
+        expect(b2.speeds.length).toBeGreaterThanOrEqual(3);
+        expect(b2.speeds).toContain(v);
+        // Contiguous at 0.01 step.
+        for (let i = 1; i < b2.speeds.length; i++) {
+          expect(Math.round((b2.speeds[i] - b2.speeds[i - 1]) * 100)).toBe(1);
+        }
+      }
+    }
+  });
+
+  it('across 120 seeds: 3 gardens from distinct regimes and angles, disjoint passing bands, hintSpeed passes, V_START misses', () => {
+    const seenSpeeds = new Set<number>();
+    const seenAngles = new Set<number>();
+    for (let seed = 0; seed < 120; seed++) {
+      const round = makeRound(4, new Rng(seed));
+      expect(round.level).toBe(4);
+      expect(round.tosses).toEqual([]);
+      expect(round.gardens).toHaveLength(3);
+      const usedRegimes = new Set<number>();
+      const usedAngles = new Set<number>();
+      const bands: ReturnType<typeof speedBand>[] = [];
+      for (const g of round.gardens) {
+        expect(g.hoops).toHaveLength(1);
+        expect(g.hoops[0].half).toBe(HOOP_HALF_4);
+        const target = hintSpeed(g);
+        seenSpeeds.add(target);
+        const rIdx = regimes.findIndex((pair) => pair.includes(target));
+        expect(rIdx).toBeGreaterThanOrEqual(0);
+        usedRegimes.add(rIdx);
+        const aDeg = Math.round(rad(g.hoops[0].theta));
+        seenAngles.add(aDeg);
+        usedAngles.add(aDeg);
+        expect(judgeSpeed(g, target, round.dir)).toBe('through');
+        expect(judgeSpeed(g, V_START, round.dir)).toBe('landed');
+        const band = speedBand(g.hoops[0], round.dir);
+        expect(band.speeds).toContain(target);
+        expect(band.speeds).not.toContain(V_START);
+        bands.push(band);
+      }
+      expect(usedRegimes.size).toBe(3);
+      expect(usedAngles.size).toBe(3);
+      for (let i = 0; i < bands.length; i++) {
+        for (let j = i + 1; j < bands.length; j++) {
+          expect(bands[i].max < bands[j].min || bands[j].max < bands[i].min).toBe(true);
+        }
+      }
+    }
+    expect(seenSpeeds.size).toBe(6);
+    expect(seenAngles.size).toBe(5);
   });
 });

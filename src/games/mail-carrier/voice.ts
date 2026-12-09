@@ -15,6 +15,15 @@ export const VOICE = {
   ],
   'mail.clue-wrong': ['That is the {sign} house. Listen to Hazel’s clue again.'],
   'mail.clue-hint': ['Hazel means the {sign} house. Look for its glowing sign.'],
+  // The pet's lesson at level 11 (odd and even sides, counting by twos): device speech until `mclesson` is rendered.
+  'mclesson.odd': [
+    'Look along the top side. It starts at {n} and counts up by twos, skipping one each time. Those are the odd numbers.',
+  ],
+  'mclesson.even': ['The bottom side starts at {n} and counts up by twos too. Those are the even numbers.'],
+  'mclesson.find': [
+    'This letter says {n}. {n} is {side}, so it lives on the {where} side. I count along that side by twos.',
+  ],
+  'mclesson.you': ['Now you finish: which house is number {n}? Post the letter there!'],
   'mail.side-for': [
     'Odd numbers live on the upper side of the street. Even numbers live on the lower side. Both sides count up as you go right. Where does {n} go?',
   ],

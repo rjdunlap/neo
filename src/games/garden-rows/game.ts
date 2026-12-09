@@ -105,7 +105,8 @@ class GardenRows implements Game {
           )
         : null;
     if (this.bee) {
-      this.sampleSide = ctx.demo ? 0 : null;
+      // The 4 by 4 bed has no sample strip: she met it at level 11.
+      this.sampleSide = ctx.demo && this.plan.size === 3 ? 0 : null;
       this.askForHint = () => this.showBeeHint();
       this.hintLabel = 'Show a hint';
     }
@@ -170,7 +171,7 @@ class GardenRows implements Game {
 
   resize(v: View) {
     this.view = v;
-    const L = this.bee ? beeLayout(v) : gardenLayout(v, this.plan);
+    const L = this.bee ? beeLayout(v, this.plan.size) : gardenLayout(v, this.plan);
     this.bee?.place(v, this.sampleSide);
     this.board.position.set(L.board.x, L.board.y);
     this.packets.children
@@ -340,7 +341,7 @@ class GardenRows implements Game {
       if (p.children.length > 1) p.removeChildren(1).forEach((old) => old.destroy({ children: true }));
       if (this.bee) {
         const stem = new Graphics();
-        drawHeight(stem, 0, 35, f, 1, 0.92);
+        drawHeight(stem, 0, 35, f, 1, 0.92, this.plan.size);
         p.addChild(stem);
       } else p.addChild(flowerArt(puzzle.kinds[f], PACKET * 1.25));
     });
@@ -385,7 +386,7 @@ class GardenRows implements Game {
     const node = this.bee ? new Container() : flowerArt(this.kind(flower), CELL * 0.82);
     if (this.bee) {
       const stem = new Graphics();
-      drawHeight(stem, 0, 38, flower, 1, 0.93);
+      drawHeight(stem, 0, 38, flower, 1, 0.93, this.plan.size);
       node.addChild(stem);
     }
     node.position.set(c * CELL + CELL / 2, r * CELL + CELL / 2);
@@ -663,8 +664,12 @@ class GardenRows implements Game {
       case 'three':
         void this.ctx.say('rows.bee-three', { flower });
         break;
+      case 'four':
+        void this.ctx.say('rows.bee-four', { flower });
+        break;
       case 'one':
-        void this.ctx.say('rows.bee-one');
+        if (this.plan.size === 4) void this.ctx.say('rows.bee-one-giant', { flower: 'giant' });
+        else void this.ctx.say('rows.bee-one');
         break;
       case 'missing-row':
       case 'missing-column':

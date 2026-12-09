@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
-import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import { captionPlace } from '../../ui/caption-layout';
+import { uprightProblems, UPRIGHT_SCREENS, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { HOW_TO } from './howto';
 import { safariLayout, STAMPS, WINDOWS, type Box } from './logic';
 import { VOICE } from './voice';
@@ -18,7 +19,7 @@ const sideways = {
 function targets(
   fix: boolean,
   l: NonNullable<ReturnType<typeof safariLayout>>,
-  sidewaysPhase?: 'look' | 'stamp',
+  sidewaysPhase?: 'look' | 'stamp' | 'twice',
 ) {
   const out: Target[] = l.cards.map((c, i) => t(`card ${i}`, c));
   if (fix) return [...out, ...l.chips.map((c, i) => t(`chip ${i}`, c))];
@@ -39,7 +40,7 @@ describe.each(Object.entries(upright))('Sample Safari upright on %s', (_, v) => 
 });
 
 describe.each(Object.entries(sideways))('Sample Safari sideways on %s', (_, v) => {
-  it.each(['look', 'stamp', 'fix'] as const)(
+  it.each(['look', 'stamp', 'twice', 'fix'] as const)(
     '%s: every target fits, apart, clear of Home and the guide',
     (phase) => {
       const fix = phase === 'fix';
@@ -50,6 +51,30 @@ describe.each(Object.entries(sideways))('Sample Safari sideways on %s', (_, v) =
     },
   );
 });
+
+describe.each(Object.entries({ ...UPRIGHT_SCREENS, ...sideways }))(
+  'Sample Safari with caption on %s',
+  (_, raw) => {
+    it.each([false, true])(
+      'fix step %s: every target is at least 100 units, apart, in view and clear of chrome',
+      (fix) => {
+        const caption = captionPlace(raw, true);
+        const v = caption.game;
+        const l = safariLayout(v, fix);
+        expect(l).not.toBeNull();
+        const t = l!.upright ? targets(fix, l!) : targets(fix, l!, fix ? undefined : 'look');
+        expect(uprightProblems(v, t)).toEqual([]);
+        if (!l!.upright && !fix) {
+          expect(uprightProblems(v, targets(false, l!, 'stamp'))).toEqual([]);
+        }
+        if (v.upright && caption.mode === 'bubble' && caption.band) {
+          const bottom = Math.max(...t.map((b) => b.y + b.h / 2));
+          expect(bottom).toBeLessThanOrEqual(caption.band.y);
+        }
+      },
+    );
+  },
+);
 
 describe('Sample Safari words', () => {
   it('no line uses chance words', () => {
@@ -62,6 +87,57 @@ describe('Sample Safari words', () => {
   });
   it('how-to steps sit inside the school window', () => {
     for (const s of HOW_TO.steps)
-      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 3) <= 3).toBe(true);
+      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 6) <= 6).toBe(true);
+  });
+  it('level 4 has its how-to step, description and new lines', async () => {
+    const { describeLevel, LEVELS } = await import('./logic');
+    expect(LEVELS.school).toEqual({ min: 1, max: 6 });
+    expect(describeLevel(4)).toMatch(/counted twice/);
+    expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 4 && s.to === 4)).toBe(true);
+    for (const id of [
+      'sample.instruct.4',
+      'sample.report.twice',
+      'sample.miss.everywhere',
+      'sample.twice.ask',
+      'sample.twice.offpath',
+      'sample.twice.othermark',
+      'sample.twice.found',
+      'sample.done.twice',
+    ])
+      expect(VOICE).toHaveProperty(id);
+  });
+  it('level 5 has its how-to step, description and new lines, none sounding like chance', async () => {
+    const { describeLevel } = await import('./logic');
+    expect(describeLevel(5)).toMatch(/turns out true/);
+    expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 5 && s.to === 5)).toBe(true);
+    for (const id of [
+      'sample.instruct.5',
+      'sample.report.path',
+      'sample.miss.path',
+      'sample.miss.notyet',
+      'sample.miss.half',
+      'sample.miss.seenall',
+      'sample.done.right',
+    ] as const) {
+      expect(VOICE).toHaveProperty(id);
+      for (const line of VOICE[id]) expect(line, id).not.toMatch(/\b(lucky|guess|happened to)\b/i);
+    }
+  });
+  it('level 6 has its how-to step, description and new lines, none sounding like chance', async () => {
+    const { describeLevel } = await import('./logic');
+    expect(describeLevel(6)).toMatch(/look again once the whole side shows/);
+    expect(HOW_TO.steps.some((s) => typeof s !== 'string' && s.from === 6 && s.to === 6)).toBe(true);
+    for (const id of [
+      'sample.instruct.6',
+      'sample.report.branch',
+      'sample.miss.branch',
+      'sample.cant.branch',
+      'sample.branch.gone',
+      'sample.miss.hidtwo',
+      'sample.done.window',
+    ] as const) {
+      expect(VOICE).toHaveProperty(id);
+      for (const line of VOICE[id]) expect(line, id).not.toMatch(/\b(probably|likely|chance|random)\b/i);
+    }
   });
 });

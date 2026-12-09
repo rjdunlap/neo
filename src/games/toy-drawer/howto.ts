@@ -9,7 +9,22 @@ export const HOW_TO: GameHowTo = {
     { from: 3, text: 'To turn a toy, tap it and then tap the round arrow. Tall toys can lie down.' },
     {
       from: 4,
+      to: 4,
       text: 'Some toys start in the drawer and one waits in the tray. Drag a toy out, move it, then fit the newcomer. Start over brings back the first arrangement.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Some drawers have a box or a wall built in. Fit the toys around it; it never moves.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'The rain boot is shaped like an L. Turn it to face any of four ways, and tuck another toy into its corner.',
+    },
+    {
+      from: 7,
+      text: "Two rain boots, each shaped like an L, make two corners. Turn them any of four ways; a boot can even tuck into the other boot's corner.",
     },
   ],
   finish: 'When every toy is in, tap the green check to close the drawer.',

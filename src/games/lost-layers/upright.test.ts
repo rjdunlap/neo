@@ -11,7 +11,10 @@ import {
   LENS_R,
   LOOK_H,
   LOOK_W,
+  petCorner,
+  type Rect,
   ROW_H,
+  shellButtons,
   ROWS,
   SLOT_H,
   SLOT_W,
@@ -23,7 +26,7 @@ import {
  * pieces a finger carries), It fits and Can't tell, the two story cards, and on level 2 the three look cards and the slot.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
-const levels = [1, 2];
+const levels = [1, 2, 3];
 
 const box = (what: string, p: { x: number; y: number }, w: number, h: number): Target => ({
   what,
@@ -72,6 +75,25 @@ describe.each(Object.entries(views))('Lost Layers upright on %s', (_, v) => {
     expect(L.action.y).toBeGreaterThan(L.bottom);
   });
 });
+
+it.each([...Object.entries(views), ['sideways', computeView(1024, 768, NO_INSETS)] as const])(
+  'level 3 on %s: the laid cliff fits left of Gull Cliff, clear of Home, the guide and the columns',
+  (_, v) => {
+    const L = layersLayout(v, 3);
+    const r = L.third;
+    const top = L.bottom - ROWS * ROW_H;
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.w).toBeLessThanOrEqual(L.gullX);
+    expect(r.y).toBeGreaterThanOrEqual(top);
+    expect(r.y + r.h).toBeLessThanOrEqual(L.bottom);
+    // Rows 2–5, where a laid cliff can sit, stay clear of the pet's corner and the shell buttons.
+    const rows25 = { x: r.x, y: top + ROW_H, w: r.w, h: 4 * ROW_H };
+    const apart = (a: Rect, b: Rect) =>
+      a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    for (const b of [petCorner(v), ...shellButtons(v)]) expect(apart(rows25, b)).toBe(true);
+    expect(L.coveX + COL_W).toBeLessThanOrEqual(v.w);
+  },
+);
 
 it('the sideways layout is unchanged', () => {
   const v = computeView(1024, 768, NO_INSETS);

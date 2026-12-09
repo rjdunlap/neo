@@ -7,11 +7,24 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { claimArt, claimWords, coverArt, critterArt, meadowArt, pawArt, stampArt, windowArt } from './art';
+import { VOICE } from './voice';
+import {
+  branchArt,
+  claimArt,
+  claimWords,
+  coverArt,
+  critterArt,
+  meadowArt,
+  pawArt,
+  stampArt,
+  windowArt,
+} from './art';
 import {
   CARDS,
   CLAIMS,
   STAMPS,
+  markOfSide,
+  pathMiss,
   WINDOWS,
   SafariRound,
   planRound,
@@ -71,8 +84,14 @@ class SampleSafari implements Game {
   private finished = false;
   private gone = false;
   private clock = 0;
+  /** Level 4: Pip's tally still holds the extra path critter (until she finds it). */
+  private tallyExtra = true;
   /** What a shown hint lights, until the next right move. */
   private hintGlow: HintTarget | null = null;
+  /** Level 6: the fallen branch across two of Pip's cards (a drawing, never a target), until the wind moves it. */
+  private branch: Container | null = null;
+  /** Level 6: the two covered cards, kept for placing the branch while it lies there and as it slides off. */
+  private readonly branchCards: number[];
 
   constructor(private readonly ctx: GameContext) {
     this.round = new SafariRound(planRound(ctx.level, ctx.rng));
@@ -115,6 +134,13 @@ class SampleSafari implements Game {
     this.glowRing.eventMode = 'none';
     this.meadow.eventMode = 'none';
     ctx.stage.addChild(this.backdrop, this.meadow, cardLayer, buttons, this.claimNode, this.glowRing);
+    this.branchCards = [...this.round.plan.covered];
+    if (this.branchCards.length) {
+      // Over the cards and under the hint glow; the cards under it keep their own tap areas.
+      this.branch = new Container();
+      this.branch.eventMode = 'none';
+      ctx.stage.addChildAt(this.branch, ctx.stage.getChildIndex(buttons));
+    }
     this.resize(ctx.view);
   }
 
@@ -133,6 +159,8 @@ class SampleSafari implements Game {
       level: this.level,
       phase: r.phase,
       claim: r.phase === 'fix' || r.phase === 'done' ? null : r.claim,
+      covered: [...r.covered],
+      twice: r.plan.twice,
       answer: r.phase === 'stamp' ? r.answer : null,
       looks: [...r.looks],
       openWindows: r.openWindows,
@@ -154,7 +182,11 @@ class SampleSafari implements Game {
     const r = this.round;
     this.busy = true;
     this.refresh();
-    if (this.level === 3) {
+    if (this.level >= 4) {
+      await this.sayReport();
+      if (this.gone) return;
+      await this.instruct();
+    } else if (this.level === 3) {
       await this.ctx.say('sample.report', { marks: r.plan.pip === 'sun' ? 'leaves' : 'stars' });
       if (this.gone) return;
       await this.instruct();
@@ -172,7 +204,43 @@ class SampleSafari implements Game {
     const plan = this.round.plan;
     if (this.level === 1) return this.ctx.instruct('sample.instruct.1', { side: PLACE[plan.windows[0]] });
     if (this.level === 3) return this.ctx.instruct('sample.instruct.3', { side: PLACE[plan.pip!] });
+    if (this.level === 4) return this.ctx.instruct('sample.instruct.4');
+    if (this.level === 5) return this.ctx.instruct('sample.instruct.5');
+    if (this.level === 6) return this.ctx.instruct('sample.instruct.6', { side: PLACE[plan.pip!] });
     return this.ctx.instruct('sample.instruct.2');
+  }
+
+  /** Pip's mark at level 4, as one and as many: what Pip counted once more on the path. */
+  private get pipMark() {
+    const pip = this.round.plan.pip;
+    const mark = markOfSide(pip === 'shade' ? 'shade' : 'sun');
+    return {
+      mark,
+      one: mark,
+      many: mark === 'leaf' ? 'leaves' : 'stars',
+      other: mark === 'leaf' ? 'star' : 'leaf',
+    };
+  }
+
+  /** Pip's whole report (levels 4–6), spoken at the start and again when the claim card is tapped. */
+  private sayReport() {
+    if (this.level === 5) return this.ctx.say('sample.report.path');
+    if (this.level === 6) {
+      const m = this.pipMark;
+      return this.ctx.say('sample.report.branch', {
+        side: PLACE[this.round.plan.pip!],
+        marks: m.many,
+        kind: this.kind,
+        mark: m.one,
+      });
+    }
+    const m = this.pipMark;
+    return this.ctx.say('sample.report.twice', { mark: m.one, marks: m.many });
+  }
+
+  /** Level 6: "sunny" or "shady", Pip's side as a word for its critters. */
+  private get kind() {
+    return this.round.plan.pip === 'shade' ? 'shady' : 'sunny';
   }
 
   private sayClaim() {
@@ -182,6 +250,7 @@ class SampleSafari implements Game {
   destroy() {
     this.gone = true;
     this.ctx.tw.kill(this.claimNode);
+    if (this.branch) this.ctx.tw.kill(this.branch);
   }
 
   // ---- taps ----
@@ -194,6 +263,7 @@ class SampleSafari implements Game {
 
   private tapCard(p: number) {
     if (this.dead) return;
+    if (this.round.phase === 'twice') return this.pickCard(p);
     this.press(this.cards[p].node);
     sfx.pop(5);
     const seen = this.round.seen.has(p);
@@ -210,7 +280,58 @@ class SampleSafari implements Game {
     if (this.dead || this.round.phase === 'fix') return;
     this.press(this.claimNode);
     sfx.bell(9, 0.2);
-    void this.sayClaim();
+    // Levels 4–6's claim card holds Pip's whole report, so tapping it repeats the report.
+    void (this.level >= 4 ? this.sayReport() : this.sayClaim());
+  }
+
+  /** Level 4's second step: the tapped card is the answer to "which critter did Pip count twice?". */
+  private pickCard(p: number) {
+    if (this.busy) return;
+    const r = this.round;
+    const out = r.pickCard(p);
+    this.press(this.cards[p].node);
+    const m = this.pipMark;
+    if (out.kind === 'wrongCard') {
+      sfx.boing();
+      void (out.why === 'offpath'
+        ? this.ctx.say('sample.twice.offpath', { mark: m.one })
+        : this.ctx.say('sample.twice.othermark', { other: m.other, mark: m.one }));
+      this.refresh();
+      return;
+    }
+    if (out.kind !== 'found') return;
+    sfx.drum(0.7);
+    this.hintGlow = null;
+    this.busy = true;
+    this.refresh();
+    this.liftExtraPaw(p);
+    this.tallyExtra = false;
+    this.buildClaim();
+    const side = PLACE[r.plan.pip ?? 'sun'];
+    void this.ctx.say('sample.twice.found', { side }).then(async () => {
+      if (this.gone) return;
+      this.toFix();
+      this.busy = false;
+      this.refresh();
+      await this.ctx.instruct('sample.fix.ask');
+    });
+  }
+
+  /** The found card shows two paw prints for a moment, then the extra one lifts away. */
+  private liftExtraPaw(p: number) {
+    const card = this.cards[p];
+    const extra = pawArt(34);
+    const base = card.paw?.position ?? { x: -40, y: -40 };
+    extra.position.set(base.x + 40, base.y);
+    card.node.addChild(extra);
+    void this.ctx.tw.wait(0.5).then(() => {
+      if (this.gone || extra.destroyed) return;
+      void this.ctx.tw
+        .to(extra, { alpha: 0, y: extra.y - 50 }, { duration: 0.5, ease: ease.outQuad })
+        .then(() => {
+          if (!extra.destroyed) extra.destroy();
+        });
+    });
   }
 
   private tapWindow(w: WindowId) {
@@ -264,12 +385,29 @@ class SampleSafari implements Game {
     if (this.dead || this.busy) return;
     const r = this.round;
     if (r.phase !== 'stamp') return void this.ctx.say('sample.look.first');
-    const before = { claim: r.claim, onlyPip: this.level === 3 && r.looks.length === 1 };
+    const before = {
+      claim: r.claim,
+      onlyPip: this.level === 3 && r.looks.length === 1,
+      looks: [...r.looks],
+      branch: r.branchDown,
+    };
     const out = r.stamp(s);
     this.press(this.stamps[s]);
     if (out.kind === 'miss') {
       sfx.boing();
-      void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
+      if (this.level === 4) void this.ctx.say(s === 'yes' ? 'sample.miss.tie' : 'sample.miss.everywhere');
+      else if (this.level === 5) {
+        // The reason names the look, never the claim's truth: an early Yes is not wrong because Pip is wrong.
+        const why = pathMiss(before.looks, s);
+        void this.ctx.say(why.line, 'side' in why ? { side: PLACE[why.side] } : undefined);
+      } else if (this.level === 6) {
+        // Like level 5, the reason names the look: an early No is not right-but-early, it is unsettled.
+        const why = r.branchMiss(s);
+        if (why.line === 'sample.miss.branch') void this.ctx.say(why.line, { kind: this.kind });
+        else if (why.line === 'sample.miss.all') void this.ctx.say(why.line, { side: this.kind });
+        else if (why.line === 'sample.miss.seen') void this.ctx.say(...this.seenLine(before.claim));
+        else void this.ctx.say(why.line);
+      } else void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
       this.refresh();
       return;
     }
@@ -278,6 +416,7 @@ class SampleSafari implements Game {
     if (out.stamp === 'cant') {
       sfx.bell(7, 0.25);
       void this.ctx.tw.wait(0.16).then(() => this.gone || sfx.bell(10, 0.25));
+      if (before.branch && !r.branchDown) return void this.windMovesBranch();
       void this.ctx.say('sample.cant.ok');
       this.refresh();
       return;
@@ -292,6 +431,12 @@ class SampleSafari implements Game {
         this.busy = false;
         this.refresh();
         await this.sayClaim();
+        return;
+      }
+      if (out.next === 'twice') {
+        this.busy = false;
+        this.refresh();
+        await this.ctx.instruct('sample.twice.ask', { marks: this.pipMark.many });
         return;
       }
       if (out.next === 'fix') {
@@ -343,7 +488,9 @@ class SampleSafari implements Game {
     this.press(this.chips[i]);
     if (out.kind === 'miss') {
       sfx.boing();
-      void this.ctx.say(...this.seenLine(r.plan.chips[i]));
+      // Level 4's false chips are both "most" claims on six and six: the fix line, then the tie as its reason.
+      if (this.level === 4) void this.ctx.say('sample.fix.wrong', { why: VOICE['sample.miss.tie'][0] });
+      else void this.ctx.say(...this.seenLine(r.plan.chips[i]));
       this.refresh();
       return;
     }
@@ -358,9 +505,70 @@ class SampleSafari implements Game {
     this.finished = true;
     this.refresh();
     const tally = { misses: this.round.misses, hints: this.round.hints };
-    void this.ctx.say('sample.done').then(() => {
+    const done: LineId =
+      this.level === 4
+        ? 'sample.done.twice'
+        : this.level === 5
+          ? 'sample.done.right'
+          : this.level === 6
+            ? 'sample.done.window'
+            : 'sample.done';
+    void this.ctx.say(done).then(() => {
       if (!this.gone) this.ctx.finish(tally);
     });
+  }
+
+  /**
+   * Level 6, after the right Can't tell yet: the wind rolls the branch off the meadow's outer edge with a soft whoosh,
+   * and Pip's window comes back with the windows not yet used.
+   */
+  private windMovesBranch() {
+    this.busy = true;
+    this.refresh();
+    void this.ctx.say('sample.cant.branch').then(async () => {
+      if (this.gone) return;
+      const b = this.branch;
+      if (b && !b.destroyed) {
+        sfx.whoosh();
+        const outLeft = this.layoutNow.cards[this.branchCards[0]].x < this.layoutNow.meadow.x;
+        const edge = this.layoutNow.meadow.x + ((outLeft ? -1 : 1) * this.layoutNow.meadow.w) / 2;
+        await this.ctx.tw.to(
+          b,
+          { x: edge + (outLeft ? -1 : 1) * 120, rotation: outLeft ? -0.3 : 0.3, alpha: 0 },
+          { duration: 0.6, ease: ease.inQuad },
+        );
+        if (this.gone) return;
+      }
+      this.dropBranch();
+      this.buildClaim();
+      await this.ctx.say('sample.branch.gone', { side: PLACE[this.round.plan.pip!] });
+      if (this.gone) return;
+      this.busy = false;
+      this.refresh();
+    });
+  }
+
+  private dropBranch() {
+    if (!this.branch) return;
+    this.ctx.tw.kill(this.branch);
+    this.branch.destroy({ children: true });
+    this.branch = null;
+  }
+
+  /** The branch across its two cards, sized to them (about 320 × 60 at full size). */
+  private placeBranch() {
+    const b = this.branch;
+    if (!b || b.destroyed || !this.round.branchDown) return;
+    const l = this.layoutNow;
+    const [a, c] = this.branchCards.map((p) => l.cards[p]);
+    const w = Math.abs(c.x - a.x) + a.w * 0.9,
+      h = Math.min(60, a.h * 0.45);
+    this.ctx.tw.kill(b);
+    b.removeChildren().forEach((c) => c.destroy());
+    b.addChild(branchArt(w, h));
+    b.position.set((a.x + c.x) / 2, (a.y + c.y) / 2);
+    b.rotation = -0.06;
+    b.alpha = 1;
   }
 
   /** The pause sheet's Show a hint: counts one and lights the next helpful touch. */
@@ -376,7 +584,15 @@ class SampleSafari implements Game {
     this.claimNode.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.round.phase === 'fix' || this.round.phase === 'done') return;
     const id = this.round.claim;
-    const art = claimArt(id, l.claim.w, l.claim.h, { pip: !!this.round.plan.pip, text: claimWords(id) });
+    const tally = this.level === 4 ? { mark: this.pipMark.mark, extra: this.tallyExtra } : undefined;
+    const art = claimArt(id, l.claim.w, l.claim.h, {
+      pip: !!this.round.plan.pip,
+      // Level 5: where Pip looked, beside Pip's paw (the claim's own picture stays the meadow).
+      look: this.level === 5 ? 'path' : undefined,
+      branch: this.round.branchDown,
+      text: claimWords(id),
+      tally,
+    });
     this.claimNode.addChild(art);
     this.claimNode.hitArea = new Rectangle(-l.claim.w / 2, -l.claim.h / 2, l.claim.w, l.claim.h);
     this.claimNode.position.set(l.claim.x, l.claim.y);
@@ -459,6 +675,7 @@ class SampleSafari implements Game {
       this.placeButton(this.windows[w], l.windows[w], () => windowArt(w, l.windows[w].w, l.windows[w].h));
     for (const s of STAMPS)
       this.placeButton(this.stamps[s], l.stamps[s], () => stampArt(s, l.stamps[s].w, l.stamps[s].h));
+    this.placeBranch();
     this.buildClaim();
     if (fix) {
       this.chips.forEach((n, i) => {
@@ -502,6 +719,7 @@ class SampleSafari implements Game {
     const l = this.layoutNow;
     if ('window' in t) return r.openWindows.includes(t.window) ? l.windows[t.window] : null;
     if ('stamp' in t) return r.phase === 'stamp' ? l.stamps[t.stamp] : null;
+    if ('card' in t) return r.phase === 'twice' ? l.cards[t.card] : null;
     return r.phase === 'fix' ? l.chips[t.chip] : null;
   }
 
@@ -512,13 +730,14 @@ class SampleSafari implements Game {
     return this.autotouch();
   }
 
-  /** Like a careful looker: the deciding window, then the right stamp; at the fix step a true note. */
+  /** Like a careful looker: the deciding window, then the right stamp (level 4: then Pip's doubled card); a true note. */
   autotouch(): TouchIntent | null {
     if (this.dead || this.busy) return null;
     const t = this.round.hintTarget();
     if (!t) return null;
     if ('window' in t) return { tap: { on: this.windows[t.window] }, pause: 1.6 };
     if ('stamp' in t) return { tap: { on: this.stamps[t.stamp] }, pause: 1.4 };
+    if ('card' in t) return { tap: { on: this.cards[t.card].node }, pause: 1.4 };
     return { tap: { on: this.chips[t.chip] }, pause: 1.4 };
   }
 }

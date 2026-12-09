@@ -1,6 +1,6 @@
 # Truth Bridge, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PR #2034 completed the ladder).
+**Built:** levels 1–4 (PR #2034 completed the ladder); level 5 *Either way* (PR #2980); to build beyond that, read “Build batches”, and for level 5 see [its definition](truth-bridge-normals.md). **School opening:** [levels 1–2, school opening](truth-bridge-school.md) (built 2026-12-06, PR #2862).
 
 Documentation packet, 2026-11-22, branch `claude/define-truth-bridge`, [PR #2017](https://github.com/rjdunlap/neo/pull/2017). Study follow-up PR6 from [philosophy and reasoning](../deep-dives/subjects/philosophy-reasoning.md#candidates-and-recommended-order); placement settled by the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) (Lantern Lake pages, so no capacity test is owed). Game `truth-bridge`: batch 1 (levels 1–2) is built ([PR #2026](https://github.com/rjdunlap/neo/pull/2026)) and batch 2 (levels 3–4) is built. Two build batches follow below.
 
@@ -121,9 +121,9 @@ The ghost finger follows the solver's own steps on the seeded board and taps Cro
    **Checks:** typecheck and unit tests (pool counts 404 and 372, the supposition hint, the plank hint walk, voice coverage), one filtered play at level 4 with a wrong plank and one hint, one upright screenshot with the planks, `fingerdemo` at level 4, and a build. The batch runs after batch 1.
 
 Later proposals, not in these batches:
-- a school opening at the top of `school` (the study's M audience), which needs its own layout and wording check;
+- [a school opening at the top of `school`](truth-bridge-school.md) (the study's M audience), with its own layout and wording check (built 2026-12-06, PR #2862);
 - four islanders, which do not fit an upright phone;
-- islanders who sometimes speak straight and sometimes do not (Smullyan's "normals");
+- [islanders who sometimes speak straight and sometimes do not (Smullyan's "normals")](truth-bridge-normals.md) (defined 2026-12-08 as `grownup` level 5 *Either way*, not yet built);
 - a question the player asks the islanders.
 
 ## Source check

@@ -44,6 +44,27 @@ export const VOICE = {
   'rt.tens.longer': ["That's right! {n} baskets."],
   'rt.tens.shorter-way': ['Ten small marks can be one big mark.'],
   'rt.tens.wrong': ['Your tablet says {says}. The cart brought {n}.'],
+  // The pet's lesson at level 2 (one mark for each token): device speech until `rtlesson2` is rendered.
+  'rtlesson2.look': [
+    'The tokens are in the ball. I press one mark for each token, so the marks remember how many. Watch my first {n}.',
+  ],
+  'rtlesson2.pair': ['This token gets a mark. {n}!'],
+  'rtlesson2.together': ['Token number {n} needs a mark. You press it: the glowing spot.'],
+  'rtlesson2.yes': ['{n} tokens, {n} marks. One for each!'],
+  'rtlesson2.you': ['Now one mark for each of the other {n} tokens. Then crack it open to check.'],
+  'rtlesson2.you1': [
+    'One token still has no mark. Press one more, so there are {n}. Then crack it open to check.',
+  ],
+  'rtlesson2.crack': ['All {n} tokens have a mark. Crack it open to check!'],
+  // The pet's lesson at level 4 (a ten is one big mark): device speech until `rtlesson` is rendered.
+  'rtlesson.think': [
+    'This cart brought {n} baskets. Let me mark the first crate the slow way, one small mark for each basket.',
+  ],
+  'rtlesson.slow': ['{n} small marks for one crate. That takes so long!'],
+  'rtlesson.big': ['So one big mark means {n}. One crate, one big mark: the same ten, much faster.'],
+  'rtlesson.you': [
+    'That big mark is for the first crate. Your turn: mark the others, so the tablet says {n}. Then hand it in.',
+  ],
   'rt.tens.help': ['Follow the glow until your tablet says what the cart brought.'],
   'rt.next-cart': ['Here comes another cart.'],
   'rt.verdict.short': ['Short.'],

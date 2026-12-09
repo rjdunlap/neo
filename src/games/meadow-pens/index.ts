@@ -73,6 +73,8 @@ export const meadowPens: GameModule = {
   skills: ['area', 'perimeter', 'arrays', 'spatial-reasoning'],
   bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
+  // Level 2 brings counting a field by its rows: the pet counts a row at a time (docs/definitions/pet-lessons.md).
+  lessons: [2],
   describeLevel: (level) => planFor(level).name,
   music: STYLES.stickers,
   upright: true,

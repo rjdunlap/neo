@@ -39,12 +39,57 @@ export function landArt(l: Layout): Graphics {
   g.roundRect(peak.x - 110, peak.y - 120, 220, 24, 12).fill({ color: 0x9fd0ff, alpha: 0.35 });
   // The hill and its soil cutaway with ground-water dots between stones.
   const gr = p.ground;
+  const tr = p.tree;
+  if (tr) {
+    // Extend the hill slope gently under the tree's crest so it sits on the hill in tall portrait views too.
+    g.ellipse(
+      (gr.x + tr.x) / 2 + 10,
+      Math.max(tr.y + 52, (gr.y + tr.y) / 2 + 24),
+      Math.max(170, Math.abs(tr.x - gr.x) + 70),
+      Math.max(85, Math.abs(gr.y - tr.y) * 0.5 + 30),
+    )
+      .fill(HILL.fill)
+      .stroke({ width: 4, color: HILL.line });
+  }
   g.ellipse(gr.x + 30, gr.y - 20, 190, 95)
     .fill(HILL.fill)
     .stroke({ width: 4, color: HILL.line });
   g.roundRect(gr.x - 110, gr.y - 10, 220, 92, 22)
     .fill(swatch.brown.light)
     .stroke({ width: 3, color: swatch.brown.line });
+  if (tr) {
+    // Roots descending from the trunk base through a brown soil cutaway neck into the ground-water dots.
+    const bx = tr.x,
+      by = tr.y + 32;
+    g.poly([
+      bx - 18,
+      by,
+      bx + 18,
+      by,
+      gr.x + 98,
+      gr.y + 28,
+      gr.x + 98,
+      gr.y + 72,
+      gr.x - 26,
+      gr.y + 72,
+      gr.x - 26,
+      gr.y + 18,
+    ])
+      .fill(swatch.brown.light)
+      .stroke({ width: 3, color: swatch.brown.line });
+    // Repaint the main soil cutaway fill cleanly over the seam so the two read as one continuous cutaway.
+    g.roundRect(gr.x - 108, gr.y - 8, 216, 88, 20).fill(swatch.brown.light);
+    const roots: [number, number, number, number][] = [
+      [bx - 6, (by + gr.y) / 2, gr.x + 10, gr.y + 22],
+      [bx - 10, (by + gr.y) / 2 + 8, gr.x - 16, gr.y + 56],
+      [bx + 8, (by + gr.y) / 2 + 6, gr.x + 68, gr.y + 38],
+      [bx + 2, (by + gr.y) / 2 + 14, gr.x + 22, gr.y + 60],
+    ];
+    for (const [cx, cy, ex, ey] of roots)
+      g.moveTo(bx, by)
+        .quadraticCurveTo(cx, cy, ex, ey)
+        .stroke({ width: 3.5, color: swatch.brown.line, cap: 'round' });
+  }
   for (const [dx, dy] of [
     [-80, 20],
     [-20, 50],
@@ -77,13 +122,17 @@ export function landArt(l: Layout): Graphics {
     g.moveTo(sea.x + i * 70 - 22, sea.y + 52)
       .quadraticCurveTo(sea.x + i * 70, sea.y + 38, sea.x + i * 70 + 22, sea.y + 52)
       .stroke({ width: 4, color: SEA.fill });
-  // The river: from just below the snow, past the river ring, into the sea.
+  // The river: from just below the snow, past the river ring (curving beside the tree if present), into the sea.
   const r = p.river;
   const rx0 = peak.x + 40,
     ry0 = peak.y + 70;
+  const c1x = tr ? Math.max(rx0 + 60, tr.x + 74) : rx0 + 60;
+  const c1y = tr ? Math.min(ry0 + 60, tr.y - 20) : ry0 + 80;
+  const c2x = tr ? Math.max(r.x - 120, tr.x + 68) : r.x - 120;
+  const c2y = r.y - 30;
   // A paper band (an open stroke would stay a flat vector line), with a lighter hairline of current down its middle.
   const mid = [
-    ...bezier([rx0, ry0], [rx0 + 60, ry0 + 80], [r.x - 120, r.y - 30], [r.x, r.y]),
+    ...bezier([rx0, ry0], [c1x, c1y], [c2x, c2y], [r.x, r.y]),
     ...bezier([r.x, r.y], [r.x + 120, r.y + 30], [sea.x - 160, sea.y - 40], [sea.x - 60, sea.y]).slice(1),
   ];
   paperPoints(g, band(mid, 11, 16), SEA.fill, { amp: 2, seed: 'drops-river' });
@@ -99,6 +148,29 @@ export function landArt(l: Layout): Graphics {
     [0, 22, 44],
   ];
   paperPoints(g, cloudOutline(c.x, c.y, puffs, 50), 0xffffff, { line: 0xb4c4d4, seed: 'drops-cloud' });
+  if (tr) {
+    // Level 6: a healthy tree on the hill's crest with a brown trunk and round green crown.
+    g.poly([tr.x - 15, tr.y + 36, tr.x - 10, tr.y - 10, tr.x + 10, tr.y - 10, tr.x + 15, tr.y + 36])
+      .fill(swatch.brown.fill)
+      .stroke({ width: 3, color: swatch.brown.line });
+    for (const [dx, dy, r] of [
+      [-22, -18, 25],
+      [22, -18, 25],
+      [0, -38, 29],
+      [0, -14, 24],
+    ])
+      g.circle(tr.x + dx, tr.y + dy, r)
+        .fill(HILL.fill)
+        .stroke({ width: 3, color: HILL.line });
+    for (const [dx, dy, r] of [
+      [-22, -18, 23],
+      [22, -18, 23],
+      [0, -38, 27],
+      [0, -14, 22],
+    ])
+      g.circle(tr.x + dx, tr.y + dy, r).fill(HILL.fill);
+    g.circle(tr.x - 10, tr.y - 40, 11).fill({ color: swatch.green.light, alpha: 0.7 });
+  }
   return g;
 }
 
@@ -303,6 +375,35 @@ export function placeIcon(place: Place | 'stay', size: number): Graphics {
       ])
         g.circle(dx * s, dy * s, 5 * s).fill(SEA.fill);
       break;
+    case 'tree':
+      for (const [cx, cy, ex, ey] of [
+        [-6, 24, -18, 34],
+        [0, 26, -2, 36],
+        [6, 24, 18, 34],
+      ])
+        g.moveTo(0, 18 * s)
+          .quadraticCurveTo(cx * s, cy * s, ex * s, ey * s)
+          .stroke({ width: 3 * s, color: swatch.brown.line, cap: 'round' });
+      g.poly([-8 * s, 20 * s, -5 * s, -8 * s, 5 * s, -8 * s, 8 * s, 20 * s])
+        .fill(swatch.brown.fill)
+        .stroke({ width: 2.5 * s, color: swatch.brown.line });
+      for (const [dx, dy, r] of [
+        [-14, -12, 16],
+        [14, -12, 16],
+        [0, -24, 20],
+        [0, -8, 16],
+      ])
+        g.circle(dx * s, dy * s, r * s)
+          .fill(HILL.fill)
+          .stroke({ width: 2.5 * s, color: HILL.line });
+      for (const [dx, dy, r] of [
+        [-14, -12, 14],
+        [14, -12, 14],
+        [0, -24, 18],
+        [0, -8, 14],
+      ])
+        g.circle(dx * s, dy * s, r * s).fill(HILL.fill);
+      break;
     case 'stay':
       g.ellipse(0, 12 * s, 40 * s, 20 * s)
         .fill(wood.fill)
@@ -317,7 +418,7 @@ export function placeIcon(place: Place | 'stay', size: number): Graphics {
   return g;
 }
 
-/** A process badge: sun for warm, snowflake for cold, arrow for down, nest for stay. */
+/** A process badge: sun for warm, snowflake for cold, arrow for down, root for plant, nest for stay. */
 export function badgeArt(kind: Driver | 'stay', size = 34): Graphics {
   const g = new Graphics();
   const r = size / 2;
@@ -342,6 +443,18 @@ export function badgeArt(kind: Driver | 'stay', size = 34): Graphics {
       .lineTo(0, r * 0.5)
       .stroke({ width: 4, color: SEA.line });
     g.poly([-r * 0.42, r * 0.1, 0, r * 0.62, r * 0.42, r * 0.1]).fill(SEA.line);
+  } else if (kind === 'plant') {
+    g.moveTo(-r * 0.35, -r * 0.42)
+      .lineTo(r * 0.35, -r * 0.42)
+      .stroke({ width: 2.5, color: HILL.line, cap: 'round' });
+    g.moveTo(0, -r * 0.42)
+      .quadraticCurveTo(-r * 0.08, r * 0.1, 0, r * 0.62)
+      .stroke({ width: 3, color: swatch.brown.line, cap: 'round' });
+    g.moveTo(0, -r * 0.08)
+      .quadraticCurveTo(-r * 0.32, r * 0.08, -r * 0.48, r * 0.34)
+      .moveTo(0, r * 0.08)
+      .quadraticCurveTo(r * 0.32, r * 0.22, r * 0.46, r * 0.46)
+      .stroke({ width: 2.5, color: swatch.brown.line, cap: 'round' });
   } else {
     g.ellipse(0, r * 0.15, r * 0.6, r * 0.32)
       .fill(wood.fill)
@@ -426,8 +539,8 @@ export function leafArt(size: number): Container {
   return c;
 }
 
-/** The postcard: a friend asks for the drop at a place. */
-export function postcardArt(place: Place, friend: Container, size: number): Container {
+/** The postcard: a friend asks for the drop at a place (plus an optional driver badge, e.g. sun at level 6). */
+export function postcardArt(place: Place, friend: Container, size: number, badge?: Driver): Container {
   const c = new Container();
   c.addChild(
     new Graphics()
@@ -440,6 +553,11 @@ export function postcardArt(place: Place, friend: Container, size: number): Cont
   friend.scale.set((size * 0.36) / 100);
   friend.position.set(-size * 0.22, -size * 0.18);
   c.addChild(pic, friend);
+  if (badge) {
+    const b = badgeArt(badge, size * 0.34);
+    b.position.set(size * 0.28, -size * 0.24);
+    c.addChild(b);
+  }
   return c;
 }
 

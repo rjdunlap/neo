@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
-import { frogArt, penguinArt, turtleArt } from '../../art/animals';
+import { frogArt, penguinArt, platypusArt, turtleArt } from '../../art/animals';
 import { ink, swatch } from '../../art/palette';
 import { Rng } from '../../engine/random';
 import type { Beach, Dir } from './logic';
@@ -16,8 +16,8 @@ export const WOOD_LINE = 0x9b6a3a;
 export const FOG = 0xf4f7fb;
 
 /** A broad chevron for a current, drawn round (x, y) in a cell of size `s`: shape, never colour alone. */
-export function arrow(g: Graphics, x: number, y: number, s: number, d: Dir, alpha = 1) {
-  const a = d === 'e' ? 0 : d === 's' ? Math.PI / 2 : Math.PI;
+export function arrow(g: Graphics, x: number, y: number, s: number, d: Dir, alpha = 1, turn = 0) {
+  const a = (d === 'e' ? 0 : d === 's' ? Math.PI / 2 : Math.PI) + turn;
   const cos = Math.cos(a),
     sin = Math.sin(a);
   const p = (u: number, v: number) => [x + u * cos - v * sin, y + u * sin + v * cos];
@@ -83,6 +83,12 @@ export function friendArt(beach: Beach): Container {
     f.scale.set(1.1);
     f.y = -8;
     c.addChild(f);
+  } else if (beach === 'I') {
+    // The island's finder, smaller than the coast friends (about 55 units, so the sand and palm still show on a phone).
+    const p = platypusArt();
+    p.scale.set(0.72);
+    p.y = -24;
+    c.addChild(p);
   } else if (beach === 'E') {
     const p = penguinArt();
     p.scale.set(1.1);
@@ -130,12 +136,52 @@ export function iconArt(seed = 0): Container {
   return c;
 }
 
-/** Level 3's fog over a 2×2 patch, its top-left at (0, 0): soft clouds, or with her patch laid in, only a dashed edge. */
-export function fogArt(cell: number, open: boolean): Graphics {
+/**
+ * Level 5's paper island, centred on (0, 0) and filling about 80% of a `cell`-wide square: a thin pale ring of shallow
+ * water, a sand blob with a darker crayon outline of its own colour, and a two-leaf palm toward the back.
+ */
+export function drawIsland(g: Graphics, cell: number) {
+  const r = cell * 0.4;
+  g.ellipse(0, 0, r * 1.08, r * 0.98).fill({ color: 0xffffff, alpha: 0.45 });
+  g.poly([
+    -r,
+    0.1 * r,
+    -0.7 * r,
+    -0.72 * r,
+    0.1 * r,
+    -0.88 * r,
+    0.82 * r,
+    -0.55 * r,
+    r * 0.95,
+    0.25 * r,
+    0.5 * r,
+    0.86 * r,
+    -0.4 * r,
+    0.82 * r,
+  ])
+    .fill(SAND)
+    .stroke({ color: SAND_LINE, width: 4, join: 'round' });
+  // The palm leans up and right from the back of the sand, behind where the platypus stands.
+  const bx = r * 0.45,
+    by = -r * 0.2;
+  g.moveTo(bx, by)
+    .quadraticCurveTo(bx + r * 0.05, by - r * 0.5, bx + r * 0.22, by - r * 0.85)
+    .stroke({ color: swatch.brown.line, width: 6, cap: 'round' });
+  const tx = bx + r * 0.22,
+    ty = by - r * 0.85;
+  g.ellipse(tx - r * 0.3, ty + r * 0.02, r * 0.34, r * 0.13)
+    .ellipse(tx + r * 0.3, ty + r * 0.04, r * 0.34, r * 0.13)
+    .fill(swatch.green.fill)
+    .stroke({ color: swatch.green.line, width: 3 });
+}
+
+/** Fog over a two-row patch, its top-left at (0, 0): soft clouds, or with her patch laid in, only a dashed edge. */
+export function fogArt(cell: number, open: boolean, width = 2): Graphics {
   const g = new Graphics();
-  const s = cell * 2;
+  const w = cell * width;
+  const h = cell * 2;
   if (!open) {
-    g.roundRect(2, 2, s - 4, s - 4, 18).fill(FOG);
+    g.roundRect(2, 2, w - 4, h - 4, 18).fill(FOG);
     for (const [u, v, r] of [
       [0.25, 0.3, 0.26],
       [0.7, 0.25, 0.24],
@@ -143,51 +189,89 @@ export function fogArt(cell: number, open: boolean): Graphics {
       [0.72, 0.7, 0.27],
       [0.5, 0.5, 0.22],
     ]) {
-      g.circle(u * s, v * s, r * s).fill({ color: 0xffffff, alpha: 0.7 });
+      g.circle(u * w, v * h, r * h).fill({ color: 0xffffff, alpha: 0.7 });
     }
-    g.roundRect(2, 2, s - 4, s - 4, 18).stroke({ color: 0xc9d3df, width: 3 });
+    g.roundRect(2, 2, w - 4, h - 4, 18).stroke({ color: 0xc9d3df, width: 3 });
     return g;
   }
   // Her patch is in: a dashed orange edge marks the arrows she chose.
   const dash = 14;
-  for (let t = 0; t < s; t += dash * 2) {
-    const e = Math.min(s, t + dash);
-    g.moveTo(t, 2)
-      .lineTo(e, 2)
-      .moveTo(t, s - 2)
-      .lineTo(e, s - 2)
-      .moveTo(2, t)
-      .lineTo(2, e)
-      .moveTo(s - 2, t)
-      .lineTo(s - 2, e);
+  for (let x = 0; x < w; x += dash * 2) {
+    const end = Math.min(w, x + dash);
+    g.moveTo(x, 2)
+      .lineTo(end, 2)
+      .moveTo(x, h - 2)
+      .lineTo(end, h - 2);
+  }
+  for (let y = 0; y < h; y += dash * 2) {
+    const end = Math.min(h, y + dash);
+    g.moveTo(2, y)
+      .lineTo(2, end)
+      .moveTo(w - 2, y)
+      .lineTo(w - 2, end);
   }
   g.stroke({ color: swatch.orange.line, width: 5, cap: 'round' });
   return g;
 }
 
-/** A 160-unit patch card centred on (0, 0) showing its four arrows large; `children[0]` is the ring shown while it is in the fog. */
-export function patchCardArt(patch: readonly Dir[]): Container {
+/** A centred patch card showing the arrows in their grid; `children[0]` is the ring shown while it is in the fog. */
+export function patchCardArt(patch: readonly Dir[], label?: string): Container {
   const c = new Container();
+  const cols = patch.length / 2;
+  const half = cols === 3 ? 66 : 76;
+  const labelAt = -half + 12;
   const ring = new Graphics()
-    .roundRect(-86, -86, 172, 172, 26)
+    .roundRect(-half - 10, -half - 10, half * 2 + 20, half * 2 + 20, 26)
     .stroke({ color: swatch.orange.line, width: 8 });
   ring.visible = false;
   const g = new Graphics();
-  g.roundRect(-76, -76, 152, 152, 20).fill(SEA).stroke({ color: SEA_DARK, width: 4 });
-  g.moveTo(0, -70)
-    .lineTo(0, 70)
-    .moveTo(-70, 0)
-    .lineTo(70, 0)
-    .stroke({ color: SEA_DARK, width: 2, alpha: 0.5 });
-  patch.forEach((d, i) => arrow(g, (i % 2 ? 1 : -1) * 36, (i < 2 ? -1 : 1) * 36, 66, d));
+  g.roundRect(-half, -half, half * 2, half * 2, 20)
+    .fill(SEA)
+    .stroke({ color: SEA_DARK, width: 4 });
+  const inset = half - 6;
+  const spacing = (2 * inset) / cols;
+  g.moveTo(-inset, 0).lineTo(inset, 0);
+  for (let col = 1; col < cols; col++) {
+    const x = -inset + col * spacing;
+    g.moveTo(x, -inset).lineTo(x, inset);
+  }
+  g.stroke({ color: SEA_DARK, width: 2, alpha: 0.5 });
+  patch.forEach((dir, i) => {
+    const x = -inset + ((i % cols) + 0.5) * spacing;
+    const y = ((i < cols ? -1 : 1) * inset) / 2;
+    arrow(g, x, y, spacing - 4, dir);
+  });
   c.addChild(ring, g);
+  if (label) {
+    const badge = new Graphics()
+      .circle(labelAt, labelAt, 16)
+      .fill(0xffffff)
+      .stroke({ color: SEA_DARK, width: 2 });
+    const letter = new Text({
+      text: label,
+      style: { fontFamily: 'Nunito, sans-serif', fontSize: 22, fontWeight: '800', fill: ink },
+    });
+    letter.anchor.set(0.5);
+    letter.position.set(labelAt, labelAt);
+    c.addChild(badge, letter);
+  }
   return c;
 }
 
 /** Check: a 130-unit green button with a tick, centred on (0, 0). */
-export function checkArt(): Graphics {
+export function checkArt(drop = false): Graphics {
   const g = new Graphics();
   g.roundRect(-62, -62, 124, 124, 28).fill(swatch.green.fill).stroke({ color: swatch.green.line, width: 5 });
+  if (drop) {
+    g.roundRect(-23, -36, 46, 30, 6).fill(WOOD).stroke({ color: WOOD_LINE, width: 3 });
+    g.moveTo(0, 5)
+      .lineTo(0, 34)
+      .moveTo(-13, 22)
+      .lineTo(0, 35)
+      .lineTo(13, 22)
+      .stroke({ color: 0xffffff, width: 8, cap: 'round', join: 'round' });
+    return g;
+  }
   g.moveTo(-30, 2)
     .lineTo(-8, 26)
     .lineTo(32, -24)

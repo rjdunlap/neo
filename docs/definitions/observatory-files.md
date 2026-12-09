@@ -1,6 +1,6 @@
-# Observatory Files: the chart cases, the cluster file and the two-view file (definition)
+# Observatory Files: the chart cases, the cluster file, the two-view file, the new file and the new worked case (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), **level 4 (*The cluster file*, defined and built 2026-12-01)** from its slice 6, and **level 5 (*The two-view file*, defined 2026-12-01, not yet built)** from the rest of that slice.
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), **level 4 (*The cluster file*, defined and built 2026-12-01)** from its slice 6, **level 5 (*The two-view file*, defined and built 2026-12-01)** from the rest of that slice, **level 6 (*The new file*, defined 2026-12-06, built 2026-12-07)**, seeded cases from a proven bank, and **level 7 (*The new worked case*, defined 2026-12-07)**, seeded files with level 1's face-down second drawing.
 
 ## The test: its own game, or a mode of another?
 
@@ -256,6 +256,137 @@ As at level 4, `CaseRound`'s accounting stays unchanged and the case is a third 
 - **Rule tests:** `LEVELS.grownup` is `1..5` (`school` stays `1..1`); the every-notch table from `cloudShows`, and every star and the inside stars showing at every notch in infrared; each background star is hidden to eyes from a notch no earlier than a fainter star's; `CASES[5]` survivors after record 1 (M, N, O / 12 of 16), after records 1–2 (M, N / the four settings above) and after the infrared answer (M / `4/inside` and `5/inside`); only the infrared-heart question passes `helps`, the eye question answers no and the infrared-faint question yes; claiming O is one miss against record 2; `hintAction()` finishes with 0 misses and 0 hints; levels 1–4 tests stay unchanged.
 - **Build check tier:** existing-game extension with a new screen state: `npm run typecheck`, `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 5 (wrong claim on O, the unhelpful eye look, one hint, finish, the arrows stopping at 0 and 7, and one switch to infrared), `fingerdemo` at level 5, and one upright phone screenshot showing the infrared view with its legend.
 
+## Level 6, *The new file* (`grownup`): seeded cases
+
+Defined 2026-12-06 from this file's [Later](#later) note (Next ten line 2329). Built 2026-12-07 (PR #2902), the bank matching every pool count below. The five authored files play the same case every time. Level 6 gives grown-ups a **new sky-chart file each round**, picked by the round's seed from a **bank** that the rules below build and the rule tests prove case by case. It takes the next free ID **6** (`LEVELS.grownup` becomes `1..6`; `LEVELS.school` stays `1..1`; no level is renumbered). It uses level 2's flow and screen unchanged: both drawings open at the start, *Can't tell* while two fit, three questions, then the claim. Nothing new is drawn and nothing is saved: no casebook, and a replay is a new seed.
+
+**Why the sky chart only.** The three case kinds were each enumerated under the rules below (2026-12-06, a scratch count using `logic.ts`'s own `fits`, `answerFor`, `helps` and `CaseRound`):
+
+| Kind | Rules 1, 2, 4 and 6, with "one candidate left" as the unique answer | Rule 3 as written (one of sixteen) | Adding rule 5 |
+| --- | --- | --- | --- |
+| Sky chart (levels 1–3) | 810 | 421 | **374**, the level 6 bank |
+| Cluster (level 4) | none | none | — |
+| Dust cloud (level 5) | 9,626 | none: eyes see the notches in pairs and infrared sees every notch alike | — |
+
+The dust-cloud model is too coarse for rule 3: its records can single out one of three candidates but never one of all sixteen settings (the authored level 5 also leaves `4/inside` and `5/inside`), and no seeded cluster file survives rule 4. The sky chart meets every rule, so level 6 holds to the standard levels 1 and 3 already meet. A seeded cluster or cloud file stays in [Later](#later).
+
+### What a seeded file is
+
+A file is three distinct sky-chart settings (the **truth** T, the **decoy** D and the **outlier** X, from the sixteen `h`/viewpoint settings), two open drawings and three questions.
+
+- **Drawings** are one plain fact each, as at levels 2 and 3: a pattern showed, or it did not (`{ p, show }`). Both are true at T.
+- **Questions** come from the twelve facts the record card can draw: showed, did not show, straight above the still star (`at: 0`, the up arrow) and behind the tree (`cover: 'tree'`), for each of the three patterns. A hill cover (in an answer) is drawn as a plain cross.
+
+A file enters the bank only when all of these hold:
+
+1. **The opening narrows.** All three candidates fit drawing 1; T and D fit drawing 2 and X does not, so claiming X is one miss outlining drawing 2 (as I at level 3 and F at level 2). Drawing 2 also cuts the sixteen settings that fit drawing 1, so neither drawing is idle.
+2. **A true ambiguity.** After both drawings exactly T and D fit, so *Can't tell* is right. Four, seven or eight of the sixteen settings fit at that point (15, 287 and 72 files), so the ambiguity is real in the model and not only among the letters.
+3. **A unique answer.** Exactly one offered question helps (`helps` over T and D). Its answer (`answerFor`, from T), together with the two drawings, leaves T alone among the three, and alone among all sixteen settings, even when a hill cover in the answer is read as the plain cross the card draws. So the picture decides on its own. A question that tells T and D apart but fails the sixteen-setting test is never offered.
+4. **Every question is worth asking.** Each offered question has answers that differ among the sixteen settings that fit both drawings. No question repeats a drawing or asks something it already settles (such as "Was the Ring showing?" after a drawing crossed the Ring out). The two unhelpful ones would tell some settings apart, just not T and D. They are answered and free as before ("Yes. Both still fit." or "No. Both still fit."). A file therefore needs at least two such unhelpful questions besides its helpful one (the build found the pool counts below hold only with this made explicit).
+5. **The kind of question is not the clue.** Under rules 1–4 the helpful question is almost always a straight-above question (405 of the 421 files). So a file enters the bank only when it can also offer a second, unhelpful straight-above question about another pattern. At least two of the three questions then carry the up arrow, and "ask the arrow" is never enough.
+6. **Never an authored file.** The set of three settings differs from the candidates of levels 1, 2 and 3.
+
+**Pool counts** (the build's tests pin them): **374** files pass all six rules. Counting each choice of the unhelpful pair, they offer **1,004** different question sets. Every one of the 374 has exactly one helpful question. The helpful question asks about the Zigzag in 132 files, the Ring in 131 and the Ladder in 111. Every file passes the `CaseRound` proof below.
+
+**Known lean, and why it is harmless.** In 359 of the 374 files the truth is a hilltop setting, and in 267 the outlier is a dock setting. Neither lean helps a guess. Claiming a candidate that still fits is free and finishes nothing ("It might be. So might another."). The file can only be closed by the helpful question's answer, and claiming the outlier is still the one miss. Only *Can't tell* and finding the helpful question are scored. Rule 5 keeps the second of those honest, and the first depends only on the drawings.
+
+**What rule 4 removes,** for example: after the drawings "the Ring did not show" and "the Ladder showed", the questions "Was the Ring showing?" and "Was the Ladder hidden?" are already answered, so no file offers them.
+
+### The seed
+
+`seededCase(rng)` in `logic.ts`, from the round's `ctx.rng`:
+
+1. Pick one of the 374 files uniformly. The bank is built at first use by enumerating T, D and X dial-first (as `ALL_SETTINGS`), then drawing 1, then drawing 2. The order is fixed, so a seed always means the same file.
+2. Take its one helpful question, then one unhelpful straight-above question (uniform among that file's), then one more unhelpful question (uniform among the rest).
+3. Shuffle the three questions into the question slots, and shuffle T, D and X across the letters **P**, **Q** and **R** (letters no authored file uses). `answer` is wherever T lands.
+
+`caseFor(6)` takes the rng (the authored levels ignore it), and `CaseRound` gets the seeded `Case` through its constructor. Start again (`restart`) keeps the same file. A new round is a new seed.
+
+### Logic (`logic.ts`)
+
+- `LEVELS.grownup` becomes `1..6`. `seededBank()` is memoized and returns the 374 files (the settings and drawings, with each file's helpful question and its unhelpful questions split into straight-above and other). `seededCase(rng)` returns an ordinary `Case` with `level: 6`, `kind: 'chart'` and `openAtStart: 2`.
+- `describeLevel(6)`: "The new file: a fresh invented case each round; say you can't tell while two settings fit, then find the one question of three that tells them apart". It is fixed text and never builds a case, so it needs no rng (today's `describeLevel` reads `caseFor(level).level`, which must not draw a seeded file for level 6).
+- Nothing else in `CaseRound`, `answerFor` or `helps` changes. Levels 1–5 play exactly as now.
+
+### Words, how-to and checks for level 6
+
+- **Voice** (prefix `observatory.`, outside `PREFIXES`: device speech, no clip): `observatory.instruct.6`, "A new file. Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can't you tell yet?" Everything else is reused: `notch`, `might`, `miss`, `cant.ask`, `instruct.ask`, `useless`, `useless.no`, `decides`, `right`, `hint` and `done`.
+- **How-to:** each step, finish line and note now ranged `1..3` gets a matching `6..6` entry. Add the step `{ from: 6, to: 6, text: 'A new file each round: can’t tell while two fit, then pick the one question that tells them apart.' }`.
+- **Ghost finger:** `autotouch()` is unchanged. It jumps to each candidate once, then follows `hintAction()`, which suits any seeded file.
+- **Rule tests:**
+  - The bank has exactly 374 files and 1,004 question sets. Each file meets rules 1–6, checked directly: survivors among the three after each drawing, the four-to-eight survivors of sixteen, one helpful question deciding one of sixteen with a hill cover read as a cross, every question unsettled by the drawings, a second straight-above question, and no authored candidate set.
+  - For every file, a `CaseRound` proof: claiming X first is one miss against drawing 2; claiming T or D is free; following `hintAction()` from the start finishes with 0 misses and 0 hints; both unhelpful questions answer `useless`.
+  - Over seeds 0–999, `seededCase` gives each of P, Q and R the answer at least 250 times and puts the helpful question in each slot at least 250 times. At least two of the three questions always carry the up arrow.
+  - `LEVELS.grownup` is `1..6` and `school` stays `1..1`. The tests of levels 1–5 stay unchanged.
+- **Build check tier:** new levels on an existing interaction: `npm run typecheck`, the `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 6 (a wrong claim on the outlier, one unhelpful question, one hint, finish), `fingerdemo` at level 6, and one upright phone screenshot.
+
+## Level 7, *The new worked case* (`grownup`): seeded, with a face-down drawing
+
+Defined 2026-12-07 from this file's [Later](#later) note (Next ten line 2509). Built 2026-12-07 ([PR #2936](https://github.com/rjdunlap/neo/pull/2936)). Level 6 seeds level 2's flow. Level 7 seeds **level 1's flow**: one drawing lies open, a second lies face down, *Can't tell* (or a second miss) turns it over, and the survivor is claimed. There are no questions. A **new file comes each round**, picked by the round's seed from a bank that the rules below build and the rule tests prove file by file. It takes the next free ID **7** (`LEVELS.grownup` becomes `1..7`; no level is renumbered). Nothing new is drawn and nothing is saved.
+
+**Where it sits on the ladder.** Level 7 plays like level 1, so it is easier than levels 2–6. Under a plain `min..max` ladder, two smooth rounds at level 6 would step *down* to it. `LEVELS.grownup` therefore gets an **`order` of `[1, 7, 2, 3, 4, 5, 6]`**: after the authored worked case, a grown-up meets fresh worked cases before the open case. `LEVELS.school` stays `1..1`. Opening level 7 to the top of `school` (`order: [1, 7]`, 100-unit targets) stays in [Later](#later).
+
+**Why drawing 1 holds two facts.** Each shape of drawing 1 was enumerated (2026-12-07, a scratch count using `logic.ts`'s own `fits`, `unsettled`, `sameSetting` and `CaseRound`, under rules 1–4 below):
+
+| Drawing 1 | Files | Settings of sixteen that fit drawing 1 | Different truths | Drawing 2 kinds |
+| --- | --- | --- | --- | --- |
+| One plain fact | 1,054 | always 5 or 11 | 8 | straight above, behind the tree, did not show |
+| **Two plain facts, about two patterns** | **955** (rule 2 removes 28) | **3, 4, 7 or 8** | **8** | **straight above 638, behind the tree 194, did not show 123** |
+| Three plain facts, one per pattern (level 1's own shape) | 157 (rule 2 removes 28) | 3 or 5 | 4 | straight above only |
+
+Level 1's own drawing names all three patterns. Seeded, that shape gives only four truths, two openings ("all three showed" in 132 files, "the Zigzag did not show, the others did" in 25) and an arrow every time, so rounds would repeat. One fact is too loose to feel like a drawing. Two facts give the widest range of openings (nine fact pairs), real ambiguity of three to eight settings, and all three kinds of deciding drawing. A watcher's drawing that names two patterns and leaves the third out is honest: a record says only what it draws.
+
+### What a seeded worked file is
+
+A file is three distinct sky-chart settings (the **truth** T, the **decoy** D and the **outlier** X, from the sixteen `h`/viewpoint settings) and two drawings.
+
+- **Drawing 1** (open at the start) is two plain facts about two different patterns: each showed, or did not (`{ p, show }`).
+- **Drawing 2** (face down) is one of the twelve facts the record card can draw (`CARD_QUESTIONS`): showed, did not show, straight above the still star (`at: 0`) or behind the tree (`cover: 'tree'`). It is drawn exactly as stated, never from a hill cover, so the card never has to read a hill as a cross.
+
+A file enters the bank only when all of these hold:
+
+1. **The opening narrows to two.** T and D fit drawing 1 and X does not. So claiming X is one miss outlining drawing 1 (as C at level 1), and claiming T or D is free ("It might be. So might another.").
+2. **A true ambiguity.** At least three of the sixteen settings fit drawing 1, so *Can't tell* is right in the model and not only among the letters. (Three, four, seven or eight fit: 127, 393, 323 and 112 files.)
+3. **A unique answer.** Drawing 2 holds at T and not at D, and drawings 1 and 2 together leave T alone of all sixteen settings. The picture decides on its own.
+4. **Never an authored file.** The set of three settings differs from the candidates of levels 1, 2 and 3 (this removes 7 files).
+
+**Level 6's rule 5 does not carry over.** At level 6 she *chooses* a question, so its kind could be a clue, and a second straight-above question had to be offered. Here drawing 2 is turned over, not chosen. Its kind tells her nothing before she checks it against T and D, so 638 straight-above drawings among 955 is no lean to guard against.
+
+Drawing 2 is never idle: every one cuts the settings that fit drawing 1 down to one.
+
+**Pool counts** (the build's tests pin them): **955** files pass all four rules, over **397** different sets of three settings and **8** different truths (`0/dock`, `0/hilltop`, `2/dock`, `3/dock`, `3/hilltop`, `5/dock`, `5/hilltop`, `7/dock`). Drawing 2 is straight above in 638 files (Zigzag 236, Ring 224, Ladder 178), behind the tree in 194 (Zigzag 62, Ring 71, Ladder 61) and a plain "did not show" in 123 (Zigzag 51, Ring 36, Ladder 36). It names the Zigzag in 349 files, the Ring in 331 and the Ladder in 275. Every file passes the `CaseRound` proof below.
+
+**Known lean, and why it is harmless.** The truth is at the dock in 520 files and the hilltop in 435; the outlier is at the dock in 560. In 850 files drawing 2 also rules out the outlier, and in 105 the outlier fits drawing 2 and only drawing 1 rules it out. Neither helps a guess: claiming T or D before drawing 2 is free and finishes nothing, and claiming X is the one miss in every file.
+
+### The seed
+
+`seededWorkedCase(rng)` in `logic.ts`, from the round's `ctx.rng`:
+
+1. Pick one of the 955 files uniformly. The bank is built at first use by enumerating T, D and X dial-first (as `ALL_SETTINGS`), then drawing 1's fact pairs (patterns in `PATTERNS` order, showed before did not), then drawing 2 in `CARD_QUESTIONS` order. The order is fixed, so a seed always means the same file.
+2. Shuffle T, D and X across the letters **U**, **V** and **W** (no authored or level 6 file uses them). `answer` is wherever T lands.
+
+It returns an ordinary `Case` with `level: 7`, `kind: 'chart'`, `records: [drawing 1, [drawing 2]]`, `openAtStart: 1` and `questions: []`. Start again (`restart`) keeps the same file and turns drawing 2 face down again. A new round is a new seed.
+
+### Logic (`logic.ts`)
+
+- `LEVELS.grownup` becomes `{ min: 1, max: 7, order: [1, 7, 2, 3, 4, 5, 6] }`; `school` stays `1..1`. It needs no `entryLevels`: that list only moves a saved entry level that a band's order leaves out, and `school`'s plain `1..1` already clamps a saved 7 to 1 (`clamp` in `src/progress/difficulty.ts`).
+- `seededWorkedBank()` is memoized and returns the 955 files. `seededWorkedCase(rng)` deals one as above.
+- **Three places that would misroute level 7 today, each a required change:** `caseFor` sends every `level >= 6` to `seededCase`, so it must send 6 to `seededCase` and 7 to `seededWorkedCase`; `describeLevel` clamps with `Math.min(6, …)`, which must become 7; and `game.ts`'s `INSTRUCT` table needs a 7 entry.
+- `describeLevel(7)`: "The new worked case: a fresh invented case each round; one drawing lies face down until you say you can't tell, then claim the one setting that fits both". Fixed text, no rng.
+- `CaseRound`, `answerFor`, `helps` and `hintAction` do not change. The face-down card and the second-miss opening already follow `revealed < records.length` (`game.ts` records row), not the level number. Levels 1–6 play exactly as now.
+
+### Words, how-to and checks for level 7
+
+- **Voice** (prefix `observatory.`, outside `PREFIXES`: device speech, no clip): `observatory.instruct.7`, "A new file. One drawing is open and one is face down. Turn the sky and switch where you stand: which setting fits, or can't you tell yet?" Everything else is reused: `notch`, `might`, `miss`, `right`, `hint` and `done`.
+- **How-to:** the arrows and viewpoint steps, the finish line and the misses note now ranged `1..3` and `6..6` get a matching `7..7` entry. Add the step `{ from: 7, to: 7, text: 'A new file each round: can’t tell while two fit, and the face-down drawing turns over.' }`.
+- **Ghost finger:** `autotouch()` is unchanged. It jumps to each candidate once, then follows `hintAction()` (*Can't tell*, then claim the survivor), which suits any seeded worked file.
+- **Rule tests:**
+  - The bank has exactly 955 files, 397 sets of three settings and 8 truths, with drawing 2's kinds and patterns as above (638, 194 and 123; Zigzag 349, Ring 331, Ladder 275). Each file meets rules 1–4, checked directly: the survivors among the three after drawing 1, three to eight of sixteen fitting drawing 1, drawing 2 true at T and false at D, T alone of sixteen after both, and no authored candidate set.
+  - For every file, a `CaseRound` proof: claiming X first is one miss against drawing 1; claiming T or D is then free; claiming X again is the second miss, which turns drawing 2 over and counts one hint; D is then one miss against drawing 2 and T finishes. Separately, following `hintAction()` from the start finishes with 0 misses and 0 hints.
+  - Over seeds 0–999, `seededWorkedCase` gives each of U, V and W the answer at least 250 times, and always deals `openAtStart: 1` with no questions.
+  - `LEVELS.grownup` is `1..7` with the `order` above, `school` stays `1..1`, `caseFor(6)` still deals P, Q and R, and the tests of levels 1–6 stay unchanged.
+- **Build check tier:** new levels on an existing interaction: `npm run typecheck`, the `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 7 (a wrong claim on the outlier, *Can't tell*, a hint, finish), `fingerdemo` at level 7, and one upright phone screenshot.
+
 ## How she plays
 
 - **The scene:** the night sky above a horizon strip with the hill, and the tree when at the dock. The chart turns behind the horizon. A large dial under it (drag with `drag.ts`, or step arrows) turns the chart one setting at a time; a viewpoint toggle (a dock picture and a hilltop picture) swaps the mask. The three candidates are marked as lettered notches on the dial, each with its viewpoint picture.
@@ -276,4 +407,4 @@ As at level 4, `CaseRound`'s accounting stays unchanged and the case is a third 
 
 ## Later
 
-The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) are defined above as levels 4 and 5, which completes the study's three case types. Any tilted-globe daylight seasons case stays separate. Seeded cases (beyond these four authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
+The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) are defined above as levels 4 and 5, which completes the study's three case types. Any tilted-globe daylight seasons case stays separate. Seeded sky-chart cases are defined above as [level 6](#level-6-the-new-file-grownup-seeded-cases). Seeded cluster and dust-cloud files are defined and built (2026-12-07) as [levels 8–9](observatory-files-seeded-cluster-dust.md) under the state-unique rule (72 cluster files, 1,011 dust-cloud files across 5,938 mixed question sets). A seeded worked case with a face-down second drawing, as at level 1, is defined above as [level 7](#level-7-the-new-worked-case-grownup-seeded-with-a-face-down-drawing). Opening level 7 to the top of `school` (`order: [1, 7]`, 100-unit targets) stays later.

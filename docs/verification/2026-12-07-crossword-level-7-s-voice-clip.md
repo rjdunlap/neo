@@ -1,0 +1,5 @@
+# 2026-12-07 — Crossword level 7's voice clip (PR #2948)
+
+**Changed:** Crossword level 7's instruction renamed from `cwclue.seven` back to `cw.seven` in `voice.ts` and `game.ts`, as Next ten line 2759 named; the line rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings; 3.5 s) and committed with `src/content/voice-clips.json` (7277 entries; no clip deleted). The game page and the [definition](../definitions/crossword-upper-school.md) now name `cw.seven` as rendered. Line 2759 removed.
+**Ran:** `npm run typecheck`, `npm run format:check`, ESLint on `src/games/crossword` (the whole-`src` lint ran out of heap on this Mac, unrelated to the change; PR CI lints everything), `node scripts/content-barrels.mjs` (current), `npm run game-docs`, vitest on `src/games/crossword`, `src/content`, `src/audio` and `scripts/voice-clips` (601 passed, 1 skipped).
+**Not run:** browser play (only the line id changed; the clip plays through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clip on a phone.

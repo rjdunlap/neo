@@ -32,4 +32,8 @@ export const VOICE = {
   'memory.wrong': ['Let us remember those cards. Try another pair!'],
   'memory.hint': ['You have seen its friend. Look at the glowing card!'],
   'memory.pair': ['A pair!'],
+  // Level 15, Picture friends (every card face up).
+  'memory.friend': ['Find the friends! Tap a picture, then the one just like it.'],
+  'memory.friend-wrong': ['{first} and {second}. Find another {first}!'],
+  'memory.friend-hint': ['Look at the glowing card. It is the same!'],
 } satisfies Record<string, string[]>;

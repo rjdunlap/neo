@@ -1,6 +1,6 @@
 # Tide Tables, levels 1–2
 
-**Built:** levels 1–2 (PR #2013), grown-up touch play in Lantern Lake. Level 3 has [its own definition](tide-tables-3.md). [Oceans study](../deep-dives/subjects/oceans.md#build-slices-in-order) · [Placement decision](../archive/DECISIONS-2026-11-17.md#games)
+**Built:** levels 1–2 (PR #2013), grown-up touch play in Lantern Lake. Level 3 has [its own definition](tide-tables-3.md), level 4, *Two harbors*, is [defined](tide-tables-4.md), and level 5, *Last week's plan*, is [defined](tide-tables-5.md). [Oceans study](../deep-dives/subjects/oceans.md#build-slices-in-order) · [Placement decision](../archive/DECISIONS-2026-11-17.md#games)
 
 ## What you do
 
@@ -43,7 +43,7 @@ For co-play, one person reads the gauge and suggests a time while the other move
 
 - Run typecheck and unit tests. Enumerate all 24 complete schedules and all 73 injective partial or complete drafts per board. Check the solution totals above, boundary heights, both strict order relations, Check and Undo behavior, deterministic ties, and hint completion from every draft. Cover the registry, lands and current standard paging checks as part of normal integration.
 - Add a filtered `tidetables` browser case at 390 × 625 with captions. Reach Lantern Lake through the normal grown-up route, finish levels 1 and 2, and on 2B try a boat at 19:30, submit an order miss, follow Help, revise, rotate and finish with one sticker. Check duplicate Check and the return route. Review one portrait screenshot, run the grown-up ghost finger at level 2 and build with generated voice assets.
-- This batch covers one fictional harbor and one table format. Comparing places or tidal patterns and minimizing changes stay later proposals. Real-shore advice stays with the study's separate reviewer gate.
+- This batch covers one fictional harbor and one table format. Comparing places is defined as level 4, [*Two harbors*](tide-tables-4.md) (2026-12-07). Comparing tidal patterns and minimizing changes are defined together as level 5, [*Last week's plan*](tide-tables-5.md) (2026-12-08). Real-shore advice stays with the study's separate reviewer gate.
 
 ## Source check
 

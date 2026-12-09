@@ -5,16 +5,24 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 3 },
+  school: { min: 2, max: 4 },
 };
 
-const LEVEL_NAMES = ['Visit two flowers', 'Which flower can it help?', 'Two bees, two plans'] as const;
-type Level = 1 | 2 | 3;
-const levelFor = (level: number): Level => (level === 3 ? 3 : level === 2 ? 2 : 1);
+const LEVEL_NAMES = [
+  'Visit two flowers',
+  'Which flower can it help?',
+  'Two bees, two plans',
+  'None here',
+] as const;
+type Level = 1 | 2 | 3 | 4;
+const levelFor = (level: number): Level => (level === 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1);
 export const describeLevel = (level: number) => LEVEL_NAMES[levelFor(level) - 1];
 
+/** The kinds levels 1–3 deal from (and the sticker picks from). */
 export const FLOWER_KINDS = ['star', 'bell', 'cup'] as const;
-export type FlowerKind = (typeof FLOWER_KINDS)[number];
+/** Level 4 alone adds `heart`, so every patch can hold three flowers of three different kinds without the bee's. */
+export const ALL_KINDS = [...FLOWER_KINDS, 'heart'] as const;
+export type FlowerKind = (typeof ALL_KINDS)[number];
 
 export interface Flower {
   /** The flower's seeded slot on the patch. */
@@ -30,12 +38,40 @@ export interface Trip {
 
 const EMPTY_TRIP: Trip = { load: [], helped: [] };
 
+/**
+ * One level 4 patch. `flowers[0]` is the source next door (kind `beeKind`), shown only as the *came from* tag and never
+ * tappable; `flowers[1..3]` are the patch, three different kinds. `partner` is the one flower of the bee's kind, if any.
+ */
+export interface Patch {
+  beeKind: FlowerKind;
+  flowers: readonly Flower[];
+  partner?: number;
+}
+
+/** Level 4's three patches: one or two with no partner, and the bee's kind changes between patches. */
+export function dealPatches(rng: Rng): Patch[] {
+  const none = rng.chance(0.5) ? 1 : 2;
+  const types = rng.shuffle([true, true, true].map((_, i) => i < none));
+  let previous: FlowerKind | undefined;
+  return types.map((noneHere) => {
+    const beeKind = rng.pick(ALL_KINDS.filter((kind) => kind !== previous));
+    previous = beeKind;
+    const others = rng.shuffle(ALL_KINDS.filter((kind) => kind !== beeKind));
+    const patch = rng.shuffle(noneHere ? others : [beeKind, ...others.slice(0, 2)]);
+    const flowers = [beeKind, ...patch].map((kind, id) => ({ id, kind }));
+    const partner = flowers.find(({ id, kind }) => id > 0 && kind === beeKind)?.id;
+    return { beeKind, flowers, partner };
+  });
+}
+
 export interface VisitResult {
   flower: Flower;
   newlyHelped: boolean;
   newPollen: boolean;
   missed: boolean;
   showHint: boolean;
+  /** Level 4: this visit helped the partner, which answers the patch. */
+  endsPatch: boolean;
 }
 
 /** Every visit gives a sip. A flower gains a pollen mark when the bee carries pollen from another flower of its kind. */
@@ -71,13 +107,13 @@ export type PollinatorHint =
   | { type: 'hive' }
   | { type: 'key'; kind: FlowerKind; id: number }
   | { type: 'plan'; index: PlanIndex }
-  | { type: 'compare'; index: PlanIndex };
+  | { type: 'compare'; index: PlanIndex }
+  | { type: 'flyon'; kind: FlowerKind };
 
 export class PollinatorRound {
   readonly level: Level;
-  readonly flowers: readonly Flower[];
-  readonly source?: number;
-  readonly partner?: number;
+  /** Level 4's three patches, in order; empty at levels 1–3. */
+  readonly patches: readonly Patch[] = [];
   readonly plans: readonly (readonly number[])[];
   readonly winningPlan?: PlanIndex;
   readonly counts = newTally();
@@ -88,20 +124,81 @@ export class PollinatorRound {
   private readonly wrongFlowers = new Set<number>();
   private accepted = false;
   private complete = false;
+  private dealt: readonly Flower[];
+  private dealtSource?: number;
+  private dealtPartner?: number;
+  private patchIndex = 0;
+  private ended = false;
+  /** Level 4: the patches where fly on has already counted its miss (kept across Start again). */
+  private readonly flyOnMissed = new Set<number>();
+  /** Level 4: the kinds helped this round, one per partner patch, for the later picture. */
+  private readonly helpedKinds: FlowerKind[] = [];
 
   constructor(level: number, rng: Rng) {
     this.level = levelFor(level);
+    if (this.level === 4) {
+      this.patches = dealPatches(rng);
+      this.dealt = [];
+      this.plans = [];
+      this.enterPatch(0);
+      return;
+    }
     const [a, b, c] = rng.shuffle([...FLOWER_KINDS]);
     const kinds = this.level === 1 ? [a, a] : this.level === 2 ? [a, a, b, c] : [a, a, a, b, b, c];
-    this.flowers = rng.shuffle(kinds).map((kind, id) => ({ id, kind }));
+    this.dealt = rng.shuffle(kinds).map((kind, id) => ({ id, kind }));
     if (this.level === 2) {
-      const matches = rng.shuffle(this.flowers.filter(({ kind }) => kind === a));
-      [this.source, this.partner] = matches.map(({ id }) => id);
-      this.currentTrip = visit(EMPTY_TRIP, this.flowers, this.flowers[this.source]);
+      const matches = rng.shuffle(this.dealt.filter(({ kind }) => kind === a));
+      [this.dealtSource, this.dealtPartner] = matches.map(({ id }) => id);
+      this.currentTrip = visit(EMPTY_TRIP, this.dealt, this.dealt[this.dealtSource]);
     }
     const deal = this.level === 3 ? dealPlans(this.flowers, [a, b, c], rng) : undefined;
     this.plans = deal?.plans ?? [];
     this.winningPlan = deal?.winningPlan;
+  }
+
+  /** The flowers on screen now. At level 4 that is the current patch (with its source at 0), and after the third patch the round's helped flowers. */
+  get flowers(): readonly Flower[] {
+    return this.dealt;
+  }
+
+  /** The flower the bee's starting pollen came from (levels 2 and 4). */
+  get source(): number | undefined {
+    return this.dealtSource;
+  }
+
+  /** The one flower the bee can help (level 2, or a level 4 partner patch). */
+  get partner(): number | undefined {
+    return this.dealtPartner;
+  }
+
+  /** Level 4: the patch on screen, 0–2 (3 once all three are done). */
+  get patch(): number {
+    return this.patchIndex;
+  }
+
+  /** Level 4: the bee's pollen kind in this patch. */
+  get beeKind(): FlowerKind | undefined {
+    return this.level === 4 ? this.patches[this.patchIndex]?.beeKind : undefined;
+  }
+
+  private enterPatch(index: number) {
+    this.patchIndex = index;
+    const patch = this.patches[index];
+    if (patch) {
+      this.dealt = patch.flowers;
+      this.dealtSource = 0;
+      this.dealtPartner = patch.partner;
+      this.currentTrip = visit(EMPTY_TRIP, this.dealt, this.dealt[0]);
+      return;
+    }
+    // Every patch is done: the later picture shows the round's helped flowers, after a hidden source slot at 0.
+    this.dealt = [
+      { id: 0, kind: this.patches[0].beeKind },
+      ...this.helpedKinds.map((kind, i) => ({ id: i + 1, kind })),
+    ];
+    this.dealtSource = this.dealtPartner = undefined;
+    this.currentTrip = { load: [], helped: this.dealt.slice(1).map(({ id }) => id) };
+    this.accepted = true;
   }
 
   get trip(): Trip {
@@ -131,6 +228,7 @@ export class PollinatorRound {
   visit(id: number): VisitResult | undefined {
     const flower = this.flowers[id];
     if (!flower || this.complete || this.accepted) return;
+    if (this.level === 4 && (id === 0 || this.patchEnded)) return;
     if (this.level === 3) {
       const plan = this.currentPlan;
       if (plan === undefined || this.plans[plan][this.trip.load.length] !== id) return;
@@ -140,15 +238,60 @@ export class PollinatorRound {
     const newlyHelped = this.trip.helped !== previous.helped;
     const newPollen = this.trip.load !== previous.load;
     if (this.level === 2 && id === this.partner) this.accepted = newlyHelped;
+    if (this.level === 4 && id === this.partner && newlyHelped) {
+      this.ended = true;
+      this.helpedKinds.push(flower.kind);
+    }
     const missed =
-      this.level === 2 && id !== this.source && id !== this.partner && !this.wrongFlowers.has(id);
+      (this.level === 2 || this.level === 4) &&
+      id !== this.source &&
+      id !== this.partner &&
+      !this.wrongFlowers.has(this.wrongKey(id));
     let showHint = false;
     if (missed) {
-      this.wrongFlowers.add(id);
+      this.wrongFlowers.add(this.wrongKey(id));
       showHint = missEvery(this.counts);
       if (showHint) hinted(this.counts);
     }
-    return { flower, newlyHelped, newPollen, missed, showHint };
+    return { flower, newlyHelped, newPollen, missed, showHint, endsPatch: this.patchEnded };
+  }
+
+  /** A wrong flower counts once: per round at level 2, per patch at level 4 (kept across Start again). */
+  private wrongKey(id: number) {
+    return this.patchIndex * 10 + id;
+  }
+
+  /** Level 4's patch has been answered (the partner helped, or fly on with none here); `nextPatch` moves on. */
+  get patchEnded(): boolean {
+    return this.ended;
+  }
+
+  /**
+   * Level 4's fly on button. It ends a patch with no flower of the bee's kind; in a partner patch the bee stays, and the
+   * first such tap in that patch counts a miss.
+   */
+  flyOn(): { ended: boolean; missed: boolean; showHint: boolean } | undefined {
+    if (this.level !== 4 || this.complete || this.accepted || this.patchEnded) return;
+    if (this.partner === undefined) {
+      this.ended = true;
+      return { ended: true, missed: false, showHint: false };
+    }
+    const missed = !this.flyOnMissed.has(this.patchIndex);
+    this.flyOnMissed.add(this.patchIndex);
+    let showHint = false;
+    if (missed) {
+      showHint = missEvery(this.counts);
+      if (showHint) hinted(this.counts);
+    }
+    return { ended: false, missed, showHint };
+  }
+
+  /** Level 4: after an answered patch, deal in the next one (or, after the third, make the round ready to finish). */
+  nextPatch(): boolean {
+    if (this.level !== 4 || !this.patchEnded || this.complete) return false;
+    this.ended = false;
+    this.enterPatch(this.patchIndex + 1);
+    return true;
   }
 
   startPlan(index: number): boolean {
@@ -190,11 +333,15 @@ export class PollinatorRound {
   }
 
   hint(): PollinatorHint | undefined {
-    if (this.complete || this.accepted) return;
+    if (this.complete || this.accepted || this.ended) return;
     hinted(this.counts);
     if (this.level === 1) {
       const unvisited = this.flowers.find(({ id }) => !this.trip.load.includes(id));
       return unvisited ? { type: 'flower', id: unvisited.id } : { type: 'hive' };
+    }
+    if (this.level === 4) {
+      const kind = this.beeKind!;
+      return this.partner === undefined ? { type: 'flyon', kind } : { type: 'key', kind, id: this.partner };
     }
     if (this.partner !== undefined) {
       return { type: 'key', kind: this.flowers[this.partner].kind, id: this.partner };
@@ -208,6 +355,14 @@ export class PollinatorRound {
   /** Restart today's same deal before completion. The difficulty record still describes the whole attempt. */
   reset(): void {
     if (this.complete) return;
+    if (this.level === 4) {
+      // The same three patches from the first; counts and the wrong taps already counted are kept.
+      this.helpedKinds.length = 0;
+      this.ended = false;
+      this.accepted = false;
+      this.enterPatch(0);
+      return;
+    }
     const source = this.source;
     this.currentTrip =
       source === undefined ? EMPTY_TRIP : visit(EMPTY_TRIP, this.flowers, this.flowers[source]);

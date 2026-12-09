@@ -1,6 +1,6 @@
 # Pollinator Post, levels 1–3 (definition)
 
-**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). Later rungs need their own packet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). **Level 5, *Guess first*,** is [defined in its own packet](pollinator-post-5.md) (2026-12-09), not built. Other later rungs need their own packet.
 
 Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
@@ -152,6 +152,65 @@ Each has a default, and the build proceeds on the defaults.
 
 1. **Identity.** Default: a new game, per [overlap](#overlap). The alternative, a Seed Travelers level, is rejected because its one pairing table has no load or flower state; it becomes the fallback only if the build drops those decisions.
 2. **Wrong flower at level 2 is a miss.** Default: yes, once per distinct wrong flower, with the sip still shown so the bee is never refused food. Alternative: free, with the hint only; chosen if a playtest shows a pre-K player treats the key as a puzzle she cannot read.
-3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung, never a miss.
+3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung; settled 2026-12-08 (with level 4's packet): if built, the prediction is **never a miss** and never counts a hint, whatever she picks. Defined as [level 5, *Guess first*](pollinator-post-5.md) (2026-12-09).
 4. **The later picture.** Default: every round, skippable. Alternative: only on the first round of a session, if it slows repeated play.
 5. **Land.** Default Rainbow Meadow, per [registration](#art-ghost-finger-how-to-card-voice-and-registration).
+
+## Level 4, *None here* (school, defined 2026-12-08)
+
+Defined 2026-12-08 from this packet's later rungs ("a patch where no flower can be helped and the honest answer is *none here*"). A new level on the built interaction: same bee, same `visit` rule, same key and later picture. **Bands:** `LEVELS.school` becomes `{ min: 2, max: 4 }`; preschool and pre-K are unchanged. Levels 1–3 keep their deals exactly (their seeded tests stay as they are).
+
+**What she sees and does.** The bee flies in over the hedge already dusted with one kind's dots, and a small *came from* tag by its leaf shows the flower it visited in the patch next door. Below it is a new patch of three flowers. Pip asks: "This bee has {kind} pollen. Can it help a flower here?" If one flower has the same shape as the dots, she taps it: the bee flies there, sips, the dots rub off and the flower gets its ring. If no flower has that shape, she taps the **fly on** button (a paper leaf arrow with a little bee on it, where the hive sits at level 1): "No {kind} flowers here. The bee flies on to find some." The bee buzzes off over the far hedge and the next patch slides in. A round is **three patches**; three paper leaves at the top fill in as each one is done. Then the usual later picture plays for the flowers helped this round, and one sticker.
+
+**Why a fourth flower kind.** To keep the honest answer fixed however she explores, every flower in a patch must be the only one of its kind there (the level 2 argument): then a wrong stop adds pollen that matches nothing else, and *none here* stays *none here*. With only star, bell and cup, a patch with no star flower could hold just two flowers. So level 4 adds a fourth kind, **`heart`** (purple, four heart-shaped petals; its dot is a tiny heart, readable without colour), and every level 4 patch holds three flowers of three different kinds. Level 4 alone deals `heart`; levels 1–3 keep dealing from star, bell and cup. The key card shows four entries in the same 480-unit card (120 units each), and `pollen.key` gains the fourth kind only when spoken at level 4 (a level 4 variant line, below).
+
+### The deal (`logic.ts`)
+
+- **Patch types.** A *partner patch*: the bee's kind `A` plus two of the other three kinds. A *none-here patch*: exactly the three kinds that are not `A`. Flower order in the patch is seeded.
+- **Source.** As at level 2, the source flower is in `flowers` (index 0, kind `A`) and the trip starts as `visit(EMPTY_TRIP, flowers, source)`. It is drawn only as the small *came from* picture, never in the patch and never tappable, so the own-pollen case cannot come up.
+- **A round** is three patches with one or two none-here patches in seeded order (six type orders), and the bee's kind differs from the previous patch's (4 × 3 × 3 = 36 kind sequences). So the honest answer is never "always fly on" or "always tap".
+- **Checked by enumeration** (a scratch Python mirror of `visit`, not committed): over all 4 bee kinds, every partner and none-here patch in every flower order (96 patch layouts) and every order of every subset of wrong stops (744 sequences), no wrong stop ever helps a flower, and the set of flowers the bee can still help is exactly the partner (or empty) afterwards. The build's rule tests re-prove this on the real `logic.ts`.
+
+### Accounting, help and finishing
+
+- **Free:** the key, the *came from* tag (speaks "This pollen came from a {kind} flower next door."), a repeat tap on a wrong flower already tried in this patch, a second **fly on** tap in a partner patch, and Start again (same three patches, counts kept).
+- **A miss:** the first tap of each different-kind flower in a patch (the bee still flies there and sips, `pollen.miss.kind`, and its dots join the bee, exactly as level 2), and the first **fly on** tap in a partner patch: the bee stays and Pip says "Look again. One flower here has the same shape as the dots." Tapping a wrong flower in a none-here patch is the same kind-mismatch miss; it never ends the patch.
+- **Glow after two misses** (the shell's `missEvery`): the key row for the bee's kind, then the partner or the **fly on** button.
+- **Show a hint:** first glows the key row for the bee's kind, then the partner or the **fly on** button. Each request counts one hint; at most two requests in a patch leave one glowing tap that ends it.
+- **Finish:** after the third patch. The later picture shows the round's helped flowers (one or two, one per partner patch) in a row and turns them into seed pods, then `ctx.finish({ misses, hints })` once. The finish line is `pollen.none.done`: "Pollen only helps flowers of its own kind. Sometimes the right answer is none here."
+- **Restart:** the same three patches from the first, counts kept.
+
+### Screen
+
+- **Patch:** three flowers, radius 90 as at level 2. Landscape: `w/2 + {−260, 0, 260}` at level 2's row height. Upright: two at `w/2 ± 150` on level 2's top row and one at `w/2` on its second row. Flower centres at least 200 apart.
+- **Fly on button:** 142 units, at level 1's hive spot (`patchLayout().hive`). **Came from tag:** about 110×110 beside the perch, on the side away from the pet's corner. **Patch leaves:** three 40-unit leaves under the key, decorative (not tappable).
+- The build adds level 4 to `upright.test.ts` and the layout test: every flower, the key, the fly on button and the tag on screen at their sizes, at least 100 units, clear of Home, `?`, Start again, the pet's corner and the caption bubble on short upright views.
+
+### Rule tests to add (`logic.test.ts`)
+
+1. For seeds 0–199 a level 4 round has three patches of three flowers, each of three different kinds, one or two none-here patches, and the bee's kind changes between patches.
+2. In every patch, after any order of wrong stops, the flowers the bee can help are exactly the partner (or none); no wrong stop helps a flower.
+3. Tapping the partner, or **fly on** in a none-here patch, ends the patch; **fly on** in a partner patch never ends it.
+4. Misses: once per distinct wrong flower per patch and once per partner patch for **fly on**; repeats, the key and the tag are free.
+5. From any reachable state, at most two hint requests leave one glowing tap that ends the patch; the round finishes once, after the third patch.
+6. Levels 1–3 deal exactly as before for seeds 0–199 (no `heart`).
+7. Every new line exists in `voice.ts`.
+
+### How-to, voice, ghost finger
+
+- **How-to step** (`from: 4`): "If no flower has the same shape as the dots, tap the leaf arrow to fly on." **Finish** (`from: 4`): "Help or fly on at all three patches." Level 3's steps gain `to: 3`.
+- **Ghost finger:** at level 4, taps the partner in a partner patch and **fly on** in a none-here patch.
+- **Voice:** level 4's six lines are `pollen.none.*`. Level 4 first shipped them as `pollennone.*` on device speech, because `pollen` is a rendered prefix; the voice pass of 2026-12-08 renamed them and rendered the three slot-free clips (`miss-flyon`, `key`, `done`). Slotted lines stay on device speech.
+
+| ID | Line |
+| --- | --- |
+| `pollen.none.ask` | This bee has {kind} pollen. Can it help a flower here? |
+| `pollen.none.came` | This pollen came from a {kind} flower next door. |
+| `pollen.none.flyon` | No {kind} flowers here. The bee flies on to find some. |
+| `pollen.none.miss-flyon` | Look again. One flower here has the same shape as the dots. |
+| `pollen.none.key` | Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers. |
+| `pollen.none.done` | Pollen only helps flowers of its own kind. Sometimes the right answer is none here. |
+
+**Claims:** no new biology. Level 4 rests on `c4` (pollen from a different kind does not help) and `c3`'s "can help"; the build re-cites the level 1–3 source check for `c4` in its verification entry.
+
+**Check tier:** new level on an existing interaction: typecheck, this game's `logic.test.ts` and `upright.test.ts`, the how-to, voice and game-docs tests; the `pollinator` browser case extended with a level 4 run (one wrong flower, one **fly on** in a partner patch, then the right taps) and one phone screenshot of a none-here patch; `fingerdemo` at level 4.

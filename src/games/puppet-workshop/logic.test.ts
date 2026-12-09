@@ -50,7 +50,16 @@ import {
   SPROCKET_R,
   type Ask,
   type Fit,
+  ALL_POSES,
+  poseAtLook,
+  toScreen,
+  fitFor,
+  isPoses,
+  metPoses,
+  pictureRiders,
+  wrongCams,
   type Pair,
+  type Poses,
   type Pt,
   type RoundPlan,
 } from './logic';
@@ -362,8 +371,8 @@ const plan3 = (asks: Pair[], starts: [Fit, Fit][]): RoundPlan => ({
 });
 
 describe('Puppet Workshop level 3: two riders', () => {
-  it('is school 1–3 with a name and description; pre-K stays at 1', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+  it('is in school with a name and description; pre-K stays at 1', () => {
+    expect(LEVELS.school!.max).toBeGreaterThanOrEqual(3);
     expect(LEVELS.prek).toEqual({ min: 1, max: 1 });
     expect(LEVEL_NAMES[3]).toBe('Two riders');
     expect(describeLevel(3)).toMatch(/^Two riders: /);
@@ -601,4 +610,252 @@ describe('Puppet Workshop level 3: layout', () => {
     expect(workshopLayout(views.landscape, 2)!.cam2).toBeNull();
     expect(workshopLayout({ w: 600, h: 420 }, 3)).toBeNull();
   });
+});
+
+// ---- Level 4, this bird, that bird (docs/definitions/puppet-workshop.md#level-4-this-bird-that-bird) ----
+
+const plan4 = (asks: Poses[], starts: [Fit, Fit][]): RoundPlan => ({ ...plan3([], starts), level: 4, asks });
+const distance = (s: Show) => s.wrong.length;
+
+describe('Puppet Workshop level 4: this bird, that bird', () => {
+  it('is in school with a name and description; pre-K stays at 1', () => {
+    expect(LEVELS.school!.max).toBeGreaterThanOrEqual(4);
+    expect(LEVELS.prek).toEqual({ min: 1, max: 1 });
+    expect(LEVEL_NAMES[4]).toBe('This bird, that bird');
+    expect(describeLevel(4)).toMatch(/^This bird, that bird: /);
+  });
+
+  it('meets each of the four asks with exactly one fit pair; wrongCams lists the birds doing the other thing', () => {
+    for (const ask of ALL_POSES) {
+      expect(isPoses(ask)).toBe(true);
+      expect(PAIRS.filter(([f1, f2]) => metPoses(f1, f2, ask))).toEqual([[fitFor(ask[0]), fitFor(ask[1])]]);
+      for (const [f1, f2] of PAIRS) {
+        const want: number[] = [];
+        if (poseAtLook(f1) !== ask[0]) want.push(1);
+        if (poseAtLook(f2) !== ask[1]) want.push(2);
+        expect(wrongCams(f1, f2, ask)).toEqual(want);
+        expect(metPoses(f1, f2, ask)).toBe(want.length === 0);
+      }
+    }
+    for (const a of ['bow', 'stretch', 'together', 'turns'] as const) expect(isPoses(a)).toBe(false);
+  });
+
+  it('seeds 500 rounds: the authored first case, two different later asks, one at distance 2, all starting unmet', () => {
+    const wrongFirst = new Set<number>();
+    for (let seed = 1; seed <= 500; seed++) {
+      const p = roundFor(4, new Rng(seed));
+      expect(p.level).toBe(4);
+      expect(p.birdColor2).not.toBe(p.birdColor);
+      expect(p.asks).toHaveLength(3);
+      expect(p.asks[0]).toEqual(['stretch', 'bow']);
+      expect(p.starts[0]).toEqual(['down', 'down']);
+      expect(p.asks[1]).not.toEqual(p.asks[2]);
+      expect(p.asks[1]).not.toEqual(['stretch', 'bow']);
+      const s = new Show(p);
+      const dists: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        expect(isPoses(s.ask!)).toBe(true);
+        const d = distance(s);
+        expect(d).toBeGreaterThanOrEqual(1);
+        dists.push(d);
+        if (i > 0 && d === 1) wrongFirst.add(s.wrong[0]);
+        // Help fixes the wrong cams near bird first, then the look meets the ask.
+        while (s.help() !== 'turn') s.refit(s.help() === 'refit' ? 1 : 2);
+        const r = turnToLook(s);
+        expect(r.met).toBe(true);
+        s.nextCase();
+      }
+      expect(dists[0]).toBe(1);
+      expect(dists.slice(1)).toContain(2);
+      expect(s.inShow).toBe(true);
+    }
+    expect([...wrongFirst].sort()).toEqual([1, 2]);
+  });
+
+  it('the authored first case: both stretch; flipping the near cam makes both wrong; flipping the far cam meets it', () => {
+    const s = new Show(roundFor(4, new Rng(11)));
+    const first = turnToLook(s);
+    expect([first.look, first.look2, first.unmet]).toEqual(['stretch', 'stretch', true]);
+    expect(s.wrong).toEqual([2]);
+    expect(s.help()).toBe('refit2');
+    s.refit(1);
+    expect(s.wrong).toEqual([1, 2]);
+    expect(turnToLook(s).unmet).toBe(true);
+    s.refit(1);
+    s.refit(2);
+    const r = turnToLook(s);
+    expect([r.look, r.look2, r.met]).toEqual(['stretch', 'bow', true]);
+  });
+
+  it('pickPose toggles one bird’s pose and flips its cam before the first turn only, keeping the distance', () => {
+    const s = new Show(
+      plan4(
+        [
+          ['stretch', 'bow'],
+          ['bow', 'bow'],
+          ['stretch', 'stretch'],
+        ],
+        [
+          ['down', 'down'],
+          ['down', 'down'],
+          ['up', 'up'],
+        ],
+      ),
+    );
+    expect(s.pickAsk('turns')).toBe(false);
+    expect(s.pickPose(1)).toBe(true);
+    expect(s.ask).toEqual(['bow', 'bow']);
+    expect([s.fit, s.fit2]).toEqual(['up', 'down']);
+    expect(s.wrong).toEqual([2]);
+    expect(s.pickPose(2)).toBe(true);
+    expect(s.ask).toEqual(['bow', 'stretch']);
+    expect(s.wrong).toEqual([2]);
+    s.turn();
+    expect(s.pickPose(1)).toBe(false);
+    s.restart();
+    expect(s.ask).toEqual(['stretch', 'bow']);
+    expect([s.fit, s.fit2]).toEqual(['down', 'down']);
+    // A distance-2 case stays at distance 2.
+    s.refit(2);
+    turnToLook(s);
+    s.nextCase();
+    expect(distance(s)).toBe(2);
+    expect(s.pickPose(2)).toBe(true);
+    expect(distance(s)).toBe(2);
+    // Nothing in the free show or once done.
+    const t = new Show(roundFor(4, new Rng(3)));
+    while (!t.inShow) {
+      while (t.help() !== 'turn') t.refit(t.help() === 'refit' ? 1 : 2);
+      turnToLook(t);
+      t.nextCase();
+    }
+    expect(t.pickPose(1)).toBe(false);
+  });
+
+  it('help reaches a met case within two refits and two quarter turns from every reachable state, never refitting a right cam', () => {
+    for (const ask of ALL_POSES)
+      for (const [f1, f2] of PAIRS)
+        for (let k = 0; k < 4; k++) {
+          if (metPoses(f1, f2, ask) && k >= 2) continue;
+          const s = new Show(plan4([ask, ask, ask], [PAIRS[0], PAIRS[0], PAIRS[0]]));
+          [s.fit, s.fit2] = [f1, f2];
+          for (let i = 0; i < k; i++) s.turn();
+          let refits = 0;
+          while (s.help() !== 'turn') {
+            const cam = s.help() === 'refit' ? 1 : 2;
+            expect(s.wrong).toContain(cam);
+            expect(s.wrong[0]).toBe(cam);
+            s.refit(cam);
+            refits++;
+          }
+          expect(refits).toBeLessThanOrEqual(2);
+          let turns = 0;
+          let met = false;
+          while (!met && turns < 3) {
+            met = s.turn().met;
+            turns++;
+          }
+          expect(met).toBe(true);
+          expect(turns).toBeLessThanOrEqual(2);
+        }
+  });
+
+  it('counts one hint per case: two Show a hints at distance 2, and the glow then supported finish, each count one', () => {
+    const asks: Poses[] = [
+      ['stretch', 'stretch'],
+      ['bow', 'bow'],
+      ['stretch', 'bow'],
+    ];
+    const s = new Show(
+      plan4(asks, [
+        ['up', 'up'],
+        ['down', 'down'],
+        ['down', 'down'],
+      ]),
+    );
+    // Look, look, Show a hint, Show a hint at distance 2.
+    expect(turnToLook(s).unmet).toBe(true);
+    expect(s.askHint()).toBe('refit');
+    s.refit(1);
+    expect(s.askHint()).toBe('refit2');
+    s.refit(2);
+    expect(s.hints).toBe(1);
+    expect(turnToLook(s).met).toBe(true);
+    s.nextCase();
+    // Glow (only the wrong cams), then the supported finish refits cam 1, then the same cycle fixes cam 2.
+    expect(turnToLook(s).glow).toBe(false);
+    const g = turnToLook(s);
+    expect(g.glow).toBe(true);
+    expect(s.glowCams).toEqual([1, 2]);
+    expect(turnToLook(s).autoRefit).toBe(false);
+    expect(turnToLook(s).autoRefit).toBe(true);
+    expect(s.help()).toBe('refit');
+    s.refit(1);
+    expect(s.glowing).toBe(false);
+    turnToLook(s);
+    expect(turnToLook(s).glow).toBe(true);
+    expect(s.glowCams).toEqual([2]);
+    turnToLook(s);
+    expect(turnToLook(s).autoRefit).toBe(true);
+    expect(s.help()).toBe('refit2');
+    s.refit(2);
+    expect(turnToLook(s).met).toBe(true);
+    expect(s.hints).toBe(2);
+    expect(s.misses).toBe(0);
+  });
+
+  it('flipping a right cam makes it wrong, and help then fixes it in the same order', () => {
+    const s = new Show(plan4([['stretch', 'bow']], [['down', 'down']]));
+    s.refit(1);
+    expect(s.wrong).toEqual([1, 2]);
+    expect(s.help()).toBe('refit');
+  });
+
+  it('keeps Take a bow until eight quarter turns of the free show and counts nothing there', () => {
+    const s = new Show(roundFor(4, new Rng(5)));
+    while (!s.inShow) {
+      while (s.help() !== 'turn') s.refit(s.help() === 'refit' ? 1 : 2);
+      turnToLook(s);
+      s.nextCase();
+    }
+    expect(s.hints).toBe(0);
+    for (let i = 0; i < BOW_AFTER; i++) {
+      expect(s.canBow).toBe(false);
+      if (i === 2) s.refit(2);
+      s.askHint();
+      s.turn();
+    }
+    expect(s.bow()).toBe(true);
+    expect(s.hints).toBe(0);
+    expect(s.misses).toBe(0);
+  });
+});
+
+describe('Puppet Workshop level 4: layout', () => {
+  const views = {
+    landscape: computeView(1024, 768),
+    portrait: computeView(768, 1024),
+    phone: computeView(844, 390),
+    notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+    upright: computeView(390, 844),
+  };
+  it.each(Object.entries(views))(
+    '%s: level 3’s geometry, and the pictures in bird order side by side',
+    (_, v) => {
+      for (const mirror of [false, true]) {
+        const l = workshopLayout(v, 4, mirror);
+        const l3 = workshopLayout(v, 3, mirror);
+        expect(l).toEqual(l3);
+        if (!l?.cam2 || !l.pictures) throw new Error('no layout');
+        for (const t of [l.cam, l.handwheel, l.bow, ...l.pictures])
+          expect(gapBetween(l.cam2, t)).toBeGreaterThanOrEqual(CAM2_GAP);
+        const riders = pictureRiders(l);
+        expect([...riders].sort()).toEqual([1, 2]);
+        if (l.pictures[0].y === l.pictures[1].y) {
+          const x = (r: 1 | 2) => toScreen(l, r === 1 ? SHAFT : SHAFT2).x;
+          expect(x(riders[0])).toBeLessThan(x(riders[1]));
+        } else expect(riders).toEqual([1, 2]);
+      }
+    },
+  );
 });
