@@ -322,7 +322,7 @@ class MemoryMatch implements Game {
       void this.ctx.instruct('memory.start');
       return;
     }
-    if (this.faceUp) return void this.ctx.instruct('memfriend.start');
+    if (this.faceUp) return void this.ctx.instruct('memory.friend');
     void this.ctx.instruct(
       this.plan.mode === 'clocks'
         ? 'memory.clock'
@@ -408,7 +408,7 @@ class MemoryMatch implements Game {
         });
       } else if (this.faceUp)
         // Both pictures were in plain sight, so this is always a known miss: name both, and nothing flips.
-        void this.ctx.say('memfriend.wrong', { first: this.labelOf(first), second: contents });
+        void this.ctx.say('memory.friend-wrong', { first: this.labelOf(first), second: contents });
       else if (!this.explainTotals(first, i))
         void this.ctx.say(known ? 'memory.wrong-cards' : 'memory.explore', {
           first: this.labelOf(first),
@@ -461,7 +461,7 @@ class MemoryMatch implements Game {
               coarse: coarse.name,
               fine: fine.name,
             });
-          } else void this.ctx.say(this.faceUp ? 'memfriend.hint' : 'memory.hint');
+          } else void this.ctx.say(this.faceUp ? 'memory.friend-hint' : 'memory.hint');
           this.drawHint();
           this.drawSplits();
         }

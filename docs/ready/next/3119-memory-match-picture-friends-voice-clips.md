@@ -1,1 +1,0 @@
-**`memory-match` Picture friends voice clips** (voice pass; needs a Mac): rename `memfriend.start`, `memfriend.wrong` and `memfriend.hint` in `src/games/memory-match/voice.ts` (and their uses in `game.ts` and tests) to `memory.*` and render the two slot-free clips, as Shadow Play school's clip line does; [definition](../../definitions/memory-match-picture-friends.md).

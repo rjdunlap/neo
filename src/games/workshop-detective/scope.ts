@@ -19,7 +19,7 @@ import {
   type Note,
   type PairId,
   type Setup,
-} from './logic';
+} from './logic.ts';
 
 /**
  * Level 4, Every lamp? (docs/definitions/workshop-detective-4.md). Three lamps of one lever pair on the bench. Lamp 1's

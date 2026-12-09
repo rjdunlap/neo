@@ -1,6 +1,6 @@
 # Memory Match, level 15: Picture friends (definition)
 
-**Built:** level 15 (PR #2984); nothing further to build here. Voice lines use the unrendered prefix `memfriend.*` until the voice pass renames them (see “Speech, how-to, ghost and registration”).
+**Built:** level 15 (PR #2984); nothing further to build here. Voice lines renamed from the interim `memfriend.*` to `memory.friend*` and the two slot-free clips rendered (PR #3059).
 
 Defined 2026-12-03 from the [Memory Match dive](../deep-dives/memory-match.md#levels-below-level-1-waiting-on-the-level-order-decisions)'s first sketch, *Picture friends, toddler*. The level-order question that held it is settled by the [2026-10-23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S8: adopt the stated lean) and by the entry-level pattern the island now uses for easy rounds with high IDs (`entryLevels`, as in Lift It level 10 and Feelings Faces level 9). It extends the built game and keeps its cards, art, picture families, speech pattern and accounting unless this page says otherwise.
 
