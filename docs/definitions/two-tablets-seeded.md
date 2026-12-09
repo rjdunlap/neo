@@ -107,5 +107,5 @@ A new level on the existing interaction: `npm run typecheck`, the `two-tablets` 
 
 ## Later
 
-- **Two-step cases** (level 3's step) as their own seeded level below level 4, with `order` placing it after level 3. It needs the one-condition `sharing` change described above first.
+- **Two-step cases** (level 3's step) as their own seeded level below level 4, with `order` placing it after level 3, plus the one-condition `sharing` change described above: [defined as level 6, *Another fresh tablet*](two-tablets-seeded-two-step.md) (2026-12-09).
 - **New words.** A fourth word family would need new pictures and voice lines, and its own family row and counts here.

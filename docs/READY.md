@@ -110,6 +110,8 @@ Refilled 2026-12-09 (early) from the definitions' later proposals, each checked 
 
 Refilled 2026-12-09 after `animal-charades` level 3 *Four cards* left three unclaimed lines: Define `animal-charades` grown-up family mode and Define `picture-bytes` weights 4, 2, 1 (`3559`–`3569`), from the definitions' later levels, checked against `LEVELS` on `origin/main` and the open pull requests.
 
+Refilled 2026-12-09 after Define `two-tablets` seeded two-step cases: queued its build (`two-tablets` level 6 *Another fresh tablet*) and added Define `down-we-go` grown-up fewest-measurements case from [Down We Go](definitions/down-we-go.md#what-comes-next)'s *What comes next*, checked unclaimed against `LEVELS` on `origin/main`, recent commits (>36 h) and the open pull requests, keeping five routine-eligible lines in Next ten.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
