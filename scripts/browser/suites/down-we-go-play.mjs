@@ -34,6 +34,7 @@ export function createSuite({ page, screenshot, launch, finished }) {
     });
     if (process.env.DOWN_WE_GO_ONLY === '6') return await sixteenPetals();
     if (process.env.DOWN_WE_GO_ONLY === '7') return await coloursFade();
+    if (process.env.DOWN_WE_GO_ONLY === '8') return await fewestDips();
     // Pre-K, level 1.
     await launch('down-we-go', 1, 'Mia', 'prek');
     await settle();
@@ -394,6 +395,109 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await finished('down-we-go');
     const h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
     assert.deepEqual([h.level, h.misses, h.hints], [7, 1, 1]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+  }
+
+  /**
+   * Level 8, Fewest dips (grown-up) on a 390 × 844 upright phone: a first dip that skips the middle, two plants on the open dark
+   * floor (two misses, one glow hint), a requested hint (no dip), Start again (tally back to 0), the over-par dive, then the two
+   * logbook dives at par by halving.
+   */
+  async function fewestDips() {
+    const settle = async () => {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(
+        () => neo.scene.finished || (!neo.scene.game.busy && !neo.scene.game.moving),
+        null,
+        { timeout: 25000 },
+      );
+      await page.waitForTimeout(250);
+    };
+    const tapLedge = (k) => page.evaluate((k) => kit.tapOn(neo.scene.game.ledges[k]), k);
+    const tapKnot = (k) => page.evaluate((k) => kit.tapOn(neo.scene.game.knotHits[k]), k);
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          idx: g.idx,
+          dips: g.dd.dips,
+          readings: g.dd.readings,
+          need: g.dd.need,
+          logbook: g.dd.logbook,
+          misses: g.misses,
+          hints: g.hints,
+          glow: g.glowKnot,
+          ended: g.ended,
+        };
+      });
+    const bounds = (s) => {
+      let lo = 0;
+      let hi = 7;
+      s.readings.forEach((r, k) => {
+        if (r === null) return;
+        if (r >= s.need) lo = Math.max(lo, k);
+        else hi = Math.min(hi, k - 1);
+      });
+      return { lo, hi };
+    };
+    /** Halve the unknown knots until the ledge is proven, then plant on it; returns the dive's dips. */
+    const halveAndPlant = async () => {
+      for (;;) {
+        const s = await state();
+        const { lo, hi } = bounds(s);
+        if (lo === hi) {
+          const idx = s.idx;
+          await tapLedge(lo);
+          await page.waitForFunction((idx) => neo.scene.finished || neo.scene.game.idx !== idx, idx, {
+            timeout: 25000,
+          });
+          return s.dips;
+        }
+        await tapKnot(lo + 1 + Math.floor((hi - lo) / 2));
+        await settle();
+      }
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('down-we-go', 8, 'Robin', 'grownup');
+    await settle();
+    let s = await state();
+    assert.deepEqual([s.readings.length, s.logbook, s.dips], [9, null, 0]);
+    await tapKnot(1); // skips the middle: the careful cove answers lit, seven ledges still possible
+    await settle();
+    s = await state();
+    assert.equal(s.dips, 1);
+    assert.ok(s.readings[1] >= s.need);
+    await tapLedge(8); // the floor's open dial is dark: one miss
+    await settle();
+    await tapLedge(8);
+    await settle();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.dips], [2, 1, 1]);
+    assert.equal(s.glow, 5, 'the glow is the middle of knots 2–7');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await settle();
+    s = await state();
+    assert.deepEqual([s.hints, s.dips], [2, 1], 'a hint costs no dip');
+    await screenshot('down-we-go-fewest-dips-hint');
+    await page.evaluate(() => neo.scene.game.restart());
+    await settle();
+    s = await state();
+    assert.deepEqual([s.dips, s.readings[1], s.misses, s.hints], [0, null, 2, 2]);
+    await tapKnot(1);
+    await settle();
+    assert.equal(await halveAndPlant(), 4, 'skipping the middle first costs one dip over par');
+    await settle();
+    s = await state();
+    assert.equal(s.idx, 1);
+    assert.notEqual(s.logbook, null);
+    assert.equal(await halveAndPlant(), 2);
+    await settle();
+    assert.equal(await halveAndPlant(), 2);
+    await finished('down-we-go');
+    const h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
+    assert.deepEqual([h.level, h.misses, h.hints], [8, 2, 2]);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
   }

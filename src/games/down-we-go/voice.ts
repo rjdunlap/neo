@@ -65,4 +65,11 @@ export const VOICE = {
   'downcolour.share': [
     'In the real sea too, red light goes first and blue light reaches deepest. That is why deep water looks blue.',
   ],
+  'downdips.instruct': [
+    'Find the deepest ledge where this seaweed can grow. Every dial you open is one dip. Use as few as you can.',
+  ],
+  'down.dips.end': ['{dips} dips. {par} is the fewest that is always sure.'],
+  'downdips.halve': ["Dip the middle of the knots you don't know yet. Each dip halves them."],
+  'downdips.hint': ['These knots are still unknown. Try the middle one.'],
+  'downdips.logbook': ['One dial was measured yesterday. Start from what it tells you.'],
 };

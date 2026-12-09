@@ -13,7 +13,7 @@ export const game: GameModule = {
   region: 'tinker-lab',
   challenge: 'noticing',
   skills: ['ocean', 'light', 'measuring', 'evidence'],
-  bands: ['prek', 'school'],
+  bands: ['prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel,
