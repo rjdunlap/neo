@@ -52,7 +52,7 @@ export const VOICE = {
   'stamp.foot': ['{kind}! Tap the mud.'],
   'stamp.pair': ['Duck prints and paw prints! Each foot leaves its own shape.'],
   'stamp.printsdone': ['Look at all your prints in the mud!'],
-  // Which foot made this print? (level 17): slot-free, so rendered clips can replace device speech later.
+  // Which foot made this print? (level 17): slot-free; rendered as Kokoro clips 2026-12-08 (PR #3011).
   'whosefoot.start': ['Someone walked in the mud! Which foot made this print? Tap it.'],
   'whosefoot.next': ['Another print! Which foot made this one?'],
   'whosefoot.yes': ['Yes! The same shape!'],

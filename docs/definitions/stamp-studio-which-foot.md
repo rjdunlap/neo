@@ -1,6 +1,6 @@
 # Stamp Studio level 17: Which foot made this print? (definition)
 
-**Built:** level 17 (PR #3003, 2026-12-08); nothing left to build here, read “What it adds” for the rules.
+**Built:** level 17 (PR #3003, 2026-12-08); its eight `whosefoot.*` lines got Kokoro clips 2026-12-08 ([PR #3011](https://github.com/rjdunlap/neo/pull/3011)); nothing left to build here, read “What it adds” for the rules.
 
 Defined 2026-12-08 on `claude/define-stamp-studio-which-foot` ([PR #2999](https://github.com/rjdunlap/neo/pull/2999)), docs only, from [Trace Prints](trace-prints.md#open-decisions)' decision 1 (*a preschool comparison step, "which foot made this print?", later, which would be a checked answer and needs its own definition and accounting*). It is the "younger comparison mode" the deep-time study keeps out of Trackway Tales: its [candidate row](../deep-dives/subjects/deep-time.md#candidates-and-overlap-decisions) says a trackway game that only asks "which foot matches?" should be a younger comparison mode instead, and [Trackway Tales](trackway-tales.md) rejects that question for itself. **Built 2026-12-08** ([PR #3003](https://github.com/rjdunlap/neo/pull/3003)).
 
@@ -88,7 +88,7 @@ A separate `WhoseFoot implements Game` class in a new `whose.ts`, so levels 8–
 
 ## Voice lines (`voice.ts`)
 
-All slot-free, so rendered clips can replace device speech later without slot fragments.
+All slot-free, so rendered clips replace device speech without slot fragments (rendered 2026-12-08, [PR #3011](https://github.com/rjdunlap/neo/pull/3011)).
 
 | ID | Line | Said |
 | --- | --- | --- |

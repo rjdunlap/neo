@@ -41,6 +41,7 @@ export const PREFIXES = [
   'size',
   'far',
   'stamp',
+  'whosefoot',
   'paint',
   'munch',
   'tower',
