@@ -22,7 +22,7 @@
 
 **Starts as:** a small stack of wooden crates with a number sign at the start of each row and column: she taps a crate and then a numbered fruit (or drags one in) so every line adds up to its sign with no fruit twice in the same line; the board has exactly one answer, found by using the crossing line to choose between the pairs that make a sign.
 
-**Grows into:** lines of up to three crates and fruit 1 to 6 (level 2), then ten crates in up to a 5×5 stack with lines of up to four and fruit 1 to 9 (level 3, the grown-up band's first level), then *The big stack*: thirteen or fourteen crates in up to a 6×6 stack with lines of up to five (level 4, grown-up). A par, a younger two-fruit opening and a "must contain" pencil mark are not defined.
+**Grows into:** lines of up to three crates and fruit 1 to 6 (level 2), then ten crates in up to a 5×5 stack with lines of up to four and fruit 1 to 9 (level 3, the grown-up band's first level), then *The big stack*: thirteen or fourteen crates in up to a 6×6 stack with lines of up to five (level 4, grown-up). A younger two-fruit opening for pre-K, level 5 *Little crates*, is [defined](../definitions/sum-crates-two-fruit.md) and not built; a par and a "must contain" pencil mark are not defined.
 
 ## Design notes
 
