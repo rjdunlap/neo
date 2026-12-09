@@ -35,11 +35,20 @@ import {
   LAKE_BUDGET,
   LAKE_CLUES,
   LAKE_ISLAND,
+  TURN3_BUDGET,
+  TURN3_CLUES,
   TURN_BUDGET,
   TURN_CLUES,
   check2,
   check3,
   checkTurn,
+  checkTurn3,
+  forecastTurn3,
+  makeTurn3Case,
+  possibleTurn3,
+  turn3Clue,
+  turn3Islands,
+  turn3Order,
   dayOf3,
   forecast2,
   forecast3,
@@ -65,6 +74,8 @@ import {
   type LakeClue,
   type TripleKey,
   type TurnClue,
+  type Turn3Clue,
+  type Turn3World,
   type TurnWorld,
   type WeatherTriple,
 } from './lake';
@@ -81,8 +92,11 @@ import {
 } from './logic';
 
 type Clue = LakeBoardClue;
-/** Level 6's and 7's worlds have no `turn`; level 8's has no outer islands, whose flaps are never on its board. */
-type World = Lake3World & Partial<Pick<TurnWorld, 'turn'>>;
+/**
+ * Level 6's and 7's worlds have no `turn`; level 8's has no outer islands, whose flaps are never on its board; only
+ * level 9's has the third night's wind.
+ */
+type World = Lake3World & Partial<Pick<Turn3World, 'turn' | 'third'>>;
 
 type Verdict =
   | { kind: 'right' }
@@ -92,9 +106,12 @@ type Verdict =
       reason: { kind: 'clue'; day: number; by: Clue } | { kind: 'lake'; day: number } | { kind: 'shared' };
     };
 
-/** Levels 6–8 share this board: two days and four flaps, three days and five, or two days, two vanes and five. */
+/**
+ * Levels 6–9 share this board: two days and four flaps, three days and five, two days, two vanes and five, or three
+ * days, three vanes and seven.
+ */
 interface LakeModel {
-  level: 6 | 7 | 8;
+  level: 6 | 7 | 8 | 9;
   days: LakeDays;
   budget: number;
   clues: readonly Clue[];
@@ -159,18 +176,36 @@ const TURNING: LakeModel = {
     twoDayVerdict(checkTurn(turnWorld(c), open as TurnClue[], [first, second])),
   upwind: (c) => turnIslands(turnWorld(c)),
 };
-const MODELS = { 6: TWO_DAYS, 7: THREE_DAYS, 8: TURNING } as const;
+const turn3World = (c: World) => c as Turn3World;
+const TURNING3: LakeModel = {
+  level: 9,
+  days: 3,
+  budget: TURN3_BUDGET,
+  clues: TURN3_CLUES,
+  make: makeTurn3Case,
+  forecast: (c) => forecastTurn3(turn3World(c)),
+  possible: (c, open) => possibleTurn3(turn3World(c), open as Turn3Clue[]),
+  order: (c) => turn3Order(turn3World(c)),
+  hint: (c, open) => turn3Clue(turn3World(c), open as Turn3Clue[]),
+  check: (c, open, answer) => checkTurn3(turn3World(c), open as Turn3Clue[], answer as WeatherTriple),
+  upwind: (c) => turn3Islands(turn3World(c)),
+};
+const MODELS = { 6: TWO_DAYS, 7: THREE_DAYS, 8: TURNING, 9: TURNING3 } as const;
+/** Each night's vane at levels 8–9, in night order: tonight's, tomorrow night's, the third night's. */
+const VANES = ['wind', 'turn', 'third'] as const;
+const isVane = (k: Clue): k is (typeof VANES)[number] => (VANES as readonly Clue[]).includes(k);
 
 const dayOf = (keys: ReadonlySet<string>, day: number) =>
   dayOf3(keys as ReadonlySet<TripleKey>, day as 0 | 1 | 2);
 const WHEN = ['tomorrow', 'the day after', 'the third day'];
 const WHEN_SHORT = ['tomorrow', 'day after', 'third day'];
-const COUNT = ['no', 'one', 'two', 'three', 'four', 'five'];
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 const SKY_WORD: Record<Sky, string> = { sun: 'sun', cloud: 'clouds', rain: 'rain' };
 const history: Record<LakeModel['level'], History> = {
   6: freshHistory(),
   7: freshHistory(),
   8: freshHistory(),
+  9: freshHistory(),
 };
 const shown = new Set<LakeModel['level']>();
 let saidReal = false;
@@ -202,8 +237,8 @@ export class LanternLake implements Game {
   private readonly revealLayer = new Container();
   private readonly revealPicture = new Container();
   private readonly night = new Container();
-  /** Level 8: the curved arrow between the vanes once both are open and point opposite ways. */
-  private readonly turnMark = turnArrow();
+  /** Levels 8–9: a curved arrow between two neighbouring vanes once both are open and point opposite ways. */
+  private readonly turnMarks = [turnArrow(), turnArrow()];
   private readonly checks = new Set<string>();
   private layout;
   private open: Clue[] = [];
@@ -221,12 +256,14 @@ export class LanternLake implements Game {
 
   constructor(private readonly ctx: GameContext) {
     const lv = planFor(ctx.level).level;
-    const m = (this.model = MODELS[lv === 7 || lv === 8 ? lv : 6]);
+    const m = (this.model = MODELS[lv === 7 || lv === 8 || lv === 9 ? lv : 6]);
     this.days = Array.from({ length: m.days }, (_, d) => d);
     this.flapSize = lakeFlap(m.days);
     this.cardH = lakeCardH(m.days);
     this.rule = ruleArt(this.flapSize);
-    this.stamps = Array.from({ length: m.budget }, () => stampArt(m.days === 3 ? 16 : 18));
+    this.stamps = Array.from({ length: m.budget }, () =>
+      stampArt(m.budget > 5 ? 13 : m.days === 3 ? 16 : 18),
+    );
     this.cards = this.days.flatMap(() =>
       WEATHERS.map((weather) => cardArt(weather, LAKE_CARD_W, this.cardH)),
     );
@@ -241,13 +278,13 @@ export class LanternLake implements Game {
       history[m.level] = made.next;
       shown.add(m.level);
     }
-    this.layout = lakeLayout(ctx.view, m.days, m.level === 8);
-    this.turnMark.visible = false;
+    this.layout = lakeLayout(ctx.view, m.days, this.turning);
+    for (const mark of this.turnMarks) mark.visible = false;
     for (const node of [
       this.backdrop,
       this.scenery,
       this.glowRing,
-      this.turnMark,
+      ...this.turnMarks,
       ...this.markers,
       ...this.stamps,
     ]) {
@@ -258,19 +295,19 @@ export class LanternLake implements Game {
       sfx.bell(9, 0.22);
       void (async () => {
         if (m.level === 8) return ctx.say('forecast.rules.turn', { count: COUNT[2] });
+        if (m.level === 9) return ctx.say('forecast.rules.turn3', { count: COUNT[3] });
         await ctx.say('forecast.rules.lake', { count: COUNT[m.days] });
         if (m.days === 3 && !this.dead) await ctx.say('forecast.rules.lake3', { count: COUNT[m.days] });
       })();
     });
     for (const k of m.clues) {
-      const flap =
-        k === 'wind' || k === 'turn'
-          ? flapArt('wind', size)
-          : k === 'temp'
-            ? flapArt(k, size)
-            : lakePostcard(k, size);
-      if (m.level === 8 && (k === 'wind' || k === 'turn')) {
-        const moons = vaneMoons(k === 'wind' ? 1 : 2, size);
+      const flap = isVane(k)
+        ? flapArt('wind', size)
+        : k === 'temp'
+          ? flapArt(k, size)
+          : lakePostcard(k, size);
+      if (this.turning && isVane(k)) {
+        const moons = vaneMoons(k === 'wind' ? 1 : k === 'turn' ? 2 : 3, size);
         moons.eventMode = 'none';
         flap.node.addChild(moons);
       }
@@ -300,7 +337,7 @@ export class LanternLake implements Game {
       ...this.markers,
       ...this.cardNodes,
       this.checkBtn,
-      this.turnMark,
+      ...this.turnMarks,
       this.glowRing,
       this.revealLayer,
     );
@@ -325,6 +362,11 @@ export class LanternLake implements Game {
     };
   }
 
+  /** Levels 8–9: a vane for each night. */
+  private get turning() {
+    return this.model.level >= 8;
+  }
+
   private get dead() {
     return this.gone || this.finished;
   }
@@ -343,7 +385,14 @@ export class LanternLake implements Game {
   async start() {
     const lv = this.model.level;
     if (this.authored) {
-      const welcome = lv === 8 ? 'forecast.lake.turn' : lv === 7 ? 'forecast.lake3' : 'forecast.lake';
+      const welcome =
+        lv === 9
+          ? 'forecast.lake.turn3'
+          : lv === 8
+            ? 'forecast.lake.turn'
+            : lv === 7
+              ? 'forecast.lake3'
+              : 'forecast.lake';
       await this.ctx.say(welcome, { count: COUNT[this.model.days] });
     }
     if (!this.dead) {
@@ -365,17 +414,24 @@ export class LanternLake implements Game {
 
   private sayClue(k: Clue) {
     const c = this.case;
-    if (this.model.level === 8 && (k === 'wind' || k === 'turn')) {
-      const [near, far] = this.model.upwind(c);
+    if (this.turning && isVane(k)) {
+      const [near, far, outer] = this.model.upwind(c);
       if (k === 'wind')
         return this.ctx.say('forecast.wind.tonight', { side: c.wind, near: LAKE_ISLAND[near] });
+      if (k === 'third') {
+        const turns = this.open.includes('turn') && c.third !== c.turn;
+        return this.ctx.say(turns ? 'forecast.wind.third.turns' : 'forecast.wind.third.holds', {
+          side: c.third ?? c.wind,
+          outer: LAKE_ISLAND[outer],
+        });
+      }
       const turns = this.open.includes('wind') && c.turn !== c.wind;
       return this.ctx.say(turns ? 'forecast.wind.turns' : 'forecast.wind.holds', {
         side: c.turn ?? c.wind,
         far: LAKE_ISLAND[far],
       });
     }
-    if (k === 'turn') throw new Error('Only level 8 has a second vane');
+    if (k === 'turn' || k === 'third') throw new Error('Only levels 8 and 9 have a vane for each night');
     if (k === 'wind') {
       const [near, far, outer] = upwind3(c);
       if (this.model.days === 3) {
@@ -428,12 +484,11 @@ export class LanternLake implements Game {
     flap.node.getChildByLabel('mailbag')?.destroy();
     flap.cover.visible = false;
     flap.picture.visible = false;
-    const inside =
-      k === 'wind' || k === 'turn'
-        ? vaneArt(k === 'turn' ? (this.case.turn ?? this.case.wind) : this.case.wind)
-        : k === 'temp'
-          ? clueInside(k, this.case.temp, this.flapSize * 0.9)
-          : postcardSky(k, this.case[k], this.flapSize);
+    const inside = isVane(k)
+      ? vaneArt(this.case[k] ?? this.case.wind)
+      : k === 'temp'
+        ? clueInside(k, this.case.temp, this.flapSize * 0.9)
+        : postcardSky(k, this.case[k], this.flapSize);
     flap.inside.addChild(inside);
   }
 
@@ -517,6 +572,9 @@ export class LanternLake implements Game {
     }
     if (r.kind === 'shared') {
       if (this.model.level === 8) return this.ctx.say('forecast.ruledout.thermo', { first, second });
+      if (this.model.level === 9) {
+        return this.ctx.say('forecast.ruledout.thermo3', { count: COUNT[3], first, second, third });
+      }
       return three
         ? this.ctx.say('forecast.ruledout.all3', { count: 'three', first, second, third })
         : this.ctx.say('forecast.ruledout.both', { first, second });
@@ -526,8 +584,9 @@ export class LanternLake implements Game {
     }
     const when = WHEN[r.day];
     const weather = picked[r.day];
-    // Level 8 reads each day from its own vane: tonight's for tomorrow, tomorrow night's for the day after.
-    const vane = this.model.level === 8 && r.day === 1 ? 'turn' : 'wind';
+    // Levels 8–9 read each day from its own vane: tonight's for tomorrow, tomorrow night's for the day after, the
+    // third night's for the third day.
+    const vane = this.turning ? VANES[r.day] : 'wind';
     if (!this.open.includes(vane)) return this.ctx.say('forecast.ruledout.postcards', { when, weather });
     const island = this.model.upwind(c)[r.day];
     const words = { island: LAKE_ISLAND[island], sky: SKY_WORD[c[island]], weather };
@@ -553,7 +612,7 @@ export class LanternLake implements Game {
 
   private explainPutBack(clues: readonly Clue[]) {
     const [first] = clues;
-    if (first === undefined || first === 'wind' || first === 'turn' || first === 'temp') {
+    if (first === undefined || isVane(first) || first === 'temp') {
       return Promise.resolve();
     }
     return clues.length === 1
@@ -582,7 +641,7 @@ export class LanternLake implements Game {
       k,
       before.then(() => {
         if (this.dead) return;
-        if (k === 'wind' || k === 'turn') return this.ctx.say('forecast.hint.wind');
+        if (isVane(k)) return this.ctx.say('forecast.hint.wind');
         if (k === 'temp') return this.ctx.say('forecast.hint.temp');
         return this.ctx.say(this.open.includes('wind') ? 'forecast.hint.pair' : 'forecast.hint.postcard', {
           island: LAKE_ISLAND[k],
@@ -602,11 +661,15 @@ export class LanternLake implements Game {
   }
 
   private refresh() {
-    this.turnMark.visible =
-      this.model.level === 8 &&
-      this.open.includes('wind') &&
-      this.open.includes('turn') &&
-      this.case.turn !== this.case.wind;
+    this.turnMarks.forEach((mark, i) => {
+      const [a, b] = [VANES[i], VANES[i + 1]];
+      mark.visible =
+        this.turning &&
+        this.model.clues.includes(b) &&
+        this.open.includes(a) &&
+        this.open.includes(b) &&
+        this.case[a] !== this.case[b];
+    });
     this.stamps.forEach((stamp, i) => (stamp.alpha = i + this.open.length < this.model.budget ? 1 : 0.24));
     this.nextGlow = this.glowOn ? (this.model.hint(this.case, this.open)?.next ?? null) : null;
     this.paintCards();
@@ -634,12 +697,16 @@ export class LanternLake implements Game {
     this.revealing = true;
     this.revealLayer.visible = true;
     sfx.bell(10, 0.27);
-    const [near, far, outer] = this.model.level === 8 ? this.model.upwind(this.case) : upwind3(this.case);
+    const [near, far, outer] = this.model.upwind(this.case);
     const [first, second, third] = this.answer;
     const names = { near: LAKE_ISLAND[near], far: LAKE_ISLAND[far], first, second };
     const lv = this.model.level;
-    await (lv === 7
-      ? this.ctx.say('forecast.right.7', { ...names, outer: LAKE_ISLAND[outer], third })
+    await (lv === 7 || lv === 9
+      ? this.ctx.say(lv === 9 ? 'forecast.right.9' : 'forecast.right.7', {
+          ...names,
+          outer: LAKE_ISLAND[outer],
+          third,
+        })
       : this.ctx.say(lv === 8 ? 'forecast.right.8' : 'forecast.right.6', names));
     if (this.dead) return;
     for (const k of this.model.clues) if (!this.open.includes(k)) this.openFlap(k);
@@ -665,9 +732,9 @@ export class LanternLake implements Game {
     this.night.visible = true;
     await this.ctx.tw.to(this.night, { alpha: 1 }, { duration: 0.5, ease: ease.inOutSine });
     if (this.dead) return;
-    if (this.model.level === 8) {
+    if (this.turning) {
       // Each night's vane swings before its sky sets off.
-      const vane = this.flaps[day === 0 ? 'wind' : 'turn'].node;
+      const vane = this.flaps[VANES[day]].node;
       vane.rotation = 0.14;
       void this.ctx.tw.to(vane, { rotation: 0 }, { duration: 0.6, ease: ease.outElastic });
     }
@@ -699,8 +766,9 @@ export class LanternLake implements Game {
       if (value === 'snowy') sfx.bell(12, 0.15);
       if (value === 'rainy' || value === 'rain') sfx.pluck(2, 0.08);
     }
-    // The third day's sky walks the sandbar to the far island first, then crosses the lake like the far sky.
-    const far = this.layout.islands[this.model.upwind(this.case)[1]];
+    // The third day's sky walks its sandbar to the far island on its own side first, then crosses the lake like the
+    // far sky (at level 9 the third night's wind can blow from the other side than tomorrow night's).
+    const far = this.layout.islands[island === 'outerWest' ? 'farWest' : 'farEast'];
     const bar = day === 2 ? 0.3 : 0;
     const [from, to, t] =
       progress < bar
@@ -723,7 +791,7 @@ export class LanternLake implements Game {
   }
 
   resize(view: View) {
-    const l = (this.layout = lakeLayout(view, this.model.days, this.model.level === 8));
+    const l = (this.layout = lakeLayout(view, this.model.days, this.turning));
     this.backdrop.clear().rect(0, 0, view.w, view.h).fill(swatch.blue.light);
     this.scenery.removeChildren().forEach((child) => child.destroy({ children: true }));
     this.scenery.addChild(lakeScene(l, this.model.days));
@@ -732,18 +800,24 @@ export class LanternLake implements Game {
     this.cardNodes.forEach((node, i) => position(node, l.cards[i]));
     this.markers.forEach((node, i) => position(node, l.markers[i]));
     position(this.checkBtn, l.check);
-    if (this.model.level === 8) {
-      // Between the two vanes, on their bottom edge.
-      const { wind, turn } = l.flaps;
-      this.turnMark.position.set((wind.x + turn.x) / 2, wind.y + wind.h / 2);
+    if (this.turning) {
+      // Between two neighbouring vanes, on their bottom edge.
+      this.turnMarks.forEach((mark, i) => {
+        const a = l.flaps[VANES[i]];
+        const b = l.flaps[VANES[i + 1]];
+        if (b) mark.position.set((a.x + b.x) / 2, a.y + a.h / 2);
+      });
     }
     if (this.model.days === 2) {
       // Centred under the thermometer: four stamps at level 6, five at level 8.
       const first = l.flaps.temp.x - 11 * (this.stamps.length - 1) - 1;
       this.stamps.forEach((stamp, i) => stamp.position.set(first + 22 * i, l.flaps.temp.y + 41));
     } else {
+      // Centred under the thermometer: five stamps at level 7, seven (closer) at level 9.
       const { x, y, h } = l.flaps.temp;
-      this.stamps.forEach((stamp, i) => stamp.position.set(x + (i - 2) * 17, y + h / 2 - 12));
+      const n = this.stamps.length;
+      const step = n > 5 ? 13 : 17;
+      this.stamps.forEach((stamp, i) => stamp.position.set(x + (i - (n - 1) / 2) * step, y + h / 2 - 12));
     }
     this.revealLayer.hitArea = new Rectangle(0, 0, view.w, view.h);
     this.night.removeChildren().forEach((child) => child.destroy({ children: true }));

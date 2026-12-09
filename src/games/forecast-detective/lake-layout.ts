@@ -3,13 +3,14 @@ import {
   LAKE3_ISLANDS,
   LAKE_CLUES,
   LAKE_ISLANDS,
+  TURN3_CLUES,
   TURN_CLUES,
   type Lake3Clue,
   type Lake3Island,
 } from './lake';
 
-/** Every flap a Lantern Lake board can have: level 8 adds tomorrow night's vane, `turn`. */
-export type LakeBoardClue = Lake3Clue | 'turn';
+/** Every flap a Lantern Lake board can have: level 8 adds tomorrow night's vane, `turn`; level 9 the third night's. */
+export type LakeBoardClue = Lake3Clue | 'turn' | 'third';
 import { CHECK, UPRIGHT_FLOOR, type Box } from './logic';
 
 export const LAKE_FLAP = 110;
@@ -28,7 +29,7 @@ const ROW_W = DAY_MARKER + 4 * LAKE_CARD_W + 3 * CARD_GAP;
 
 export interface LakeLayout {
   scene: Box;
-  /** The level's flaps only: six at level 6, eight at level 7, seven at level 8. */
+  /** The level's flaps only: six at level 6, eight at level 7, seven at level 8, ten at level 9. */
   flaps: Record<LakeBoardClue, Box>;
   rule: Box;
   cards: Box[];
@@ -40,7 +41,10 @@ export interface LakeLayout {
   town: { x: number; y: number };
 }
 
-/** `turning` (level 8, two days only): a second wind vane for tomorrow night. */
+/**
+ * `turning`: a vane for each night. Level 8 (two days) adds tomorrow night's vane; level 9 (three days) adds it and the
+ * third night's, in a second row of five under the postcards in both orientations.
+ */
 export function lakeLayout(
   { w, h }: { w: number; h: number },
   days: LakeDays = 2,
@@ -79,7 +83,9 @@ export function lakeLayout(
   const flap = (x: number, y: number): Box => ({ x, y, w: FLAP, h: FLAP });
   const flaps = {} as Record<LakeBoardClue, Box>;
   const islandIds = days === 3 ? LAKE3_ISLANDS : LAKE_ISLANDS;
-  const clues: readonly LakeBoardClue[] = days === 3 ? LAKE3_CLUES : turning ? TURN_CLUES : LAKE_CLUES;
+  const clues: readonly LakeBoardClue[] =
+    days === 3 ? (turning ? TURN3_CLUES : LAKE3_CLUES) : turning ? TURN_CLUES : LAKE_CLUES;
+  const three = days === 3 && turning;
   let rule: Box;
   const sceneBottom = cardTop - 12;
   let sceneTop: number;
@@ -101,7 +107,15 @@ export function lakeLayout(
         flaps[island] = flap(w / 2 + (i - 1.5) * (FLAP + GAP), topY);
       });
     }
-    if (turning) {
+    if (three) {
+      // Level 9: the three vanes, the rule card and the thermometer, centred under the six postcards.
+      const row = (i: number) => (120 + w) / 2 + (i - 2) * (FLAP + GAP);
+      flaps.wind = flap(row(0), secondY);
+      flaps.turn = flap(row(1), secondY);
+      flaps.third = flap(row(2), secondY);
+      rule = flap(row(3), secondY);
+      flaps.temp = flap(row(4), secondY);
+    } else if (turning) {
       // Tonight's vane, tomorrow night's vane, the rule card and the thermometer, as wide as the postcard row.
       const row = (i: number) => w / 2 + (i - 1.5) * (FLAP + GAP);
       flaps.wind = flap(row(0), secondY);
@@ -113,6 +127,22 @@ export function lakeLayout(
       rule = flap(w / 2, secondY);
       flaps.temp = flap(w / 2 + FLAP + GAP, secondY);
     }
+  } else if (three) {
+    // Level 9: ten flaps do not fit one row beside Home, so the postcards take the top row and the vanes, rule card
+    // and thermometer a second row under them; the scene starts below both.
+    const gap = 14;
+    const centre = (135 + w - 20) / 2;
+    LAKE3_ISLANDS.forEach((island, i) => {
+      flaps[island] = flap(centre + (i - 2.5) * (FLAP + gap), 72);
+    });
+    const secondY = 72 + FLAP + gap;
+    const row = (i: number) => centre + (i - 2) * (FLAP + gap);
+    flaps.wind = flap(row(0), secondY);
+    flaps.turn = flap(row(1), secondY);
+    flaps.third = flap(row(2), secondY);
+    rule = flap(row(3), secondY);
+    flaps.temp = flap(row(4), secondY);
+    sceneTop = secondY + FLAP / 2 + 12;
   } else {
     const gap = days === 3 ? 14 : turning ? 12 : GAP;
     const x0 = (135 + w - 20 - clues.length * FLAP - (clues.length - 1) * gap) / 2 + FLAP / 2;

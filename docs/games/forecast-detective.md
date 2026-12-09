@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–5 |
-| grown-up | 1–8 |
+| grown-up | 1–9 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 6 | Lantern Lake: two days, three rules, and your friend sends four flaps |
 | 7 | A third day at Lantern Lake: three days, the same three rules, and your friend sends five flaps |
 | 8 | The wind turns overnight: two days, two wind vanes, and your friend sends five flaps |
+| 9 | Three days of turning wind: three days, three wind vanes, and your friend sends seven flaps |
 
 <!-- end generated -->
 

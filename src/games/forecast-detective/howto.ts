@@ -42,12 +42,18 @@ export const HOW_TO: GameHowTo = {
       to: 8,
       text: "Seven flaps, two days, two wind vanes. Tonight's vane names the side whose near island's sky comes tomorrow; tomorrow night's names the side whose far island's sky crosses the lake the day after, one step wetter. Open up to five flaps, pick a weather in each row and press Check.",
     },
+    {
+      from: 9,
+      to: 9,
+      text: "Ten flaps, three days, three wind vanes. Each night's vane names the side its sky comes from: tonight's the near island for tomorrow, tomorrow night's the far island for the day after, the third night's the outer island for the third day. The wind can turn every night. Open up to seven flaps, pick a weather in each row and press Check.",
+    },
   ],
   finish: [
     { from: 1, to: 5, text: "A right Check shows tomorrow's sky arriving." },
     { from: 6, to: 6, text: "A right Check shows both days' skies arriving." },
     { from: 7, to: 7, text: "A right Check shows all three days' skies arriving." },
     { from: 8, to: 8, text: "A right Check shows both nights' winds and the skies they bring." },
+    { from: 9, to: 9, text: "A right Check shows all three nights' winds and the skies they bring." },
   ],
   note: [
     {
@@ -89,6 +95,11 @@ export const HOW_TO: GameHowTo = {
       from: 8,
       to: 8,
       text: "Grown-ups only. Read each day's postcard from that day's vane. The thermometer is needed whenever either day could bring rain. The rules are pretend.",
+    },
+    {
+      from: 9,
+      to: 9,
+      text: "Grown-ups only. Read each day's postcard from that day's vane. The thermometer is needed whenever any day could bring rain. The rules are pretend.",
     },
   ],
 };
