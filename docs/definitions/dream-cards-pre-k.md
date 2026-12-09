@@ -81,7 +81,7 @@ Run `node scripts/content-barrels.mjs` after `voice.ts` and `howto.ts` change.
 
 ## Land
 
-Dream Cards stays in **Story Grove**. Its pre-K side lists 19 games today (counted from the modules' `bands` on `origin/main`), so it already pages; with Dream Cards it lists 20 and stays at two pages, each under `LAND_SPOTS` = 13 with the host and signpost. The lands test confirms this at the build. School is unchanged, since Dream Cards is already there.
+Dream Cards stays in **Story Grove**. Its pre-K side lists 19 games today (counted from the modules' `bands` on `origin/main`), so it already pages: `landPages` leaves room for the host, both arrows and the signpost, which is 9 games a page, so 19 games are three pages (7, 6, 6). With Dream Cards it lists 20 and stays at three pages (7, 7, 6). The lands test confirms this at the build. School is unchanged, since Dream Cards is already there.
 
 ## Settled and open
 
