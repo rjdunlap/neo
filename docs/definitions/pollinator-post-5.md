@@ -15,6 +15,7 @@
 
 ## The deal and the round (`logic.ts`)
 
+- **Level:** `LEVEL_NAMES` gains *Guess first* and `levelFor` gains 5 (today it maps any unknown level to 1, so a missed case would silently deal level 1).
 - **Deal:** level 3's `dealPlans` unchanged: six flowers (three of A, two of B, one of C), a steady plan (two kinds, **2** helped) and a hopping plan (three kinds, **1** helped), four distinct stops each, which card is steady seeded half and half. No new randomness.
 - **New state:** `guessed?: 0 | 1`, the card she predicted. `guess(index)` sets it while neither plan has run; once a plan has started, `guess` does nothing, so the guess is fixed for the comparison.
 - **Runs:** `startPlan` refuses at level 5 until `guessed` is set. Otherwise runs, `finishPlan` and `readyToCompare` work as at level 3.
@@ -24,11 +25,11 @@
 
 ## Accounting, help and finishing
 
-- **Free, whatever she picks:** the guess itself; tapping the other bee before any run to move the guess; tapping a plan card before guessing (Pip repeats the guess question, nothing runs); repeated runs; the key-free card taps level 3 already allows; Start again.
+- **Free, whatever she picks:** the guess itself; tapping the other bee before any run to move the guess; tapping a plan card before guessing (Pip says `pollenguess.hint`, nothing runs); repeated runs; the key-free card taps level 3 already allows; Start again.
 - **A miss:** only level 3's: choosing the bee that helped fewer flowers ("Count the pollen marks on each card."). Choosing the bee she guessed, when it helped fewer, is the same one miss, no more.
 - **Glow after two misses:** level 3's, the right choose button.
-- **Show a hint** (the pause sheet): **during the guess step it is free** (the logic returns a `guess` move without calling `hinted`): both bee badges glow and Pip says "Any guess is fine. Tap the bee you think will help more." After the guess, level 3's ladder (run a plan not yet run; with both run, replay and count the marks aloud, then glow the right choose button), each request counting one hint. Repeated hints still reach the end.
-- **Finish:** after the correct choice, one comparison line, then level 3's `pollen.done.steady`, the later picture and `ctx.finish({ misses, hints })` once; one sticker, also with help. The comparison line is `guess.same` when her guess agreed and `guess.other` when it did not. Neither is a boing, and neither says *wrong*.
+- **Show a hint** (the pause sheet): **during the guess step it is free** (the logic returns a `guess` move without calling `hinted`; today `hint()` calls `hinted` first, so the build moves that call below the guess case; the shell's pause sheet only calls `askForHint` and records nothing itself): both bee badges glow and Pip says "Any guess is fine. Tap the bee you think will help more." After the guess, level 3's ladder (run a plan not yet run; with both run, replay and count the marks aloud, then glow the right choose button), each request counting one hint. Repeated hints still reach the end.
+- **Finish:** after the correct choice, one comparison line, then level 3's `pollen.done.steady`, the later picture and `ctx.finish({ misses, hints })` once; one sticker, also with help. The comparison line is `pollenguess.same` when her guess agreed and `pollenguess.other` when it did not. Neither is a boing, and neither says *wrong*.
 
 ## Screen
 
@@ -52,7 +53,7 @@ No new layout room: level 5 uses level 3's `patchLayout` (flowers, perch, cards,
 
 ## How-to, voice, ghost finger
 
-- **How-to:** level 3's two card steps and its finish line widen to levels 3 and 5 (duplicated with `from: 5`, since a step range cannot skip level 4). One new first step, `from: 5`: "Before they fly, tap the bee you think will help more. Any guess is fine."
+- **How-to:** level 4's two steps and its finish line gain `to: 4`, so the fly-on help never shows at level 5. Level 3's two card steps and its finish line are duplicated with `from: 5` (a step range cannot skip level 4), after one new first step, `from: 5`: "Before they fly, tap the bee you think will help more. Any guess is fine." That is three steps, within the card's four; if the level 5 card passes `MAX_CARD_CHARS` in `src/content/howto.test.ts`, the build shortens the duplicated lines rather than dropping one.
 - **Ghost finger:** at level 5, taps a seeded bee to guess, runs both cards and taps the winning bee.
 - **Voice:** `pollen` is a rendered prefix, so level 5's five lines first ship on device speech as `pollenguess.*` (as level 4 did with `pollennone.*`), and the build adds a Next ten voice-pass line to rename them `pollen.guess.*` and render the clips. All four are slot-free.
 
@@ -64,7 +65,6 @@ No new layout room: level 5 uses level 3's `patchLayout` (flowers, perch, cards,
 | `pollenguess.same` | Your guess and the pollen marks agree. |
 | `pollenguess.other` | The pollen marks showed something new. Watching is how we find out. |
 
-(`hint` is also spoken when she taps a card before guessing.)
 
 **Claims:** no new biology. Level 5 rests on level 3's claims and source check ([levels 1–3 verification](../verification/2026-11-30-pollinator-post-levels-1-3.md)); the build re-cites it.
 
