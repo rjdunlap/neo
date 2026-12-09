@@ -585,7 +585,7 @@ New levels on the existing interaction, plus a generator in `logic.ts`.
 
 ## Level 6, *A knoll on the new slope* (seeded knoll slopes)
 
-Defined 2026-12-08 from the *More cases* open decision below ([PR #3010](https://github.com/rjdunlap/neo/pull/3010), branch `claude/define-water-commissioner-knoll-slopes`). Docs only: nothing below is built yet.
+Defined 2026-12-08 from the *More cases* open decision below ([PR #3010](https://github.com/rjdunlap/neo/pull/3010), branch `claude/define-water-commissioner-knoll-slopes`). **Built 2026-12-08** in [PR #3013](https://github.com/rjdunlap/neo/pull/3013); seed 197 and all 16 bank rows reproduced point-for-point with no departure.
 
 **What changes.** Level 5's generator gains a third shape, `knoll`: a one-spring slope with one more fountain, **FX, on a knoll above the spring**, like level 3's. Every round is a new town again, so the commissioner meets level 3's lesson without a remembered answer: read the numerals, see which fountain the spring can never reach, **hang its dry sign**, and lay the fewest channels for everything else. The rules, screen, tags, accounting, hints and explanations are levels 3 and 5's unchanged. The new things are the shape's draw order, a changed rejection rule and its own bank.
 
