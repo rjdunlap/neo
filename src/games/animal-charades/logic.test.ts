@@ -186,6 +186,32 @@ describe('level 1 is unchanged', () => {
   });
 });
 
+describe('level 2 is unchanged', () => {
+  it('deals the same seeded rounds and pet orders as before level 3 existed', () => {
+    const rounds = Array.from({ length: 12 }, (_, seed) => {
+      const rng = new Rng(seed);
+      const d = dealRound(rng, 2);
+      return `${d.animals.join(',')}|${d.actions!.join(',')}|${d.target}|${rng.int(0, 999)}|${petOrder(seed).join('')}`;
+    });
+    expect(rounds).toMatchInlineSnapshot(`
+      [
+        "duck,bird,bird|play,eat,play|2|981|012",
+        "duck,bird,bird|play,eat,play|2|981|120",
+        "snail,duck,snail|eat,sleep,sleep|2|537|201",
+        "snail,bear,snail|play,eat,eat|2|74|021",
+        "bear,bird,bear|eat,sleep,sleep|2|81|102",
+        "snail,snail,fish|sleep,eat,eat|1|623|210",
+        "fish,bird,bird|eat,sleep,eat|2|202|012",
+        "fish,frog,frog|eat,sleep,eat|2|699|120",
+        "bear,frog,frog|play,play,eat|1|695|201",
+        "duck,duck,bird|play,eat,eat|1|821|021",
+        "bird,bird,frog|eat,sleep,eat|0|802|102",
+        "bird,duck,bird|eat,eat,sleep|0|590|210",
+      ]
+    `);
+  });
+});
+
 describe('level 2, an animal with an action', () => {
   const clues = (d: Deal, i: number) =>
     Number(d.animals[i] === d.animals[d.target]) + Number(d.actions![i] === d.actions![d.target]);
