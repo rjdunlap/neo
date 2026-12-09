@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Two unknown signs: read one group to learn a sign, then use it on the next |
 | 3 | A new tablet: new signs and words, four unknown; one reading unlocks another |
 | 4 | Follow the trail: each reading uses up a sound the next group needed |
+| 5 | A fresh tablet: a new message each round from words you have met; it reads only as a chain |
 
 <!-- end generated -->
 
