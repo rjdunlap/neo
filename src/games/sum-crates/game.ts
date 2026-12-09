@@ -17,11 +17,12 @@ import {
   hintFor,
   isCrate,
   isFull,
+  isLittle,
   isSolved,
   lineStatus,
-  LITTLE,
   makeBoard,
   pairOf,
+  pairsFor,
   wrongLines,
   type Board,
   type Hint,
@@ -103,7 +104,7 @@ class Round implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.little = ctx.level === LITTLE;
+    this.little = isLittle(ctx.level);
     this.badge = badgeFor(this.little);
     // The big signs sit centred on their line: off-axis they would meet in the corner.
     this.shift = this.little ? 0 : BADGE_SHIFT;
@@ -347,8 +348,14 @@ class Round implements Game {
     else {
       const l = this.board.lines[h.line];
       if (this.little) {
-        const [a, c] = pairOf(this.board, h.line);
-        void this.ctx.say('sumlittle.hint', { n: l.sum, a, b: c });
+        const pairs = pairsFor(l.sum, this.board.maxFruit);
+        if (pairs.length >= 2) {
+          const [[a, b], [c, d]] = pairs;
+          void this.ctx.say('sumlittle.twoways', { n: l.sum, a, b, c, d });
+        } else {
+          const [a, c] = pairOf(this.board, h.line);
+          void this.ctx.say('sumlittle.hint', { n: l.sum, a, b: c });
+        }
       } else void this.ctx.say('sum-crates.hint', { n: l.sum, dir: l.dir });
     }
   }

@@ -1,26 +1,29 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** Pre-K plays 5 alone (the little crates); school plays 1 then 2; the grown-up band plays 3 then 4. */
+/** Pre-K plays 5 then 6 (the little crates); school plays 1 then 2; the grown-up band plays 3 then 4. */
 export const LEVELS: BandLevels = {
-  prek: { min: 5, max: 5 },
+  prek: { min: 5, max: 6 },
   school: { min: 1, max: 2 },
   grownup: { min: 3, max: 4 },
 };
 
-/** Level 5, the little crates: pre-K's own opening, with big dotted signs, a sign tap and words without row or column. */
-export const LITTLE = 5;
+/** Levels 5 and 6, the little crates: pre-K's opening, with big dotted signs, a sign tap and words without row or column. */
+export const LITTLE_LEVELS = [5, 6] as const;
+export const isLittle = (level: number) => (LITTLE_LEVELS as readonly number[]).includes(level);
 
 export const describeLevel = (level: number) =>
-  level === LITTLE
+  level === 5
     ? 'Little crates: three or four crates, two in every line, fruit 1 to 4, a dot on the sign for every one'
-    : level <= 1
-      ? 'Two lines cross: four or five crates, every line two crates long, fruit 1 to 5'
-      : level === 2
-        ? 'A longer line: six or seven crates, lines of two or three, fruit 1 to 6'
-        : level === 3
-          ? 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9'
-          : 'The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9';
+    : level === 6
+      ? 'Five two ways: four or five crates in a step or a zigzag, two in every line, fruit 1 to 4, and a 5 that can be made two ways'
+      : level <= 1
+        ? 'Two lines cross: four or five crates, every line two crates long, fruit 1 to 5'
+        : level === 2
+          ? 'A longer line: six or seven crates, lines of two or three, fruit 1 to 6'
+          : level === 3
+            ? 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9'
+            : 'The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9';
 
 interface Spec {
   rows: number;
@@ -38,6 +41,10 @@ interface Spec {
   cap: number;
   /** The fewest crates that sit in two lines at once (2 unless set; the little crates' L shape has one). */
   crossings?: number;
+  /** Require at least one line whose sign has more than one distinct pair within `1..fruit`. */
+  twoWay?: boolean;
+  /** Reject boards where two lines' centred signs sit in the same grid slot. */
+  oneSignPerSlot?: boolean;
 }
 
 export const SPECS: Record<number, Spec> = {
@@ -46,6 +53,7 @@ export const SPECS: Record<number, Spec> = {
   3: { rows: 5, cols: 5, crates: [10, 10], maxLine: 4, fruit: 9, cap: 40 },
   4: { rows: 6, cols: 6, crates: [13, 14], maxLine: 5, fruit: 9, cap: 36 },
   5: { rows: 2, cols: 2, crates: [3, 4], maxLine: 2, fruit: 4, cap: 6, crossings: 1 },
+  6: { rows: 3, cols: 3, crates: [4, 5], maxLine: 2, fruit: 4, cap: 10, twoWay: true, oneSignPerSlot: true },
 };
 /** A level's own ID in `SPECS`, or the nearest of 1 to 4 for anything else. */
 const known = (level: number) => (SPECS[level] ? level : Math.min(4, Math.max(1, level)));
@@ -315,6 +323,8 @@ export function attempt(level: number, rng: Rng, gate = true): Board | null {
   }
   const t = trim(s.rows, s.cols, fruit);
   const lines = linesFrom(t.rows, t.cols, t.fruit);
+  if (s.twoWay && !lines.some((l) => pairsFor(l.sum, s.fruit).length > 1)) return null;
+  if (s.oneSignPerSlot && !hasOneSignPerSlot(t.cols, lines)) return null;
   const board: Board = { rows: t.rows, cols: t.cols, solution: t.fruit, lines, maxFruit: s.fruit };
   // A board the rule-only solver finishes has one answer (it only ever rules fruit out), so the gated path skips the
   // exhaustive count, which is slow on the grown-up stacks.
@@ -332,6 +342,7 @@ const FALLBACK: Record<number, { rows: number; cols: number; fruit: number[] }> 
   2: { rows: 3, cols: 4, fruit: grid(['#23#', '615#', '5#1#']) },
   3: { rows: 5, cols: 5, fruit: grid(['#14##', '##32#', '###61', '###35', '###12']) },
   5: { rows: 2, cols: 2, fruit: grid(['12', '34']) },
+  6: { rows: 2, cols: 3, fruit: grid(['#12', '24#']) },
 };
 export const fallbackBoard = (level: number): Board => {
   const l = known(level);
@@ -424,9 +435,39 @@ export function hintFor(b: Board, fill: readonly number[]): Hint | null {
 
 /**
  * The two fruit of a two-crate line, smaller first: the little crates' hint names them ("7 is 3 and 4"), since every sign
- * at that level has only one pair.
+ * at level 5 has only one pair.
  */
 export function pairOf(b: Pick<Board, 'lines' | 'solution'>, line: number): [number, number] {
   const [a, c] = b.lines[line].cells.map((at) => b.solution[at]);
   return a < c ? [a, c] : [c, a];
+}
+
+/** Every distinct pair `(a, b)` with `1 <= a < b <= maxFruit` that adds up to `sum`, smaller pair first. */
+export function pairsFor(sum: number, maxFruit: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (let a = 1; a <= maxFruit && 2 * a < sum; a++) {
+    const b = sum - a;
+    if (b <= maxFruit) out.push([a, b]);
+  }
+  return out;
+}
+
+/** Grid coordinate `(row, col)` where a centred sign sits (left of an across line, above a down line). */
+export function signSlot(cols: number, l: Pick<Line, 'dir' | 'cells'>): [number, number] {
+  const first = l.cells[0];
+  const r = Math.floor(first / cols);
+  const c = first % cols;
+  return l.dir === 'across' ? [r, c - 1] : [r - 1, c];
+}
+
+/** True when no two lines place their centred sign in the same grid slot. */
+export function hasOneSignPerSlot(cols: number, lines: readonly Pick<Line, 'dir' | 'cells'>[]) {
+  const seen = new Set<string>();
+  for (const l of lines) {
+    const [r, c] = signSlot(cols, l);
+    const key = `${r},${c}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
 }

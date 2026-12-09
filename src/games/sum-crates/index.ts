@@ -4,7 +4,7 @@ import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import { fruit } from '../fruit-sums/common';
 import type { GameModule } from '../types';
-import { LEVELS, LITTLE, describeLevel } from './logic';
+import { LEVELS, LITTLE_LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { placePicture } from '../../art/place-objects';
 
@@ -39,8 +39,8 @@ export const game: GameModule = {
   ],
   bands: ['prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
-  // Pre-K's little crates: a saved 5 carried into school or grown-up starts that band at its easiest level.
-  entryLevels: [LITTLE],
+  // Pre-K's little crates (5 and 6): a saved 5 or 6 carried into school or grown-up starts that band at its easiest level.
+  entryLevels: [...LITTLE_LEVELS],
   describeLevel,
   upright: true,
   coplayHint:

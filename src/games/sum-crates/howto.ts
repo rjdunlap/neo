@@ -11,8 +11,13 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
-      to: 5,
-      text: 'Each sign shows its number with dots. Tap a sign to hear it. Put two different fruit in its line that make that number.',
+      to: 6,
+      text: 'Each sign shows dots for its number; tap one to hear it. Put two different fruit in its line.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'A 5 can be 1 and 4, or 2 and 3; look at the crossing sign to choose.',
     },
     {
       from: 3,
