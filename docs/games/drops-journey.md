@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–6 |
+| school | 2–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,6 +20,7 @@
 | 4 | Many routes: two different ways to the same postcard |
 | 5 | Where it waits: sort pictured drops by what happens before sunset |
 | 6 | Through a tree: roots take the drop in, leaves let it out as vapour |
+| 7 | Rain on the leaves: one drop dries off the leaves, one goes through the tree |
 
 <!-- end generated -->
 

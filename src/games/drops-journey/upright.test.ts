@@ -5,7 +5,7 @@ import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { journeyLayout, LAND_TALL, stripRoom, type Box } from './layout';
-import { LEVELS, maxCards, offer, offer4, PAIRS_4, placesFor, simplePaths, type Place } from './logic';
+import { LEVELS, maxCards, offer, offer4, offer7, PAIRS_4, placesFor, simplePaths, type Place } from './logic';
 
 /**
  * Drop's Journey held upright (chunk 31, docs/definitions/phone-portrait.md): every route level (1–4, 6), every number
@@ -35,6 +35,12 @@ function deals(level: number): number[] {
       for (const first of [null, ...simplePaths(start, goal)]) walk([start], goal, first);
     return [...seen].sort((a, b) => a - b);
   }
+  if (level === 7) {
+    for (const from of placesFor(7))
+      for (const first of [null, 'off', 'through'] as const)
+        for (const done of [false, true]) seen.add(offer7(from, first, done).length);
+    return [...seen].sort((a, b) => a - b);
+  }
   for (const from of placesFor(level))
     for (let seed = 1; seed <= 60; seed++) {
       seen.add(offer(level, from, new Rng(seed)).length);
@@ -48,15 +54,16 @@ const overlap = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
 
 const layout = (v: Parameters<typeof journeyLayout>[0], level: number) =>
-  journeyLayout(v, maxCards(level), level === 4, level);
+  journeyLayout(v, maxCards(level), level === 4 || level === 7, level);
 
-it('covers levels 1 to 4 and 6, and every deal from one card to five', () => {
-  expect(levels).toEqual([1, 2, 3, 4, 6]);
+it('covers levels 1 to 4, 6 and 7, and every deal from one card to six', () => {
+  expect(levels).toEqual([1, 2, 3, 4, 6, 7]);
   expect(deals(1)).toEqual([2, 3]);
   expect(deals(2)).toEqual([2, 3, 5]);
   expect(deals(3)).toEqual([3]);
   expect(deals(4)).toEqual([1, 2, 3, 4]);
   expect(deals(6)).toEqual([2, 3, 5]);
+  expect(deals(7)).toEqual([2, 3, 6]);
   for (const level of levels) expect(Math.max(...deals(level))).toBeLessThanOrEqual(maxCards(level));
 });
 
@@ -106,7 +113,7 @@ describe.each(Object.entries(views))("Drop's Journey upright on %s", (_, v) => {
       expect(overlap(l.strip, l.book)).toBe(false);
       expect(stripRoom(l.strip)).toBeGreaterThanOrEqual(5);
       // Level 4: the first way's strip sits directly above it, as wide, off the land, Home and the guide.
-      expect(!!l.firstStrip).toBe(level === 4);
+      expect(!!l.firstStrip).toBe(level === 4 || level === 7);
       if (l.firstStrip) {
         const f = l.firstStrip;
         expect(f.w).toBe(l.strip.w);
@@ -131,24 +138,25 @@ describe.each(Object.entries(views))("Drop's Journey upright on %s", (_, v) => {
       expect(l.land.w).toBe(v.w);
       expect(l.land.h).toBeLessThanOrEqual(LAND_TALL * v.w + 1e-6);
       // Level 4's first-way strip takes its height from the land, which sits on that strip instead.
-      expect(l.land.h).toBeGreaterThanOrEqual(level === 4 ? 520 : 600);
+      expect(l.land.h).toBeGreaterThanOrEqual(l.firstStrip ? 520 : 600);
       expect(top).toBeGreaterThanOrEqual(128 - 1e-6);
       const shelf = l.firstStrip ?? l.leaf;
       expect(shelf.y - shelf.h / 2 - bottom).toBeCloseTo(14);
       // The sea ends at the land's floor, so the row below it lies on the meadow, and still holds its ring and waves.
       expect(l.seaFloor).toBe(bottom);
       expect(l.seaFloor - (l.places.sea.y + l.places.sea.h / 2)).toBeGreaterThanOrEqual(
-        level === 4 ? 12 : 20,
+        l.firstStrip ? 12 : 20,
       );
-      const active = placesFor(level === 6 ? 6 : 2);
-      expect(Boolean(l.places.tree)).toBe(level === 6);
+      const active = placesFor(level >= 6 ? level : 2);
+      expect(Boolean(l.places.tree)).toBe(level >= 6);
+      expect(Boolean(l.places.leaves)).toBe(level === 7);
       for (const p of active) {
         const ring = l.places[p]!;
         expect(ring.w).toBeGreaterThanOrEqual(100);
         expect(ring.x - ring.w / 2).toBeGreaterThanOrEqual(0);
         expect(ring.x + ring.w / 2).toBeLessThanOrEqual(v.w);
         // Level 4's shorter land on the shortest phones lets the cloud's ring rise a little into the sky above it.
-        expect(ring.y - ring.h / 2).toBeGreaterThanOrEqual(top - (level === 4 && p === 'cloud' ? 10 : 0));
+        expect(ring.y - ring.h / 2).toBeGreaterThanOrEqual(top - (l.firstStrip && p === 'cloud' ? 10 : 0));
         expect(ring.y + ring.h / 2).toBeLessThanOrEqual(bottom);
         for (const q of active) if (q !== p) expect(overlap(ring, l.places[q]!), `${p}/${q}`).toBe(false);
         // The top-left ring (the snow) stays out from under Home and help.
