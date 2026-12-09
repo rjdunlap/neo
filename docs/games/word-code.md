@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/word-code; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `word-code` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `word-code` · **Land:** Lantern Lake · **Ages:** pre-K–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** deduction, using-evidence, short words, spelling
 
 | Band | Levels, easiest first |
 | --- | --- |
+| pre-K | 5 |
 | school | 1–2 |
 | grown-up | 3–4 |
 
@@ -17,6 +18,7 @@
 | 2 | Four-letter picture words: four pictures, one hidden |
 | 3 | Five-letter words: find the hidden word from the marks |
 | 4 | Six-letter words: a longer hidden word from the marks |
+| 5 | Three pictures: three letters, three pictures, one hidden, every letter said |
 
 <!-- end generated -->
 

@@ -17,6 +17,7 @@ import {
   absentLetters,
   bestMarks,
   consistent,
+  countedIgnored,
   hintFor,
   ignoredMarks,
   pickAnswer,
@@ -131,7 +132,13 @@ class WordCode implements Game {
     this.resize(this.view);
     this.busy = false;
     void this.ctx.instruct(
-      this.plan.picture ? 'wc.school' : this.plan.letters === 6 ? 'wordsix.instruct' : 'wc.grownup',
+      this.plan.spoken
+        ? 'wclittle.instruct'
+        : this.plan.picture
+          ? 'wc.school'
+          : this.plan.letters === 6
+            ? 'wordsix.instruct'
+            : 'wc.grownup',
     );
   }
 
@@ -170,8 +177,15 @@ class WordCode implements Game {
       t.y = 44;
       t.eventMode = 'none';
       card.addChild(pic, t);
-      // Tapping a picture says its word: free, nothing counted.
-      onTap(card, () => void this.ctx.say('wc.word', { word: w.toLowerCase() }), { cooldown: 300 });
+      // Tapping a picture says its word (and on level 5 spells it, a model to copy): free, nothing counted.
+      onTap(
+        card,
+        () =>
+          void (this.plan.spoken
+            ? this.ctx.say('wclittle.spell', { word: w.toLowerCase(), letters: w.split('').join(', ') })
+            : this.ctx.say('wc.word', { word: w.toLowerCase() })),
+        { cooldown: 300 },
+      );
       this.pictureCards.push(card);
       this.pics.eventMode = 'passive';
       this.pics.addChild(card);
@@ -296,6 +310,8 @@ class WordCode implements Game {
     if (this.busy || this.finished || this.entry.length >= this.plan.letters) return;
     this.entry.push(letter);
     sfx.pop(2 + this.entry.length);
+    // Level 5 says each letter as it lands, uppercase as Crossword's letters are; never counted.
+    if (this.plan.spoken) void this.ctx.say('wclittle.letter', { letter: letter.toUpperCase() });
     this.drawEntry();
   }
 
@@ -340,8 +356,11 @@ class WordCode implements Game {
       this.shake();
       return void this.ctx.say('wc.notword');
     }
-    // Only the tries still on screen count: a mark that has scrolled away is never a miss.
-    const ignored = ignoredMarks(visibleTries(this.history, this.lay().rows), word);
+    // Only the tries still on screen count: a mark that has scrolled away is never a miss. Level 5 counts only a ruled-out letter.
+    const ignored = countedIgnored(
+      this.plan,
+      ignoredMarks(visibleTries(this.history, this.lay().rows), word),
+    );
     const marks = score(this.hidden, word);
     this.history.push({ word, marks });
     this.entry = [];
