@@ -77,9 +77,9 @@ export const VOICE = {
   'ps.waited.c2': ['Dog waited for Cat to sneak in.'],
   'ps.waited.c3': ['Cow waited for Cat to say boo.'],
   'ps.cheer': ['Hooray! The whole show!'],
-  // Level 7, Your way (psway.*, off the rendered-clip prefixes until its clip line renders them): the pet's lines (no
-  // slots) read the asking cards and name the face; the puppets' like, prop and pick-a-thing lines are device speech in a
-  // puppet's voice by design.
+  // Level 7, Your way (psway.*, all slot-free and rendered as clips): the pet's lines read the asking cards and name the
+  // face; the puppets' like, prop and pick-a-thing lines have clips too but play as device speech in a puppet's voice
+  // through sayIn, as the ps.* puppet lines do.
   'psway.instruct': ['Act the whole show your way: pick a voice, and pick a toy to pretend with!'],
   'psway.card.a2': ['Sleepy Bear opens the door.'],
   'psway.card.a3': ['Bear rides his horse to the tree.'],
