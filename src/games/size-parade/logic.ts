@@ -15,6 +15,8 @@ export interface SizePlan {
   bigLittle?: boolean;
   /** *Nose to tail* only: which painted pack the round uses (`DINO_PACKS`); level 18's first pack when absent. */
   dinoPack?: 1 | 2;
+  /** *All in one yard* only: each round deals four from both painted packs (`MIX_DEALS`) at one scale (`MIX_SPAN_M`). */
+  dinoMix?: true;
 }
 export const SIZE_PLANS: readonly SizePlan[] = [
   { count: 2, order: 'big', mode: 'pick', name: 'Find the bigger of two friends' },
@@ -115,6 +117,14 @@ export const SWAN_PARADE: SizePlan = {
   name: 'Line up a flying swan with painted dinosaurs by length, nose to tail, shortest first then longest first',
   dinoPack: 2,
 };
+/** 21 *All in one yard* (school, after 20): levels 18 and 19's packs mixed, a new four each round, drawn to one 26 m scale. */
+export const ALL_IN_ONE_YARD: SizePlan = {
+  count: 3,
+  order: 'small',
+  mode: 'dino',
+  name: 'Line up four painted dinosaurs from both sets, drawn to one scale, by length, nose to tail, shortest first then longest first',
+  dinoMix: true,
+};
 const HIGH_LEVELS: Record<number, SizePlan> = {
   9: BIG_LITTLE,
   10: MIDDLE_ONE,
@@ -128,6 +138,7 @@ const HIGH_LEVELS: Record<number, SizePlan> = {
   18: NOSE_TO_TAIL,
   19: LITTLE_TO_LONG,
   20: SWAN_PARADE,
+  21: ALL_IN_ONE_YARD,
 };
 export const sizePlan = (level: number): SizePlan =>
   HIGH_LEVELS[level] ?? SIZE_PLANS[Math.max(0, Math.min(SIZE_PLANS.length - 1, level - 1))];
@@ -605,7 +616,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 17, order: [9, 1, 2, 3, 4, 17] },
   preschool: { min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] },
   prek: { min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] },
-  school: { min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] },
+  school: { min: 7, max: 21, order: [7, 8, 12, 13, 14, 15, 18, 19, 20, 21] },
 };
 
 /**
@@ -653,13 +664,15 @@ export const DINOS: DinoPack = [
 /**
  * Level 19's pack (docs/definitions/size-parade-second-dino-pack.md), shortest first: NHM Dino Directory lengths, with a
  * second source each (AMNH, Britannica, The Canadian Encyclopedia, Britannica Kids). Edmontosaurus's second source gives
- * only a floor ("in excess of 13 m"), so its `high` stays 13.
+ * only a floor ("in excess of 13 m"), so its `high` stays 13. Level 21's source check (size-parade-mixed-line.md) widened
+ * Velociraptor (Carleton University's Hooper Museum, 1.5–2.0 m), Triceratops (PBS, 30 ft) and Brachiosaurus (Store norske
+ * leksikon, 18–21 m); the drawn lengths did not move.
  */
 export const DINOS_2: DinoPack = [
-  { id: 'velociraptor', name: 'Velociraptor', m: 1.8, low: 1.8, high: 1.8 },
-  { id: 'triceratops', name: 'Triceratops', m: 9, low: 9, high: 9 },
+  { id: 'velociraptor', name: 'Velociraptor', m: 1.8, low: 1.5, high: 2 },
+  { id: 'triceratops', name: 'Triceratops', m: 9, low: 9, high: 9.1 },
   { id: 'edmontosaurus', name: 'Edmontosaurus', m: 13, low: 13, high: 13 },
-  { id: 'brachiosaurus', name: 'Brachiosaurus', m: 22, low: 22, high: 23 },
+  { id: 'brachiosaurus', name: 'Brachiosaurus', m: 22, low: 18, high: 23 },
 ];
 /**
  * Level 20's pack (docs/definitions/size-parade-living-bird.md), shortest first: a living mute swan (bill tip to tail tip,
@@ -675,7 +688,7 @@ export const DINOS_3: DinoPack = [
   { id: 'iguanodon', name: 'Iguanodon', m: 10, low: 9, high: 11 },
 ];
 export const DINO_PACKS: readonly DinoPack[] = [DINOS, DINOS_2, DINOS_3];
-/** The pack a dinosaur level uses. */
+/** The pack a dinosaur level uses (level 21 deals its own each round from `MIX_DEALS`). */
 export const dinoPackOf = (plan: SizePlan): DinoPack => DINO_PACKS[plan.dinoPack ?? 0];
 /** Each pack's end line, by `DINO_PACKS` index: the swan's pack names the swan as the living dinosaur. */
 export const DINO_PACK_ENDS = ['sizedino.birds', 'sizedino.birds', 'sizedino.birdsSwan'] as const;
@@ -684,6 +697,37 @@ export const dinoEndLine = (plan: SizePlan): (typeof DINO_PACK_ENDS)[number] =>
   DINO_PACK_ENDS[plan.dinoPack ?? 0];
 /** The order is only taught where a fifth more than one animal's largest figure stays below the next one's smallest. */
 export const DINO_MARGIN = 1.2;
+/** Two animals can share a line only where a fifth more than the shorter one's largest figure stays below the longer one's smallest. */
+export function dinoPairFits(a: DinoPack[number], b: DinoPack[number]): boolean {
+  const [short, long] = a.m <= b.m ? [a, b] : [b, a];
+  return short.high * DINO_MARGIN < long.low;
+}
+/** Level 21's animals: packs one and two, shortest first, the same entries (a figure lives in one place). */
+export const MIX_DINOS: DinoPack = [...DINOS, ...DINOS_2].sort((a, b) => a.m - b.m);
+/** Level 21's yard span in metres, the longest of the mix, in every round whether or not it is dealt. */
+export const MIX_SPAN_M = Math.max(...MIX_DINOS.map((d) => d.m));
+/**
+ * Every four from `MIX_DINOS` where each pair fits, with an animal from each pack and not exactly either whole pack
+ * (levels 18 and 19), each shortest first. Computed from the figures, so a widened source removes exactly what it breaks.
+ */
+export const MIX_DEALS: readonly DinoPack[] = (() => {
+  const deals: DinoPack[] = [],
+    n = MIX_DINOS.length,
+    from = (d: DinoPack[number]) => (DINOS.includes(d) ? 1 : 2);
+  for (let a = 0; a < n; a++)
+    for (let b = a + 1; b < n; b++)
+      for (let c = b + 1; c < n; c++)
+        for (let d = c + 1; d < n; d++) {
+          const four = [a, b, c, d].map((i) => MIX_DINOS[i]);
+          if (!four.every((x, i) => four.every((y, j) => i >= j || dinoPairFits(x, y)))) continue;
+          const packs = new Set(four.map(from));
+          if (packs.size === 2) deals.push(four);
+        }
+  return deals;
+})();
+/** The metres a dinosaur level's yard spans: 26 for the mix, otherwise the pack's longest. */
+export const dinoSpanM = (plan: SizePlan, pack: DinoPack): number =>
+  plan.dinoMix ? MIX_SPAN_M : pack[pack.length - 1].m;
 /** The two lines of a round, as indices into `DINOS`: three each, leaving out different animals, so all four show. */
 export function dinoLines(rng: { pick<T>(a: readonly T[]): T }): [number[], number[]] {
   const all = [0, 1, 2, 3],
@@ -737,8 +781,12 @@ export function dinoLayout(v: { w: number; h: number; upright?: true }): DinoLay
   };
 }
 /** A cutout's drawn length (nose to tail tip) in units. */
-export const dinoLen = (dino: number, lay: Pick<DinoLayout, 'span'>, pack: DinoPack = DINOS): number =>
-  (pack[dino].m / pack[pack.length - 1].m) * lay.span;
+export const dinoLen = (
+  dino: number,
+  lay: Pick<DinoLayout, 'span'>,
+  pack: DinoPack = DINOS,
+  spanM = pack[pack.length - 1].m,
+): number => (pack[dino].m / spanM) * lay.span;
 /** Waiting noses at least this far apart. */
 export const NOSE_GAP = 60;
 /** Tail tips, given noses: the order of reach is not the order of length. */
@@ -747,12 +795,13 @@ export function tailsMisleading(
   noses: readonly number[],
   lay: DinoLayout,
   pack: DinoPack = DINOS,
+  spanM?: number,
 ): boolean {
   for (let a = 0; a < line.length; a++)
     for (let b = 0; b < line.length; b++)
       if (
         line[a] < line[b] &&
-        noses[a] + dinoLen(line[a], lay, pack) > noses[b] + dinoLen(line[b], lay, pack)
+        noses[a] + dinoLen(line[a], lay, pack, spanM) > noses[b] + dinoLen(line[b], lay, pack, spanM)
       )
         return true;
   return false;
@@ -768,11 +817,12 @@ export function waitingNoses(
   line: readonly number[],
   lay: DinoLayout,
   pack: DinoPack = DINOS,
+  spanM?: number,
 ): number[] {
-  const room = (d: number) => Math.max(0, lay.right - dinoLen(d, lay, pack) - lay.post);
+  const room = (d: number) => Math.max(0, lay.right - dinoLen(d, lay, pack, spanM) - lay.post);
   for (let tries = 0; tries < 400; tries++) {
     const noses = line.map((d) => lay.post + rng.next() * room(d));
-    if (nosesApart(noses) && tailsMisleading(line, noses, lay, pack)) return noses;
+    if (nosesApart(noses) && tailsMisleading(line, noses, lay, pack, spanM)) return noses;
   }
   // Fallback: the longest at the post, the rest pushed right from the shortest, so the shortest reaches furthest.
   const long = Math.max(...line);
