@@ -110,5 +110,5 @@ The seven new voice lines need rendered clips (`scripts/voice-clips`, the Better
 Each has a default; none waits on the developer (S1, S8).
 
 1. **Bands.** Default: school only. Alternative: also pre-K (with an `order`), since "roots take in water" is already taught at toddler and up in Garden Grow; watch whether a pre-K child follows the plan-backwards route first.
-2. **Rain into the tree.** Default: no `cloud → tree` move, so the tree's water always comes from the ground. Alternative: a later rung on rain caught by leaves, with its own source check.
+2. **Rain into the tree.** Default: no `cloud → tree` move, so the tree's water always comes from the ground. Alternative: a later rung on rain caught by leaves, with its own source check; that rung is [level 7, *Rain on the leaves*](drops-journey-7.md) (defined 2026-12-09), which sends rain to a separate `leaves` place rather than into the tree.
 3. **The tree's place on the earlier levels.** Default: drawn only at level 6, so levels 1–5 look and test exactly as now. Alternative: draw it as scenery at every level once the phone layout proves it fits.
