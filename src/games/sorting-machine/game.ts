@@ -718,7 +718,7 @@ class SortingMachine implements Game {
       // Or means one or both: the friend with both badges hops once more, last, while the pet names its two accessories.
       const both = this.brief.fixtures.findIndex((f) => f.p === 1 && f.q === 1);
       const said = this.ctx.say(`smeither.check-pass.${pairKey(this.brief)}` as LineId);
-      await this.ctx.tw.wait(0.5);
+      await this.ctx.tw.wait(0.75);
       if (!this.alive || epoch !== this.epoch) return;
       if (both >= 0) this.critters[both].hop(1.2);
       await said;
