@@ -62,37 +62,56 @@ export const CARDS: readonly ZoomCard[] = [
   ...DEEP_CARDS.map((card) => ({ card, path: 'dino' as const, pad: WINDOW_PAD })),
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
-export const LEVEL_NAMES = ['Where did it live?', 'Older and older', 'Three in one billion'] as const;
-export const levelName = (level: number) => LEVEL_NAMES[Math.min(3, Math.max(1, level)) - 1];
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } };
+export const LEVEL_NAMES = [
+  'Where did it live?',
+  'Older and older',
+  'Three in one billion',
+  'A closer look',
+] as const;
+export const levelName = (level: number) => LEVEL_NAMES[Math.min(4, Math.max(1, level)) - 1];
 
-// ——— The three views ———
+/** Level 4 (docs/definitions/time-zoom-closer-look.md): a free third zoom into a 40-million piece, the hang there. */
+export const DEEP_LEVEL = 4;
+/** The deep view's window: a card's dates widened by this many million years at each end. */
+export const DEEP_PAD = 2;
 
-/** Which zoom a span is: Earth's whole line, an opened billion, or a close 200 million. */
-export type ViewKind = 'earth' | 'billion' | 'close';
-export const kindOf = (s: Span): ViewKind =>
-  s.old - s.young >= 4000 ? 'earth' : s.old - s.young >= 1000 ? 'billion' : 'close';
+// ——— The views ———
 
-/** The span's five pieces, oldest first: equal fifths, except Earth's line, whose oldest piece is the half billion. */
-export function piecesOf(s: Span): Span[] {
-  if (kindOf(s) === 'earth')
+/** Which zoom a span is: Earth's whole line, an opened billion, a close 200 million, or (level 4) a deep 40 million. */
+export type ViewKind = 'earth' | 'billion' | 'close' | 'deep';
+export const kindOf = (s: Span): ViewKind => {
+  const w = s.old - s.young;
+  return w >= 4000 ? 'earth' : w >= 1000 ? 'billion' : w >= 200 ? 'close' : 'deep';
+};
+
+/**
+ * The span's five pieces, oldest first: equal fifths, except Earth's line, whose oldest piece is the half billion. The
+ * close view has pieces only at level 4, and the deep view none.
+ */
+export function piecesOf(s: Span, level = 1): Span[] {
+  const kind = kindOf(s);
+  if (kind === 'earth')
     return [4500, 4000, 3000, 2000, 1000].map((old, i, all) => ({ old, young: all[i + 1] ?? 0 }));
-  if (kindOf(s) === 'close') return [];
+  if (kind === 'deep' || (kind === 'close' && level < DEEP_LEVEL)) return [];
   const step = (s.old - s.young) / 5;
   return [0, 1, 2, 3, 4].map((i) => ({ old: s.old - i * step, young: s.old - (i + 1) * step }));
 }
 
-/** The numbered marks shown on a span (not the *now* end): billions on Earth's line, every 200 then every 50 million. */
-export function marksOf(s: Span): number[] {
+/**
+ * The numbered marks shown on a span (not the *now* end): billions on Earth's line, every 200 then every 50 million;
+ * at level 4 the close view numbers its piece ends (every 40) and the deep view every 10.
+ */
+export function marksOf(s: Span, level = 1): number[] {
   const kind = kindOf(s);
   if (kind === 'earth') return [4000, 3000, 2000, 1000];
-  const step = kind === 'billion' ? 200 : 50;
+  const step = { billion: 200, close: level >= DEEP_LEVEL ? 40 : 50, deep: 10 }[kind];
   const out: number[] = [];
   for (let t = s.old; t >= s.young - 1e-6; t -= step) if (t > 0) out.push(t);
   return out;
 }
 /** Small ticks between the marks. */
-export const tickOf = (s: Span) => ({ earth: 500, billion: 100, close: 10 })[kindOf(s)];
+export const tickOf = (s: Span) => ({ earth: 500, billion: 100, close: 10, deep: 2 })[kindOf(s)];
 
 /** The index of the piece that holds every year of the card's dates, or -1. */
 export const rightPiece = (c: DeepCard, pieces: readonly Span[]) =>
@@ -106,6 +125,39 @@ export function pathOf(c: DeepCard): [Span, Span] {
 
 /** A card's accepted window at the close view. */
 export const windowFor = (z: ZoomCard) => windowOf(z.card, z.pad);
+
+/** The part of `a` inside `s`, or null when they do not overlap (touching at an end is not overlap). */
+export function cut(a: Span, s: Span): Span | null {
+  const old = Math.min(a.old, s.old),
+    young = Math.max(a.young, s.young);
+  return old > young ? { old, young } : null;
+}
+const datesOf = (c: DeepCard): Span => ({ old: c.from, young: c.to });
+/** Level 4's window at the deep view `s`: the dates widened by 2 million years, cut to the opened piece. */
+export const deepWindow = (c: DeepCard, s: Span) => cut(windowOf(c, DEEP_PAD), s);
+/** Where the card hangs at the deep view `s`: the middle of the part of its dates in view. */
+export function deepHang(c: DeepCard, s: Span): number {
+  const d = cut(datesOf(c), s) ?? datesOf(c);
+  return (d.old + d.young) / 2;
+}
+/** The card's whole range lies inside the opened piece (its finish says "this much of the line"). */
+export const wholeIn = (c: DeepCard, s: Span) => c.from <= s.old && c.to >= s.young;
+/** The close view's pieces (level 4) that show part of the card's deep window: one, or two for a crossing card. */
+export const lookPieces = (c: DeepCard, close: Span): number[] =>
+  piecesOf(close, DEEP_LEVEL)
+    .map((p, i) => (deepWindow(c, p) ? i : -1))
+    .filter((i) => i >= 0);
+/** The piece the ghost finger opens: the one holding the middle of the card's deep window. */
+export function botLook(c: DeepCard, close: Span): number {
+  const w = windowOf(c, DEEP_PAD),
+    mid = (w.old + w.young) / 2;
+  return piecesOf(close, DEEP_LEVEL).findIndex((p) => mid <= p.old && mid > p.young);
+}
+/** The card's range runs past an edge of the deep view: that edge, or null. */
+export function goesOnPast(c: DeepCard, s: Span): number | null {
+  if (!cut(datesOf(c), s)) return null;
+  return c.to < s.young ? s.young : c.from > s.old ? s.old : null;
+}
 
 // ——— Words ———
 
@@ -130,6 +182,8 @@ export const pieceWords = (p: Span) =>
 
 /** The three paths level 3 deals, one card each: all open the last billion, then split across neighbouring pieces. */
 export const BILLION_PATHS: readonly Path[] = ['anomalocaris', 'arthropleura', 'dino'];
+/** Level 4's paths: the cards with museum ranges, so never Stromatolites' "about" date. */
+export const DEEP_PATHS: readonly Path[] = BILLION_PATHS;
 
 /**
  * Level 1's card on a path other than the last round's; level 2's two cards on different paths; level 3's Anomalocaris,
@@ -139,16 +193,17 @@ export function deal(level: number, rng: Rng, last: Path | null): number[] {
   const cardOn = (path: Path) =>
     rng.pick(CARDS.map((z, i) => (z.path === path ? i : -1)).filter((i) => i >= 0));
   if (level <= 1) return [cardOn(rng.pick(PATHS.filter((p) => p !== last)))];
+  if (level >= DEEP_LEVEL) return [cardOn(rng.pick(DEEP_PATHS.filter((p) => p !== last)))];
   if (level >= 3) return rng.shuffle(BILLION_PATHS.map(cardOn));
   const paths = rng.shuffle([...PATHS]).slice(0, 2);
   return paths.map(cardOn);
 }
 
-/** The path of the session's last level-1 round, so the next one moves (Timeline Trail's session bag does the same). */
+/** The path of the session's last one-card round, so the next one moves (Timeline Trail's session bag does the same). */
 let lastPath: Path | null = null;
 export function dealForSession(level: number, rng: Rng): number[] {
   const cards = deal(level, rng, lastPath);
-  if (level <= 1) lastPath = CARDS[cards[0]].path;
+  if (cards.length === 1) lastPath = CARDS[cards[0]].path;
   return cards;
 }
 
@@ -161,24 +216,30 @@ export type ZoomResult =
 export type HangResult =
   | { kind: 'empty' }
   | { kind: 'hung'; at: number }
-  | { kind: 'miss'; mark: number; side: 'nearer' | 'older'; counted: boolean; hint: boolean };
+  | { kind: 'miss'; mark: number; side: 'nearer' | 'older'; counted: boolean; hint: boolean }
+  /** Level 4, a deep piece that holds none of the card: never a miss. */
+  | { kind: 'away'; how: Away };
+/** Which way a piece lies from the card's dates, as the built zoom reasons say it. */
+export type Away = 'much' | 'bit' | 'young';
 
 /** Hints at most one per step, so three per card. */
 export const STEPS = 3;
 
 /**
- * One round's rules: which card, which view, the lit piece, where the card sits at the close view, and the misses and
- * hints. Only Zoom in on a wrong piece and Hang it outside the window count; a repeat of the same mistake counts nothing.
- * Two misses on a step glow its answer once, as does the pause sheet's hint.
+ * One round's rules: which card, which view, the lit piece, where the card sits at the hang view, and the misses and
+ * hints. Only Zoom in on a wrong piece at the two judged zooms and Hang it outside the window count; a repeat of the same
+ * mistake counts nothing. Two misses on a step glow its answer once, as does the pause sheet's hint. At level 4 the
+ * close view's zoom is free and the hang moves to the deep view; the look and the hang are one step, the third.
  */
 export class ZoomRound {
   readonly cards: number[];
+  readonly level: number;
   /** Which of the round's cards is in play. */
   at = 0;
   /** The views opened, Earth's line first. */
   spans: Span[] = [EARTH_SPAN];
   lit: number | null = null;
-  /** Where the card sits at the close view (millions of years ago), or null in the tray. */
+  /** Where the card sits at the hang view (millions of years ago), or null in the tray. */
   placed: number | null = null;
   readonly t: RequestTally = newRequestTally();
   /** Steps whose answer glows for this card. */
@@ -186,8 +247,9 @@ export class ZoomRound {
   private tried = new Set<string>();
   done = false;
 
-  constructor(cards: readonly number[]) {
+  constructor(cards: readonly number[], level = 1) {
     this.cards = [...cards];
+    this.level = level;
   }
   get zc(): ZoomCard {
     return CARDS[this.cards[this.at]];
@@ -201,27 +263,70 @@ export class ZoomRound {
   get step(): number {
     return this.spans.length - 1;
   }
+  /** Level 4: a free look into a 40-million piece, the hang there. */
+  get deep(): boolean {
+    return this.level >= DEEP_LEVEL;
+  }
+  /** The view where the card hangs: the close view, or at level 4 the deep view. */
+  get hangStep(): number {
+    return this.deep ? 3 : 2;
+  }
+  get atHang(): boolean {
+    return this.step === this.hangStep;
+  }
+  /** At a view with pieces to open: the two judged zooms, and at level 4 the free look. */
+  get zooming(): boolean {
+    return this.step < this.hangStep;
+  }
+  /** The free look: level 4's close view, where opening any piece is never a miss. */
+  get looking(): boolean {
+    return this.deep && this.step === 2;
+  }
+  /** The step that hints count against: level 4's look and hang are one step. */
+  get helpStep(): number {
+    return Math.min(this.step, 2);
+  }
   get pieces(): Span[] {
-    return piecesOf(this.span);
+    return piecesOf(this.span, this.level);
   }
   get right(): number {
     return rightPiece(this.card, this.pieces);
   }
+  /** The pieces that answer this view: the right piece, or at the free look every piece that shows the card. */
+  get answers(): number[] {
+    if (!this.zooming) return [];
+    if (this.looking) return lookPieces(this.card, this.span);
+    return this.right >= 0 ? [this.right] : [];
+  }
+  /** Level 4, a deep piece that holds none of the card's window. */
+  get empty(): boolean {
+    return this.deep && this.atHang && !deepWindow(this.card, this.span);
+  }
+  /** The accepted window at the hang view, or null in an empty piece. */
+  get window(): Span | null {
+    return this.deep ? deepWindow(this.card, this.span) : windowFor(this.zc);
+  }
+  /** Where the card hangs at this view. */
+  get hangPoint(): number {
+    return this.deep ? deepHang(this.card, this.span) : hangAt(this.card);
+  }
   /** The current step's answer glows. */
   get glowing(): boolean {
-    return this.helped.has(this.step);
+    return this.helped.has(this.helpStep);
   }
   get result() {
     return tally(this.t);
   }
 
   light(i: number) {
-    if (this.step < 2 && i >= 0 && i < this.pieces.length) this.lit = i;
+    if (this.zooming && i >= 0 && i < this.pieces.length) this.lit = i;
   }
 
-  private enter() {
+  /** A new help step starts: its misses start over (level 4's look and hang stay one step). */
+  private enter(from: number) {
+    if (this.helpStep === from) return;
     this.t.roundMisses = 0;
-    this.t.helped = this.helped.has(this.step);
+    this.t.helped = this.helped.has(this.helpStep);
     this.tried.clear();
   }
 
@@ -231,24 +336,26 @@ export class ZoomRound {
     this.tried.add(key);
     const hint = missOnRequest(this.t);
     if (hint) {
-      this.helped.add(this.step);
+      this.helped.add(this.helpStep);
       hinted(this.t);
     }
     return { counted: true, hint };
   }
 
-  /** Zoom in on the lit piece. */
+  /** Zoom in on the lit piece: judged at the first two zooms, always opened at the free look. */
   zoom(): ZoomResult {
-    if (this.step >= 2 || this.lit === null) return { kind: 'none' };
+    if (!this.zooming || this.lit === null) return { kind: 'none' };
     const i = this.lit,
       piece = this.pieces[i],
-      right = this.right;
-    if (i === right) {
+      from = this.helpStep;
+    if (this.looking || i === this.right) {
       this.spans.push(piece);
       this.lit = null;
-      this.enter();
+      this.placed = null;
+      this.enter(from);
       return { kind: 'right', to: piece };
     }
+    const right = this.right;
     const how = i > right ? 'young' : right - i === 1 ? 'bit' : 'much';
     return { kind: 'wrong', piece, how, ...this.miss(`piece${i}`) };
   }
@@ -256,35 +363,52 @@ export class ZoomRound {
   /** Back out one view, before the hang; the piece she came from stays lit. Never counted. */
   back(): boolean {
     if (this.step === 0 || this.done) return false;
-    const from = this.spans.pop()!;
-    this.lit = this.pieces.findIndex((p) => p.old === from.old && p.young === from.young);
+    const from = this.helpStep;
+    const was = this.spans.pop()!;
+    this.lit = this.pieces.findIndex((p) => p.old === was.old && p.young === was.young);
     this.placed = null;
-    this.enter();
+    this.enter(from);
     return true;
   }
 
-  /** Put the card on the close view's line at `t`, or back in the tray (null). Free. */
+  /** Put the card on the hang view's line at `t`, or back in the tray (null). Free. */
   place(t: number | null) {
-    if (this.step === 2) this.placed = t;
+    if (this.atHang) this.placed = t;
   }
 
-  /** Hang it: inside the window it hangs at its range's middle; outside it is a miss told against the nearest mark. */
+  /** Level 4, an empty deep piece: which way it lies from the pieces that show the card, as the zoom reasons say it. */
+  away(): Away {
+    const close = this.spans[2];
+    const all = piecesOf(close, this.level);
+    const i = all.findIndex((p) => p.old === this.span.old && p.young === this.span.young);
+    const look = lookPieces(this.card, close);
+    if (i > Math.max(...look)) return 'young';
+    return Math.min(...look) - i === 1 ? 'bit' : 'much';
+  }
+
+  /**
+   * Hang it: inside the window it hangs at the middle of the dates in view; outside it is a miss told against the
+   * nearest mark. In an empty deep piece it says which way to look, and counts nothing.
+   */
   hang(): HangResult {
-    if (this.step < 2 || this.placed === null) return { kind: 'empty' };
+    if (!this.atHang) return { kind: 'empty' };
+    if (this.empty) return { kind: 'away', how: this.away() };
+    if (this.placed === null) return { kind: 'empty' };
     const t = this.placed,
       c = this.card,
-      w = windowFor(this.zc);
-    if (t <= w.old && t >= w.young) return { kind: 'hung', at: hangAt(c) };
-    const marks = marksOf(this.span).filter((m) => m > c.from || m < c.to);
+      w = this.window!,
+      at = this.hangPoint;
+    if (t <= w.old && t >= w.young) return { kind: 'hung', at };
+    const marks = marksOf(this.span, this.level).filter((m) => m > c.from || m < c.to);
     const mark = marks.reduce((best, m) => (Math.abs(m - t) < Math.abs(best - t) ? m : best), marks[0]);
-    const side = hangAt(c) < mark ? 'nearer' : 'older';
+    const side = at < mark ? 'nearer' : 'older';
     return { kind: 'miss', mark, side, ...this.miss(`${mark}${side}`) };
   }
 
   /** The pause sheet's hint: glow this step's answer, once. True when it was shown now. */
   askHint(): boolean {
-    if (this.done || this.helped.has(this.step)) return false;
-    this.helped.add(this.step);
+    if (this.done || this.helped.has(this.helpStep)) return false;
+    this.helped.add(this.helpStep);
     this.t.helped = true;
     hinted(this.t);
     return true;
@@ -301,7 +425,9 @@ export class ZoomRound {
     this.lit = null;
     this.placed = null;
     this.helped = new Set();
-    this.enter();
+    this.t.roundMisses = 0;
+    this.t.helped = false;
+    this.tried.clear();
     return true;
   }
 }
@@ -354,7 +480,7 @@ export interface ZoomLayout {
   /** The long-ago post's picture and the *now* post's picture. */
   oldPost: Rect;
   nowPost: Rect;
-  /** The two overview lines, outermost (Earth's) first: from, to. */
+  /** The overview lines, outermost (Earth's) first: from, to. The third shows only at level 4's deep view. */
   overview: [Pt, Pt][];
   tray: Rect;
   button: Rect;
@@ -367,6 +493,27 @@ export interface ZoomLayout {
  * numbers above, the overviews across the top between the corner buttons, the hung row below the line and the tray and
  * buttons in a row under it. Null when the close view would squeeze a window under 100 units.
  */
+/**
+ * The upright overview lines' x. The definition's 50, 95 and 140 put the third line's bracket on the deep view's
+ * "million" words, so all three moved 10 units left, as it allows.
+ */
+export const OVERVIEW_X = [40, 85, 130] as const;
+/** An opened piece's bracket on an overview line reaches this far across it. */
+export const BRACKET = 12;
+/** The numbered marks' words: the number and, under it, its unit (drawn in `game.ts` with `label`). */
+export const MARK_TEXT = { num: 40, unit: 22, numY: -12, unitY: 20, off: { up: 80, wide: 58 } } as const;
+/**
+ * A mark's words' box at the point `p` on the line, erring wide: Nunito's heavy digits are about 0.6 of the size,
+ * "million" about 3.3 sizes long.
+ */
+export function markBox(l: ZoomLayout, p: Pt, num: string): Rect {
+  const c = l.wide ? { x: p.x, y: p.y - MARK_TEXT.off.wide } : { x: p.x - MARK_TEXT.off.up, y: p.y };
+  const w = Math.max(num.length * 0.6 * MARK_TEXT.num, 3.3 * MARK_TEXT.unit);
+  const top = c.y + MARK_TEXT.numY - MARK_TEXT.num / 2,
+    bottom = c.y + MARK_TEXT.unitY + MARK_TEXT.unit / 2;
+  return { x: c.x - w / 2, y: top, w, h: bottom - top };
+}
+
 export function zoomLayout(v: Pick<View, 'w' | 'h'>): ZoomLayout | null {
   const wide = v.w >= v.h;
   if (wide) {
@@ -393,6 +540,10 @@ export function zoomLayout(v: Pick<View, 'w' | 'h'>): ZoomLayout | null {
           { x: 160, y: 92 },
           { x: v.w - 160, y: 92 },
         ],
+        [
+          { x: 160, y: 136 },
+          { x: v.w - 160, y: 136 },
+        ],
       ],
       tray,
       button,
@@ -413,16 +564,11 @@ export function zoomLayout(v: Pick<View, 'w' | 'h'>): ZoomLayout | null {
     b,
     oldPost: around({ x, y: a.y - 58 }, 100, 100),
     nowPost: around({ x, y: b.y + 62 }, 90, 90),
-    overview: [
-      [
-        { x: 50, y: 240 },
-        { x: 50, y: v.h - 200 },
-      ],
-      [
-        { x: 95, y: 240 },
-        { x: 95, y: v.h - 200 },
-      ],
-    ],
+    // Three overview lines at x = OVERVIEW_X, the third clear of the deep view's numbers at the line's left.
+    overview: OVERVIEW_X.map((ox) => [
+      { x: ox, y: 240 },
+      { x: ox, y: v.h - 200 },
+    ]),
     tray,
     button,
     back,
@@ -475,8 +621,8 @@ export function dotChips(
 }
 
 /** Each piece's hit area: along the line, `ACROSS` across it; Earth's oldest takes in the long-ago post. */
-export function pieceRects(l: ZoomLayout, s: Span): Rect[] {
-  return piecesOf(s).map((p, i) => {
+export function pieceRects(l: ZoomLayout, s: Span, level = 1): Rect[] {
+  return piecesOf(s, level).map((p, i) => {
     const q = along(l, s, p.old),
       r = along(l, s, p.young);
     const ext = i === 0 && kindOf(s) === 'earth' ? POST : 0;
@@ -504,5 +650,6 @@ export function dropTime(l: ZoomLayout, s: Span, p: Pt): number | null {
   return Math.min(s.old, Math.max(s.young, t));
 }
 
-/** Where the ghost finger drops the card: on the hung row at its hang point. */
-export const botDrop = (l: ZoomLayout, z: ZoomCard, s: Span): Pt => centre(hungRect(l, s, hangAt(z.card)));
+/** Where the ghost finger drops the card: on the hung row at its hang point (at level 4, the deep view's). */
+export const botDrop = (l: ZoomLayout, z: ZoomCard, s: Span, at: number = hangAt(z.card)): Pt =>
+  centre(hungRect(l, s, at));

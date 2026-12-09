@@ -5,7 +5,13 @@ import { rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
   BACK,
+  BRACKET,
   botDrop,
+  botLook,
+  cut,
+  deepHang,
+  deepWindow,
+  DEEP_PAD,
   BTN,
   CARD,
   BILLION_SPAN,
@@ -22,6 +28,9 @@ import {
   hungRect,
   LEVELS,
   levelName,
+  lookPieces,
+  markBox,
+  marksOf,
   pathOf,
   PATHS,
   perOf,
@@ -29,6 +38,8 @@ import {
   piecesOf,
   pieceWords,
   rightPiece,
+  along,
+  wholeIn,
   windowFor,
   zoomLayout,
   ZoomRound,
@@ -275,11 +286,12 @@ describe('Time Zoom rules', () => {
     expect(clean.result).toEqual({ misses: 0, hints: 0 });
   });
 
-  it('8. levels 1–3 for school and grown-up (the only bands the module lists)', () => {
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 3 });
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 3 });
+  it('8. levels 1–4 for school and grown-up (the only bands the module lists)', () => {
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 4 });
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 4 });
     expect(levelName(3)).toBe('Three in one billion');
-    expect(levelName(9)).toBe('Three in one billion');
+    expect(levelName(4)).toBe('A closer look');
+    expect(levelName(9)).toBe('A closer look');
     expect(Object.keys(LEVELS).sort()).toEqual(['grownup', 'school']);
   });
 
@@ -441,5 +453,288 @@ describe('Time Zoom layout', () => {
 
   it('rightPiece finds nothing for a span with no pieces', () => {
     expect(rightPiece(CARDS[idOf('stegosaurus')].card, [])).toBe(-1);
+  });
+});
+
+// ——— Level 4, A closer look (docs/definitions/time-zoom-closer-look.md) ———
+
+/** The close-view pieces (200-million view) that show each range card's deep window, as the definition's table has them. */
+const LOOKS: Record<string, Span[]> = {
+  anomalocaris: [{ old: 520, young: 480 }],
+  arthropleura: [
+    { old: 360, young: 320 },
+    { old: 320, young: 280 },
+  ],
+  stegosaurus: [{ old: 160, young: 120 }],
+  iguanodon: [
+    { old: 160, young: 120 },
+    { old: 120, young: 80 },
+  ],
+  tyrannosaurus: [{ old: 80, young: 40 }],
+};
+const HANGS: Record<string, number[]> = {
+  anomalocaris: [507.5],
+  arthropleura: [333, 305],
+  stegosaurus: [148.5],
+  iguanodon: [130, 115],
+  tyrannosaurus: [67],
+};
+const L4 = 4;
+const range = Object.keys(LOOKS).map(idOf);
+
+/** Plays a level-4 card's two judged zooms to the close view. */
+function toClose(i: number) {
+  const r = new ZoomRound([i], L4);
+  zoomed(r);
+  expect(r.looking).toBe(true);
+  return r;
+}
+/** Opens the close-view piece `p` (free). */
+function look(r: ZoomRound, p: Span) {
+  r.light(r.pieces.findIndex((q) => q.old === p.old && q.young === p.young));
+  expect(r.zoom().kind).toBe('right');
+  expect(r.atHang).toBe(true);
+}
+
+describe('Time Zoom level 4, A closer look', () => {
+  it('1. the close view has five 40-million pieces numbered at their ends; levels 1–3 keep none and 50-million marks', () => {
+    for (const i of range) {
+      const close = pathOf(CARDS[i].card)[1];
+      const ps = piecesOf(close, L4);
+      expect(ps).toHaveLength(5);
+      expect(ps[0].old).toBe(close.old);
+      expect(ps[4].young).toBe(close.young);
+      ps.forEach((p, k) => {
+        expect(p.old - p.young).toBe(40);
+        if (k) expect(p.old).toBe(ps[k - 1].young);
+        expect(piecesOf(p, L4)).toEqual([]);
+        expect(marksOf(p, L4).filter((m) => m % 10 !== 0)).toEqual([]);
+      });
+      const ends = [...new Set(ps.flatMap((p) => [p.old, p.young]))].filter((t) => t > 0);
+      expect(marksOf(close, L4)).toEqual(ends);
+      for (const level of [1, 2, 3]) {
+        expect(piecesOf(close, level)).toEqual([]);
+        expect(marksOf(close, level).every((m) => m % 50 === 0)).toBe(true);
+      }
+    }
+  });
+
+  it('2. each deep window is the dates widened by 2, shown by exactly the table’s pieces, each also showing dates', () => {
+    for (const i of range) {
+      const c = CARDS[i].card;
+      const close = pathOf(c)[1];
+      const shown = lookPieces(c, close).map((k) => piecesOf(close, L4)[k]);
+      expect(shown, c.name).toEqual(LOOKS[c.id]);
+      shown.forEach((p, k) => {
+        expect(deepWindow(c, p)).toEqual(cut({ old: c.from + DEEP_PAD, young: c.to - DEEP_PAD }, p));
+        // No piece holds only padding.
+        expect(cut({ old: c.from, young: c.to }, p), `${c.name} ${p.old}`).not.toBeNull();
+        expect(deepHang(c, p)).toBe(HANGS[c.id][k]);
+        expect(wholeIn(c, p)).toBe(shown.length === 1);
+      });
+      piecesOf(close, L4).forEach((p, k) => {
+        if (!lookPieces(c, close).includes(k)) expect(deepWindow(c, p)).toBeNull();
+      });
+    }
+  });
+
+  it('3. every deep window shown is at least 100 units at both layouts; Tyrannosaurus’s is under 100 at the close view', () => {
+    for (const v of [...Object.values(UPRIGHT), ...Object.values(WIDE)]) {
+      const l = zoomLayout(v)!;
+      for (const i of range) {
+        const c = CARDS[i].card;
+        for (const p of LOOKS[c.id]) {
+          const w = deepWindow(c, p)!;
+          expect((w.old - w.young) * perOf(l, p), `${c.name} ${p.old}`).toBeGreaterThanOrEqual(100);
+        }
+      }
+      const t = CARDS[idOf('tyrannosaurus')].card;
+      expect((t.from - t.to + 2 * DEEP_PAD) * perOf(l, PATH_PIECES.dino[1])).toBeLessThan(100);
+    }
+  });
+
+  it('4. the look never counts; an empty piece’s Hang it counts nothing and points the right way', () => {
+    for (const i of range) {
+      const c = CARDS[i].card;
+      const close = pathOf(c)[1];
+      piecesOf(close, L4).forEach((p, k) => {
+        const r = toClose(i);
+        look(r, p);
+        const shows = lookPieces(c, close).includes(k);
+        expect(r.empty).toBe(!shows);
+        if (!shows) {
+          r.place((p.old + p.young) / 2);
+          const res = r.hang();
+          expect(res.kind).toBe('away');
+          const how = (res as { how: string }).how;
+          expect(how === 'young').toBe(p.old <= c.to);
+          if (how !== 'young') expect(p.young).toBeGreaterThanOrEqual(c.from);
+          expect(r.hang().kind).toBe('away');
+        }
+        expect(r.result.misses).toBe(0);
+        expect(r.result.hints).toBe(0);
+        expect(r.back()).toBe(true);
+        expect(r.looking).toBe(true);
+        expect(r.lit).toBe(k);
+      });
+    }
+    // The definition's example: Tyrannosaurus in 120 to 80 is "a bit too long ago".
+    const r = toClose(idOf('tyrannosaurus'));
+    look(r, { old: 120, young: 80 });
+    expect(r.hang()).toEqual({ kind: 'away', how: 'bit' });
+    // Zoom in with nothing lit says so and counts nothing.
+    const q = toClose(idOf('tyrannosaurus'));
+    expect(q.zoom().kind).toBe('none');
+  });
+
+  it('5. inside the cut window hangs at the dates in view; outside is a miss naming the nearest 10-million mark', () => {
+    for (const i of range) {
+      const c = CARDS[i].card;
+      LOOKS[c.id].forEach((p, k) => {
+        const r = toClose(i);
+        look(r, p);
+        const w = r.window!;
+        r.place(w.old);
+        expect(r.hang()).toEqual({ kind: 'hung', at: HANGS[c.id][k] });
+        // Just outside the window, on whichever side the piece has room.
+        const out = w.old + 1 <= p.old ? w.old + 1 : w.young - 1;
+        const m = toClose(i);
+        look(m, p);
+        m.place(out);
+        const res = m.hang();
+        expect(res.kind, `${c.name} ${out}`).toBe('miss');
+        if (res.kind !== 'miss') return;
+        expect(res.mark % 10).toBe(0);
+        expect(res.mark > c.from || res.mark < c.to).toBe(true);
+        expect(res.side).toBe(HANGS[c.id][k] < res.mark ? 'nearer' : 'older');
+        expect(m.result.misses).toBe(1);
+      });
+    }
+  });
+
+  it('6. level 4 deals one range card, never the same path twice in a row, all five across seeds', () => {
+    const seen = new Set<string>();
+    let last: Path | null = null;
+    for (let seed = 1; seed < 200; seed++) {
+      const d = deal(L4, new Rng(seed), last);
+      expect(d).toHaveLength(1);
+      const z = CARDS[d[0]];
+      expect(z.path).not.toBe('stromatolites');
+      expect(z.path).not.toBe(last);
+      seen.add(z.card.id);
+      last = z.path;
+    }
+    expect([...seen].sort()).toEqual(Object.keys(LOOKS).sort());
+    for (let seed = 1; seed < 40; seed++)
+      expect(finishLine(deal(L4, new Rng(seed), null)).key).not.toBe('stromatolites');
+  });
+
+  it('7. the third overview line and its bracket stay clear of the deep view’s numbers, buttons, tray and corners', () => {
+    const hit = (a: Rect, b: Rect) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const [name, v] of [...Object.entries(UPRIGHT), ...Object.entries(WIDE)]) {
+      const l = zoomLayout(v)!;
+      expect(l.overview).toHaveLength(3);
+      const [a, b] = l.overview[2];
+      // The line with a bracket's reach on either side, along its whole length.
+      const band = l.wide
+        ? { x: a.x, y: a.y - BRACKET, w: b.x - a.x, h: 2 * BRACKET }
+        : { x: a.x - BRACKET, y: a.y, w: 2 * BRACKET, h: b.y - a.y };
+      const chrome: Rect[] = l.wide
+        ? [
+            { x: 0, y: v.h - 205, w: 200, h: 205 },
+            { x: 0, y: 0, w: 130, h: 130 },
+            { x: v.w - 130, y: 0, w: 130, h: 130 },
+          ]
+        : [{ x: 0, y: v.h - 170, w: 150, h: 170 }];
+      for (const r of [l.tray, l.button, l.back, ...chrome]) expect(hit(band, r), name).toBe(false);
+      for (const i of range)
+        for (const p of LOOKS[CARDS[i].card.id])
+          for (const t of marksOf(p, L4)) {
+            const m = markBox(l, along(l, p, t), String(t));
+            expect(hit(band, m), `${name} ${t}`).toBe(false);
+          }
+      // Upright, the overview lines start below Home and help (the top 210).
+      if (!l.wide) expect(a.y).toBeGreaterThanOrEqual(210);
+    }
+  });
+
+  it('8. empty looks add no misses or hints; the look and hang share one hint, so never more than three', () => {
+    const i = idOf('iguanodon');
+    const r = toClose(i);
+    look(r, { old: 80, young: 40 });
+    r.hang();
+    expect(r.askHint()).toBe(true);
+    expect(r.glowing).toBe(true);
+    expect(r.back()).toBe(true);
+    // Still the same step: the glow stays on both pieces that show Iguanodon, and no second hint.
+    expect(r.glowing).toBe(true);
+    expect(r.answers.map((k) => r.pieces[k])).toEqual(LOOKS.iguanodon);
+    expect(r.askHint()).toBe(false);
+    look(r, LOOKS.iguanodon[1]);
+    expect(r.askHint()).toBe(false);
+    expect(r.result).toEqual({ misses: 0, hints: 1 });
+    // Two judged misses in one piece glow the cut window; a miss in the other piece adds to the same step.
+    const m = toClose(i);
+    look(m, LOOKS.iguanodon[0]);
+    m.place(158);
+    expect(m.hang().kind).toBe('miss');
+    m.back();
+    look(m, LOOKS.iguanodon[1]);
+    m.place(82);
+    const res = m.hang();
+    expect(res.kind === 'miss' && res.hint).toBe(true);
+    expect(m.result.hints).toBe(1);
+    // Hints across a card's three steps stop at three.
+    const h = new ZoomRound([i], L4);
+    for (let k = 0; k < 2; k++) {
+      expect(h.askHint()).toBe(true);
+      h.light(h.right);
+      h.zoom();
+    }
+    expect(h.askHint()).toBe(true);
+    h.light(0);
+    h.zoom();
+    expect(h.askHint()).toBe(false);
+    expect(h.result.hints).toBe(3);
+  });
+
+  it('9. finish4 only when the whole range is in the opened piece; each {n} comes from the dates', () => {
+    const N: Record<string, number> = {
+      anomalocaris: 5,
+      arthropleura: 56,
+      stegosaurus: 7,
+      iguanodon: 30,
+      tyrannosaurus: 2,
+    };
+    for (const i of range) {
+      const c = CARDS[i].card;
+      expect(c.from - c.to).toBe(N[c.id]);
+      expect(LOOKS[c.id].every((p) => wholeIn(c, p))).toBe(
+        ['anomalocaris', 'stegosaurus', 'tyrannosaurus'].includes(c.id),
+      );
+    }
+  });
+
+  it('10. the ghost finger opens the piece with the window’s middle and hangs without a miss at both layouts', () => {
+    const want: Record<string, Span> = {
+      iguanodon: { old: 160, young: 120 },
+      arthropleura: { old: 320, young: 280 },
+    };
+    for (const v of [...Object.values(UPRIGHT), ...Object.values(WIDE)]) {
+      const l = zoomLayout(v)!;
+      for (const i of range) {
+        const c = CARDS[i].card;
+        const r = toClose(i);
+        const k = botLook(c, r.span);
+        const p = r.pieces[k];
+        if (want[c.id]) expect(p).toEqual(want[c.id]);
+        look(r, p);
+        const t = dropTime(l, r.span, botDrop(l, CARDS[i], r.span, r.hangPoint));
+        r.place(t);
+        expect(r.hang().kind, c.name).toBe('hung');
+        expect(r.result).toEqual({ misses: 0, hints: 0 });
+      }
+    }
   });
 });
