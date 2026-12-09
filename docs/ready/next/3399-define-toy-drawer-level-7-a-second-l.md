@@ -1,0 +1,1 @@
+**Define `toy-drawer` level 7, a second L** (docs only; from [Toy Drawer](../../definitions/toy-drawer.md)'s *Still later* list): a mirrored boot or a second L toy in one drawer, so she must turn one L the other way to nest the two; check against level 6's boot and `LEVELS` on `origin/main`. Tier: links and `git diff --check`.
