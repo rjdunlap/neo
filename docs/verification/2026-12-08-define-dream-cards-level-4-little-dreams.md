@@ -1,0 +1,5 @@
+# 2026-12-08 — Define Dream Cards level 4, Little dreams (PR #3017)
+
+**Changed:** Docs only. New [definition](../definitions/dream-cards-pre-k.md) of `dream-cards` level 4, a pre-K opening on level 1's board: pictures named and clues read aloud as they appear, a narrated cloud, a tick instead of a second tap to give, `LEVELS.prek` 4 only with `entryLevels: [4]`. The code traps were read from `src/games/dream-cards/` on `origin/main` at `aad0396ef` (`level3 = ctx.level >= 3`, `describeLevel`, the tick calling `pointNow`, `tapToken`'s second-tap give, the `from: 3` how-to steps, `autotouch`); the Story Grove pre-K count (19 games) was counted from the modules' `bands`. Decision 4 in the [level 1 definition](../definitions/dream-cards.md#open-decisions), the [game page](../games/dream-cards.md) and the social-emotional study now point to it; the Next ten define line is replaced by its build line.
+**Ran:** `node scripts/check-links.mjs`; `git diff --check`.
+**Not run:** Code checks (docs only); no browser or device play.
