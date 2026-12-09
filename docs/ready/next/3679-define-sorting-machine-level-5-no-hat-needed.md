@@ -1,1 +1,0 @@
-**Define `sorting-machine` level 5, *No hat needed*** (docs only; the study's draft ladder): a unary NOT after one sensor, with no second input, where a failed Check traces the false-to-true reading; the definition keeps unary arity in the model and never lets NOT turn an empty socket into true. Tier: links and `git diff --check`.

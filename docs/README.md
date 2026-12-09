@@ -197,6 +197,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Puddle Lens 12](definitions/puddle-lens-staged-slide.md) | Level 12, move the slide: the thing is not in the middle, so move the stage to find it; plain water rules nothing out and is never "not enough evidence"; grown-up, defined |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
 | [Sorting Machine 4](definitions/sorting-machine-4.md) | Level 4, either badge: the sign admits either badge or both, so the OR gate is right and the both-badges friend is shown welcome; school and grown-up, defined |
+| [Sorting Machine 5](definitions/sorting-machine-5.md) | Level 5, no hat needed: one fixed sensor and a one-input part (same or not) before the door, so NOT turns the sensor's no into the door's yes; school and grown-up, defined |
 | [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
 | [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; built 2026-12-04 |
 | [Drop's Journey 5](definitions/drops-journey-5.md) | Where it waits: sort four pictured examples by whether the drop leaves its stop by sunset; school, defined |
