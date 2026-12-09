@@ -32,7 +32,7 @@
 - Tapping ordinary scenery, the companion or a found thing is free. An ordinary prop or the silly-but-possible prop counts once until the next find. Two distinct misses or Show me highlight the leftmost unfound thing, with one hint counted per find.
 - The walking-fish reason compares the pictured feet with fins, since some fish use their fins to move along a surface.
 
-- Level 4 (*Fix it*, school top) has two wrong-place things, a possible decoy and five fine things across four backdrops: the pond, farm and beach plus a new kitchen used only at level 4. She taps a thing and then a spot, or drags it, to one of three home spots. Dropping off the spots is free. A miss counts once per fine or possible thing and once per (thing, spot) pair. Two misses or Show me glow the thing and its spot. The lines use the unrendered `sillyfix.*` prefix, so they play on device speech.
+- Level 4 (*Fix it*, school top) has two wrong-place things, a possible decoy and five fine things across four backdrops: the pond, farm and beach plus a new kitchen used only at level 4. She taps a thing and then a spot, or drags it, to one of three home spots. Dropping off the spots is free. A miss counts once per fine or possible thing and once per (thing, spot) pair. Two misses or Show me glow the thing and its spot. Its twenty `sillyfix.*` lines play as Kokoro clips since 2026-12-08 ([PR #3019](https://github.com/rjdunlap/neo/pull/3019)).
 - Departure from the definition: the three home zones are paper picture tiles in one row along the bottom of the play area (y = h-95), not painted into the backdrop, so they stay clear on all 7 views.
 
 ## Sources for spoken reasons

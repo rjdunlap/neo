@@ -1,6 +1,6 @@
 # Silly Scene level 4: Fix it (definition)
 
-**Built:** level 4 (built 2026-12-09, PR #3009).
+**Built:** level 4 (built 2026-12-08, PR #3009); its twenty `sillyfix.*` lines got Kokoro clips 2026-12-08 ([PR #3019](https://github.com/rjdunlap/neo/pull/3019)).
 
 Level 4 follow-up to [Silly Scene levels 1–3](silly-scene.md) (PP7 of the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#build-slices-in-order)), defined 2026-12-08 from `origin/main` (`50ce38c0f`). **Docs only:** no code, art or device evidence. One build slice.
 

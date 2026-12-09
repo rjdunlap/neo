@@ -31,7 +31,7 @@ export const VOICE = {
   'sillyscene.why.sheep': ['A sheep can stand on the grass.'],
   'sillyscene.why.cow': ['A cow can stand by a fence.'],
   'sillyscene.hint': ['Look at the one that glows. Could that really happen?'],
-  // Level 4 (Fix it) lines stay on device speech under `sillyfix.*` until a clip pass renders them.
+  // Level 4 (Fix it) lines, `sillyfix.*`, play as Kokoro clips (rendered 2026-12-08).
   'sillyfix.instruct.4': ['Two things are in the wrong place! Drag each one to where it belongs.'],
   'sillyfix.hint': ['Look at the glowing thing, then drag it to the glowing spot!'],
   'sillyfix.wrongZone': ['Not there! Try another spot where it belongs.'],
