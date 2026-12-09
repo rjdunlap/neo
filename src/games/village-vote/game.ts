@@ -333,7 +333,7 @@ export class VillageVote implements Game {
           .lineTo(-20 + j * 18, 16)
           .stroke({ width: 5, color: ink });
       marks.addChild(g);
-      const caption = label(count === actual ? 'all counted' : 'counted so far', 17);
+      const caption = label(count === actual ? 'all counted' : 'counted so far', 22);
       caption.y = 32;
       marks.addChild(caption);
       const board = this.button(this.boxes.boards[i], 190, 105, marks, () => {
