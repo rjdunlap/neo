@@ -87,7 +87,7 @@ New interaction on an existing game: typecheck, rule tests, one filtered scripte
 
 ## Open decisions
 
-1. **Change kind.** Default: one kind, "a different side". Later levels may add "the friend now wants the door instead" (the fixture row changes and both pieces may move), which would need its own definition.
+1. **Change kind.** Default: one kind, "a different side". Later levels may add "the friend now wants the door instead" (the fixture row changes and both pieces may move), which would need its own definition. Defined 2026-12-09 as [level 7, *Now by the door*](common-ground-7.md).
 2. **The ghost outline.** Default: shown in phase 2. If it reads as the answer's opposite, hide it; the rule tests do not change.
 3. **Undo depth.** Default: the whole stack back to the preview. A one-step undo is the fallback if the stack proves confusing.
 4. **Pre-K.** Default: none, as level 1.

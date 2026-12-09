@@ -11,6 +11,7 @@ import {
 import { workshopLayout as circuitWorkshop } from './circuit-garden/layout';
 import { layoutFor as stonesLayout, LEVELS as stoneLevels, planFor as stonePlan } from './brain-break/logic';
 import { PHONE_CONTROL, phoneCrosswordLayout } from './crossword/upright';
+import { downLayout } from './down-we-go/layout';
 import { CELL as DOMINO_CELL, TARGET as DOMINO_TARGET, TRAY_W as DOMINO_TRAY_W } from './domino-pond/layout';
 import {
   estimateLayout,
@@ -542,6 +543,16 @@ const MEASURE: Record<string, () => Size[]> = {
     ['QWERTY key', phoneCrosswordLayout(v, 8, 8).keySize],
     ['clue control', PHONE_CONTROL],
   ],
+  'down-we-go': () =>
+    // Level 2's five-knot rope and level 8's nine-knot grown-up rope: knot tap areas (120 wide), ledges and the lantern.
+    ([5, 9] as const).flatMap((n): Size[] => {
+      const l = downLayout(v, n, { grownup: n === 9 })!;
+      return [
+        ['knot', Math.min(120, l.band)],
+        ['ledge', Math.min(l.ledge.w, l.ledge.h)],
+        ['lantern', l.lantern],
+      ];
+    }),
   'domino-pond': () => [
     ['board cell', DOMINO_CELL],
     ['tray', Math.min(DOMINO_TRAY_W, DOMINO_TARGET)],
@@ -1040,6 +1051,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
   crossword: { px: 35, what: 'QWERTY key' },
+  'down-we-go': { px: 55.9, what: 'ledge' },
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },

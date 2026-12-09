@@ -70,7 +70,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Down We Go
 
-*pre-K–school* · [Down We Go](games/down-we-go.md)
+*pre-K–grown-up* · [Down We Go](games/down-we-go.md)
 
 ### Stir and See
 
