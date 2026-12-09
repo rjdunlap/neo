@@ -28,7 +28,7 @@ export const HOW_TO: GameHowTo = {
       to: 5,
     },
     {
-      text: 'A new slope every round, with one fountain up on a knoll. Hang its dry sign, then lay the fewest channels for the rest.',
+      text: 'Hang the dry sign on the knoll fountain, then lay the fewest channels.',
       from: 6,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
