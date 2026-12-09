@@ -2,7 +2,7 @@
 
 **Built:** level 4 (PR #3062, 2026-12-09); the voice lines are unrendered and wait for a voice pass.
 
-**Defined:** 2026-12-09, school band (and the grown-up warm-up), docs only. Level 4 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 3](sorting-machine.md) *Both badges*. It uses level 3's machine and editor unchanged: two fixed sensors, one gate slot, AND or OR. Only the sign changes. Nothing here is built yet; the build is one new-level slice (see [Check tier](#check-tier)).
+**Defined:** 2026-12-09, school band (and the grown-up warm-up), docs only. Level 4 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 3](sorting-machine.md) *Both badges*. It uses level 3's machine and editor unchanged: two fixed sensors, one gate slot, AND or OR. Only the sign changes. The build was one new-level slice (see [Check tier](#check-tier)).
 
 ## Why this rung
 
