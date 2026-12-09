@@ -122,15 +122,15 @@ function moonArt(r = 22): Graphics {
 export function actionBadge(action: ActionId): Container {
   const c = new Container();
   if (action === 'eat') {
-    const leaf = leafArt(26);
+    const leaf = leafArt(30);
     leaf.position.set(66, -12);
     c.addChild(leaf);
   } else if (action === 'sleep') {
-    const moon = moonArt(26);
-    moon.position.set(-64, -62);
+    const moon = moonArt(30);
+    moon.position.set(-62, -62);
     c.addChild(moon);
   } else {
-    const ball = ballArt(24);
+    const ball = ballArt(28);
     ball.position.set(-62, 66);
     c.addChild(ball);
   }

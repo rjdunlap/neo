@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 export function createSuite({ page, log, launch, finished, screenshot }) {
   /**
-   * Animal Charades level 1, in portrait, with the pet: the pet acts a motion; she taps a wrong card (one miss, the card
+   * Animal Charades levels 1 and 2, in portrait, with the pet: the pet acts a motion; she taps a wrong card (one miss, the card
    * dims), then the right card, which slides forward; Swap: she acts for the pet, the pet guesses, Not yet then Yes!; finish
    * with one miss and no hints.
    */
@@ -46,6 +46,53 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     assert.deepEqual(score, [1, 0], 'one wrong card is one miss and nothing in the acting turn counts');
     await page.setViewportSize({ width: 1024, height: 768 });
     log('Animal Charades 1: wrong card, right card, Swap, Not yet, Yes!, finish passed');
+
+    // Level 2, An animal with an action: the motion then the action; three animal-and-action cards. She taps the same
+    // animal doing something else (one miss, the "watch what it does" line), then the right card; Swap, Not yet, Yes!, finish.
+    await launch('animal-charades', 2);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(800);
+    await tap('g.seatButtons[0]');
+    // The stage shows the action's prop or closed eyes while it plays.
+    await page.waitForFunction(
+      () => {
+        const g = neo.scene.game;
+        const shut = g.actor.getChildByLabel('eyes-closed');
+        return g.leaf.visible || g.ball.visible || shut?.visible;
+      },
+      null,
+      { timeout: 25000 },
+    );
+    await waitScreen('guess');
+    const deal = await page.evaluate(() => neo.scene.game.deal);
+    assert.equal(deal.actions?.length, 3, 'level 2 deals an action per card');
+    await screenshot('animal-charades-2-portrait');
+    const same = [0, 1, 2].find((i) => i !== deal.target && deal.animals[i] === deal.animals[deal.target]);
+    assert.notEqual(same, undefined, 'one wrong card is the same animal doing something else');
+    assert.notEqual(deal.actions[same], deal.actions[deal.target]);
+    await tap(`g.cards[${same}].root`);
+    await page.waitForFunction(() => neo.scene.game.state.misses === 1 && !neo.scene.game.busy, null, {
+      timeout: 25000,
+    });
+    await tap('g.cards[g.deal.target].root');
+    await waitScreen('reveal');
+    await tap('g.swapBtn');
+    await waitScreen('show');
+    await tap('g.readyBtn');
+    await waitScreen('petguess');
+    await tap('g.notYetBtn');
+    await waitScreen('petguess');
+    await tap('g.yesBtn');
+    await waitScreen('reveal');
+    await tap('g.finishBtn');
+    await finished('animal-charades');
+    const score2 = await page.evaluate(() => {
+      const r = kit.store.stats('animal-charades').history.at(-1);
+      return [r.level, r.misses, r.hints];
+    });
+    assert.deepEqual(score2, [2, 1, 0], 'level 2: one wrong card is one miss; the acting turn never counts');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log('Animal Charades 2: same-animal wrong card, right card, Swap, Not yet, Yes!, finish passed');
   }
   return { animalCharadesPlay };
 }
