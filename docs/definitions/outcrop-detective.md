@@ -1,6 +1,6 @@
-# Outcrop Detective, levels 1–5 (definition)
+# Outcrop Detective, levels 1–6 (definition)
 
-**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble. **Level 4, *Nothing to change*,** is [built](#level-4-nothing-to-change) (2026-12-05, grown-up only, branch `agy/outcrop-detective-4`, [PR #2846](https://github.com/rjdunlap/neo/pull/2846)). Deviation: the level-4 how-to step says `"second"` instead of `"later"` so `howto.test.ts` never flags it as a cross-level word. **Level 5, *Two sandy places*,** is [built](#level-5-two-sandy-places) (2026-12-07, grown-up only, branch `claude/outcrop-detective-5`, [PR #2939](https://github.com/rjdunlap/neo/pull/2939)). Deviations: `openingObs` and `openingSet` take one seed argument, the crossing at level 4 and the hidden rock at level 5; the record is built from `brushed` in `level5Obs` rather than through `afterLook`; at level 5 the rocks cross at 1.1 layers up (not 1.5) with a steeper pale slant, so the strip between the two drifts shows at 390 px; *where the dark rock meets A* says a level-5 line ("That doesn’t tell the stories apart"), since three stories fit at the first look.
+**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble. **Level 4, *Nothing to change*,** is [built](#level-4-nothing-to-change) (2026-12-05, grown-up only, branch `agy/outcrop-detective-4`, [PR #2846](https://github.com/rjdunlap/neo/pull/2846)). Deviation: the level-4 how-to step says `"second"` instead of `"later"` so `howto.test.ts` never flags it as a cross-level word. **Level 5, *Two sandy places*,** is [built](#level-5-two-sandy-places) (2026-12-07, grown-up only, branch `claude/outcrop-detective-5`, [PR #2939](https://github.com/rjdunlap/neo/pull/2939)). Deviations: `openingObs` and `openingSet` take one seed argument, the crossing at level 4 and the hidden rock at level 5; the record is built from `brushed` in `level5Obs` rather than through `afterLook`; at level 5 the rocks cross at 1.1 layers up (not 1.5) with a steeper pale slant, so the strip between the two drifts shows at 390 px; *where the dark rock meets A* says a level-5 line ("That doesn’t tell the stories apart"), since three stories fit at the first look. **Level 6, *No look can decide*,** is [defined](#level-6-no-look-can-decide) (2026-12-09, grown-up only), not built.
 
 Documentation packet, 2026-11-23, branch `claude/define-outcrop-detective`, [PR #2064](https://github.com/rjdunlap/neo/pull/2064). Earth-materials slice **E6** from the [study](../deep-dives/subjects/earth-materials.md#build-slices-in-order) and its [older and parent case](../deep-dives/subjects/earth-materials.md#outcrop-detective-one-older-and-parent-case). Proposed game `outcrop-detective`; nothing is registered or implemented. **Docs only.** One build batch follows below.
 
@@ -121,7 +121,7 @@ So the hidden contact decides between the two stories either way, and the seed d
 
    **Browser and build:** one filtered `outcropdetective` play at 390 × 625 with captions, reaching Lantern Lake through the grown-up route and its page: level 1 with one wrong Check and one Show a hint, then level 2 with *Yes* (a miss), *Not enough to tell*, one uninformative look and the sand look, finishing with one sticker. One upright screenshot of the cliff, the story frame and the ribbon at level 2, `fingerdemo` at level 2, and a build with the generated voice assets.
 
-Later proposals, not in this batch: a wavy erosion surface, a fault, or a case where no look can decide (two rocks that never touch, so nothing on the cliff orders them). Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below, and the case where the hidden contact changes nothing is level 4, and the case where two hidden contacts need two looks is level 5, below them.
+Later proposals, not in this batch: a wavy erosion surface, a fault, or a case where no look can decide (two rocks that never touch, so nothing on the cliff orders them; now [level 6](#level-6-no-look-can-decide)). Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below, and the case where the hidden contact changes nothing is level 4, the case where two hidden contacts need two looks is level 5, and the case where no look can decide is level 6, below them.
 
 ## Level 3, *Which rock came first?*
 
@@ -356,6 +356,96 @@ At most four hints from any ribbon in any state. **Opening ribbon:** one of the 
 
 **Source check.** Nothing new was opened; level 3's note stands (the USGS page states cross-cutting in general terms). All counts in this section were enumerated by a throwaway vitest file (deleted) over all 120 ribbons, both hidden rocks and all four brushed states, using `fitting`, `whyNot` and `hintsToFit` from `logic.ts` on `origin/main` as of 2026-12-07.
 
+## Level 6, *No look can decide*
+
+Defined 2026-12-09 (branch `claude/define-outcrop-detective-6`, READY line 3539, docs only). This is the later proposal where two rocks never touch, so nothing on the cliff orders them. It uses only the island's stated laying and cutting rules, so the study's model reviewer is not needed first; faults and erosion surfaces stay later proposals.
+
+**What you do.** The cliff has the three layers A, B and C and both rocks, the **dark rock** and the **pale rock**. Each pushes up through A and B and stops flat under C, and C lies across both tops, as at level 3. But the two rocks rise far apart, one on each side of the cliff, and **never meet**. There is no sand anywhere. Two stories fit what she can see, A→B→dark→pale→C and A→B→pale→dark→C, and she can play both and watch them build the same cliff. The honest answer to *for sure?* is *not enough to tell*. Then comes the new question: **could one more look tell them apart?** Here the answer is *No look can tell*. Every place the rocks meet a layer is already in view, and there is no place where they meet each other.
+
+This is the last of four honest answers. Levels 2 and 3 teach that a look can decide, level 4 that sand does not always matter, and level 5 that one look may not be enough. Level 6 teaches that sometimes no look at this cliff can decide. It also turns level 4 around: there, sand covered the cliff yet one story fitted; here, nothing is hidden, yet two stories fit. So neither "sand means can't tell" nor "nothing hidden means sure" works as a shortcut. Stable level ID 6, **grown-up band only**: `LEVELS` becomes `school: { min: 1, max: 2 }` and `grownup: { min: 1, max: 6 }` (no `order`). Two smooth grown-up rounds at level 5 step up to 6 by `src/progress/difficulty.ts`.
+
+`describeLevel(6)`: `"Two rocks that never meet: say when no look can tell"`. The instruction (`outcrop6.start`): `"Two rocks pushed into this cliff. Make a story that fits what we can see."` It does not say that the rocks never meet; she sees that on the cliff.
+
+**The island's rules at level 6.** Level 3's sign and rules, verbatim: **"Layers were laid flat, lower first. Nothing has been flipped. A rock that pushes in cuts whatever was already there, even another rock."** A rock cuts another only where the two meet, and these two never meet. The how-to line about real cliffs stays.
+
+### The case, and why no look can decide
+
+- **The real cliff:** stack A, B, C. The dark rock cuts A and B, and C covers it. The pale rock cuts A and B, and C covers it. The rocks stand apart, with plain A and B between them. The record is level 3's with nothing hidden and no crossing: `LEVEL6_OBS = { contacts: { A: 'cut', B: 'cut', C: 'covers' }, pale: { A: 'cut', B: 'cut', C: 'covers' } }`, the same values as `LEVEL3_OBS`, with `cross` never set. There is no seeded truth, and both stories are equally right.
+- **Why no look can decide.** Every deposit–rock contact on the cliff (six of them) is in the record, so nothing is left to uncover. The two fitting stories differ only in which rock came later (`predict(r).later`), and that shows only where two rocks meet, which here is nowhere. So the two stories build the same cliff. The rule test states this directly: for the two fitting ribbons, `predict` gives the same stack and the same contact for every deposit and rock. It does not lean on `informative`, which is true for `look-cross` only because `afterLook` would invent a crossing that this cliff does not have.
+- **The claim is scoped.** The pet and the how-to say that no look **at this cliff** can tell, under the island's rules. They never say the order cannot be known. The study's USGS anchor already says numerical ages need other evidence, and the game does not offer any.
+- **Only one record.** A seeded variant with both rocks cutting C (fits A→B→C→dark→pale and A→B→C→pale→dark) was enumerated and left out. It teaches the same thing and needs new hint and reason wording. Variety comes from the draw below.
+
+**Every accepted history** (enumerated over all 120 ribbons with `fitting` exactly as it is on `main`; the rule tests assert this):
+
+| Observations | Ribbons that fit |
+| --- | --- |
+| Level 6, nothing hidden | A→B→X→Y→C and A→B→Y→X→C (2 of 120) |
+
+**The first broken rule** uses level 3's fixed order unchanged. There is no crossing to check, so the `cross` rule never fires. The 118 wrong ribbons split into 100 stack (60 A/B, 40 B/C), 14 cut (5 dark on A, 5 dark on B, 2 pale on A, 2 pale on B), 4 cover (3 dark on C, 1 pale on C) and 0 crossing. Every reason already has a wording (`outcrop.why.*`, `outcrop3.why.*`), and no `outcrop4.why.*` line plays.
+
+### Steps, answers and accounting at level 6
+
+The steps run order, for sure?, **decide**, and the round closes. A new step `decide` sits where *look* sits at levels 2–5, and there is no order-again step.
+
+- **Order:** check either fitting ribbon. Fit line `outcrop.fit.sand` ("This story fits everything we can see."), then *for sure?*. Wrong ribbons count one miss per distinct ribbon (there is one record state).
+- **For sure?** *Not enough to tell* is right, and the pet says `outcrop.sure.right.2` ("Right. Could one more look tell them apart?"). A wrong *Yes* is one miss, once. The ribbon becomes the other fitting story and Play runs: the story frame builds the same cliff with the rocks' order swapped. The pet says `outcrop6.sure.wrong` ("This story fits too! Swap the two rocks, and the cliff looks just the same."). A second wrong *Yes* swaps back, free.
+- **Decide:** the answer row's two buttons, in the boxes the *for sure?* answers use (`answers[0]` and `answers[1]`: 300 × 110 upright, 360 × 100 sideways, so no new boxes and every target stays at least 100 units). They are **One more look** (`outcrop6.answer.look`) and **No look can tell** (`outcrop6.answer.none`).
+  - **No look can tell** is right. The round closes with `outcrop6.close` ("Case closed! The two rocks never meet, so nothing on this cliff shows which pushed in first. Both stories fit."). Her ribbon stays as she left it, and the close never says "it was this story".
+  - **One more look** is **not a miss**. At levels 2–5 an uninformative look is a miss because a look that decides was on offer and she chose a different one. Here none decides, so looking is the honest way to make sure. The step changes to *look* with three look cards: `look-gap` ("Look between the two rocks."), `look-low` (level 3's "where the dark rock meets A") and `look-top` (level 3's "where C lies over the two rocks"). Previews are free as before. Committing a card opens the lens on that place and costs nothing. `look-gap` shows plain A and B running unbroken between the two rocks, and the pet says `outcrop6.result.look-gap` ("Plain A and B between them. The two rocks never meet."). `look-low` and `look-top` say `outcrop6.result.same` ("That looks the same in both stories."). When the lens closes, the step returns to *decide*. A card already committed is dimmed and no longer a target. After all three, only the decide buttons remain to answer. No look changes the record, and `fitting` still gives both stories.
+  - So the only misses at level 6 are wrong ribbons and a wrong *Yes*, and the glow after two misses can only fire in *order* or *for sure?*.
+- **Show a hint** at *decide* or *look*: the pet says `outcrop6.hint.decide` ("Do the two rocks meet anywhere? Is any place still hidden?"), the step returns to *decide* if it was on *look*, and **No look can tell** glows. That is one hint, and a further press only repeats the words. At *for sure?*: `outcrop6.hint.sure` ("Swap the two rock cards and press Play. Does the cliff change?"), and *Not enough to tell* glows.
+- Nothing is filed or saved, and one ordinary sticker comes from `ctx.finish({ misses, hints })`. **Start again** rebuilds the same round and keeps misses and hints.
+
+### Hints and the seeded round
+
+**The hint walk** is level 3's with the sand in place: the target is the fitting ribbon sharing the longest opening run, with ties going to A→B→X→Y→C. The counts of ribbons needing 0, 1, 2, 3 and 4 hints are **2, 17, 46, 43 and 12**, so at most four hints are needed from any ribbon. The words are `hintLine3(step, null)`, which never claims an order between the rocks: `outcrop3.hint.A`, `outcrop.hint.B.after-A`, `outcrop3.hint.C` ("C is on top and lies over both rocks, so C came last.", true here) and `outcrop3.hint.<rock>.between`. They say "a story that fits", never "the story", for the whole round.
+
+**The seeded round** draws:
+- the three layer patterns and colours and the pale rock's look, as at level 3;
+- which side the dark rock stands on, with the pale rock on the other side;
+- the opening ribbon, one of the **46** two-hint ribbons (`openingSet(6)` uses `LEVEL6_OBS`);
+- the order of the three look cards.
+
+There is no truth to draw.
+
+### What the build changes
+
+- **`logic.ts`:**
+  - `Level` gains 6, `LEVELS.grownup.max` becomes 6, and `ribbons(6)` is `RIBBONS5`. Add `LEVEL6_OBS`, and `obsOf` returns it at level 6.
+  - `LookId` gains `look-gap`, and `LOOKS6` is `look-gap`, `look-low` and `look-top`. `afterLook` passes `look-gap` through unchanged.
+  - `Step` gains `'decide'`, and a new `decide(s, choice: 'look' | 'none')` handles that step. `look()` at level 6 counts nothing, marks the card seen and returns to `decide`. `answer()` sends a right *Not enough to tell* at level 6 to `decide`.
+  - `rightAnswer` already returns `'unsure'`, because two ribbons fit.
+- **`layout.ts`:** `targets(l, 'decide')` returns the two answer boxes named *One more look* and *No look can tell*. `STEPS` gains `'decide'`, so the layout and upright tests cover it with no new boxes.
+- **Drawing (`common.ts`, `game.ts`):** `drawSection` gains `apart`. The two rocks stand upright about a quarter of the frame's width in from each side, with at least one rock's width of plain layer between them, and neither is ever drawn cut by the other. Level 6 sets `apart` on both the cliff and the story frame, for every ribbon. A story frame that drew a crossing would show evidence the cliff does not have. `playLines(r, { apart: true })` skips the `outcrop3.*.cross.*` branch and uses the existing `outcrop.dark.<n>` and `outcrop3.pale.<n>` lines, so Play never says one rock pushes through the other. The lens for `look-gap` shows the stretch of A and B between the rocks.
+- **Voice (`outcrop6.*`):**
+  - `start`, `sure.wrong`, `answer.look`, `answer.none` and `close`;
+  - `preview.look-gap` and `result.look-gap`, plus `result.same`;
+  - `hint.sure` and `hint.decide`.
+
+  Then `node scripts/content-barrels.mjs`.
+- **How-to (`howto.ts`):** a level-6 step (`"If both stories build the same cliff, say no look can tell."`). `autotouch()` at level 6 plays one wrong Check, one hint, a fitting ribbon, *Not enough to tell*, then *No look can tell*.
+- **Grown-ups' wording** gains nothing. The game's sentence already says "say when the rocks can't tell".
+
+### Rule tests and check tier for the level 6 build
+
+- **Rule tests (`logic6.test.ts`):**
+  - the accepted-history table exactly;
+  - the `whyNot` counts above (118 reasons, no crossing);
+  - the hint histogram and the 46-ribbon opening set;
+  - **the two fitting stories build the same cliff**: `predict` gives the same stack and the same contact for every deposit and rock, and differs only in `later`;
+  - every deposit–rock contact is in `LEVEL6_OBS`, and `cross` is unset;
+  - `fitting` gives both stories after each of `LOOKS6`, and `LOOKS6` contains neither `look-cross` nor `look-sand`;
+  - `makeRound(6, rng)` gives both sides across seeds and always opens in the 46-ribbon set;
+  - the step flow: order → sure → decide → done, and order → sure → decide → look → decide → done;
+  - a wrong *Yes* counts once, while *One more look* and every committed look count nothing, and a committed card is ignored the second time;
+  - the hint at *decide* is counted once per press that changes something;
+  - `hintLine3(…, null)` never names a rock order, and `playLines(r, { apart: true })` never uses a crossing line.
+
+  Levels 1–5 tests stay unchanged.
+- **Check tier:** new interaction (a new step, the apart drawing and free looks). Run typecheck and unit tests, then one filtered `outcropdetective` play at level 6 at 390 × 625 with captions: one wrong Check, one Show a hint, a wrong *Yes*, *Not enough to tell*, *One more look* with `look-gap`, *No look can tell*, and the finish with one sticker. Then `fingerdemo` at level 6 and one upright screenshot showing the two rocks apart. Run `npm run build` only if shared files or assets change.
+
+**Source check.** Nothing new was opened. Level 3's note stands: the USGS *Geologic Time, Then and Now* page states cross-cutting in general terms, and its point that numerical ages need other evidence keeps the "no look at this cliff" wording honest. All counts in this section were enumerated by a throwaway vitest file (deleted) over all 120 ribbons, using `fitting`, `whyNot`, `hintsToFit`, `informative` and `predict` from `logic.ts` on `origin/main` as of 2026-12-09. The left-out both-cut-C variant was enumerated the same way: 2 fit, 118 reasons, hint counts 2, 18, 52, 48, 0.
+
 ## Source check
 
-Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state (levels 1–2) and all 120 ribbons in each level-3, level-4 and level-5 observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
+Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state (levels 1–2) and all 120 ribbons in each level-3, level-4, level-5 and level-6 observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
