@@ -1,5 +1,7 @@
 # Memory Match, level 15: Picture friends (definition)
 
+**Built:** level 15 (PR #2984); nothing further to build here. Voice lines use the unrendered prefix `memfriend.*` until the voice pass renames them (see “Speech, how-to, ghost and registration”).
+
 Defined 2026-12-03 from the [Memory Match dive](../deep-dives/memory-match.md#levels-below-level-1-waiting-on-the-level-order-decisions)'s first sketch, *Picture friends, toddler*. The level-order question that held it is settled by the [2026-10-23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S8: adopt the stated lean) and by the entry-level pattern the island now uses for easy rounds with high IDs (`entryLevels`, as in Lift It level 10 and Feelings Faces level 9). It extends the built game and keeps its cards, art, picture families, speech pattern and accounting unless this page says otherwise.
 
 **Fun action and purpose.** Four cards lie on the table **face up**: an apple, a pear, a pear, an apple. "Find the friends! Tap a picture, then the one just like it." She taps an apple; it lifts and the pet says "Apple." She taps the other apple; both wiggle, sparkle and settle as a pair. The learning purpose is **visual matching of identical pictures before any hiding**: noticing that two pictures are the same, and that a pair is two of one thing. Remembering where a hidden card was is level 1's job, which stays the next step up.

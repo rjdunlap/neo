@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Container } from 'pixi.js';
-import { nextLevelOffer, stepLevel, nextLevel, rangeFor } from '../../progress/difficulty';
+import { firstLevel, nextLevelOffer, stepLevel, nextLevel, rangeFor } from '../../progress/difficulty';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
@@ -42,6 +42,8 @@ import {
   pictureIdentity,
   planFor,
   PLANS,
+  FACE_UP_LEVEL,
+  isFaceUp,
   DOT_GAP,
   DOT_REACH,
   dotLayouts,
@@ -124,19 +126,19 @@ describe('memory matching', () => {
   });
 
   it('preserves existing plans and IDs, inserting the clock bridge in the school order, deck sizes and band windows with scoped instructions', () => {
-    expect(PLANS.map((p) => p.pairs)).toEqual([2, 3, 4, 6, 8, 4, 8, 8, 8, 5, 3, 3, 3, 3]);
+    expect(PLANS.map((p) => p.pairs)).toEqual([2, 3, 4, 6, 8, 4, 8, 8, 8, 5, 3, 3, 3, 3, 2]);
     expect(LEVELS).toEqual({
-      toddler: { min: 1, max: 1 },
+      toddler: { min: 1, max: 15, order: [15, 1] },
       preschool: { min: 1, max: 5 },
       prek: { min: 3, max: 9 },
       school: { min: 8, max: 14, order: [8, 12, 13, 9, 10, 11, 14] },
     });
     expect(memoryMatch.bands).toContain('toddler');
-    expect(rangeFor(LEVELS, 'toddler')).toEqual({ min: 1, max: 1 });
+    expect(rangeFor(LEVELS, 'toddler')).toEqual({ min: 1, max: 15, order: [15, 1] });
     expect(howToFor(memoryMatch, 1)!.finish).toBe('Find both picture pairs to finish.');
     expect(howToFor(memoryMatch, 2)!.finish).toBe('The round ends when every pair is found.');
     expect(planFor(0)).toBe(PLANS[0]);
-    expect(planFor(100)).toBe(PLANS[13]);
+    expect(planFor(100)).toBe(PLANS[14]);
     for (let level = 1; level <= PLANS.length; level++) {
       const steps = howToFor(memoryMatch, level)!.steps.join(' ');
       expect(steps.includes('A number word matches')).toBe(level === 10);
@@ -667,6 +669,87 @@ describe('Same share (level 14)', () => {
         first = null;
       }
       expect(done.size).toBe(6);
+      expect(misses).toBe(0);
+    }
+  });
+});
+
+describe('Picture friends (level 15)', () => {
+  it('is two picture pairs face up, and no other plan is face up', () => {
+    expect(FACE_UP_LEVEL).toBe(15);
+    const plan = planFor(15);
+    expect(plan.mode).toBe('pictures');
+    expect(plan.pairs).toBe(2);
+    expect(isFaceUp(plan)).toBe(true);
+    for (let level = 1; level <= 14; level++) expect(isFaceUp(planFor(level))).toBe(false);
+    expect(PLANS.filter(isFaceUp)).toHaveLength(1);
+  });
+  it('starts toddlers at 15, steps through 15 and 1, and leaves preschool alone', () => {
+    const toddler = LEVELS.toddler!;
+    expect(firstLevel(toddler, memoryMatch.entryLevels)).toBe(15);
+    expect(stepLevel(15, 1, toddler)).toBe(1);
+    expect(stepLevel(1, 1, toddler)).toBe(1);
+    expect(stepLevel(1, -1, toddler)).toBe(15);
+    expect(stepLevel(15, -1, toddler)).toBe(15);
+    const preschool = LEVELS.preschool!;
+    expect(firstLevel(preschool, memoryMatch.entryLevels)).toBe(1);
+    expect(rangeFor(LEVELS, 'preschool').max).toBeLessThan(15);
+    expect(memoryMatch.entryLevels).toEqual([15]);
+  });
+  it('deals four cards of two distinct pictures with one partner each, reproducibly, from every family', () => {
+    const families = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const deck = makeDeck(planFor(15).pairs, new Rng(seed));
+      expect(deck).toHaveLength(4);
+      expect(new Set(deck.map((c) => c.pair)).size).toBe(2);
+      deck.forEach((c, i) => expect(deck.filter((d, j) => j !== i && d.pair === c.pair)).toHaveLength(1));
+      expect(makeDeck(2, new Rng(seed))).toEqual(deck);
+      const pictures = selectPictures(2, new Rng(seed));
+      expect(pictures).toHaveLength(2);
+      expect(new Set(pictures.map((p) => p.id)).size).toBe(2);
+      expect(selectPictures(2, new Rng(seed))).toEqual(pictures);
+      expect(new Set(pictures.map((p) => p.kind)).size).toBe(1);
+      families.add(pictures[0].kind);
+    }
+    expect(families.size).toBe(PICTURE_POOLS.length);
+  });
+  it('counts any nonmatch as a known miss once everything is seen, and hints the partner after two', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const cards = makeDeck(2, new Rng(seed));
+      const seen = new Set([0, 1, 2, 3]);
+      const partner = (k: number) => cards.findIndex((c, j) => j !== k && c.pair === cards[k].pair);
+      for (let a = 0; a < 4; a++) {
+        expect(hintPartner(cards, a, seen, 1)).toBeNull();
+        expect(hintPartner(cards, a, seen, 0)).toBeNull();
+        expect(hintPartner(cards, a, seen, 2)).toBe(partner(a));
+        for (let b = 0; b < 4; b++) {
+          if (a === b) continue;
+          expect(knownMismatch(cards, a, b, seen)).toBe(cards[a].pair !== cards[b].pair);
+        }
+      }
+    }
+  });
+  it('lets the bot finish in four taps with no misses when every card is seen', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const cards = makeDeck(2, new Rng(seed));
+      const seen = new Set([0, 1, 2, 3]),
+        done = new Set<number>();
+      let first: number | null = null,
+        taps = 0,
+        misses = 0;
+      while (done.size < 4 && taps < 10) {
+        const k = nextCard(cards, seen, (i) => done.has(i), first);
+        expect(k).toBeGreaterThanOrEqual(0);
+        taps++;
+        if (first === null) {
+          first = k;
+          continue;
+        }
+        if (knownMismatch(cards, first, k, seen)) misses++;
+        if (cards[first].pair === cards[k].pair) done.add(first).add(k);
+        first = null;
+      }
+      expect(taps).toBe(4);
       expect(misses).toBe(0);
     }
   });
