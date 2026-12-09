@@ -7,6 +7,14 @@ import {
   BIT_COUNT,
   bitRowsOf,
   bitCheck,
+  bitCountFor,
+  beadsOf,
+  beadTable,
+  makeWeightRound,
+  tableLine,
+  WEIGHTS,
+  WEIGHT_ROWS,
+  PLACE_ROWS,
   bitsLayout,
   bitTouch,
   decodePicture,
@@ -387,7 +395,7 @@ describe('Pixel Pictures', () => {
     const orders = {
       preschool: [1, 9, 2],
       prek: [1, 9, 2, 3, 10],
-      school: [3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10],
+      school: [3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10],
     };
     for (const [band, order] of Object.entries(orders) as [keyof typeof orders, number[]][]) {
       const range = pixelPictures.levels(band);
@@ -435,7 +443,8 @@ describe('Pixel Pictures', () => {
     expect(stepLevel(8, 1, pixelPictures.levels('school'))).toBe(11);
     expect(stepLevel(11, 1, pixelPictures.levels('school'))).toBe(12);
     expect(stepLevel(12, 1, pixelPictures.levels('school'))).toBe(14);
-    expect(stepLevel(14, 1, pixelPictures.levels('school'))).toBe(13);
+    expect(stepLevel(14, 1, pixelPictures.levels('school'))).toBe(15);
+    expect(stepLevel(15, 1, pixelPictures.levels('school'))).toBe(13);
     expect(stepLevel(13, 1, pixelPictures.levels('school'))).toBe(10);
   });
 
@@ -595,7 +604,7 @@ describe('Pixel Pictures level 11, ones and zeros', () => {
   it('levels 11 and 12 join school after 8 and before the free level; the other levels and bands are as they were', async () => {
     const { pixelPictures } = await import('./index');
     const { landing, levelsInOrder } = await import('../../progress/difficulty');
-    expect(levelsInOrder(pixelPictures.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
+    expect(levelsInOrder(pixelPictures.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10]);
     expect(LEVELS.preschool).toEqual({ min: 1, max: 9, order: [1, 9, 2] });
     expect(LEVELS.prek).toEqual({ min: 1, max: 10, order: [1, 9, 2, 3, 10] });
     expect(planFor(11)).toMatchObject({ mode: 'bitsRow', size: 4, colors: 1, pictures: 3 });
@@ -839,7 +848,7 @@ describe('level 13, Window Mosaic: the same amount in a different shape', () => 
 
   it('puts level 13 in the school order after 12 and before the free level, in no other band', async () => {
     const { levelsInOrder } = await import('../../progress/difficulty');
-    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10]);
     expect(levelsInOrder(LEVELS.prek!)).not.toContain(13);
     expect(levelsInOrder(LEVELS.preschool!)).not.toContain(13);
     expect(planFor(13)).toMatchObject({ mode: 'mosaic', size: 4, colors: 1, pictures: 1 });
@@ -960,13 +969,13 @@ describe('level 14, two keys: the same cards make a different row with each key'
   it('puts level 14 in the school order after 12 and before 13, with the other bands and plans unchanged', async () => {
     const { pixelPictures } = await import('./index');
     const { landing, levelsInOrder } = await import('../../progress/difficulty');
-    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10]);
     expect(LEVELS.preschool).toEqual({ min: 1, max: 9, order: [1, 9, 2] });
     expect(LEVELS.prek).toEqual({ min: 1, max: 10, order: [1, 9, 2, 3, 10] });
     expect(levelsInOrder(LEVELS.prek!)).not.toContain(14);
     expect(levelsInOrder(LEVELS.preschool!)).not.toContain(14);
     expect(planFor(14)).toMatchObject({ mode: 'bitsKeys', size: 4, colors: 2, pictures: 3 });
-    expect(PLANS).toHaveLength(14);
+    expect(PLANS).toHaveLength(15);
     expect(PLANS[10].name).toMatch(/^Ones and zeros/);
     expect(PLANS[11].name).toMatch(/^Ones and zeros, a whole picture/);
     expect(PLANS[12].mode).toBe('mosaic');
@@ -993,5 +1002,263 @@ describe('level 14, two keys: the same cards make a different row with each key'
     }
     expect(bitsLayout(14, { w: 600, h: 500 })).toBeNull();
     expect(bitsLayout(14, { w: 600, h: 1000 })).toBeNull();
+  });
+});
+
+describe('level 15, Bead cups', () => {
+  const bitsOf = (k: number) => Array.from({ length: 3 }, (_, i) => ((k >> (2 - i)) & 1) === 1);
+  const str = (bits: readonly boolean[]) => bits.map((b) => (b ? '1' : '0')).join('');
+  const states = Array.from({ length: 8 }, (_, k) => bitsOf(k));
+  const seeds = Array.from({ length: 300 }, (_, i) => i * 7919 + 3);
+
+  it('has one pattern per amount: 0 to 7, each once, in counting order from 000', () => {
+    expect(states.map(beadsOf).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const table = beadTable();
+    expect(table).toHaveLength(8);
+    expect(str(table[0].bits)).toBe('000');
+    expect(table[0].beads).toBe(0);
+    table.forEach((line, k) => {
+      expect(str(line.bits)).toBe(str(bitsOf(k)));
+      expect(line.beads).toBe(k);
+      expect(line.beads).toBe(beadsOf(line.bits));
+    });
+    expect(bitCountFor(15)).toBe(3);
+    expect(bitCountFor(11)).toBe(BIT_COUNT);
+    expect(bitCountFor(14)).toBe(BIT_COUNT);
+  });
+
+  it('lets the place decide: 100 is 4, 010 is 2, 001 is 1, and one place left doubles', () => {
+    expect([...WEIGHTS]).toEqual([4, 2, 1]);
+    expect(beadsOf([true, false, false])).toBe(4);
+    expect(beadsOf([false, true, false])).toBe(2);
+    expect(beadsOf([false, false, true])).toBe(1);
+    expect(beadsOf([true, true, true])).toBe(7);
+    expect(beadsOf([false, true, true])).toBe(3);
+    expect(beadsOf([true, false, true])).toBe(5);
+    expect(beadsOf([true, true, false])).toBe(6);
+    // Moving a lone 1 left doubles it.
+    expect(beadsOf([false, true, false])).toBe(2 * beadsOf([false, false, true]));
+    expect(beadsOf([true, false, false])).toBe(2 * beadsOf([false, true, false]));
+    // More squares is not more beads: 011 (two squares) is fewer than 100 (one).
+    expect(beadsOf([false, true, true])).toBeLessThan(beadsOf([true, false, false]));
+  });
+
+  it('makes rounds of 100, 001 and one two-or-three-square row, never 000 or 010, the same for a seed', () => {
+    const thirds = new Set<string>();
+    const orders = new Set<string>();
+    expect(WEIGHT_ROWS.map(str).sort()).toEqual(['011', '101', '110', '111']);
+    expect(PLACE_ROWS.map(str)).toEqual(['100', '001']);
+    for (const seed of seeds) {
+      const round = makeWeightRound(new Rng(seed));
+      const rows = round.map((r) => str(r.bits));
+      expect(round, `seed ${seed}`).toHaveLength(3);
+      expect(new Set(rows).size, `seed ${seed}`).toBe(3);
+      expect(rows).toContain('100');
+      expect(rows).toContain('001');
+      const third = rows.find((r) => r !== '100' && r !== '001')!;
+      expect(WEIGHT_ROWS.map(str)).toContain(third);
+      expect(rows).not.toContain('000');
+      expect(rows).not.toContain('010');
+      expect(new Set(round.map((r) => r.color)).size, `seed ${seed}`).toBe(3);
+      for (const r of round) expect(r.bits).toHaveLength(3);
+      thirds.add(third);
+      orders.add(rows.join(','));
+      expect(makeWeightRound(new Rng(seed))).toEqual(round);
+    }
+    expect([...thirds].sort()).toEqual(['011', '101', '110', '111']);
+    expect(orders.size).toBeGreaterThanOrEqual(6);
+    // All six orders of the three rows occur (whatever the third row is).
+    const shapes = new Set(
+      seeds.map((seed) =>
+        makeWeightRound(new Rng(seed))
+          .map((r) => (str(r.bits) === '100' ? 'L' : str(r.bits) === '001' ? 'R' : 'T'))
+          .join(''),
+      ),
+    );
+    expect([...shapes].sort()).toEqual(['LRT', 'LTR', 'RLT', 'RTL', 'TLR', 'TRL']);
+  });
+
+  it('has no number targets: a round is rows of squares, and no weights line or step asks about beads', async () => {
+    for (const seed of seeds.slice(0, 20)) {
+      for (const row of makeWeightRound(new Rng(seed))) {
+        expect(Object.keys(row).sort()).toEqual(['bits', 'color']);
+      }
+    }
+    const { VOICE } = await import('./voice');
+    const lines = Object.entries(VOICE).filter(([id]) => id.startsWith('pixel.weights.'));
+    expect(lines.length).toBeGreaterThanOrEqual(11);
+    for (const [id, variants] of lines) {
+      for (const text of variants as string[]) {
+        expect(text.toLowerCase(), id).not.toContain('how many');
+        expect(text, id).not.toContain('?');
+      }
+    }
+    const { HOW_TO } = await import('./howto');
+    const steps = HOW_TO.steps.filter(
+      (st): st is Exclude<typeof st, string> => typeof st !== 'string' && st.from === 15 && st.to === 15,
+    );
+    expect(steps).toHaveLength(3);
+    for (const st of steps) {
+      expect(st.text.toLowerCase()).not.toContain('how many');
+      expect(st.text).not.toContain('?');
+    }
+  });
+
+  it('passes a check only when all three cards agree, and help from every state reaches every target in at most three flips', () => {
+    for (const from of states) {
+      for (const target of states) {
+        const same = str(from) === str(target);
+        expect(bitCheck(from, target, 0, null).ok, `${str(from)} vs ${str(target)}`).toBe(same);
+        const bits = [...from];
+        let flips = 0;
+        for (;;) {
+          const miss = bitCheck(bits, target, 1, null);
+          if (miss.ok) break;
+          // The card help points at is one that disagrees, and flipping it makes progress.
+          expect(bits[miss.card]).not.toBe(target[miss.card]);
+          expect(miss.wants).toBe(target[miss.card]);
+          bits[miss.card] = miss.wants;
+          flips++;
+          expect(flips).toBeLessThanOrEqual(3);
+        }
+        expect(str(bits)).toBe(str(target));
+        expect(flips).toBe(from.filter((b, i) => b !== target[i]).length);
+        // Help never reaches a card that already agrees: the glow, then the flip, both land on a differing card.
+        const miss = bitCheck(from, target, 1, null);
+        if (!miss.ok) {
+          expect(miss.hint).toBe('glow');
+          const next = bitCheck(from, target, 1, miss.card);
+          expect(!next.ok && next.hint).toBe('set');
+        }
+      }
+    }
+  });
+
+  it('plays the ghost finger from 000: the cards the row needs left to right, then the arrow, then the check', () => {
+    for (const seed of seeds.slice(0, 60)) {
+      for (const { bits: target } of makeWeightRound(new Rng(seed))) {
+        const bits = [false, false, false];
+        let shown = false;
+        const taps: string[] = [];
+        for (let guard = 0; guard < 12; guard++) {
+          const t = bitTouch(bits, target, shown);
+          if (t === 'arrow') {
+            shown = true;
+            taps.push('arrow');
+          } else if (t === 'check') {
+            expect(bitCheck(bits, target, 0, null).ok).toBe(true);
+            taps.push('check');
+            break;
+          } else {
+            expect(bits[t.card]).not.toBe(target[t.card]);
+            bits[t.card] = !bits[t.card];
+            taps.push(`card${t.card}`);
+          }
+        }
+        const need = target.map((b, i) => (b ? `card${i}` : null)).filter(Boolean);
+        expect(taps).toEqual([...need, 'arrow', 'check']);
+      }
+    }
+  });
+
+  it('sits last before 13 in the school order only, with plan 15 and the younger orders unchanged', async () => {
+    const { pixelPictures } = await import('./index');
+    const { levelsInOrder } = await import('../../progress/difficulty');
+    expect(levelsInOrder(pixelPictures.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 13, 10]);
+    expect(LEVELS.school).toMatchObject({ min: 3, max: 15 });
+    expect(levelsInOrder(LEVELS.preschool!)).toEqual([1, 9, 2]);
+    expect(levelsInOrder(LEVELS.prek!)).toEqual([1, 9, 2, 3, 10]);
+    expect(levelsInOrder(LEVELS.preschool!)).not.toContain(15);
+    expect(levelsInOrder(LEVELS.prek!)).not.toContain(15);
+    expect(PLANS).toHaveLength(15);
+    expect(planFor(15)).toMatchObject({ mode: 'bitsWeights', size: 4, colors: 1, pictures: 3 });
+    expect(planFor(15)).toBe(PLANS[14]);
+    expect(planFor(14)).toMatchObject({ mode: 'bitsKeys' });
+    expect(planFor(13)).toMatchObject({ mode: 'mosaic' });
+    expect(pixelPictures.describeLevel!(15)).toMatch(/^Bead cups/);
+    expect(pixelPictures.describeLevel!(15)).toBe(PLANS[14].name);
+  });
+
+  it('lays out three cards, two buttons, cups above the cards, a clear jar and a table at every view', () => {
+    const views = {
+      landscape: computeView(1024, 768),
+      portrait: computeView(768, 1024),
+      phone: computeView(844, 390),
+      notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+      ...UPRIGHT_VIEWS,
+    };
+    type Box = { x: number; y: number; w: number; h: number };
+    const edges = (b: Box) => ({
+      x0: b.x - b.w / 2,
+      x1: b.x + b.w / 2,
+      y0: b.y - b.h / 2,
+      y1: b.y + b.h / 2,
+    });
+    const overlap = (a: Box, b: Box) => {
+      const p = edges(a);
+      const q = edges(b);
+      return p.x0 < q.x1 - 1e-6 && q.x0 < p.x1 - 1e-6 && p.y0 < q.y1 - 1e-6 && q.y0 < p.y1 - 1e-6;
+    };
+    for (const [name, v] of Object.entries(views)) {
+      const l = bitsLayout(15, v);
+      expect(l, name).not.toBeNull();
+      if (!l) continue;
+      expect(l.cards, name).toHaveLength(3);
+      expect(l.cups, name).toHaveLength(3);
+      const targets = [
+        ...l.cards.map((c, i) => ({ what: `card ${i + 1}`, ...c })),
+        { what: 'the arrow', ...l.arrow },
+        { what: 'the check', ...l.check },
+      ];
+      expect(uprightProblems(v, targets), name).toEqual([]);
+      l.cards.forEach((c, i) => {
+        if (i) expect(c.x - l.cards[i - 1].x, name).toBe(l.pitch);
+      });
+      expect(l.cell, name).toBeGreaterThanOrEqual(100);
+      expect(l.arrow.x, name).toBeLessThan(l.check.x);
+      // Each cup straight above its card and below her strip.
+      l.cups!.forEach((cup, i) => {
+        expect(cup.x, `${name} cup ${i}`).toBeCloseTo(l.cards[i].x, 6);
+        expect(edges(cup).y1, `${name} cup ${i}`).toBeLessThanOrEqual(edges(l.cards[i]).y0 + 1e-6);
+        expect(edges(cup).y0, `${name} cup ${i}`).toBeGreaterThanOrEqual(edges(l.own).y1 - 1e-6);
+      });
+      // The jar is clear of every other part.
+      const jar = l.jar!;
+      const others: [string, Box][] = [
+        ['her strip', l.own],
+        ['the row to make', l.ref],
+        ['the key card', l.key],
+        ['the shelf', l.shelf],
+        ['the arrow', l.arrow],
+        ['the check', l.check],
+        ...l.cards.map((c, i): [string, Box] => [`card ${i + 1}`, c]),
+        ...l.cups!.map((c, i): [string, Box] => [`cup ${i + 1}`, c]),
+      ];
+      for (const [what, b] of others) expect(overlap(jar, b), `${name}: jar over ${what}`).toBe(false);
+      expect(uprightProblems(v, [{ what: 'the jar', ...jar }], 0), name).toEqual([]);
+      expect(
+        uprightProblems(
+          v,
+          l.cups!.map((c, i) => ({ what: `cup ${i + 1}`, ...c })),
+          0,
+        ),
+        name,
+      ).toEqual([]);
+      // The table: its lines' squares stay at least 28 and each line sits inside the box.
+      const table = l.table!;
+      const t = edges(table);
+      for (let k = 0; k < 8; k++) {
+        const line = tableLine(table, k);
+        expect(line.square, `${name} line ${k}`).toBeGreaterThanOrEqual(28);
+        const e = edges(line);
+        expect(e.x0, `${name} line ${k}`).toBeGreaterThanOrEqual(t.x0 - 1e-6);
+        expect(e.x1, `${name} line ${k}`).toBeLessThanOrEqual(t.x1 + 1e-6);
+        expect(e.y0, `${name} line ${k}`).toBeGreaterThanOrEqual(t.y0 - 1e-6);
+        expect(e.y1, `${name} line ${k}`).toBeLessThanOrEqual(t.y1 + 1e-6);
+        expect(line.square, `${name} line ${k}`).toBeLessThanOrEqual(line.h);
+      }
+    }
+    expect(bitsLayout(15, { w: 600, h: 500 })).toBeNull();
+    expect(bitsLayout(15, { w: 600, h: 1000 })).toBeNull();
   });
 });

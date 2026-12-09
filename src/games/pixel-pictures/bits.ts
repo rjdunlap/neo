@@ -334,6 +334,10 @@ export class BitsRound implements Game {
     if (this.index >= this.rows.length) return void this.finale();
     this.bits = Array(this.n).fill(false);
     this.jarBeads = 0;
+    for (const cup of this.cups) {
+      const inCup = cup.getChildByLabel('beads');
+      if (inCup) inCup.visible = true;
+    }
     this.shown = 0;
     this.run = null;
     this.fails = 0;
@@ -486,6 +490,9 @@ export class BitsRound implements Game {
         await this.ctx.tw.to(cup, { rotation: TIP }, { duration: 0.22 });
         if (!live()) return;
         this.jarBeads += WEIGHTS[i];
+        // The beads leave the cup for the jar.
+        const inCup = cup.getChildByLabel('beads');
+        if (inCup) inCup.visible = false;
         this.drawJar();
         const j = this.layout.jar!;
         this.ctx.particles.burst(j.x, j.y - 20, {
@@ -509,11 +516,12 @@ export class BitsRound implements Game {
       if (!live()) return;
     }
     const beads = beadsOf(row.bits);
+    // Counted before speaking, so a flip during the jar line still counts this row toward the place line.
+    const place = beads === 4 || beads === 1 ? ++this.placeSeen : 0;
     await this.ctx.say(`pixel.weights.jar.${beads}` as LineId);
     if (!live()) return;
-    if (beads === 4 || beads === 1) {
-      this.placeSeen++;
-      if (this.placeSeen === 2) {
+    {
+      if (place === 2) {
         await this.ctx.say('pixel.weights.place');
         if (!live()) return;
       }
@@ -696,15 +704,18 @@ export class BitsRound implements Game {
             .fill(b ? sw.fill : EMPTY)
             .stroke({ width: 2, color: b ? sw.line : LINE });
         });
-        const d = label(digits, Math.min(30, s * 0.85), ink);
-        d.position.set(left + 3 * (s + 4) + 34, at.y);
+        // Squares, then the digits, then the jar and its numeral, each placed after the one before.
+        const dx = left + 3 * (s + 4) + 28;
+        const d = label(digits, Math.min(26, s * 0.75), ink);
+        d.position.set(dx, at.y);
         this.table.addChild(d);
         const jar = new Graphics();
-        const jw = Math.min(58, at.h * 0.9);
+        const jw = Math.min(46, at.h * 0.85);
         drawJarShape(jar, 0, 0, jw, jw * 1.1, line.beads, jw / 9);
-        jar.position.set(at.x + at.w / 2 - jw / 2 - 44, at.y);
-        const n = label(String(line.beads), Math.min(30, s * 0.85), ink);
-        n.position.set(at.x + at.w / 2 - 20, at.y);
+        const jx = dx + 32 + jw / 2;
+        jar.position.set(jx, at.y);
+        const n = label(String(line.beads), Math.min(26, s * 0.75), ink);
+        n.position.set(jx + jw / 2 + 16, at.y);
         this.table.addChild(jar, n);
       });
   }
@@ -1134,12 +1145,17 @@ function cupArt(beads: number): Container {
             [9, -27],
           ]
         : [[0, -27]];
-  for (const [x, y] of spots) g.circle(x, y, r).fill(BEAD).stroke({ width: 2.5, color: BEAD_LINE });
+  const inCup = new Graphics();
+  inCup.label = 'beads';
+  for (const [x, y] of spots) inCup.circle(x, y, r).fill(BEAD).stroke({ width: 2.5, color: BEAD_LINE });
   // The rim in front of the beads.
-  g.roundRect(-39, -24, 78, 10, 5).fill(0xf3e3c3).stroke({ width: 3, color: CUP_LINE });
+  const rim = new Graphics()
+    .roundRect(-39, -24, 78, 10, 5)
+    .fill(0xf3e3c3)
+    .stroke({ width: 3, color: CUP_LINE });
   const n = label(String(beads), 34, ink);
   n.position.set(0, 12);
-  c.addChild(g, n);
+  c.addChild(g, inCup, rim, n);
   return c;
 }
 

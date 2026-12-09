@@ -790,7 +790,7 @@ const CUP = 84;
 const CUP_ROW = 104;
 const JAR_W = 120;
 const JAR_H = 150;
-const JAR_GAP = 26;
+const JAR_GAP = 16;
 /** The board sits this far left of the cards' center, so the digits beside it stay over the cards. */
 const BOARD_SHIFT = 40;
 
