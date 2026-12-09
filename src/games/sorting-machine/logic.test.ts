@@ -441,7 +441,7 @@ describe('level 4, Either badge', () => {
 
   it('is named Either badge and is the top school rung', () => {
     expect(planFor(4).name).toBe('Either badge');
-    expect(LEVELS.school.max).toBe(4);
+    expect(LEVELS.school?.max).toBe(4);
   });
 
   it('has level 4, two fixed sensors and one empty gate slot offering AND and OR', () => {
