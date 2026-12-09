@@ -384,5 +384,111 @@ export function createSuite({ page, ready, scene, finished, screenshot, log, lau
       'workshop detective level 3: pegged cannot-tell and pegged one-note lamps closed with one sticker each',
     );
   }
-  return { workshopDetectivePlay, workshopDetectiveThreePlay, workshopDetectiveFourPlay };
+  /**
+   * Level 4, Every lamp?, at 390 × 844 with captions on a one-differs bench where lamp 2 fits and lamp 3 rules out:
+   * Every lamp first (a miss naming open lamp 2), test lamp 2, test lamp 3, Every lamp again (a second miss naming
+   * lamp 3's record, then the assisted hint), then Not every lamp and one sticker.
+   */
+  async function workshopDetectiveScopePlay() {
+    const id = 'workshop-detective';
+    const game = 'neo.scene.game';
+    const tap = (expression) =>
+      page
+        .evaluate((expression) => kit.tapOn(Function(`return (${expression})`)()), expression)
+        .then(() => page.waitForTimeout(145));
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        // Level 1's look table: for each pair, the shades whose left lever's note is true.
+        const leftTrue = {
+          shell: { pLeft: ['blue', 'green'], pRight: ['pink', 'orange'] },
+          star: { pLeft: ['blue', 'orange'], pRight: ['pink', 'green'] },
+        };
+        const truth = (l) => {
+          const leftWins = leftTrue[l.pair][l.pLeft ? 'pLeft' : 'pRight'].includes(l.shade);
+          const left = l.pLeft ? 'P' : 'Q';
+          return leftWins ? left : left === 'P' ? 'Q' : 'P';
+        };
+        return {
+          counts: { misses: g.counts.misses, hints: g.counts.hints },
+          kind: g.bench.kind,
+          finding: g.bench.finding,
+          follows: g.bench.lamps.map((l) => truth(l) === g.bench.finding),
+          at: g.at,
+          records: g.records.map((r) => r.map((s) => s.join(''))),
+          hint: g.hint,
+          status: g.status.text,
+        };
+      });
+    const stickers = () =>
+      page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
+
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+      kit.store.data.settings.showWords = true;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const before = await stickers();
+    let s;
+    for (let i = 0; i < 40; i++) {
+      await launch(id, 4, 'Mia', 'grownup');
+      await page.waitForFunction(() => neo.scene.game?.bench?.lamps?.length === 3);
+      s = await state();
+      if (s.kind === 'one-differs' && s.follows[1] && !s.follows[2]) break;
+      await page.evaluate((id) => {
+        kit.store.stats(id).plays++;
+      }, id);
+    }
+    assert.equal(s.kind, 'one-differs');
+    assert.deepEqual(s.follows, [true, true, false]);
+    assert.equal(s.records[0].length, 3);
+    assert.deepEqual(s.records[1], ['00', '11']);
+
+    // Every lamp too early: one miss naming open lamp 2.
+    await tap(`${game}.everyButton.node`);
+    s = await state();
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    assert.match(s.status, /Lamp 2's records fit both notes/);
+    assert.equal(s.at, 1);
+
+    // Test lamps 2 and 3 with the finding lever up, the other down. Switching lamps and trying are free.
+    const findingSetup = s.finding === 'P' ? '10' : '01';
+    for (const lamp of [1, 2]) {
+      await tap(`${game}.tabs[${lamp}].node`);
+      const side = await page.evaluate((f) => {
+        const g = neo.scene.game;
+        return g.noteAt(g.look, 0) === f ? 0 : 1;
+      }, s.finding);
+      await tap(`${game}.levers[${side}].node`);
+      await tap(`${game}.tryButton.node`);
+      s = await state();
+      assert.equal(s.records[lamp][2], findingSetup);
+    }
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    await screenshot('workshop-detective-every-lamp-shelf');
+
+    // Every lamp again: lamp 3 rules it out, the second counted miss, then the assisted hint (step 1).
+    await tap(`${game}.everyButton.node`);
+    s = await state();
+    assert.equal(s.counts.misses, 2);
+    assert.match(s.status, /Lamp 3, record 3: .* so it does not hold in lamp 3\./);
+    await page.waitForFunction(() => neo.scene.game.counts.hints === 1, null, { timeout: 20000 });
+    s = await state();
+    assert.equal(s.hint.step, 1);
+    assert.match(s.status, /Not every lamp\.$/);
+
+    // Not every lamp closes the case: one sticker.
+    await tap(`${game}.notButton.node`);
+    await finished(id);
+    assert.equal(await stickers(), before + 1);
+    log(
+      'workshop detective level 4: every-lamp misses on an open and a ruled-out lamp, assisted hint, not every lamp closed with one sticker',
+    );
+  }
+  return {
+    workshopDetectivePlay,
+    workshopDetectiveThreePlay,
+    workshopDetectiveFourPlay,
+    workshopDetectiveScopePlay,
+  };
 }

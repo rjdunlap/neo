@@ -6,7 +6,12 @@ export const HOW_TO: GameHowTo = {
   steps: [
     "Tap the piece of the line that holds the card's dates, then tap Zoom in.",
     'Do it again in the opened piece.',
-    'Now the card has room: drag it onto the line where it lived and tap Hang it.',
+    { from: 1, to: 3, text: 'Now the card has room: drag it onto the line where it lived and tap Hang it.' },
+    {
+      from: 4,
+      to: 4,
+      text: 'Then look closer: open any 40-million-year piece (never a miss; the pet says which way to look), drag the card onto that deep line within 2 million years of its dates, and tap Hang it.',
+    },
     { from: 2, to: 2, text: "Then the line zooms back out to Earth's story and a second card comes." },
     {
       from: 3,
