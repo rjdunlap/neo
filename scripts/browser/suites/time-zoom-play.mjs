@@ -250,6 +250,11 @@ export function createSuite({ page, launch, finished, screenshot }) {
       assert.equal((await state()).hints, 1, 'Show a hint at the deep view');
       await page.waitForTimeout(400);
       await screenshot('time-zoom-4-deep-phone');
+      // The ghost finger's drag and Hang it, then the cut bracket with its arrow at the 120 end.
+      for (let k = 0; k < 6 && !(await page.evaluate(() => neo.scene.game.hungNow)); k++) await act();
+      await page.waitForFunction(() => neo.scene.game.hungNow, null, { timeout: 10000 });
+      await page.waitForTimeout(600);
+      await screenshot('time-zoom-4-hung-phone');
       await playOut(null);
       await finished('time-zoom');
       assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');

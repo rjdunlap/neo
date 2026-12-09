@@ -340,6 +340,10 @@ function checkLayout(l: ZoomLayout, name: string) {
     const rects = pieceRects(l, s);
     for (const r of rects) expect(Math.min(r.w, r.h), `${name} piece ${s.old}`).toBeGreaterThanOrEqual(100);
   }
+  // Level 4's 40-million pieces at the close view.
+  for (const s of Object.values(PATH_PIECES).map((p) => p[1]))
+    for (const r of pieceRects(l, s, 4))
+      expect(Math.min(r.w, r.h), `${name} level-4 piece ${s.old}`).toBeGreaterThanOrEqual(100);
   for (const z of CARDS) {
     const close = pathOf(z.card)[1];
     const w = windowFor(z);

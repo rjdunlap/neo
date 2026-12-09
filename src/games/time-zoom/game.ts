@@ -15,6 +15,7 @@ import {
   along,
   BACK,
   BILLION_SPAN,
+  BRACKET,
   botDrop,
   botLook,
   BTN,
@@ -312,11 +313,11 @@ export class TimeZoom implements Game {
 
   /** An arrowhead at `p` pointing along the line, towards now (`dir` 1) or long ago (-1). Not a target. */
   private arrow(g: Graphics, l: ZoomLayout, p: Pt, dir: number, color: number) {
-    const k = 22 * dir;
+    const k = 48 * dir;
     const tip = l.wide ? { x: p.x + k, y: p.y } : { x: p.x, y: p.y + k };
     const side = (d: number) => (l.wide ? { x: p.x, y: p.y + d } : { x: p.x + d, y: p.y });
-    const u = side(-16),
-      v = side(16);
+    const u = side(-28),
+      v = side(28);
     g.poly([u.x, u.y, tip.x, tip.y, v.x, v.y]).fill(color).stroke({ width: 3, color: wood.line });
   }
 
@@ -347,7 +348,7 @@ export class TimeZoom implements Game {
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 5, color: wood.line, cap: 'round' });
       const q = pointOn(a, b, s, o.old),
         r = pointOn(a, b, s, o.young);
-      const d = 12;
+      const d = BRACKET;
       const box = l.wide
         ? { x: q.x - 3, y: q.y - d, w: r.x - q.x + 6, h: 2 * d }
         : { x: q.x - d, y: q.y - 3, w: 2 * d, h: r.y - q.y + 6 };
