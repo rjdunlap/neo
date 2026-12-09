@@ -1085,7 +1085,7 @@ describe('level 15, Bead cups', () => {
       }
     }
     const { VOICE } = await import('./voice');
-    const lines = Object.entries(VOICE).filter(([id]) => id.startsWith('pixel.weights.'));
+    const lines = Object.entries(VOICE).filter(([id]) => id.startsWith('beadcups.'));
     expect(lines.length).toBeGreaterThanOrEqual(11);
     for (const [id, variants] of lines) {
       for (const text of variants as string[]) {

@@ -353,7 +353,7 @@ export class BitsRound implements Game {
         this.keys
           ? 'pixel.keys.row'
           : this.weights
-            ? 'pixel.weights.row'
+            ? 'beadcups.row'
             : this.whole
               ? 'pixel.bits.picture'
               : 'pixel.bits.row',
@@ -518,11 +518,11 @@ export class BitsRound implements Game {
     const beads = beadsOf(row.bits);
     // Counted before speaking, so a flip during the jar line still counts this row toward the place line.
     const place = beads === 4 || beads === 1 ? ++this.placeSeen : 0;
-    await this.ctx.say(`pixel.weights.jar.${beads}` as LineId);
+    await this.ctx.say(`beadcups.jar.${beads}` as LineId);
     if (!live()) return;
     {
       if (place === 2) {
-        await this.ctx.say('pixel.weights.place');
+        await this.ctx.say('beadcups.place');
         if (!live()) return;
       }
     }
@@ -666,11 +666,11 @@ export class BitsRound implements Game {
       this.tableShown = k;
       sfx.pop(1 + k);
       this.draw();
-      if (k === 1) await this.ctx.say('pixel.weights.none');
+      if (k === 1) await this.ctx.say('beadcups.none');
     }
     this.ctx.pet.cheer();
     sfx.tada();
-    await this.ctx.say('pixel.weights.table');
+    await this.ctx.say('beadcups.table');
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
