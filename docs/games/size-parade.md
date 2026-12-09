@@ -12,7 +12,7 @@
 | toddler | 9, 1, 2, 3, 4, 17 |
 | preschool | 3, 4, 17, 10, 5, 6, 11 |
 | pre-K | 5, 6, 11, 7, 8, 12, 15 |
-| school | 7, 8, 12, 13, 14, 15, 18, 19, 20 |
+| school | 7, 8, 12, 13, 14, 15, 18, 19, 20, 21 |
 
 | Level | Plays like |
 | --- | --- |
@@ -36,6 +36,7 @@
 | 18 | Line up painted dinosaurs by length, nose to tail, shortest first then longest first |
 | 19 | Line up a second set of painted dinosaurs by length, nose to tail, shortest first then longest first |
 | 20 | Line up a flying swan with painted dinosaurs by length, nose to tail, shortest first then longest first |
+| 21 | Line up four painted dinosaurs from both sets, drawn to one scale, by length, nose to tail, shortest first then longest first |
 
 <!-- end generated -->
 

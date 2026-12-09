@@ -186,7 +186,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Life Story Lab](docs/games/life-story-lab.md) | toddler–school | Rainbow Meadow | 4 | slide a big time ribbon under a milkweed and watch one butterfly's life play out: an egg, a caterpillar that grows and sheds its skin, a chrysalis and a butterfly opening its wings. Each new stage is named once; nothing can be wrong. |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |
-| [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 20 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |
+| [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 21 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |
 | [Puzzle Pals](docs/games/puzzle-pals.md) | lap–school | Puzzle Peaks | 13 | at lap, one big piece beside the frame that a touch anywhere hops into place, then the next piece of a two- or three-strip picture; at toddler and preschool, a finished picture with one hole and three pieces to choose from, then (toddler) tap or carry a piece to finish a two-piece picture |
 | [Quick Tricks](docs/games/quick-tricks.md) | toddler–school | Puzzle Peaks | 9 | a little show: hold a leaf over a bunny in the rain, find a sock's partner, stretch a bridge for a beetle |
 | [Peekaround Island](docs/games/peekaround-island.md) | toddler–school | Puzzle Peaks | 8 | turn a little island to find who is hiding behind the tree |
