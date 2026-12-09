@@ -12,7 +12,11 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { CHANNEL, STONE, WATER, clearIcon, dryTagArt, openIcon, pointArt, showIcon } from './art';
 import { commissionerLayout, type CommissionerLayout } from './layout';
 import {
+  CASES,
+  bankCase,
   caseFor,
+  nextSlope,
+  proveSlope,
   channelHint,
   dress,
   dryDay,
@@ -20,14 +24,17 @@ import {
   flowOf,
   fountains,
   fullDay,
+  hasQuarters,
   hasSigns,
   isEnd,
   slotNamed,
+  springs,
   verdict,
   type Case,
   type Dressing,
   type Fault,
   type Hint,
+  type Shape,
 } from './logic';
 
 const KIND_NAME = { spring: 'Spring', basin: 'Basin', fountain: 'Fountain', bath: 'Bath', house: 'House' };
@@ -57,12 +64,24 @@ const BOT: Record<number, (string | 'open' | 'show' | 'follow')[]> = {
     'open',
   ],
   3: ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'open', 'sign:FX', 'open'],
+  // West water joins at D below the fountains and reaches the east house past F3; then the east spring serves it.
+  4: ['S1-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H1', 'D-H2', 'S2-F3', 'open', 'D-H2', 'F3-H2', 'open'],
+  // Any bank slope: lay its first same-size trap, open (a *fountains first* miss), ask Show me once and follow it, then
+  // follow the hint rule to the least plan and open again.
+  5: ['trap', 'open', 'show', 'follow', 'hints', 'open'],
+  // Knoll bank slope: lay its first same-size trap with no sign, open (the *unsaid* miss at FX), follow channelHint
+  // (sign first, then channels) to the least plan and open again.
+  6: ['trap', 'open', 'hints', 'open'],
 };
+
+/** Level 5's previous slope this session, so shapes alternate and a slope never plays twice in a row. */
+let previous: { shape: Shape; seed: number } | null = null;
 
 class WaterCommissioner implements Game {
   readonly c: Case;
   readonly dressing: Dressing;
   readonly hasSigns: boolean;
+  readonly hasQuarters: boolean;
   readonly fountainList: number[];
   L: CommissionerLayout;
   view: View;
@@ -88,6 +107,8 @@ class WaterCommissioner implements Game {
   time = 0;
   focus: number | null = null;
   bot = 0;
+  /** Level 5's bot: the slope's first same-size trap, found once. */
+  private trap: number[] | null = null;
   private steps: Step[] = [];
   private stepT = 0;
   private onDone: (() => void) | null = null;
@@ -101,13 +122,21 @@ class WaterCommissioner implements Game {
   readonly tags: Container[] = [];
   readonly buttons: RoundButton[];
   readonly counter = label('', 30, ink);
+  /** Level 5: the slope's name in small type under the counter, never spoken, so a playtest note can name it. */
+  readonly slopeName = label('', 18, ink);
   readonly rings = new Graphics();
   readonly layer = new Container();
 
   constructor(private readonly ctx: GameContext) {
-    this.c = caseFor(ctx.level);
+    if (ctx.level >= 5 && !ctx.demo) {
+      // A new slope each round; the how-to card's demonstration replays slope 379 or 197 (`caseFor`).
+      const next = nextSlope(previous, () => ctx.rng.next(), ctx.level);
+      previous = next;
+      this.c = bankCase(next.shape, next.seed);
+    } else this.c = caseFor(ctx.level);
     this.dressing = dress(this.c, () => ctx.rng.next());
     this.hasSigns = hasSigns(this.c);
+    this.hasQuarters = hasQuarters(this.c);
     this.fountainList = fountains(this.c);
     this.view = ctx.view;
     this.L = commissionerLayout(ctx.view, this.c, this.dressing.mirror);
@@ -142,7 +171,12 @@ class WaterCommissioner implements Game {
       new RoundButton(showIcon(), swatch.white, r, () => this.show()),
       new RoundButton(clearIcon(), swatch.white, r, () => this.clear()),
     ];
-    this.layer.addChild(...this.buttons, this.counter, this.rings);
+    const sl = this.c.slope;
+    this.slopeName.text = sl
+      ? `Slope ${sl.seed}${sl.shape === 'one' ? '' : sl.shape === 'two' ? ' · two springs' : ' · knoll'}`
+      : '';
+    this.slopeName.alpha = 0.6;
+    this.layer.addChild(...this.buttons, this.counter, this.slopeName, this.rings);
     ctx.stage.addChild(this.layer);
     this.resize(ctx.view);
   }
@@ -150,7 +184,15 @@ class WaterCommissioner implements Game {
   start() {
     this.busy = false;
     if (!this.ctx.demo) this.ctx.listen(window, 'keydown', this.onKey);
-    void this.ctx.instruct('water-commissioner.start');
+    void this.ctx.instruct(
+      this.hasQuarters
+        ? 'water-commissioner.start-springs'
+        : this.c.slope?.shape === 'knoll'
+          ? 'water-commissioner.start-knoll'
+          : this.c.slope
+            ? 'water-commissioner.start-slope'
+            : 'water-commissioner.start',
+    );
   }
 
   resize(view: View) {
@@ -167,6 +209,7 @@ class WaterCommissioner implements Game {
     });
     this.buttons.forEach((b, i) => b.position.set(L.buttons[i].x, L.buttons[i].y));
     this.counter.position.set(L.counter.x, L.counter.y);
+    this.slopeName.position.set(L.counter.x, L.counter.y + 62);
     // Contour bands behind the slope: one soft stripe per height step, higher is lighter.
     const g = this.ground.clear();
     const hs = this.c.points.map((p) => p.h);
@@ -176,6 +219,17 @@ class WaterCommissioner implements Game {
     for (let k = 0; k <= bands; k++) {
       const y = top - 40 + ((bottom - top + 80) * k) / (bands + 1);
       g.rect(0, y, view.w, (bottom - top + 80) / (bands + 1) + 1).fill(k % 2 ? 0xdcebc4 : 0xe6f1d2);
+    }
+    // The quarters' low wall (level 4, two-spring slopes): drawing only, with gates where channels cross it.
+    for (const run of L.wall) {
+      for (const [width, color, alpha] of [
+        [14, STONE.dark, 0.7],
+        [3, STONE.line, 0.6],
+      ]) {
+        g.moveTo(run[0].x, run[0].y);
+        run.slice(1).forEach((p) => g.lineTo(p.x, p.y));
+        g.stroke({ width, color, cap: 'round', join: 'round', alpha });
+      }
     }
     this.paint();
     this.drawWater();
@@ -228,7 +282,9 @@ class WaterCommissioner implements Game {
     this.c.points.forEach((p, i) => {
       const o = this.points[i];
       o.removeChildren().forEach((k) => k.destroy({ children: true }));
-      o.addChild(pointArt(p.kind, p.h, L.point, this.dressing.houseStyle[i], this.filled.has(i) ? 1 : 0));
+      o.addChild(
+        pointArt(p.kind, p.h, L.point, this.dressing.houseStyle[i], this.filled.has(i) ? 1 : 0, p.quarter),
+      );
     });
     this.tags.forEach((t, i) => {
       const fi = this.fountainList[i];
@@ -275,7 +331,13 @@ class WaterCommissioner implements Game {
   private tapPoint(i: number) {
     const p = this.c.points[i];
     sfx.pop(4);
-    void this.ctx.say('water-commissioner.point', { kind: KIND_NAME[p.kind], h: p.h });
+    if (p.quarter)
+      void this.ctx.say('water-commissioner.point-quarter', {
+        kind: KIND_NAME[p.kind],
+        h: p.h,
+        quarter: p.quarter,
+      });
+    else void this.ctx.say('water-commissioner.point', { kind: KIND_NAME[p.kind], h: p.h });
   }
 
   private clear() {
@@ -323,11 +385,19 @@ class WaterCommissioner implements Game {
     this.resetWater();
     this.paint();
     const dry = dryDay(this.c, this.laid, this.signs);
-    // The spring's drops sparkle in the seed's order before they set off.
-    const at = this.L.points[this.c.points.findIndex((p) => p.kind === 'spring')];
-    this.dressing.dropOrder.forEach((k) =>
-      this.ctx.particles.burst(at.x + (k - 1) * 18, at.y - 30, { colors: [WATER.light, 0xffffff], count: 3 }),
-    );
+    // The day's drops sparkle in the seed's order before they set off: above the spring, or in a row between two springs.
+    const sp = springs(this.c).map((i) => this.L.points[i]);
+    const a = sp[0];
+    const b = sp[sp.length - 1];
+    const n = this.dressing.dropOrder.length;
+    this.dressing.dropOrder.forEach((k) => {
+      const t = n > 1 ? k / (n - 1) : 0.5;
+      const at =
+        sp.length > 1
+          ? { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - 30 }
+          : { x: a.x + (k - 1) * 18, y: a.y - 30 };
+      this.ctx.particles.burst(at.x, at.y, { colors: [WATER.light, 0xffffff], count: 3 });
+    });
     this.steps = [
       ...dry.map((d) => ({ kind: 'drop' as const, path: d.path, splash: d.splash })),
       { kind: 'full', slots: fullDay(this.c, this.laid).map((f) => f.slot) },
@@ -364,7 +434,13 @@ class WaterCommissioner implements Game {
             count: 10,
           });
       });
-      void this.ctx.say(this.hasSigns ? 'water-commissioner.done-signed' : 'water-commissioner.done');
+      void this.ctx.say(
+        this.hasQuarters
+          ? 'water-commissioner.done-quarters'
+          : this.hasSigns
+            ? 'water-commissioner.done-signed'
+            : 'water-commissioner.done',
+      );
       void this.ctx.tw.wait(1.6).then(() => {
         if (this.ctx.alive) this.ctx.finish({ misses: this.tally.misses, hints: this.tally.hints });
       });
@@ -378,7 +454,7 @@ class WaterCommissioner implements Game {
   /** The pet points at the fault, never at the answer. */
   private explain(f: Fault) {
     if (f.kind === 'unsaid') {
-      const spring = this.c.points.findIndex((p) => p.kind === 'spring');
+      const spring = springs(this.c)[0];
       const ti = this.fountainList.indexOf(f.fountain);
       const uphill = [...this.laid].find((s) => {
         const [a, b] = this.c.slots[s];
@@ -404,8 +480,13 @@ class WaterCommissioner implements Game {
         void this.ctx.say(`water-commissioner.${f.why}` as LineId);
       });
     } else {
-      this.pulse = { points: [f.fountain, ...f.outlets], slots: [], tags: [] };
-      void this.ctx.say('water-commissioner.first');
+      // At level 4 the spring the water came from pulses too.
+      this.pulse = {
+        points: this.hasQuarters ? [f.fountain, ...f.outlets, f.spring] : [f.fountain, ...f.outlets],
+        slots: [],
+        tags: [],
+      };
+      void this.ctx.say(this.hasQuarters ? 'water-commissioner.first-quarter' : 'water-commissioner.first');
     }
   }
 
@@ -580,18 +661,37 @@ class WaterCommissioner implements Game {
 
   /**
    * The ghost finger. On the how-to card it plays cleanly; elsewhere (scripted play) it follows the definition's script: one
-   * wrong opening, then the finish (level 2 also presses Show me and follows it; level 3 leaves FX unsigned first).
+   * wrong opening, then the finish (level 2 also presses Show me and follows it; level 3 leaves FX unsigned first; level
+   * 4 joins west water into the east house below F3).
    */
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     // The how-to card's demonstration plays cleanly, like every demo: sign first (at level 3), then least plan, then Open.
     if (this.ctx.demo) return this.showMove();
-    const level = this.c === caseFor(1) ? 1 : this.c === caseFor(2) ? 2 : 3;
-    const script = BOT[level];
+    const script =
+      BOT[this.c.slope ? (this.c.slope.shape === 'knoll' ? 6 : 5) : CASES.indexOf(this.c) + 1] ?? [];
     while (this.bot < script.length) {
       const move = script[this.bot++];
       if (move === 'open') return { tap: { on: this.buttons[0] }, pause: 0.8 };
       if (move === 'show') return { tap: { on: this.buttons[1] }, pause: 0.8 };
+      if (move === 'trap') {
+        // Lay the first same-size trap's channels one tap at a time; this move repeats until they are all down.
+        this.trap ??= proveSlope(this.c).firstTrap ?? [];
+        const s = this.trap.find((t) => !this.laid.has(t));
+        if (s === undefined) continue;
+        this.bot--;
+        return { tap: { on: this.marks[s] }, pause: 0.35 };
+      }
+      if (move === 'hints') {
+        // Follow the hint rule (without pressing Show me) until signs and channels match the least plan.
+        const h = channelHint(this.c, this.laid, this.signs);
+        if (!h) continue;
+        this.bot--;
+        if (h.kind === 'sign') {
+          return { tap: { on: this.tags[this.fountainList.indexOf(h.fountain)] }, pause: 0.35 };
+        }
+        return { tap: { on: this.marks[h.slot] }, pause: 0.35 };
+      }
       if (move === 'follow') {
         if (this.glow?.kind === 'slot') return { tap: { on: this.marks[this.glow.slot] }, pause: 0.4 };
         if (this.glow?.kind === 'sign')

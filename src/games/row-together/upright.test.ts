@@ -7,6 +7,7 @@ import {
   BERTH_X,
   BOARD,
   CARD_RATIO,
+  CRATE,
   LEAF_RADIUS,
   LILY_TRIPS,
   PAD_SIZE,
@@ -100,6 +101,48 @@ describe.each(Object.entries(views))('Row Together layout on %s', (_, view) => {
           square('right oar', layout.pads.right, PAD_SIZE),
         ],
         70,
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps level 6’s order card, slot row, load tag, crates and dock arrow in the river, apart and readable', () => {
+    const layout = riverLayout(view);
+    const box = (what: string, x: number, y: number, w: number, h: number) => ({
+      what,
+      x: layout.x + x * layout.scale,
+      y: layout.y + y * layout.scale,
+      w: w * layout.scale,
+      h: h * layout.scale,
+    });
+    // Scene positions from game.ts: order card (188, 74), slot row from (364, 34) at 18 slots plus two extras,
+    // the load tag on the raft at the start dock, and the crates at river (±180, 360).
+    const items = [
+      box('order card', SCENE_W / 2 - 112, 74, 110, 116),
+      box('slot row', SCENE_W / 2 + 64 + 45, 34 + 48, 112, 120),
+      box('load tag', SCENE_W / 2 - 50, 600 - 6 - 10, 100, 104),
+      box('left crate', SCENE_W / 2 - CRATE.x, 600 - CRATE.y, CRATE.size, CRATE.size * 1.18),
+      box('right crate', SCENE_W / 2 + CRATE.x, 600 - CRATE.y, CRATE.size, CRATE.size * 1.18),
+    ];
+    for (const c of items) {
+      expect(c.y - c.h / 2, c.what).toBeGreaterThanOrEqual(layout.y);
+      expect(c.y + c.h / 2, c.what).toBeLessThanOrEqual(layout.y + SCENE_H * layout.scale);
+      expect(c.x - c.w / 2, c.what).toBeGreaterThanOrEqual(layout.x);
+      expect(c.x + c.w / 2, c.what).toBeLessThanOrEqual(layout.x + SCENE_W * layout.scale);
+    }
+    // Numerals are 84 units in the font: at least 40 view units of digit (0.7 of the size) at this scale.
+    expect(84 * 0.7 * layout.scale).toBeGreaterThanOrEqual(40);
+    // Apple dots and slots (16–18 units) stay at least 10 view units across.
+    expect(16 * layout.scale).toBeGreaterThanOrEqual(10);
+    expect(
+      uprightProblems(
+        view,
+        [
+          ...items,
+          square('dock arrow', layout.arrow, 124 * layout.scale),
+          square('left oar', layout.pads.left, PAD_SIZE),
+          square('right oar', layout.pads.right, PAD_SIZE),
+        ],
+        40,
       ),
     ).toEqual([]);
   });

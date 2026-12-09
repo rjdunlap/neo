@@ -16,6 +16,9 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Look at the picture on the dock.' },
     { from: 5, to: 5, text: 'Find the sign with the same picture.' },
     { from: 5, to: 5, text: 'Row on the other side to turn toward it.' },
+    { from: 6, to: 6, text: 'Count the apples on the raft and the apples the friend wants.' },
+    { from: 6, to: 6, text: 'Find the crate that makes just enough, then tap the arrow.' },
+    { from: 6, to: 6, text: 'Row on the other side to turn toward it.' },
   ],
   finish: 'The basket reaches the friend on the jetty.',
   note: [
@@ -30,6 +33,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'Four trips. Taking the other channel after rowing counts as a miss, and the raft still drifts round to the right jetty. After two, each new trip starts with the sign and oar glowing, which counts as a hint.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Four trips; the last two go past ten. Taking the other channel after rowing counts as a miss, and the pet fixes the count at the jetty. After two, each new trip starts with the pet counting on and the oar glowing, which counts as a hint. A grown-up can ask “how many more do we need?” and let her count on fingers before the arrow.',
     },
     {
       from: 3,

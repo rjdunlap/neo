@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
  * Time Zoom by touch (docs/definitions/time-zoom.md). Level 1 on a phone held upright: Zoom in with nothing lit counts
  * nothing, a wrong piece is one miss, Show a hint is one hint (twice still one), then real taps and a real drag, read
  * from the ghost finger's plan, finish the round (1 miss, 1 hint). Level 2 sideways: two cards on different paths, played
- * the same way with no mistakes (0/0), both dots on Earth's line at the end.
+ * the same way with no mistakes (0/0), both dots on Earth's line at the end. Level 4 upright (docs/definitions/
+ * time-zoom-closer-look.md): Iguanodon, one empty look (free), one hang outside the cut window, one hint, the deep view's
+ * three overview lines in a screenshot. `TIMEZOOM_LEVELS=4` plays only level 4.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function timeZoomPlay() {
@@ -101,6 +103,10 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
 
+    const levels = (process.env.TIMEZOOM_LEVELS ?? '1,2,3,4').split(',');
+    if (levels.includes('4')) await level4();
+    if (levels.join() === '4') return;
+
     // Level 1, upright.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(600);
@@ -187,6 +193,72 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal(s.dots, 3, 'three dots at the finish');
     await finished('time-zoom');
     assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
+
+    async function level4() {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      await launch('time-zoom', 4, 'Mia', 'school');
+      await page.waitForTimeout(800);
+      // Iguanodon, so the cut bracket and its arrow show: swap the dealt card before any touch.
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        for (let i = 0; g.round.card.id !== 'iguanodon'; i++) g.round.cards[0] = i;
+        g.build();
+      });
+      for (let k = 0; k < 8 && (await state()).step < 2; k++) await act();
+      await ready();
+      let s = await state();
+      assert.equal(s.step, 2, 'two judged zooms reach the close view');
+      assert.equal(await page.evaluate(() => neo.scene.game.round.looking), true);
+      // An empty look: 40 million years ago to now holds none of Iguanodon.
+      await tapAt(
+        '[g.pieceNodes[4], g.layoutNow.a.x, g.pieceNodes[4].hitArea.y + g.pieceNodes[4].hitArea.height / 2]',
+      );
+      await tapAt('[g.button, 0, 0]');
+      await ready();
+      s = await state();
+      assert.equal(s.step, 3, 'any piece opens');
+      assert.equal(await page.evaluate(() => neo.scene.game.round.empty), true);
+      await tapAt('[g.button, 0, 0]');
+      assert.equal((await state()).misses, 0, 'an empty look and its Hang it count nothing');
+      await tapAt('[g.backBtn, 0, 0]');
+      await ready();
+      s = await state();
+      assert.equal(s.step, 2, 'Back out returns to the close view');
+      assert.equal(s.lit, 4, 'with the piece she came from lit');
+      // The ghost finger opens 160 to 120 million years ago.
+      await act();
+      await act();
+      await ready();
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.round.span),
+        { old: 160, young: 120 },
+        'the piece holding the middle of the window',
+      );
+      // A real drag to 157 million years ago, outside the cut window (142 to 120): one miss.
+      const from = await cssOf('[g.trayNode, 0, 0]');
+      const to = await cssOf(
+        '[neo.scene.game.board, g.layoutNow.a.x + 105, g.layoutNow.a.y + (3 / 40) * (g.layoutNow.b.y - g.layoutNow.a.y)]',
+      );
+      await page.evaluate(([a, b]) => kit.drag(kit.line(a, b, 12)), [from, to]);
+      await page.waitForTimeout(400);
+      const placed = await page.evaluate(() => neo.scene.game.round.placed);
+      assert.ok(placed > 142, `placed outside the window (${placed})`);
+      await tapAt('[g.button, 0, 0]');
+      assert.equal((await state()).misses, 1, 'a hang outside the cut window is one miss');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1, 'Show a hint at the deep view');
+      await page.waitForTimeout(400);
+      await screenshot('time-zoom-4-deep-phone');
+      // The ghost finger's drag and Hang it, then the cut bracket with its arrow at the 120 end.
+      for (let k = 0; k < 6 && !(await page.evaluate(() => neo.scene.game.hungNow)); k++) await act();
+      await page.waitForFunction(() => neo.scene.game.hungNow, null, { timeout: 10000 });
+      await page.waitForTimeout(600);
+      await screenshot('time-zoom-4-hung-phone');
+      await playOut(null);
+      await finished('time-zoom');
+      assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+    }
   }
   return { timeZoomPlay };
 }

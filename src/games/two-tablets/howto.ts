@@ -21,6 +21,17 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'Two groups can be read two ways. Read the group you can: each reading uses up a sound the next group needed.',
       from: 4,
+      to: 4,
+    },
+    {
+      text: 'A fresh tablet each round, with words you have met. Find the one group that reads from the first tablet, then follow what each reading teaches you.',
+      from: 5,
+      to: 5,
+    },
+    {
+      text: 'A fresh tablet each round, with words you have met. Read the group you can from the first tablet, and it unlocks the rest.',
+      from: 6,
+      to: 6,
     },
     'Choose a picture under each new group, then press Read it.',
   ],

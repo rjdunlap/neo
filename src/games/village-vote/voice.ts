@@ -1,6 +1,14 @@
 // What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 export const VOICE = {
   'village-vote.title': ['Village Vote!'],
+  // The pet's lesson at level 1 (one mark for each paw): device speech until `vvlesson` is rendered.
+  'vvlesson.look': [
+    'Each friend raised a paw for a picture. I tap each paw and a mark goes on the board, so I never lose count. The {thing} first.',
+  ],
+  'vvlesson.together': ['Now you tap the paws for the {thing}, one at a time. Watch the marks grow.'],
+  'vvlesson.you': [
+    'Every paw has a mark. Look at the marks: which has more votes, the {thing} or the {other}? You choose.',
+  ],
   'village-vote.two': ['Tap the paws to count. Which picture has more votes?'],
   'village-vote.preference': ['What would your pet like? Choose a picture.'],
   'village-vote.pet-count': ['Your pet voted too. Count the paws. Which picture has more votes?'],

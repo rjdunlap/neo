@@ -61,6 +61,9 @@ export const VOICE = {
   'dream-cards.reveal3-same': ['We both saw your dream, {name}!'],
   'dream-cards.reveal3-both': ['I saw the {b}. You made the {a}. Both can be {clue}.'],
   'dream-cards.reveal3-new': ['I saw the {b}. You made the {a}. That is a new way to see {clue}.'],
+  // Level 4: a pre-K player hears the pictures and clues, and gives with the tick.
+  'dream-cards.little-cover': ['My dream is hiding under the cloud, {name}.'],
+  'dream-cards.little-give': ['Tap a picture, then a clue about it, then the tick, {name}.'],
   'dream-cards.show-me': ['Here it is, {name}. It was the {a}.'],
   'dream-cards.hint-point': ['The {a} can be {clue}. So can another one.'],
   'dream-cards.hint-give': ['The {a} can be {clue}, {name}.'],

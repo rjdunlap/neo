@@ -21,7 +21,7 @@ it('covers the detailed size, miss and mark lines for levels 1–2 and the schoo
     'game.shadow-play',
     'shadow.start.lit',
     'shadow.start.dark',
-    'shadowschool.start',
+    'shadow.start.school',
     'shadow.next',
     'shadow.hint.done',
     'shadow.done',

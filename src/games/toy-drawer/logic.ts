@@ -7,7 +7,7 @@ import type { Rng } from '../../engine/random';
  */
 export type Cell = readonly [number, number];
 
-export type ToyKind = 'train' | 'bear' | 'ball' | 'car' | 'book' | 'blocks' | 'ladder' | 'boot';
+export type ToyKind = 'train' | 'bear' | 'ball' | 'car' | 'book' | 'blocks' | 'ladder' | 'boot' | 'pairBoot';
 
 /** Each kind's footprint in columns × rows before any turn; for a kind in `TOY_CELLS`, its bounding box. */
 export const TOY_SIZE: Record<ToyKind, { w: number; h: number }> = {
@@ -19,6 +19,7 @@ export const TOY_SIZE: Record<ToyKind, { w: number; h: number }> = {
   blocks: { w: 2, h: 2 },
   ladder: { w: 1, h: 3 },
   boot: { w: 2, h: 3 },
+  pairBoot: { w: 2, h: 3 },
 };
 
 /**
@@ -31,6 +32,14 @@ export const TOY_CELLS: Partial<Record<ToyKind, readonly Cell[]>> = {
     [1, 0],
     [2, 0],
     [2, 1],
+  ],
+  // Level 7: the other boot of the pair, the same L seen in a mirror (foot on the other side). Turning never flips, so
+  // it is its own kind, never a turn of `boot`.
+  pairBoot: [
+    [0, 1],
+    [1, 1],
+    [2, 1],
+    [2, 0],
   ],
 };
 
@@ -479,12 +488,25 @@ export const PLANS: LevelPlan[] = [
       { rows: 3, cols: 5, toys: ['boot', 'train', 'train', 'bear'] },
     ],
   },
+  {
+    // docs/definitions/toy-drawer.md#level-7-a-pair-of-boots-school: one spare cell, both boots' corners filled in every
+    // packing, and in the first two drawers one boot always tucks into the other's corner.
+    name: 'A pair of boots: fill both corners',
+    canTurn: true,
+    cases: [
+      { rows: 3, cols: 4, toys: ['boot', 'pairBoot', 'train'] },
+      { rows: 4, cols: 3, toys: ['boot', 'pairBoot', 'ladder'] },
+      { rows: 4, cols: 3, toys: ['boot', 'pairBoot', 'ball', 'car'] },
+      { rows: 3, cols: 5, toys: ['boot', 'pairBoot', 'bear', 'car'] },
+      { rows: 3, cols: 5, toys: ['boot', 'pairBoot', 'blocks', 'car'] },
+    ],
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
-  school: { min: 2, max: 6 },
+  school: { min: 2, max: 7 },
 };
 
 export const planFor = (level: number): LevelPlan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
@@ -496,6 +518,7 @@ const DESCRIPTIONS = [
   'Toys already in the drawer, one waiting: take one out and move it to make room',
   'An odd-shaped drawer: a built-in box or wall, fit the toys around it',
   'A rain boot shaped like an L: turn it and tuck a toy into its corner',
+  "A pair of rain boots: two corners to fill, and a boot can tuck into the other's corner",
 ];
 export const describeLevel = (level: number): string =>
   DESCRIPTIONS[Math.min(Math.max(level, 1), DESCRIPTIONS.length) - 1];

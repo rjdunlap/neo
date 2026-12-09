@@ -33,7 +33,7 @@ function targets(level: number, v: Parameters<typeof wordLayout>[0]): Target[] {
 }
 
 describe.each(Object.entries(views))('Word Code upright on %s', (_, v) => {
-  [1, 2, 3, 4].forEach((level) => {
+  [1, 2, 3, 4, 5].forEach((level) => {
     it(`level ${level}: tries, picture cards, tray or keyboard and buttons fit and stand apart`, () => {
       const plan = PLANS[level];
       const L = wordLayout(v, plan);
@@ -46,7 +46,7 @@ describe.each(Object.entries(views))('Word Code upright on %s', (_, v) => {
 });
 
 describe('Word Code sideways (1024 × 768)', () => {
-  [1, 2, 3, 4].forEach((level) => {
+  [1, 2, 3, 4, 5].forEach((level) => {
     it(`level ${level} fits and stands apart`, () => {
       const plan = PLANS[level];
       expect(uprightProblems(sideways, targets(level, sideways), plan.picture ? 100 : 64)).toEqual([]);

@@ -4,6 +4,7 @@ import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -65,12 +66,12 @@ class PyramidSolitaire implements Game {
       this.nodes.push(c);
       ctx.stage.addChild(c);
     });
-    for (const [node, text, action] of [
-      [this.undoButton, 'Undo ↶', () => this.undo()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.againButton, 'Start over ↺', () => this.restart()],
+    for (const [node, kind, text, action] of [
+      [this.undoButton, 'undo', 'Undo', () => this.undo()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.againButton, 'again', 'Start over', () => this.restart()],
     ] as const) {
-      node.addChild(tile(164, 100, 'teal'), label(text, 24, ink));
+      node.addChild(tile(164, 100, 'teal'), toolFace(kind, text, 164, 100));
       node.hitArea = new Rectangle(-82, -50, 164, 100);
       onTap(node, action);
       ctx.stage.addChild(node);

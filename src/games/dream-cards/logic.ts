@@ -7,13 +7,15 @@ import { Rng } from '../../engine/random';
  * the picked picture turns over. Nothing about the choice is wrong, so the round never counts a miss: the fit table only
  * guides what the pet says and which deals are dealt.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { prek: { min: 4, max: 4 }, school: { min: 1, max: 3 } };
 export const describeLevel = (level: number) =>
-  level >= 3
-    ? 'My dream: build a picture, then give its clue'
-    : level >= 2
-      ? 'Two clues: say more, then look again'
-      : 'Dream clues: give one clue and read another’s';
+  level === 4
+    ? 'Little dreams: hear the clues, point to a picture'
+    : level >= 3
+      ? 'My dream: build a picture, then give its clue'
+      : level >= 2
+        ? 'Two clues: say more, then look again'
+        : 'Dream clues: give one clue and read another’s';
 
 export const PICTURES = [
   'moon swing',

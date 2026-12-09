@@ -51,8 +51,9 @@ function recordSetsFor(look: Look3): Setup3[][] {
 
 describe('Workshop Detective level 3, we cannot tell', () => {
   it('is grown-up level 3 with its own description', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 3 } });
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
     expect(describeLevel(3)).toMatch(/joined.*cannot tell|two levers joined/i);
+    expect(describeLevel(4)).toMatch(/every lamp/i);
   });
 
   it('fixes the peg by shade and the rule by look: six cannot-tell and six one-note looks', () => {

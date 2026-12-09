@@ -82,7 +82,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Row Together
 
-*lap–pre-K* · [Row Together](games/row-together.md)
+*lap–school* · [Row Together](games/row-together.md)
 
 ## Music Mountain
 
@@ -454,7 +454,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sample Safari
 
-*school* · [Sample Safari](games/sample-safari.md)
+*school–grown-up* · [Sample Safari](games/sample-safari.md)
 
 ### Life Story Lab
 
@@ -634,7 +634,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Dream Cards
 
-*school* · [Dream Cards](games/dream-cards.md)
+*pre-K–school* · [Dream Cards](games/dream-cards.md)
 
 ### Rainbreak
 
@@ -874,11 +874,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Code
 
-*school–grown-up* · [Word Code](games/word-code.md)
+*pre-K–grown-up* · [Word Code](games/word-code.md)
 
 ### Sum Crates
 
-*school–grown-up* · [Sum Crates](games/sum-crates.md)
+*pre-K–grown-up* · [Sum Crates](games/sum-crates.md)
 
 ### Tide Tables
 

@@ -99,7 +99,7 @@ Effort as in the other studies (S small mode, M bounded new interaction, L model
 | **Shore zones** (cases in Habitat Helpers) | Who lives high on the shore and who lives low; needs, not trivia (5h) | K–S | S–M. Handed to the Habitat Helpers dive; designed there as levels 8–9 (2026-10-31, [dive](../habitat-helpers.md)) |
 | **Down We Go** (new game, [defined 2026-11-18](../../definitions/down-we-go.md); levels 1–4 built 2026-11-20) | Lower a lantern; the light meter drops by stops; choose the seaweed's place; the deep is dark so the lantern is the light | P–U (the definition gives it pre-K 1–2 and school 2–4) | M. Light meter, depth stops; defined after Tide Line |
 | **[Drift Cards](../../games/drift-cards.md)** | Read the current arrows to predict where a wooden card lands, work back from returns, then plan which boats to send | School–grown-up · MS-ESS2-6, 1c | Levels 1–4 built |
-| **Tide Tables** (grown-up puzzle) | Fit jobs into the tide windows of a day | G; 13+ | M. [Levels 1–2 built](../../games/tide-tables.md) for Lantern Lake |
+| **Tide Tables** (grown-up puzzle) | Fit jobs into the tide windows of a day | G; 13+ | M. [Levels 1–5 built](../../games/tide-tables.md) for Lantern Lake (level 5, the fewest changes, 2026-12-08) |
 | Rejected | Fishing derby / overfishing, aquarium keeper, oil or plastic spill clean-up, coral-bleaching rescue, shark feeding, sea-monster descent, whale-watching ship, "Below the Waves" integers (Sea Lift has it) | | Violates the no-predation-as-fun, tone and overlap rules |
 
 ## A first game's ladder: Tide Line

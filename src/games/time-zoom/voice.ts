@@ -3,6 +3,7 @@
 export const VOICE = {
   'timezoom.title': ['Time zoom!'],
   'timezoom.instruct': ['Zoom in to the piece of the line where it lived, then hang it.'],
+  'timezoom.instruct4': ['Zoom in to where it lived, then look closer and hang it.'],
   'timezoom.earth': [
     "This line is all of Earth's story, from Earth forming, about 4 and a half billion years ago, to now.",
   ],
@@ -40,4 +41,15 @@ export const VOICE = {
     "Anomalocaris, then Arthropleura, then {dinosaur}. All three lived in the last billion years of Earth's story.",
   ],
   'timezoom.birds': ['Birds are dinosaurs too, the ones living today.'],
+  // Level 4, A closer look (docs/definitions/time-zoom-closer-look.md).
+  'timezoom.lookCloser': ['Now look closer. Open any piece you like.'],
+  'timezoom.pickLook': ['Tap the piece where you want to look.'],
+  'timezoom.lookAgain': ['Back out and look again.'],
+  'timezoom.goesOn': ["{name}'s time goes on past {edge} years ago, into the next piece."],
+  'timezoom.finish4': [
+    "Up close, {name}'s {n} million years take up this much of the line. On Earth's whole line, they are a tiny sliver.",
+  ],
+  'timezoom.finish4long': [
+    "{name}'s {n} million years are too long for one piece up close. On Earth's whole line, they are a tiny sliver.",
+  ],
 };

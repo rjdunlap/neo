@@ -2,7 +2,7 @@ import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import type { GameModule } from '../types';
-import { LEVELS, describeLevel, type Mark } from './logic';
+import { ENTRY_LEVELS, LEVELS, describeLevel, type Mark } from './logic';
 import { lazyCreate } from '../lazy';
 import { tileArt } from './common';
 import { placePicture } from '../../art/place-objects';
@@ -25,8 +25,9 @@ export const game: GameModule = {
   region: 'story-grove',
   challenge: 'logic',
   skills: ['deduction', 'using-evidence', 'short words', 'spelling'],
-  bands: ['school', 'grownup'],
+  bands: ['prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
+  entryLevels: ENTRY_LEVELS,
   describeLevel,
   music: STYLES.quiet,
   coplayHint:

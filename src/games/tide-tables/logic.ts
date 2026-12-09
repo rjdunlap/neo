@@ -1,7 +1,7 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
 export const describeLevel = (level: number) =>
   level === 1
     ? 'Find a time: fit three jobs to the tide heights.'
@@ -9,7 +9,9 @@ export const describeLevel = (level: number) =>
       ? 'Make room: fit the heights and the order of jobs.'
       : level === 3
         ? 'Falling tide: six times, four jobs; a shell walk on a falling tide and a picnic between two jobs.'
-        : 'Two harbors: compare Gull Point and Reed Bay across the same four times.';
+        : level === 4
+          ? 'Two harbors: compare Gull Point and Reed Bay across the same four times.'
+          : "Last week's plan: fix it for today's later tide by changing as few jobs as possible.";
 
 /** Levels 1–2's three jobs and four rows; level 3 adds the shell walk (job 3) and six rows (docs/definitions/tide-tables-3.md). */
 export const JOBS = [0, 1, 2] as const;
@@ -21,7 +23,7 @@ export type Harbor = 0 | 1;
 export const HARBORS: readonly Harbor[] = [0, 1];
 export const HARBOR_NAMES = ['Gull Point', 'Reed Bay'] as const;
 export type Draft = readonly (Row | null)[];
-type Schedule = readonly Row[];
+export type Schedule = readonly Row[];
 export const EMPTY: Draft = [null, null, null];
 export const SHELLS = 3;
 
@@ -40,6 +42,8 @@ export interface Board {
   readonly sketchMax: number;
   /** The picnic's order rule; `between` (level 3) is after the toy boat and before the shell walk. */
   readonly order: 'any' | 'before' | 'after' | 'between';
+  /** Level 5: last week's heights at the same times and the plan that fitted them; `heights` is today's tide. */
+  readonly lastWeek?: { readonly heights: readonly number[]; readonly plan: Schedule };
 }
 
 /** The heights for `harbor` (0 = Gull Point, 1 = Reed Bay on level 4; single table on levels 1–3). */
@@ -90,6 +94,23 @@ export const BOARDS: readonly (readonly Board[])[] = [
         [10, 26, 28, 34],
       ],
       sketchMax: 15,
+      order: 'after',
+    },
+  ],
+  // Level 5 (docs/definitions/tide-tables-5.md): today's tide comes 7 × 50 minutes later than last week's.
+  [
+    {
+      times: HOURS[0],
+      heights: [30, 20, 10, 30],
+      lastWeek: { heights: [10, 18, 32, 12], plan: [3, 2, 0] },
+      sketchMax: 15,
+      order: 'before',
+    },
+    {
+      times: HOURS[1],
+      heights: [18, 10, 30, 22],
+      lastWeek: { heights: [18, 32, 12, 16], plan: [0, 1, 2] },
+      sketchMax: 20,
       order: 'after',
     },
   ],
@@ -183,3 +204,28 @@ export function harborHintFor(plans: readonly HarborPlan[], harbor: Harbor, draf
   const job = best.plan.findIndex((row, id) => row !== draft[id]);
   return job < 0 ? null : { kind: 'move', job, row: best.plan[job] };
 }
+
+/** Level 5: a fitting plan may change at most this many jobs from last week's plan. */
+export const MAX_CHANGES = 2;
+
+/** How many placed jobs sit at a different time from `plan`. A job lifted to the tray is not yet counted. */
+export const changesFrom = (plan: Schedule, draft: Draft) =>
+  plan.filter((row, job) => draft[job] !== null && draft[job] !== undefined && draft[job] !== row).length;
+
+export type WeekVerdict = Verdict | { kind: 'changes'; changes: number };
+
+/** Level 5's check: today's tide in the level 2 order, then a fitting plan that changes too many jobs. */
+export function checkWeek(board: Board, draft: Draft): WeekVerdict {
+  const verdict = check(board, draft);
+  if (verdict.kind !== 'ready' || !board.lastWeek) return verdict;
+  const changes = changesFrom(board.lastWeek.plan, draft);
+  return changes > MAX_CHANGES ? { kind: 'changes', changes } : verdict;
+}
+
+/** Level 5's fitting plans that change few enough jobs (one per authored board); every fitting plan elsewhere. */
+export const weekSolutions = (board: Board): Schedule[] => {
+  const { lastWeek } = board;
+  return lastWeek
+    ? solutions(board).filter((plan) => changesFrom(lastWeek.plan, plan) <= MAX_CHANGES)
+    : solutions(board);
+};

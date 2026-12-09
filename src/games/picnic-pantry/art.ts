@@ -1,7 +1,9 @@
 import { Container, Graphics } from 'pixi.js';
 import { blanketArt } from '../../art/picnic';
 import { cream, ink, swatch, wood, type ColorName } from '../../art/palette';
+import { thoughtBubble } from '../../art/invitations';
 import { prop, type PropKind } from '../../art/props';
+import { shapePath } from '../../art/shapes';
 import { label } from '../../ui/text';
 import type { Case, Dish, Ingredient } from './logic';
 
@@ -170,18 +172,20 @@ export const CARD_W = 236;
 export const CARD_H = 150;
 
 /** A dish card: the picture, the name, the cost as a row of token pictures and two small cushions for "serves two". */
-export function cardArt(c: Case, dish: Dish): Container {
+export function cardArt(c: Case, dish: Dish, w = CARD_W, h = CARD_H): Container {
   const out = new Container();
   const back = new Graphics()
-    .roundRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 20)
+    .roundRect(-w / 2, -h / 2, w, h, 20)
     .fill(cream)
     .stroke(round(wood.line, 5));
   const picture = dishArt(c, dish, 92);
-  picture.position.set(-64, -8);
+  picture.position.set(-w / 2 + 54, -8);
   const name = label(dish.name, 22, ink);
-  // The whole strip right of the picture (it ends at -18), so a long name such as "Sunny Squares" stays over 10 px upright.
-  name.position.set(49, -50);
-  name.scale.set(Math.min(1, 132 / name.width));
+  // The whole strip right of the picture (it ends 100 units in), so a long name such as "Sunny Squares" stays over 10 px
+  // upright; level 3's wider upright cards give it more room, and their shorter height keeps the name 15 units from the top.
+  const strip = w - 104;
+  name.position.set(49, Math.max(-50, -h / 2 + 25));
+  name.scale.set(Math.min(1, strip / name.width));
   out.addChild(back, picture, name);
   let i = 0;
   const total = dish.cost[0] + dish.cost[1] + dish.cost[2];
@@ -327,4 +331,23 @@ export function stickerArt(c: Case, pair: readonly number[]): Container {
   });
   out.addChild(basket);
   return out;
+}
+
+/**
+ * A wishing friend's thought bubble (level 3): the wished ingredient's own token, so colour is never the only cue, and a small
+ * heart that shows while a placed dish keeps the wish. About 90 units across, centered on the bubble.
+ */
+export function wishBubbleArt(kind: Ingredient): Container & { setKept(kept: boolean): void } {
+  const token = tokenArt(kind, 120);
+  const bubble = thoughtBubble(token, 36) as Container & { setKept(kept: boolean): void };
+  const heart = shapePath(new Graphics(), 'heart', 15)
+    .fill(swatch.pink.fill)
+    .stroke(round(swatch.pink.line, 3));
+  heart.position.set(36, -26);
+  heart.visible = false;
+  bubble.addChild(heart);
+  bubble.setKept = (kept) => (heart.visible = kept);
+  for (const child of bubble.children) child.eventMode = 'none';
+  bubble.eventMode = 'none';
+  return bubble;
 }

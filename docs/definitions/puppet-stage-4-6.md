@@ -225,7 +225,7 @@ Each has a default that the build uses; none blocks the batch.
 3. **The sneaky voice and the stand-in prop.** Default:
    - c3 speaks in the fixed tiny voice with a tiptoe gait, and nothing asks her to choose it.
    - Level 3's voice bubbles do not return at 6, and the study's "this is the horse" prop (any choice accepted) is not built here.
-   - Both would add a fourth row of controls to an already full portrait screen. They are recorded as a later proposal (a level 7 candidate, before or beside TP3's director's chair).
+   - Both would add a fourth row of controls to an already full portrait screen. They are recorded as a later proposal (a level 7 candidate, before or beside TP3's director's chair). **Defined 2026-12-08** as level 7, *Your way* ([definition](puppet-stage-7.md)): one tray that changes with the open card.
 4. **A live premiere.** Default: the friends watch the whole round and react as scenes tick, and The end judges early. Movie Night's Watch-then-Premiere replay is the alternative, at the cost of playback code and a second pass of the same scenes.
 5. **The first early end counts.** Default: one miss, as the study's table says, with Bow offered at once. Movie Night instead makes its first unmet premiere free. The study's rule is kept because The end is a deliberate choice to stop, not a test run.
 6. **Mirroring.** Default: on (six variants). Off if a child relies on a card's side.

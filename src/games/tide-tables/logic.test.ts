@@ -19,6 +19,10 @@ import {
   place,
   rowsOf,
   solutions,
+  MAX_CHANGES,
+  changesFrom,
+  checkWeek,
+  weekSolutions,
   type Draft,
   type Harbor,
   type Row,
@@ -178,7 +182,7 @@ describe('Tide Tables rules', () => {
     const level4 = BOARDS[3];
 
     it('is grown-up level 4 with two authored boards selected repeatably by seed', () => {
-      expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
+      expect(LEVELS.grownup?.max).toBeGreaterThanOrEqual(4);
       expect(describeLevel(4)).toMatch(/two harbors/i);
       const seen = new Set(Array.from({ length: 48 }, (_, i) => boardFor(4, new Rng(i + 1))));
       expect(seen).toEqual(new Set(level4));
@@ -237,6 +241,112 @@ describe('Tide Tables rules', () => {
           }
         }
         expect(states).toBe(146);
+      },
+    );
+  });
+  describe("level 5, last week's plan", () => {
+    const level5 = BOARDS[4];
+    const full = drafts.filter((d) => d.every((row) => row !== null));
+    const lastWeekOf = (board: (typeof level5)[number]) => board.lastWeek!;
+
+    it('is grown-up level 5 with two authored boards selected repeatably by seed', () => {
+      expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
+      expect(describeLevel(5)).toMatch(/last week/i);
+      const seen = new Set(Array.from({ length: 48 }, (_, i) => boardFor(5, new Rng(i + 1))));
+      expect(seen).toEqual(new Set(level5));
+      for (const board of level5) {
+        expect(board.lastWeek?.heights).toHaveLength(4);
+        expect(jobsOf(board)).toEqual([0, 1, 2]);
+        expect(board.harbors).toBeUndefined();
+      }
+    });
+
+    it("fits last week's plan to last week's column and fails today's on one job", () => {
+      const [a, b] = level5;
+      for (const board of level5) {
+        const { heights, plan } = lastWeekOf(board);
+        expect(check({ ...board, heights }, plan).kind).toBe('ready');
+      }
+      expect(check(a, lastWeekOf(a).plan)).toEqual({ kind: 'sketch', row: 3 });
+      expect(check(b, lastWeekOf(b).plan)).toEqual({ kind: 'boat', row: 1 });
+    });
+
+    it('matches the 24-draft verdict counts and the fitting plans by jobs changed', () => {
+      const countsFor = (board: (typeof level5)[number]) => {
+        const counts = { sketch: 0, boat: 0, order: 0, two: 0, three: 0 };
+        for (const draft of full) {
+          const v = checkWeek(board, draft).kind;
+          if (v === 'before' || v === 'after') counts.order++;
+          else if (v === 'sketch' || v === 'boat') counts[v]++;
+          else if (v === 'ready') counts.two++;
+          else if (v === 'changes') counts.three++;
+        }
+        return counts;
+      };
+      const [a, b] = level5;
+      expect(countsFor(a)).toEqual({ sketch: 18, boat: 2, order: 1, two: 1, three: 2 });
+      expect(countsFor(b)).toEqual({ sketch: 12, boat: 8, order: 2, two: 1, three: 1 });
+      expect(solutions(a).map((plan) => [plan, changesFrom(lastWeekOf(a).plan, plan)])).toEqual([
+        [[2, 0, 1], 3],
+        [[2, 3, 0], 2],
+        [[2, 3, 1], 3],
+      ]);
+      expect(solutions(b).map((plan) => [plan, changesFrom(lastWeekOf(b).plan, plan)])).toEqual([
+        [[0, 2, 3], 2],
+        [[1, 2, 3], 3],
+      ]);
+      expect(weekSolutions(a)).toEqual([[2, 3, 0]]);
+      expect(weekSolutions(b)).toEqual([[0, 2, 3]]);
+      expect(checkWeek(a, [2, 0, 1])).toEqual({ kind: 'changes', changes: 3 });
+      expect(checkWeek(a, [2, 3, 0]).kind).toBe('ready');
+    });
+
+    it('has a tempting one-job fix that does not fit on each board', () => {
+      const [a, b] = level5;
+      // 5A: the sketch to the free 11:00 is too deep; 5B: the boat to the free 19:30 is too shallow.
+      expect(check(a, [1, 2, 0])).toEqual({ kind: 'sketch', row: 1 });
+      expect(check(b, [0, 3, 2])).toEqual({ kind: 'boat', row: 3 });
+    });
+
+    it('counts changes after moves, lifts and back to last week, never past two on the way to the fix', () => {
+      const [a] = level5;
+      const { plan } = lastWeekOf(a);
+      expect(changesFrom(plan, plan)).toBe(0);
+      const lifted = place(plan, 0, 2); // the sketch takes 15:00 and lifts the boat
+      expect(lifted).toEqual([2, null, 0]);
+      expect(changesFrom(plan, lifted)).toBe(1);
+      const fixed = place(lifted, 1, 3);
+      expect(changesFrom(plan, fixed)).toBe(MAX_CHANGES);
+      // The boat back on last week's row unchanges it and lifts the sketch, which then counts as not yet placed.
+      expect(changesFrom(plan, place(fixed, 1, 2))).toBe(0);
+      expect(changesFrom(plan, place(fixed, 2, 1))).toBe(3);
+    });
+
+    it.each(level5.map((board, i) => ({ board, i })))(
+      'reaches the two-change plan from all 73 drafts on board $i, each hint adding a match, and in two taps from last week',
+      ({ board }) => {
+        const plans = weekSolutions(board);
+        const [target] = plans;
+        const matches = (d: Draft) => target.filter((row, job) => d[job] === row).length;
+        for (const start of drafts) {
+          let current = start;
+          for (let step = 0; step < 3; step++) {
+            const hint = hintFor(plans, current);
+            if (!hint) break;
+            const next = place(current, hint.job, hint.row);
+            expect(matches(next)).toBeGreaterThan(matches(current));
+            current = next;
+          }
+          expect(checkWeek(board, current).kind).toBe('ready');
+          expect(hintFor(plans, current)).toBeNull();
+        }
+        let current: Draft = lastWeekOf(board).plan;
+        let taps = 0;
+        for (let hint = hintFor(plans, current); hint; hint = hintFor(plans, current)) {
+          current = place(current, hint.job, hint.row);
+          taps++;
+        }
+        expect(taps).toBe(2);
       },
     );
   });

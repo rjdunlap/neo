@@ -44,7 +44,7 @@ export async function createFixture(browser, suite) {
     (suite === 'mossypath' && process.env.MOSSY_ONLY === 'upright') ||
     (suite === 'raingarden' && Number(process.env.FROM_LEVEL) >= 5) ||
     (suite === 'bunnypatches' && ['upright', 'par'].includes(process.env.BUNNY_ONLY)) ||
-    (suite === 'sumcrates' && process.env.SUMCRATES_ONLY === 'upright') ||
+    (suite === 'sumcrates' && ['upright', 'little', 'twoways'].includes(process.env.SUMCRATES_ONLY)) ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
     (suite === 'originals' &&
       (process.env.ORIGINALS_ONLY === 'jellysets' ||
@@ -65,7 +65,7 @@ export async function createFixture(browser, suite) {
     (suite === 'memory' && process.env.MEMORY_LEVELS === '10') ||
     (suite === 'crossword' && process.env.FROM_LEVEL === '6') ||
     (suite === 'expansion' && ['storygrow', 'storywatch'].includes(process.env.EXPANSION_ONLY)) ||
-    (suite === 'twotablets' && process.env.TABLETS_LEVELS === '3') ||
+    (suite === 'twotablets' && ['3', '5', '6'].includes(process.env.TABLETS_LEVELS)) ||
     (suite === 'fruitsums' && process.env.FROM_LEVEL === '8') ||
     (suite === 'meadow' && process.env.MEADOW_LEVELS === '8') ||
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||

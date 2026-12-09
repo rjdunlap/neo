@@ -2,8 +2,9 @@
  * Puppet Stage rules: four stick puppets with a device-speech voice each, three voice presets (sleepy, tiny, big),
  * the level plans (pop up; make the named puppet talk, then the one with the tiny or big voice; say the line the asked
  * way), the answer rule, the hint target and the stage layout; levels 4–6 act authored story cards (bob a puppet at a
- * painted place, in card order) for a front row that reacts only to what was shown. Definitions:
- * docs/definitions/puppet-stage.md and docs/definitions/puppet-stage-4-6.md.
+ * painted place, in card order) for a front row that reacts only to what was shown; level 7 adds a voice to pick and a
+ * toy to pretend with. Definitions: docs/definitions/puppet-stage.md, docs/definitions/puppet-stage-4-6.md and
+ * docs/definitions/puppet-stage-7.md.
  */
 import type { Mood } from '../../art/critter';
 import type { VoicePreset } from '../../audio/voice';
@@ -109,7 +110,15 @@ export type Ask =
 export type Place = 'door' | 'tree' | 'pond';
 export const PLACES: readonly Place[] = ['door', 'tree', 'pond'];
 
-/** One story card: this puppet bobs at this place. `voice` sets a way other than the puppet's own (only c3). */
+/** Level 7: the toys in the tray, in this fixed order; any of them can be pretended into any thing. */
+export type Toy = 'spoon' | 'box' | 'sock';
+export const TOYS: readonly Toy[] = ['spoon', 'box', 'sock'];
+/** Level 7: the dotted things on a prop card, which are not there until a toy stands for them. */
+export type Thing = 'horse' | 'hat' | 'pillow';
+/** Level 7: what a card asks for besides the puppet and place: a voice (judged) or a prop (any toy). */
+export type SceneAsk = { kind: 'voice'; way: Way } | { kind: 'prop'; thing: Thing };
+
+/** One story card: this puppet bobs at this place. `voice` sets a way other than the puppet's own (only c3, levels 4–6). */
 export interface Scene {
   puppet: Puppet;
   place: Place;
@@ -117,6 +126,9 @@ export interface Scene {
   line: LineId;
   waited: LineId;
   voice?: Way;
+  /** Level 7 only: the voice or prop this card asks for, and the pet's level 7 reading of it. */
+  ask?: SceneAsk;
+  card7?: LineId;
 }
 /** `cast[0]` waits at the left peek and `places[0]` is painted left. */
 export interface Story {
@@ -163,6 +175,24 @@ export const STORIES: readonly Story[] = [
 /** Duck's answer after Cat's sneaky boo. */
 export const SURPRISED: LineId = 'ps.sc.c3-duck';
 
+/** Level 7's asks (authored): each card has one voice scene, one prop scene and one plain scene; the voices cover all three ways. */
+export const ASKS7: Record<Story['id'], [SceneAsk | null, SceneAsk | null, SceneAsk | null]> = {
+  a: [null, { kind: 'voice', way: 'sleepy' }, { kind: 'prop', thing: 'horse' }],
+  b: [null, { kind: 'prop', thing: 'hat' }, { kind: 'voice', way: 'big' }],
+  c: [{ kind: 'prop', thing: 'pillow' }, null, { kind: 'voice', way: 'tiny' }],
+};
+
+/** A story with level 7's asks: fresh scene objects, so the shared `STORIES` keep level 6's c3 voice. */
+export function withAsks(s: Story): Story {
+  const scenes = s.scenes.map((sc, i) => {
+    const ask = ASKS7[s.id][i];
+    const { voice, ...rest } = sc;
+    void voice;
+    return ask ? { ...rest, ask, card7: `psway.card.${s.id}${i + 1}` as LineId } : { ...rest };
+  }) as Story['scenes'];
+  return { ...s, cast: [s.cast[0], s.cast[1]], places: [s.places[0], s.places[1]], scenes };
+}
+
 /** Left and right swapped, for both the places and the cast. */
 export const mirrored = (s: Story): Story => ({
   ...s,
@@ -183,7 +213,7 @@ export interface Plan {
   secondsToBow: number;
   /** Level 1 at lap: the show bows by itself after this many pops. */
   autoBowAfter: number | null;
-  /** Levels 4–6: the drawn card (already mirrored when `mirror`), and the scenes this level acts (1, 2 or 3). */
+  /** Levels 4–7: the drawn card (already mirrored when `mirror`; level 7's carries its asks), and the scenes acted (1, 2 or 3). */
   story: Story | null;
   mirror: boolean;
   scenes: Scene[];
@@ -194,7 +224,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 5 },
-  school: { min: 4, max: 6 },
+  school: { min: 4, max: 7 },
 };
 export const LEVEL_NAMES: Record<number, string> = {
   1: 'Pop up',
@@ -203,6 +233,7 @@ export const LEVEL_NAMES: Record<number, string> = {
   4: 'One scene',
   5: 'Two scenes',
   6: 'The whole show',
+  7: 'Your way',
 };
 export const ASKS_PER_ROUND = 4;
 
@@ -215,7 +246,9 @@ export function describeLevel(level: number): string {
     return 'Say it like: tap the sleepy, tiny or big bubble to make the puppet say its line that way';
   if (level === 4) return 'One scene: bring the puppet up, walk it to the place on the card and bob it';
   if (level === 5) return 'Two scenes: act two cards in order';
-  return 'The whole show: act three cards for three friends, who react only to what she showed';
+  if (level === 6)
+    return 'The whole show: act three cards for three friends, who react only to what she showed';
+  return 'Your way: act the whole show, picking the voice a card shows and any toy to pretend with';
 }
 
 const pick = <T>(rng: Rng, list: readonly T[]): T => list[rng.int(0, list.length - 1)];
@@ -265,9 +298,10 @@ export function plan(level: number, band: Band, rng: Rng): Plan {
     };
   }
   if (level >= 4) {
-    const at = Math.min(6, level);
+    const at = Math.min(7, level);
     const mirror = rng.chance(0.5);
-    const base = pick(rng, STORIES);
+    const drawn = pick(rng, STORIES);
+    const base = at === 7 ? withAsks(drawn) : drawn;
     const story = mirror ? mirrored(base) : base;
     return {
       level: at,
@@ -280,7 +314,7 @@ export function plan(level: number, band: Band, rng: Rng): Plan {
       autoBowAfter: null,
       story,
       mirror,
-      scenes: story.scenes.slice(0, at - 3),
+      scenes: story.scenes.slice(0, Math.min(3, at - 3)),
     };
   }
   if (level === 2) {
@@ -366,22 +400,38 @@ export function askLine(ask: Ask): LineId {
 
 // ---- story cards (levels 4–6) ----
 
-/** A bob: the tapped puppet and the place it stands at (null when it stands at none). */
+/** A bob: the tapped puppet and the place it stands at (null when it stands at none); level 7 adds the lit bubble and whether the puppet holds a toy. */
 export interface Bob {
   puppet: Puppet;
   place: Place | null;
+  way?: Way | null;
+  holding?: boolean;
 }
 export type Judged =
   | { kind: 'scene'; index: number }
+  | { kind: 'pick'; what: 'voice' | 'prop'; index: number }
+  | { kind: 'way'; index: number; way: Way }
   | { kind: 'early'; index: number }
   | { kind: 'again'; index: number }
   | { kind: 'free' };
 
-/** Scenes tick only in card order, so `done` (how many have ticked) is the whole state. */
+/**
+ * Scenes tick only in card order, so `done` (how many have ticked) is the whole state. A level 7 voice scene ticks only in
+ * its card's way (none picked is `pick`, another is `way`, the one counted miss); a prop scene ticks with any toy held.
+ */
 export function judge(scenes: readonly Scene[], done: number, bob: Bob): Judged {
   if (bob.place === null) return { kind: 'free' };
   const matches = (s: Scene) => s.puppet === bob.puppet && s.place === bob.place;
-  if (done < scenes.length && matches(scenes[done])) return { kind: 'scene', index: done };
+  if (done < scenes.length && matches(scenes[done])) {
+    const ask = scenes[done].ask;
+    if (ask?.kind === 'voice') {
+      const way = bob.way ?? null;
+      if (way === null) return { kind: 'pick', what: 'voice', index: done };
+      if (way !== ask.way) return { kind: 'way', index: done, way };
+    }
+    if (ask?.kind === 'prop' && !bob.holding) return { kind: 'pick', what: 'prop', index: done };
+    return { kind: 'scene', index: done };
+  }
   for (let i = done + 1; i < scenes.length; i++) if (matches(scenes[i])) return { kind: 'early', index: i };
   for (let i = done - 1; i >= 0; i--) if (matches(scenes[i])) return { kind: 'again', index: i };
   return { kind: 'free' };
@@ -393,24 +443,54 @@ export function reactions(scenes: readonly Scene[], done: number): Reaction[] {
   return scenes.map((_, i) => (i < done ? 'clap' : 'puzzled'));
 }
 
-/** What glows: the first unticked scene's puppet and place. */
-export function storyHint(scenes: readonly Scene[], done: number): { puppet: Puppet; place: Place } | null {
+/** What she holds at level 7: the lit bubble, and whether a puppet holds a toy. */
+export interface Held {
+  choice: Way | null;
+  holding: (p: Puppet) => boolean;
+}
+export interface StoryGlow {
+  puppet: Puppet;
+  place: Place;
+  /** Level 7: the asked bubble glows too, when the lit one is not it. */
+  way?: Way;
+  /** Level 7: the toys glow too, when the puppet holds none. */
+  toys?: true;
+}
+
+/** What glows: the first unticked scene's puppet and place, and at level 7 the bubble or toys its card still needs. */
+export function storyHint(scenes: readonly Scene[], done: number, held?: Held): StoryGlow | null {
   const s = scenes[done];
-  return s ? { puppet: s.puppet, place: s.place } : null;
+  if (!s) return null;
+  const out: StoryGlow = { puppet: s.puppet, place: s.place };
+  if (s.ask?.kind === 'voice' && held?.choice !== s.ask.way) out.way = s.ask.way;
+  if (s.ask?.kind === 'prop' && !held?.holding(s.puppet)) out.toys = true;
+  return out;
 }
 
 /** Where a cast puppet is: under the stage at its peek, standing at one of the places, or standing elsewhere. */
 export type Where = 'parked' | Place | null;
 export type StoryMove =
+  | { kind: 'way'; way: Way }
+  | { kind: 'toy'; toy: Toy }
   | { kind: 'raise'; puppet: Puppet; place: Place }
   | { kind: 'walk'; puppet: Puppet; place: Place }
   | { kind: 'bob'; puppet: Puppet }
   | { kind: 'bow' };
 
-/** The ghost finger's next move: bring up or walk the next scene's puppet to its place, then bob it; Bow when all are acted. */
-export function storyMove(scenes: readonly Scene[], done: number, where: (p: Puppet) => Where): StoryMove {
+/**
+ * The ghost finger's next move: at level 7 first the card's bubble or a toy (`TOYS[story index]`, so each card shows a
+ * different one), then bring up or walk the next scene's puppet to its place, then bob it; Bow when all are acted.
+ */
+export function storyMove(
+  scenes: readonly Scene[],
+  done: number,
+  where: (p: Puppet) => Where,
+  held?: Held,
+): StoryMove {
   const s = scenes[done];
   if (!s) return { kind: 'bow' };
+  if (s.ask?.kind === 'voice' && held?.choice !== s.ask.way) return { kind: 'way', way: s.ask.way };
+  if (s.ask?.kind === 'prop' && !held?.holding(s.puppet)) return { kind: 'toy', toy: TOYS[done] };
   const w = where(s.puppet);
   if (w === 'parked') return { kind: 'raise', puppet: s.puppet, place: s.place };
   if (w !== s.place) return { kind: 'walk', puppet: s.puppet, place: s.place };
@@ -481,10 +561,12 @@ export interface Layout {
   places: number[];
   marks: [number, number][];
   snap: number;
-  /** Levels 4–6: the cast's two peeks in the apron (left, right), the marquee cards, and level 6's The end. */
+  /** Levels 4–7: the cast's two peeks in the apron (left, right), the marquee cards, and levels 6–7's The end. */
   peeks: Box[];
   cards: Box[];
   end: Box | null;
+  /** Level 7: the tray's three boxes, left to right (the bubbles or the toys, by the open card); empty otherwise. */
+  tray: Box[];
 }
 
 const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
@@ -548,7 +630,8 @@ export function layout(level: number, view: { w: number; h: number }): Layout {
     snap = 0,
     peeks: Box[] = [],
     cards: Box[] = [],
-    end: Box | null = null;
+    end: Box | null = null,
+    tray: Box[] = [];
   if (story) {
     places = [stand.min + apart / 2, stand.max - apart / 2];
     marks = places.map((p) => [p - apart / 2, p + apart / 2] as [number, number]);
@@ -565,6 +648,18 @@ export function layout(level: number, view: { w: number; h: number }): Layout {
     if (level >= 6) end = box(bow.x - BOW_W - 20, bow.y, BOW_W, BOW_H);
     // The front row sits under the floor between the peeks; upright, below them.
     if (portrait) seats = seats.map((s) => ({ x: s.x, y: floor + PEEK_H + 70 }));
+    if (level >= 7) {
+      if (portrait) {
+        // Upright: a centred row below the front row, above Bow and The end.
+        const y = seats[0].y + 135;
+        tray = [0, 1, 2].map((i) => box(cx + (i - 1) * (BUBBLE + 15), y, BUBBLE, BUBBLE));
+      } else {
+        // Sideways: on Bow's line, ending 20 left of The end (the definition's `h − 20 − 65` is a slip for Bow's centre).
+        const step = BUBBLE + 12;
+        const last = end!.x - BOW_W / 2 - 20 - BUBBLE / 2;
+        tray = [0, 1, 2].map((i) => box(last - (2 - i) * step, bow.y, BUBBLE, BUBBLE));
+      }
+    }
   }
   const bottom = floor + (story ? PEEK_H + 10 : 50);
   return {
@@ -586,6 +681,7 @@ export function layout(level: number, view: { w: number; h: number }): Layout {
     peeks,
     cards,
     end,
+    tray,
   };
 }
 

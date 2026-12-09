@@ -20,6 +20,7 @@ import {
   picnicBlanket,
   placeArt,
   tokenArt,
+  wishBubbleArt,
 } from './art';
 import {
   allocation,
@@ -27,17 +28,21 @@ import {
   countSentence,
   explain,
   fits,
+  INGREDIENT_WORDS,
   ingredientWord,
   jarName,
   makeRound,
   menuPhrase,
   numberWord,
   pantryLayout,
+  placesOf,
+  reasonFor,
   remaining,
   repair,
   sameMenu,
   times,
   timesWord,
+  wishKept,
   type Box,
   type PantryLayout,
   type Picnic,
@@ -47,7 +52,7 @@ import {
 
 /** Quiet seconds before the next useful control glows by itself (once per picnic; shown, it is a hint). */
 const IDLE_GLOW = 8;
-/** Two friends per dish place: the first four at level 1, all six at level 2. */
+/** Two friends per dish place: the first four at levels 1 and 3, all six at level 2. Level 3's wishing friends are two of the first four. */
 const GUESTS: CritterName[] = ['cat', 'duck', 'bear', 'bunny', 'dog', 'pig'];
 const TOKEN = 44;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -62,8 +67,12 @@ class PicnicPantry implements Game {
   readonly round: [Picnic, Picnic];
   /** Which picnic of the round: 0 or 1. */
   at = 0;
-  /** Dish places on the blanket: two at level 1, three at level 2 (docs/definitions/picnic-pantry-batches.md). */
+  /** Dish places on the blanket: two at levels 1 and 3, three at level 2 (docs/definitions/picnic-pantry-batches.md). */
   readonly n: 2 | 3;
+  /** Dish cards: three at levels 1 and 2, four at level 3 (docs/definitions/picnic-pantry-wishes.md). */
+  readonly cardCount: 3 | 4;
+  /** Level 3: a wishing friend was tapped this picnic (the demonstration taps one once, first). */
+  wishHeard = false;
   /** Placed batches in the order she placed them; places fill left to right and close up, so entry `k` is place `k`. */
   selection: number[] = [];
   phase: 'plan' | 'laid' = 'plan';
@@ -78,11 +87,15 @@ class PicnicPantry implements Game {
   readonly hintLabel = 'Show a hint';
 
   readonly jars: Container[] = [];
-  /** The three cards in screen order; `cards[i]` shows dish `picnic.order[i]`. */
+  /** The cards in screen order; `cards[i]` shows dish `picnic.order[i]`. */
   readonly cards: Container[] = [];
   /** The ×2 and ×3 badges on the cards at level 2, in screen order. */
   private readonly badges: ReturnType<typeof badgeArt>[] = [];
   readonly places: Container[] = [];
+  /** Level 3's two wishing friends, each a guest with a thought bubble; a tap speaks the wish. Empty at levels 1 and 2. */
+  readonly wishers: Container[] = [];
+  private readonly wishBubbles: ReturnType<typeof wishBubbleArt>[] = [];
+  private readonly wishCritters: Critter[] = [];
   readonly bell = new Container();
   readonly nextButton = new Container();
   readonly anotherButton = new Container();
@@ -107,9 +120,10 @@ class PicnicPantry implements Game {
   private talk = 0;
 
   constructor(private readonly ctx: GameContext) {
-    this.n = ctx.level >= 2 ? 3 : 2;
     this.round = makeRound(ctx.rng, ctx.level);
-    this.layout = pantryLayout(ctx.view.w, ctx.view.h, !!ctx.view.upright, this.n);
+    this.n = placesOf(this.round[0].case) === 3 ? 3 : 2;
+    this.cardCount = this.round[0].case.dishes.length === 4 ? 4 : 3;
+    this.layout = pantryLayout(ctx.view.w, ctx.view.h, !!ctx.view.upright, this.n, this.cardCount);
     this.shelf.eventMode = 'none';
     this.root.addChild(this.shelf);
     for (let i = 0; i < 2 * this.n; i++) {
@@ -128,12 +142,17 @@ class PicnicPantry implements Game {
       onTap(place, () => this.tapPlace(k));
       this.places.push(place);
     }
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < this.cardCount; i++) {
       const card = new Container();
-      card.hitArea = new Rectangle(-118, -75, 236, 150);
       onTap(card, () => this.tapCard(i));
       this.cards.push(card);
     }
+    if (this.round[0].case.wishes)
+      for (let w = 0; w < 2; w++) {
+        const wisher = new Container();
+        onTap(wisher, () => this.tapWish(w));
+        this.wishers.push(wisher);
+      }
     this.bell.addChild(bellArt());
     this.bell.hitArea = new Circle(0, 0, 75);
     onTap(this.bell, () => this.ring());
@@ -166,8 +185,17 @@ class PicnicPantry implements Game {
     return this.n === 3;
   }
 
+  /** The instruction the pet repeats. */
+  private get instruction() {
+    return this.wishers.length
+      ? 'pantry.wish.instruct'
+      : this.batches
+        ? 'pantry.batch.instruct'
+        : 'pantry.instruct';
+  }
+
   start() {
-    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
+    void this.ctx.instruct(this.instruction);
   }
 
   // --- input ---
@@ -195,6 +223,29 @@ class PicnicPantry implements Game {
     this.bounce(this.jars[j]);
     if (left === 0) void this.ctx.say('pantry.jar-none', { ingredient: jarName(c, j) });
     else void this.ctx.say('pantry.jar', { ingredient: jarName(c, j), n: capital(numberWord(left)) });
+  }
+
+  /** A wishing friend's guest name, as spoken ("Bear"). */
+  private wisherName(w: number) {
+    return capital(GUESTS[this.picnic.wishers![w]]);
+  }
+
+  /** The words of wish `w`: the friend and the wished ingredient. */
+  private wishWords(w: number) {
+    const c = this.picnic.case;
+    return { friend: this.wisherName(w), ingredient: INGREDIENT_WORDS[c.ingredients[c.wishes![w]]][1] };
+  }
+
+  /** A wishing friend says the wish; never a wrong answer, and free while laid too. */
+  private tapWish(w: number) {
+    if (this.finished || this.phase !== 'plan') return;
+    this.idle = 0;
+    this.talk++;
+    this.wishHeard = true;
+    sfx.pop(3 + w * 2);
+    this.bounce(this.wishers[w]);
+    this.wishCritters[w]?.hop(0.5);
+    void this.ctx.say('pantry.wish.friend', this.wishWords(w));
   }
 
   private tapCard(i: number) {
@@ -323,6 +374,22 @@ class PicnicPantry implements Game {
     const due = !this.again && missOnRequest(this.t);
     if (this.again) sfx.tick();
     else sfx.boing();
+    const wish = reasonFor(c, this.selection);
+    if (wish && 'wish' in wish) {
+      // Level 3: a pair that keeps only one wish. The friend's bubble and both dishes bounce; the jars are not the reason.
+      this.bounce(this.wishers[wish.wish]);
+      this.places.forEach((p) => this.bounce(p));
+      if (due) this.showHint(false);
+      const reason = this.ctx.say('pantry.wish.miss', {
+        ...this.wishWords(wish.wish),
+        first: c.dishes[this.selection[0]].name,
+        second: c.dishes[this.selection[1]].name,
+      });
+      void reason.then(() => {
+        if (due && this.ctx.alive && !this.finished && talk === this.talk) this.sayHint();
+      });
+      return;
+    }
     for (const w of whys) {
       this.bounce(this.jars[w.jar]);
       for (const slots of this.slotArt) for (const s of slots) if (s.jar === w.jar) this.bounce(s.node);
@@ -416,8 +483,9 @@ class PicnicPantry implements Game {
     this.selection = [];
     this.laid = [];
     this.idleShown = false;
+    this.wishHeard = false;
     this.build();
-    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
+    void this.ctx.instruct(this.instruction);
   }
 
   // --- help ---
@@ -534,7 +602,7 @@ class PicnicPantry implements Game {
 
   /** A new picnic's jars and cards. */
   private build() {
-    const { case: c, order } = this.picnic;
+    const { case: c } = this.picnic;
     this.jars.forEach((jar, j) => {
       jar.removeChildren().forEach((ch) => ch.destroy({ children: true }));
       const tokens = new Container();
@@ -544,14 +612,34 @@ class PicnicPantry implements Game {
       art.eventMode = 'none';
       jar.addChild(art, tokens);
     });
-    this.cards.forEach((card, i) => {
-      card.removeChildren().forEach((ch) => ch.destroy({ children: true }));
-      const badge = badgeArt();
-      badge.position.set(96, -56);
-      this.badges[i] = badge;
-      card.addChild(cardArt(c, c.dishes[order[i]]), badge);
+    this.drawCards();
+    this.wishers.forEach((wisher, w) => {
+      if (this.wishCritters[w]) this.ctx.untrack(this.wishCritters[w]);
+      wisher.removeChildren().forEach((ch) => ch.destroy({ children: true }));
+      const critter = this.ctx.track(new Critter(CRITTERS[GUESTS[this.picnic.wishers![w]]]));
+      critter.eventMode = 'none';
+      critter.scale.set(0.28);
+      critter.position.set(-28, 62);
+      const bubble = wishBubbleArt(c.ingredients[c.wishes![w]]);
+      bubble.position.set(22, -28);
+      this.wishCritters[w] = critter;
+      this.wishBubbles[w] = bubble;
+      wisher.addChild(critter, bubble);
     });
     this.draw();
+  }
+
+  /** The cards for the current picnic, sized to the layout (level 3's are wider upright and shorter sideways). */
+  private drawCards() {
+    const { case: c, order } = this.picnic;
+    this.cards.forEach((card, i) => {
+      card.removeChildren().forEach((ch) => ch.destroy({ children: true }));
+      const box = this.layout.cards[i];
+      const badge = badgeArt();
+      badge.position.set(box.w / 2 - 22, -box.h / 2 + 19);
+      this.badges[i] = badge;
+      card.addChild(cardArt(c, c.dishes[order[i]], box.w, box.h), badge);
+    });
   }
 
   /** The jars, the blanket's dishes with their tokens and outlines, and which controls show: always the true state. */
@@ -611,14 +699,21 @@ class PicnicPantry implements Game {
     this.nextButton.visible = laid || this.again;
     this.anotherButton.visible = laid && !this.finished;
     if (!laid) for (const f of this.friends) f.visible = false;
+    // Level 3: the wishing friends wait beside the blanket while she plans, a heart on each kept wish; laid, they are on the cushions.
+    this.wishers.forEach((wisher, w) => {
+      wisher.visible = !laid && !this.finished;
+      this.wishBubbles[w]?.setKept(wishKept(c, this.selection, w));
+    });
     this.redrawGlow();
   }
 
   resize(v: View) {
-    const l = (this.layout = pantryLayout(v.w, v.h, !!v.upright, this.n));
+    const l = (this.layout = pantryLayout(v.w, v.h, !!v.upright, this.n, this.cardCount));
     const hit = (node: Container, b: Box) => (node.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h));
     this.jars.forEach((jar, j) => hit(jar, l.jars[j]));
     this.places.forEach((p, k) => hit(p, l.places[k]));
+    this.cards.forEach((card, i) => hit(card, l.cards[i]));
+    this.wishers.forEach((wisher, w) => hit(wisher, l.wishers[w]));
     const at = (node: Container, b: { x: number; y: number }) => node.position.set(b.x, b.y);
     const first = l.jars[0],
       last = l.jars[2];
@@ -633,6 +728,7 @@ class PicnicPantry implements Game {
     this.jars.forEach((jar, j) => at(jar, l.jars[j]));
     this.places.forEach((p, k) => at(p, l.places[k]));
     this.cards.forEach((card, i) => at(card, l.cards[i]));
+    this.wishers.forEach((wisher, w) => at(wisher, l.wishers[w]));
     this.cushions.forEach((cu, i) => at(cu, l.seats[i]));
     this.friends.forEach((f, i) => f.position.set(l.seats[i].x, l.seats[i].y + 6));
     at(this.bell, l.bell);
@@ -652,6 +748,7 @@ class PicnicPantry implements Game {
       ...this.cushions,
       ...this.places,
       ...this.friends,
+      ...this.wishers,
       ...this.jars,
       ...this.cards,
       this.bell,
@@ -660,8 +757,10 @@ class PicnicPantry implements Game {
       this.fx,
       this.glow,
     );
-    if (this.jarTokens.length) this.draw();
-    else this.build();
+    if (this.jarTokens.length) {
+      this.drawCards();
+      this.draw();
+    } else this.build();
   }
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
@@ -672,6 +771,9 @@ class PicnicPantry implements Game {
   autotouch(): TouchIntent | null {
     if (this.finished || this.fx.children.length) return null;
     if (this.phase === 'laid') return { tap: { on: this.nextButton }, pause: 1.6 };
+    // Level 3: hear the first friend's wish once, before any dish.
+    if (this.wishers.length && !this.wishHeard && !this.selection.length && !this.again)
+      return { tap: { on: this.wishers[0] }, pause: 1.6 };
     const step = this.nextStep();
     if (step === 'lay') return { tap: { on: this.bell }, pause: 1.8 };
     if ('add' in step) return { tap: { on: this.cardOf(step.add) }, pause: 1.1 };
@@ -691,7 +793,7 @@ class PicnicPantry implements Game {
 
   destroy() {
     this.finished = true;
-    for (const f of this.friends) this.ctx.untrack(f);
+    for (const f of [...this.friends, ...this.wishCritters]) this.ctx.untrack(f);
     this.root.destroy({ children: true });
   }
 }

@@ -215,6 +215,105 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       assert.deepEqual(await round(), { level: 5, misses: 2, hints: 2 });
       assert.equal(await stickers(), ++expected);
     }
+    if (runs(6)) {
+      // Level 6, Just enough: two wrong crates (trip 1's is one short), then two helped trips that count on.
+      await page.setViewportSize(upright);
+      await page.waitForFunction(() => neo.view.upright);
+      await launch(id, 6, 'Mia', 'school');
+      const ready = (i) =>
+        page.waitForFunction(
+          (i) =>
+            neo.scene.game.tripIndex === i &&
+            neo.scene.game.phase === 'ready' &&
+            neo.scene.game.arrow.visible,
+          i,
+          { timeout: 30000 },
+        );
+      const loadTrip = async (index, oarFor) => {
+        await ready(index);
+        // Nothing moves while she counts.
+        await page.waitForTimeout(900);
+        assert.equal(await page.evaluate(() => neo.scene.game.state.frame), 0);
+        if (index === 0) await screenshot('row-together-load-start');
+        if (index === 2) await screenshot('row-together-load-help');
+        if (index === 1)
+          // Make trip 2's other crate one too many, so the round also shows the too-many correction.
+          await page.evaluate(() => {
+            const g = neo.scene.game;
+            const other = g.trip.goal === 'left' ? 'right' : 'left';
+            g.trip.load[other] = g.trip.load.want - g.trip.load.have + 1;
+            g.crates[other].set(g.trip.load[other]);
+          });
+        await tapArrow();
+        await page.waitForFunction(
+          () => neo.scene.game.phase === 'rowing' && neo.scene.game.gap === 0,
+          null,
+          {
+            timeout: 5000,
+          },
+        );
+        for (const at of [300, 800, 800]) {
+          await page.waitForTimeout(at);
+          await padTap(await page.evaluate(oarFor));
+        }
+        await page.waitForFunction(() => neo.scene.game.phase === 'delivered', null, { timeout: 20000 });
+        const load = await page.evaluate(() => ({ ...neo.scene.game.trip.load }));
+        const channel = await page.evaluate(() => neo.scene.game.state.channel);
+        const got = load.have + load[channel];
+        if (index === 1) {
+          await page.waitForFunction(() => neo.scene.game.slotState.extra > 0, null, { timeout: 8000 });
+          await screenshot('row-together-load-extra');
+        }
+        if (index === 0) {
+          await page.waitForFunction(() => neo.scene.game.slotState.blink, null, { timeout: 8000 });
+          await page.waitForTimeout(700);
+          await screenshot('row-together-load-short');
+        }
+        // The jetty correction always ends with the order filled and nothing extra left over, then the next trip.
+        await page.waitForFunction(
+          (want) => {
+            const { filled, extra, blink } = neo.scene.game.slotState;
+            return filled === want && extra === 0 && !blink;
+          },
+          load.want,
+          { timeout: 20000 },
+        );
+        const score = await page.evaluate(() => ({ ...neo.scene.game.score }));
+        await page.waitForFunction(
+          (i) => neo.scene.game.tripIndex !== i || neo.scene.game.phase === 'done',
+          index,
+          {
+            timeout: 20000,
+          },
+        );
+        return { load, got, score };
+      };
+      const nearOar = () => neo.scene.game.trip.goal;
+      const farOar = () => (neo.scene.game.trip.goal === 'left' ? 'right' : 'left');
+      const results = [];
+      for (let i = 0; i < 2; i++) {
+        const trip = await loadTrip(i, nearOar);
+        assert.notEqual(trip.got, trip.load.want);
+        assert.equal(trip.score.misses, i + 1);
+        results.push(trip.got < trip.load.want ? 'short' : 'extra');
+      }
+      assert.deepEqual(results, ['short', 'extra']);
+      for (let i = 2; i < 4; i++) {
+        await ready(i);
+        assert.equal(
+          await page.evaluate(() => neo.scene.game.glow.visible && neo.scene.game.channel.visible),
+          true,
+        );
+        const trip = await loadTrip(i, farOar);
+        assert.equal(trip.got, trip.load.want);
+        assert.deepEqual([trip.score.misses, trip.score.hints], [2, i - 1]);
+        if (i === 3) assert.ok(trip.load.want > 10);
+      }
+      await finished(id);
+      assert.deepEqual(await round(), { level: 6, misses: 2, hints: 2 });
+      assert.equal(await stickers(), ++expected);
+      log(`Row Together level 6: wrong crates ${results.join(' and ')}, two helped trips past ten`);
+    }
     log(
       'Row Together: free watching, both oars, pet fallback, two misses and two glows, rotation, lily pads with two contacts and two helped trips, follow the picture with two wrong channels and two helped trips, a sticker per level',
     );

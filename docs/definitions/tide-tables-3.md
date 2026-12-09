@@ -26,4 +26,4 @@ Upright: the six rows are 66 units tall at a pitch of 70, the four job cards sit
 
 ## Voice
 
-The new lines use the `tideshells.` prefix (instruction, shell walk card, picnic card, two shell misses, the until-miss and two hints). They use device speech until the Kokoro clips are rendered on the Mac.
+The new lines use the `tideshells.` prefix (instruction, shell walk card, picnic card, two shell misses, the until-miss and two hints). The three slot-free lines (instruction, shell walk card, picnic card) have Kokoro clips since 2026-12-08 ([PR #3006](https://github.com/rjdunlap/neo/pull/3006)); the slotted ones stay on device speech.

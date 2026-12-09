@@ -14,7 +14,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Three levers and notes; on some lamps, a wooden peg joins two levers so they move together.',
+    },
+    {
+      from: 4,
+      text: "Three lamps sit on the shelf. Lamp 1's finding card says which lever sets its light; tap a lamp to bring it to the bench.",
     },
     {
       to: 1,
@@ -32,12 +37,22 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Set the levers and tap Try it. A pegged pair moves together, so one test rules out the free note.',
+    },
+    {
+      from: 4,
+      text: 'Lamps 2 and 3 start with records both notes fit. Set one lever up and the other down and tap Try it to test a lamp.',
     },
     { to: 2, text: 'Mark the note that fits every record, rule out the others, and tap Check.' },
     {
       from: 3,
+      to: 3,
       text: 'Mark what fits. Tap Check if one note fits, or We cannot tell if only the joined pair fits.',
+    },
+    {
+      from: 4,
+      text: 'Tap Not every lamp once a record rules the finding out in a lamp; Every lamp needs a deciding record in lamps 2 and 3.',
     },
   ],
   finish: [
@@ -47,8 +62,22 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Check closes on one fitting note; We cannot tell closes when no setting separates the joined pair.',
     },
+    {
+      from: 4,
+      text: 'The case closes on the answer the records on this bench support.',
+    },
   ],
-  note: 'Tries, repeats and marks are free. A wrong Check shows the record that decides it; Help shows the next step.',
+  note: [
+    {
+      to: 3,
+      text: 'Tries, repeats and marks are free. A wrong Check shows the record that decides it; Help shows the next step.',
+    },
+    {
+      from: 4,
+      text: 'Tries, repeats and moving between lamps are free. A wrong answer shows the record that decides it; Help shows the next step.',
+    },
+  ],
 };

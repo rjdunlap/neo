@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/word-code; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `word-code` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `word-code` · **Land:** Lantern Lake · **Ages:** pre-K–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** deduction, using-evidence, short words, spelling
 
 | Band | Levels, easiest first |
 | --- | --- |
+| pre-K | 5 |
 | school | 1–2 |
 | grown-up | 3–4 |
 
@@ -17,19 +18,21 @@
 | 2 | Four-letter picture words: four pictures, one hidden |
 | 3 | Five-letter words: find the hidden word from the marks |
 | 4 | Six-letter words: a longer hidden word from the marks |
+| 5 | Three pictures: three letters, three pictures, one hidden, every letter said |
 
 <!-- end generated -->
 
-**Starts as:** a hidden picture word. Four pictured words (three letters at level 1, four at level 2) sit in a row and one is hiding; she taps letters from a small tray to try a word and every try comes back marked letter by letter with Secret Code's shapes (a green check in the right spot, a yellow dot elsewhere in the word, a gray cross not in it). The marks are the evidence for the next try.
+**Starts as:** at pre-K (level 5, *Three pictures*), three pictured three-letter words with one hiding: every tray letter she taps is said aloud and a picture tap says and spells its word. At school, a hidden picture word: four pictured words (three letters at level 1, four at level 2) sit in a row and one is hiding; she taps letters from a small tray to try a word and every try comes back marked letter by letter with Secret Code's shapes (a green check in the right spot, a yellow dot elsewhere in the word, a gray cross not in it). The marks are the evidence for the next try.
 
 **Grows into:** level 3 (grown-up), a hidden five-letter word from about 400 everyday answers, tried with any word on a guess list of several thousand, on an on-screen keyboard or a hardware one; a word not on the list is turned down free. Unlimited tries, no daily word, no streak, and the number of tries is never counted, then level 4 (grown-up), a hidden six-letter word from about 290 everyday answers.
 
 ## Design notes
 
-- **Level 4, *Six-letter words* (grown-up, added 2026-11-28):** the same play as level 3 with six letters. The answers (`ANSWERS6` in `words6.ts`, about 290) are everyday words chosen by hand, with no S plurals, names or obscure words. The guess list is every six-letter word of the `word-list` package 4.1.0 (MIT, about 22,000), less words with a strong block-list stem. Rebuild it with `node scripts/word-code-guesses6.mjs <words.txt>`; the script's header says how to fetch the list. The reference solver opens with RETAIN and reaches every answer within five tries. Six tiles step 88 apart (tiles 80 units) so the row clears the hint button upright. The instruction `wordsix.instruct` uses device speech until Kokoro renders it on the Mac.
+- **Level 4, *Six-letter words* (grown-up, added 2026-11-28):** the same play as level 3 with six letters. The answers (`ANSWERS6` in `words6.ts`, about 290) are everyday words chosen by hand, with no S plurals, names or obscure words. The guess list is every six-letter word of the `word-list` package 4.1.0 (MIT, about 22,000), less words with a strong block-list stem. Rebuild it with `node scripts/word-code-guesses6.mjs <words.txt>`; the script's header says how to fetch the list. The reference solver opens with RETAIN and reaches every answer within five tries. Six tiles step 88 apart (tiles 80 units) so the row clears the hint button upright. The instruction `wordsix.instruct` is a rendered Kokoro clip (2026-12-09).
 
 - **The one miss** is ignoring a mark still on screen: a letter the marks ruled out used again, a dot or cross spot used again for the same letter, or a visible check dropped. The try still plays and she gets its marks; it counts one miss (never more than one a try), the boing sounds and a spoken hint names the letter. Tries that have scrolled off cost nothing. After two misses the letters the marks rule out dim and the light bulb glows. The bulb is the hint: one letter of the hidden word in its place (the first spot no try has checked), counted once a press.
 - **School sets** are four distinct words from the level's pool, one hidden, redrawn until the tray holds at most 12 letters and a solver that only tries candidates (the first still allowed) needs at most three tries. A test enumerates every combination, and finds that a candidate-only solver can need four on an unlucky set, which is why the generator redraws rather than the rule promising three for all.
 - **Words** are plain lists in `words.ts`. The answers are hand-chosen everyday five-letter words; the guess list adds the five-letter entries of the system's `/usr/share/dict/web2` (Webster's Second, public domain), regenerated by `node scripts/word-code-guesses.mjs`, less a block list. The definition named the ENABLE list; it was not available offline when this was built, so this is a stand-in, and the list can be swapped without touching the rules. The reference solver (`solverTries`: a recorded opener, then the alphabetically first answer still consistent) reaches every answer within six tries, and a test keeps it so.
 - **Layout** is pure (`layout.ts`) with a per-level test over the landscape view and the upright phone views. School keeps 100-unit targets; the grown-up keyboard is seven columns of 96 × 88 (44.7 CSS pixels at 390 × 844), hung 176 up from the bottom edge on an upright phone so the guide's corner is clear.
 - **Reuse:** the mark badge is `markArt`, moved out of Secret Code's `index.ts` into `secret-code/marks.ts` so both games draw the same check, dot and cross.
+- **Level 5, *Three pictures* (pre-K entry, built 2026-12-08, PR #3021, [definition](../definitions/word-code-pre-k.md)):** three of level 1's picture words, one hidden. A set is kept only when it is *telling* (`tellingSet`): for every hidden word, some wrong picture's try leaves exactly one picture standing, so the marks always say something about another picture; a test enumerates all 120 three-word sets and finds exactly 91 telling, none without a shared letter. Every tray tap says the letter (`wclittle.letter`, uppercase as Crossword's), a picture tap says and spells its word (`wclittle.spell`), and only a crossed-out letter used again counts as a miss (`countedIgnored`); a reused dot spot or a dropped check is free at this level. Pre-K plays level 5 alone; `entryLevels: [5]` lands a saved 5 on school's or grown-up's easiest level. The three pictures centre on the row (`wordLayout` reads `candidates`). The instruction `wclittle.instruct` is a rendered Kokoro clip (2026-12-09); the slotted `wclittle.letter` and `wclittle.spell` stay on device speech.

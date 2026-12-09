@@ -40,6 +40,9 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     );
     await screenshot('dream-cards-two-clues-portrait');
     await tap('g.cards[1].root');
+    // The tick is a RoundButton with a 400 ms tap cooldown, and with speech muted the second look can open well inside
+    // 400 ms of her first tick, so a second tick that soon is (rightly) ignored (bug hunt 2026-12-09: 276 ms, every run).
+    await page.waitForTimeout(450);
     await tap('g.tickBtn');
     await waitPhase('reveal');
     await tap('g.swapBtn');
@@ -126,6 +129,66 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     );
   }
 
+  /**
+   * Level 4 (pre-K): the three pictures are named first and the pet gives under a narrated cloud; she points; Swap: the clues
+   * are read, a second tap on a clue does not give, the tick does, the pet points, and the round finishes with no misses.
+   */
+  async function levelFour() {
+    const waitPhase = (name) =>
+      page.waitForFunction((n) => neo.scene.game.state.phase === n && !neo.scene.game.busy, name, {
+        timeout: 30000,
+      });
+    const tap = (expr) =>
+      page.evaluate((e) => kit.tapOn(new Function('g', `return ${e}`)(neo.scene.game)), expr);
+    await launch('dream-cards', 4, 'Mia', 'prek');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => neo.scene.game.level3), false, 'level 4 is not the build level');
+    await tap('g.seatButtons[0]');
+    await waitPhase('point');
+    await tap('g.cards[0].root');
+    await tap('g.tickBtn');
+    await waitPhase('reveal');
+    await tap('g.swapBtn');
+    await waitPhase('choose');
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.tickBtn.visible),
+      true,
+      'the tick gives at level 4',
+    );
+    assert.equal(await page.evaluate(() => neo.scene.game.tickBtn.alpha), 0.4, 'the tick waits for a choice');
+    const fit = await page.evaluate(async () => {
+      const { fits } = await import('/src/games/dream-cards/logic.ts');
+      const g = neo.scene.game;
+      return g.tokens.findIndex((k) => fits(g.cards[1].picture, k.clue));
+    });
+    await tap('g.cards[1].root');
+    await tap(`g.tokens[${Math.max(fit, 0)}].root`);
+    await page.waitForTimeout(300);
+    await tap(`g.tokens[${Math.max(fit, 0)}].root`);
+    await page.waitForTimeout(300);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.state.phase),
+      'choose',
+      'a second tap does not give',
+    );
+    assert.equal(await page.evaluate(() => neo.scene.game.tickBtn.alpha), 1, 'the tick is ready');
+    await screenshot('dream-cards-little-dreams-portrait');
+    await tap('g.tickBtn');
+    await waitPhase('reveal');
+    await tap('g.finishBtn');
+    await finished('dream-cards');
+    const score = await page.evaluate(() => {
+      const r = kit.store.stats('dream-cards').history.at(-1);
+      return [r.misses, r.hints];
+    });
+    assert.deepEqual(score, [0, 0], 'level 4: no misses and no hints are saved');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Dream Cards 4: names first, pet gives, point, Swap, clues read, tick gives, pet points, finish passed',
+    );
+  }
+
   async function dreamCardsPlay() {
     const waitPhase = (name) =>
       page.waitForFunction((n) => neo.scene.game.state.phase === n && !neo.scene.game.busy, name, {
@@ -171,6 +234,7 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     await page.setViewportSize({ width: 1024, height: 768 });
     await levelTwo();
     await levelThree();
+    await levelFour();
     log(
       'Dream Cards 1: portrait, pet gives, Help, point, reveal, Swap, give a clue, pet points, finish passed',
     );

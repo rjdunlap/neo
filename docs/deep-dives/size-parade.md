@@ -148,6 +148,8 @@ Each has a default the build uses:
 
 11. **Level 18 *Nose to tail*** (built 2026-12-01; defined 2026-11-30, [definition](../definitions/size-parade-dinosaur-lengths.md); new interaction tier: typecheck, units, one scripted play of 18 with one wrong cutout and one hint, one portrait screenshot, `fingerdemo` at 18): the dinosaur length pack from deep time D7, school `order [7, 8, 12, 13, 14, 15, 18]`. Its *Mixed animals* and *Units* reconciliation is in the definition.
 12. **Level 19 *Little claws to long necks*** (**built 2026-12-05, PR #2835**; [definition](../definitions/size-parade-second-dino-pack.md); content pack on a built scene: typecheck, units, `fingerdemo` at 19, two portrait screenshots): a second dinosaur pack on level 18's yard, school `order [7, 8, 12, 13, 14, 15, 18, 19]`.
+13. **Level 20 *A swan in the parade*** (**built 2026-12-07, PR #2880**; [definition](../definitions/size-parade-living-bird.md)): a flying mute swan with Archaeopteryx, Deinonychus and Iguanodon, school `order [… 18, 19, 20]`.
+14. **Level 21 *All in one yard*** (defined and built 2026-12-09, [definition](../definitions/size-parade-mixed-line.md); new levels on an existing interaction: typecheck, units, one `sizeparade` play of 21, `fingerdemo` at 21, two phone screenshots): both dinosaur packs mixed at one 26 m scale, a new four each round, school `order [… 19, 20, 21]`.
 
 Slices 1–10 are built, on the defaults the 2026-10-23 decision kept. Casting her creatures (decision 4) waits for RW05 and is not a slice here.
 

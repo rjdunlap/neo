@@ -1,7 +1,8 @@
 /**
  * Puppet Stage's code-drawn pictures: a stick puppet (a `CRITTERS` critter on a paddle with arms and a stick), the
  * proscenium with its day and night backdrops, a curtain, the tassel, the voice bubbles, Bow and the front row; for the
- * story cards, the painted places, the marquee cards, the peeking puppets and The end.
+ * story cards, the painted places, the marquee cards, the peeking puppets and The end; for level 7, the toys, the dotted
+ * things they stand for and the toy a puppet holds.
  * All colours come from the palette.
  */
 import { Container, Graphics, Rectangle } from 'pixi.js';
@@ -23,6 +24,8 @@ import {
   type Place,
   type Puppet,
   type Scene,
+  type Thing,
+  type Toy,
   type Way,
 } from './logic';
 
@@ -33,6 +36,8 @@ export interface PuppetArt {
   node: Container;
   critter: Critter;
   stick: Graphics;
+  /** Level 7: the toy in its right paw (empty until she gives it one). */
+  hold: Container;
 }
 
 /** A stick puppet; (0, 0) is its feet on the floor line, the stick hangs below into the slot. */
@@ -61,9 +66,12 @@ export function puppetArt(kind: Puppet): PuppetArt {
       .stroke({ width: 3, color: sw.line });
   }
   arms.eventMode = 'none';
-  node.addChild(stick, arms, critter);
+  const hold = new Container();
+  hold.position.set(100, -66);
+  hold.eventMode = 'none';
+  node.addChild(stick, arms, critter, hold);
   node.hitArea = new Rectangle(-PUPPET_W / 2, -PUPPET_H, PUPPET_W, PUPPET_H);
-  return { node, critter, stick };
+  return { node, critter, stick, hold };
 }
 
 /** The painted backdrop, day or night, filling the box between the curtains. */
@@ -345,13 +353,24 @@ export function cardArt(scene: Scene, index: number): CardArt {
   place.position.set(24, 30);
   const face = new Critter(CRITTERS[scene.puppet]);
   face.alive = false;
-  face.setMood(scene.voice === 'tiny' ? 'surprised' : 'sing');
-  face.scale.set(0.2);
+  // Level 7: a voice card shows the face to use (the way's mood and size); levels 4–6 keep the speaking face.
+  const look = scene.ask?.kind === 'voice' ? WAY_LOOK[scene.ask.way] : null;
+  face.setMood(look ? look.mood : scene.voice === 'tiny' ? 'surprised' : 'sing');
+  face.scale.set(0.2 * (look ? Math.min(look.scale, 1.15) : 1));
   face.position.set(-30, 30);
   face.eventMode = 'none';
   const marks = new Graphics();
-  marks.roundRect(-8, -40, 34, 22, 9).fill(0xffffff).stroke({ width: 3, color: ink });
-  marks.moveTo(-2, -20).lineTo(-8, -10).lineTo(6, -19).stroke({ width: 3, color: ink });
+  const extra: Graphics[] = [];
+  if (scene.ask?.kind === 'prop') {
+    // A prop card: the dotted thing that is not there yet, where the speech mark would be.
+    const thing = thingArt(scene.ask.thing);
+    thing.scale.set(0.62);
+    thing.position.set(10, -26);
+    extra.push(thing);
+  } else {
+    marks.roundRect(-8, -40, 34, 22, 9).fill(0xffffff).stroke({ width: 3, color: ink });
+    marks.moveTo(-2, -20).lineTo(-8, -10).lineTo(6, -19).stroke({ width: 3, color: ink });
+  }
   for (let i = 0; i <= index; i++) marks.circle(-CARD_W / 2 + 16 + i * 14, -CARD_H / 2 + 14, 5).fill(ink);
   marks.eventMode = 'none';
   const star = new Graphics()
@@ -359,7 +378,7 @@ export function cardArt(scene: Scene, index: number): CardArt {
     .fill(swatch.yellow.fill)
     .stroke({ width: 3, color: swatch.yellow.line });
   star.visible = false;
-  lift.addChild(g, place, face, marks, star);
+  lift.addChild(g, place, face, marks, ...extra, star);
   node.addChild(lift);
   node.hitArea = new Rectangle(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
   return { node, lift, star };
@@ -407,4 +426,109 @@ export function endArt(): Container {
   c.addChild(g);
   c.hitArea = new Rectangle(-BOW_W / 2, -BOW_H / 2, BOW_W, BOW_H);
   return c;
+}
+
+// ---- level 7: toys and the things they stand for ----
+
+/** A toy drawn about 90 units across, centred on (0, 0): a wooden spoon, a cardboard box or a striped sock. */
+export function toyArt(toy: Toy): Graphics {
+  const g = new Graphics();
+  if (toy === 'spoon') {
+    g.roundRect(-8, -6, 16, 52, 8).fill(wood.fill).stroke({ width: 4, color: wood.line });
+    g.ellipse(0, -24, 20, 26).fill(wood.fill).stroke({ width: 4, color: wood.line });
+    g.ellipse(-4, -28, 9, 13).fill(wood.light);
+  } else if (toy === 'box') {
+    g.rect(-36, -18, 72, 52).fill(wood.light).stroke({ width: 4, color: wood.line });
+    g.moveTo(-36, -18).lineTo(-48, -36).lineTo(-12, -36).lineTo(0, -18).closePath();
+    g.moveTo(36, -18).lineTo(48, -36).lineTo(12, -36).lineTo(0, -18).closePath();
+    g.fill(wood.light).stroke({ width: 4, color: wood.line });
+    g.rect(-6, -18, 12, 52).fill(swatch.yellow.light);
+  } else {
+    g.moveTo(-14, -42)
+      .lineTo(14, -42)
+      .lineTo(14, 14)
+      .quadraticCurveTo(40, 14, 40, 30)
+      .quadraticCurveTo(40, 44, 20, 44)
+      .lineTo(-6, 44)
+      .quadraticCurveTo(-14, 44, -14, 30)
+      .closePath()
+      .fill(swatch.pink.fill)
+      .stroke({ width: 4, color: swatch.pink.line });
+    for (const y of [-30, -14, 2]) g.rect(-12, y, 24, 7).fill(swatch.blue.light);
+  }
+  g.eventMode = 'none';
+  return g;
+}
+
+/** A tray box holding one toy: the box is the touch. */
+export function toyBoxArt(toy: Toy): Container {
+  const c = new Container();
+  const g = new Graphics()
+    .roundRect(-BUBBLE / 2, -BUBBLE / 2, BUBBLE, BUBBLE, 28)
+    .fill(cream)
+    .stroke({ width: 5, color: ink });
+  const t = toyArt(toy);
+  c.addChild(g, t);
+  c.hitArea = new Rectangle(-BUBBLE / 2, -BUBBLE / 2, BUBBLE, BUBBLE);
+  return c;
+}
+
+/** Dots along a closed or open polyline, `gap` apart. */
+function dotted(
+  g: Graphics,
+  pts: readonly (readonly [number, number])[],
+  gap: number,
+  r: number,
+  color: number,
+) {
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1],
+      [x1, y1] = pts[i];
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / gap));
+    for (let k = 0; k < n; k++) g.circle(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n, r);
+  }
+  g.fill(color);
+}
+
+/** A thing that is not there, as a dotted outline about 60 units across centred on (0, 0): a horse, a hat or a pillow. */
+export function thingArt(thing: Thing): Graphics {
+  const g = new Graphics();
+  const pts: [number, number][] =
+    thing === 'horse'
+      ? [
+          [-26, 14],
+          [-26, -4],
+          [14, -4],
+          [22, -22],
+          [32, -18],
+          [24, 2],
+          [24, 14],
+          [16, 14],
+          [16, 4],
+          [-18, 4],
+          [-18, 14],
+          [-26, 14],
+        ]
+      : thing === 'hat'
+        ? [
+            [-30, 12],
+            [30, 12],
+            [18, 4],
+            [18, -18],
+            [-18, -18],
+            [-18, 4],
+            [-30, 12],
+          ]
+        : [
+            [-30, -12],
+            [30, -12],
+            [34, 0],
+            [30, 12],
+            [-30, 12],
+            [-34, 0],
+            [-30, -12],
+          ];
+  dotted(g, pts, 7, 2.6, ink);
+  g.eventMode = 'none';
+  return g;
 }

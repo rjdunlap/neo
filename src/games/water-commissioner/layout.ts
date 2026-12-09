@@ -25,11 +25,17 @@ export interface CommissionerLayout {
   button: number;
   /** Where the channel counter is written. */
   counter: Spot;
+  /**
+   * The low wall between the quarters (the case's `wall`: level 4 and two-spring slopes), as polylines: drawing only, with
+   * a gap wherever a stone or mark sits on its line (a gate for the channel crossing there). Empty without quarters.
+   */
+  wall: Spot[][];
 }
 
 const POINT = 100;
 const BUTTON = 100;
 const TAG = 64;
+/** The grid is at least 6 wide; a case reaching further (level 4's east spring at 6.5) widens it. */
 const GRID_W = 6;
 /** The grown-up band's smallest target. */
 export const MIN_MARK = 64;
@@ -65,6 +71,7 @@ export function commissionerLayout(
 ): CommissionerLayout {
   const upright = !!v.upright;
   const maxY = Math.max(...c.points.map((p) => p.y));
+  const gridW = Math.max(GRID_W, ...c.points.map((p) => p.x));
   let left: number, right: number, top: number, bottom: number;
   let buttons: Spot[];
   let counter: Spot;
@@ -88,11 +95,16 @@ export function commissionerLayout(
   // A tall view does not stretch the slope past about 115 a row: it is centered instead.
   const uy = Math.min(115, (bottom - top) / maxY);
   const y0 = top + (bottom - top - uy * maxY) / 2;
-  const ux = (right - left) / GRID_W;
+  const ux = (right - left) / gridW;
+  const grid = (p: Spot): Spot => ({ x: left + (mirror ? gridW - p.x : p.x) * ux, y: y0 + p.y * uy });
+  // The wall never runs below the lowest row drawn (a slope whose lowest point is above row 9.8 keeps it on screen).
+  const fullWall = (c.wall ?? []).map((p) => grid({ x: p.x, y: Math.min(p.y, maxY + 0.3) }));
   const points = c.points.map((p) => {
-    const at = { x: left + (mirror ? GRID_W - p.x : p.x) * ux, y: y0 + p.y * uy };
+    const at = grid(p);
     // The home corner: a stone that would sit under Home and help moves right, clear of it.
     if (at.x - POINT / 2 < HOME.x && at.y - POINT / 2 < HOME.y) at.x = HOME.x + POINT / 2;
+    // Likewise a stone over the guide's corner, bottom left, moves right (level 4's east house, mirrored, on a short view).
+    if (at.x - POINT / 2 < GUIDE.x && at.y + POINT / 2 > v.h - GUIDE.y) at.x = GUIDE.x + POINT / 2;
     return at;
   });
   const inside = (m: Spot, size: number) =>
@@ -148,5 +160,48 @@ export function commissionerLayout(
       x: (points[a].x + points[b].x) / 2,
       y: (points[a].y + points[b].y) / 2,
     }));
-  return { upright, points, point: POINT, marks, mark, tags, tag: TAG, buttons, button: BUTTON, counter };
+  const wall = clearWall(fullWall, points, POINT, marks, mark);
+  return {
+    upright,
+    points,
+    point: POINT,
+    marks,
+    mark,
+    tags,
+    tag: TAG,
+    buttons,
+    button: BUTTON,
+    counter,
+    wall,
+  };
+}
+
+/**
+ * The drawn wall: the case's wall split into the runs that stay clear of every stone and mark on this view, so a gap
+ * opens where a mark sits on the line (a gate for the channel crossing there). Level 4's wall is one clear run. Runs
+ * are sampled every 2 units; a run shorter than 16 is left out.
+ */
+function clearWall(wall: Spot[], points: Spot[], point: number, marks: Spot[], mark: number): Spot[][] {
+  const clear = (p: Spot) =>
+    points.every((q) => Math.hypot(p.x - q.x, p.y - q.y) >= point / 2 + 6) &&
+    marks.every((m) => Math.hypot(p.x - m.x, p.y - m.y) >= mark / 2 + 6);
+  const runs: Spot[][] = [];
+  let run: Spot[] = [];
+  const close = () => {
+    const len = run.slice(1).reduce((t, p, i) => t + Math.hypot(p.x - run[i].x, p.y - run[i].y), 0);
+    if (len >= 16) runs.push(run);
+    run = [];
+  };
+  for (let k = 0; k < wall.length - 1; k++) {
+    const a = wall[k];
+    const b = wall[k + 1];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+    for (let i = k === 0 ? 0 : 1; i <= steps; i++) {
+      const p = { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps };
+      if (clear(p)) run.push(p);
+      else close();
+    }
+  }
+  close();
+  return runs;
 }
