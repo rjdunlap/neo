@@ -92,4 +92,4 @@ New interaction (a two-part performance and a new card kind): typecheck, unit te
 1. **Actions.** Default: eat, sleep and play, each open to every animal. If a playtest shows *play* reads as another motion (the ball's bounce against the hop), swap it for *wash* (droplets shaken off); the tests do not change.
 2. **Two-part clue order.** Default: motion first, then action. The alternative (both at once) was rejected for preschool because the action would hide the motion.
 3. **Bands.** Default: preschool and pre-K 1–2, both starting at 1. If pre-K playtests find level 1 too easy, a later change can start pre-K at 2.
-4. **Four cards.** Not here: the four-animal round stays its own later definition.
+4. **Four cards.** Not here: the four-animal round is its own page, [level 3, *Four cards*](animal-charades-four.md) (defined 2026-12-09, pre-K only).
