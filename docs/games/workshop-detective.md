@@ -4,17 +4,18 @@
 
 **ID:** `workshop-detective` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** deciding what two records can show, choosing a test that tells two explanations apart, claiming only what the records support
+**Skills:** deciding what two records can show, choosing a test that tells two explanations apart, claiming only what the records support, whether a finding from one lamp holds in every lamp on the bench
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–3 |
+| grown-up | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two notes, one bench lamp: find the test that tells them apart |
 | 2 | Three notes, three levers: one test rules a note out, a second tells the last two apart |
 | 3 | Two levers joined: decide when no test can tell the notes apart |
+| 4 | Three lamps on the bench: does one lamp's finding hold in every lamp? |
 
 <!-- end generated -->
 
