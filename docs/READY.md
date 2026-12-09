@@ -104,7 +104,7 @@ Refilled 2026-12-08 after Define `truth-bridge` level 5 *Either way*: queued `tr
 
 Refilled 2026-12-08 after Define `picnic-pantry` level 3: queued its build, `picnic-pantry` level 3 *Two wishes* (`3129`).
 
-Refilled 2026-12-08 after `puppet-stage` level 7's voice clips, with two routine-eligible lines left: Define `adventure-walk` level 8 *The friend's wish* (`3279`) and, after it, *Off my trail* (`3289`), both from level 7's open decision 2, and Define `drift-cards` a real ocean current (`3299`), from its definition's *What comes next*; each checked against `LEVELS` on `origin/main`, its last commit (none within 72 hours) and the open pull requests.
+Refilled 2026-12-08 after Define `silly-scene` level 4 *Fix it*: queued its build (`silly-scene` level 4 *Fix it*) plus four unclaimed study-backed `Define` lines from the definitions' open proposals (`sum-crates` younger two-fruit opening, `word-code` pre-K opening with spoken letters, `animal-charades` level 2 *An animal with an action*, `dream-cards` pre-K opening), each checked unclaimed against `LEVELS` on `origin/main`, open PRs, branches and recent commits.
 
 ### Project review (2026-11-28)
 

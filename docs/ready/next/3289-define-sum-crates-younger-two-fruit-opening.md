@@ -1,0 +1,1 @@
+**Define `sum-crates` younger two-fruit opening** (docs only; `puzzle-pages` PP5, from [Sum Crates](../../definitions/sum-crates.md) and [its game page](../../games/sum-crates.md)): a pre-K or early-school opening with two-fruit lines, dot counters and small stacks (fruit 1–4).
