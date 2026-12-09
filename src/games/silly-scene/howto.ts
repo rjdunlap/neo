@@ -18,7 +18,12 @@ export const HOW_TO: GameHowTo = {
   ],
   note: [
     {
+      to: 3,
       text: 'The pet repeats the instruction. An empty spot or a find tapped again is free. Each other thing counts once per find. Two misses or Show me highlight an unfound thing.',
+    },
+    {
+      from: 4,
+      text: 'A drop away from the three spots is free. A fine thing, or a silly thing in the wrong spot, counts once. Two misses or Show me light a silly thing and its spot.',
     },
   ],
 };
