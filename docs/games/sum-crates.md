@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/sum-crates; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `sum-crates` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `sum-crates` · **Land:** Lantern Lake · **Ages:** pre-K–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** Partitions of a number: which fruit pairs and triples make a sign, and using a crossing line to decide between them
 
 | Band | Levels, easiest first |
 | --- | --- |
+| pre-K | 5 |
 | school | 1–2 |
 | grown-up | 3–4 |
 
@@ -17,14 +18,17 @@
 | 2 | A longer line: six or seven crates, lines of two or three, fruit 1 to 6 |
 | 3 | Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9 |
 | 4 | The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9 |
+| 5 | Little crates: three or four crates, two in every line, fruit 1 to 4, a dot on the sign for every one |
 
 <!-- end generated -->
 
 **Starts as:** a small stack of wooden crates with a number sign at the start of each row and column: she taps a crate and then a numbered fruit (or drags one in) so every line adds up to its sign with no fruit twice in the same line; the board has exactly one answer, found by using the crossing line to choose between the pairs that make a sign.
 
-**Grows into:** lines of up to three crates and fruit 1 to 6 (level 2), then ten crates in up to a 5×5 stack with lines of up to four and fruit 1 to 9 (level 3, the grown-up band's first level), then *The big stack*: thirteen or fourteen crates in up to a 6×6 stack with lines of up to five (level 4, grown-up). A younger two-fruit opening for pre-K, level 5 *Little crates*, is [defined](../definitions/sum-crates-two-fruit.md) and not built; a par and a "must contain" pencil mark are not defined.
+**Grows into:** lines of up to three crates and fruit 1 to 6 (level 2), then ten crates in up to a 5×5 stack with lines of up to four and fruit 1 to 9 (level 3, the grown-up band's first level), then *The big stack*: thirteen or fourteen crates in up to a 6×6 stack with lines of up to five (level 4, grown-up). Pre-K plays its own opening alone, level 5 *Little crates* ([definition](../definitions/sum-crates-two-fruit.md)): three or four crates in a 2×2 stack, fruit 1 to 4, big signs with a dot for every one that say their number when tapped, and words without row or column; every sign there (3, 4, 6 or 7) has only one pair, so the crossing decides which end each fruit goes in. A pre-K rung between level 5 and level 1 is open; a par and a "must contain" pencil mark are not defined.
 
 ## Design notes
+
+- **Level 5, the little crates (2026-12-08):** the signs are 100-unit badges centred on their line (off-axis, as on the older levels, two big badges would meet in the corner), so they can be tap targets clear of the crates; the older levels keep 50-unit badges and no sign tap. The hint names the pair ("7 is 3 and 4") from `pairOf`. A saved 5 carried into school or grown-up starts at that band's easiest level (`entryLevels`).
 
 Built from [the definition](../definitions/sum-crates.md), levels 1-3, upright from the first slice; level 4 added 2026-11-28 to give grown-ups a second level.
 

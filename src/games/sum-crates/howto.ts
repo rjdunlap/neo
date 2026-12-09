@@ -10,11 +10,18 @@ export const HOW_TO: GameHowTo = {
       text: 'A sign sits at the start of its line: left of a row, above a column. The dots on a fruit show its number.',
     },
     {
+      from: 5,
+      to: 5,
+      text: 'Each sign shows its number with dots. Tap a sign to hear it. Put two different fruit in its line that make that number.',
+    },
+    {
       from: 3,
+      to: 4,
       text: 'A crate where a row and a column cross has to suit both signs.',
     },
     {
       from: 4,
+      to: 4,
       text: 'In the big stack, start where a sign is very small or very large for its length: three crates making 6 can only be 1, 2 and 3.',
     },
     'Hint glows the next crate the rules settle, or a fruit to take back.',
