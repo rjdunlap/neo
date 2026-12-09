@@ -1,6 +1,6 @@
 # Two Tablets, level 5: *A fresh tablet* (seeded cases)
 
-**Built:** level 5 (PR #3039); no further level is queued, read “What a seeded case is” to change the bank.
+**Built:** level 5 (PR #3039); read “What a seeded case is” to change the bank. Level 6, two-step cases played after level 3, is [defined on its own page](two-tablets-two-step.md) (2026-12-09, not built).
 
 **Defined 2026-12-09** (docs only; branch `claude/define-two-tablets-case-bank`), from the *More cases* item in [level 4's Open decisions](two-tablets-4.md#open-decisions) (Next ten line 3409). Levels 1–4 are four authored cases, so a grown-up who plays often meets the same four messages. Level 5 deals a **fresh tablet each round**: a case picked by the round's seed from a **bank** of cases that the rules below build and the rule tests prove case by case, as [Observatory Files level 6](observatory-files.md#level-6-the-new-file-grownup-seeded-cases) does for sky charts. It takes the next free ID **5** (`LEVELS.grownup` becomes `1..5`; no level is renumbered, and no save field or pin changes). The scene, controls, accounting, hints and finish do not change. Nothing new is drawn or spoken: every case uses the pictures, sounds and voice lines that levels 1–4 already have.
 
@@ -60,7 +60,7 @@ Found 2026-12-09 by a scratch enumeration that used `logic.ts`'s own `keys` and 
 
 Today's `readingHint` and `hintTarget` were walked over **every case in all six group orders, unlagged and with each group lagging** (160,080 walks). Every walk finishes. No `dim` or `used` hint ever touches an answer, every glowed card is the answer, and `other` never points at its own group or at a group already read. An unlagged walk takes 7 to 11 presses. As [level 4's page](two-tablets-4.md#hints-show-each-link) notes, lagging walks cannot arise in real play; they are covered anyway.
 
-**Why two-step cases are left out.** Cases where one group waits on one other (level 3's step) would play easier than level 4, which comes before level 5 on the ladder. Also, under today's hint rule, 1,688 of the 18,017 two- or three-step cases with at least two traps loop: two groups that each read one way from the first tablet, share a sign and have no sign known from it point at each other with `other` forever. Adding one condition to the `sharing` choice in `readingHint` (the group pointed at must have a sign known from the first tablet) ends every loop and changes no hint at levels 1–4 for any group, step, set of read groups or set of dimmed cards (checked 2026-12-09). The three-step bank does not need it, so it is recorded under [Later](#later), not required here.
+**Why two-step cases are left out.** Cases where one group waits on one other (level 3's step) would play easier than level 4, which comes before level 5 on the ladder. They are [level 6](two-tablets-two-step.md), defined 2026-12-09, which also corrects this page's first count: today's hint rule loops on 7,147 of the 82,358 two-step cases, one-trap cases included, and the `sharing` condition described there ends every loop and changes no hint at levels 1–5.
 
 ## The seed
 
@@ -107,5 +107,5 @@ A new level on the existing interaction: `npm run typecheck`, the `two-tablets` 
 
 ## Later
 
-- **Two-step cases** (level 3's step) as their own seeded level below level 4, with `order` placing it after level 3. It needs the one-condition `sharing` change described above first.
+- **Two-step cases** (level 3's step): [defined as level 6](two-tablets-two-step.md) (2026-12-09, not built), played after level 3 through `order`, with the one-condition `sharing` change first.
 - **New words.** A fourth word family would need new pictures and voice lines, and its own family row and counts here.
