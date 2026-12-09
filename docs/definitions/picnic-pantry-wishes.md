@@ -125,5 +125,5 @@ Each has a default the build uses; none blocks the build.
 
 1. **Who wishes.** Default: a seeded two of the four guests each picnic. Alternative: the companion always wishes first, if a playtest shows a pet's wish is easier to remember.
 2. **The kept-wish heart.** Default: shown live, like the jars, so nothing is hidden at this level. Alternative: shown only after the bell, if playtests find the hearts turn the puzzle into lighting both up without looking at the jars.
-3. **The unwished-jar pattern.** Default: accepted at this level (see *Known pattern*). Alternative: a later rung lets one dish keep both wishes, so a shortage can fall on a wished jar and a single dish can be the right first pick.
+3. **The unwished-jar pattern.** Default: accepted at this level (see *Known pattern*). The later rung is [level 4, *One dish for both*](picnic-pantry-both.md), defined 2026-12-09: one dish keeps both wishes, so a shortage can fall on a wished jar and a single dish can be the right first pick.
 4. **Upright cards.** Default: two rows of two, 340 × 130, with Next and *Another way?* lowered to y 965. Alternative: one row of four if a playtest finds two rows hard to scan, which needs the card redrawn with the name under the picture so it stays over 10 px.
