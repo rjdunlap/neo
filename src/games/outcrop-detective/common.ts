@@ -85,6 +85,8 @@ export interface Section {
    * hidden rock shows in B between the crossing drift and the cap.
    */
   low?: boolean;
+  /** Level 6: the two rocks stand upright apart and never meet, so neither is drawn cut by the other. */
+  apart?: boolean;
   /** Red rings: two layers (the stack is wrong) or the dark rock's contact with a layer. */
   pulse: Reason | null;
 }
@@ -106,14 +108,16 @@ export function drawSection(g: Graphics, w: number, h: number, look: Look, s: Se
       .stroke({ color: ink, width: 2 });
   });
   const sign = look.side === 'left' ? -1 : 1;
-  const darkX = sign * 0.18 * w;
+  const darkX = sign * (s.apart ? 0.22 : 0.18) * w;
   const darkW = Math.max(34, w * 0.15);
   const topOf = (n: number) => (n === 0 ? floor - lh * 0.45 : floor - n * lh);
   /** The pale rock's centre at a height (layers above the floor): it slants across, crossing the dark rock inside B. */
   // Level 5 crosses lower in B and slants more steeply, so the crossing drift stays small and clear of the cap.
   const crossUp = s.low ? 1.1 : 1.5;
   const paleX = (up: number) =>
-    sign * w * Math.min(0.4, s.low ? 0.18 + 0.32 * (up - crossUp) : -0.2 + 0.253 * up);
+    s.apart
+      ? -sign * 0.22 * w
+      : sign * w * Math.min(0.4, s.low ? 0.18 + 0.32 * (up - crossUp) : -0.2 + 0.253 * up);
   const paleW = darkW * 0.85;
   const drawDark = (n: number, gap: boolean) => {
     const top = topOf(n);
@@ -158,9 +162,9 @@ export function drawSection(g: Graphics, w: number, h: number, look: Look, s: Se
   const rocks: [Rock, number][] = [];
   if (s.dark != null) rocks.push(['X', s.dark]);
   if (s.pale != null) rocks.push(['Y', s.pale]);
-  // The later rock is drawn last, so it runs unbroken through the earlier one.
-  if (rocks.length === 2 && s.later === 'X') rocks.reverse();
-  rocks.forEach(([rock, n], i) => (rock === 'X' ? drawDark : drawPale)(n, i === 1 && !!s.later));
+  // The later rock is drawn last, so it runs unbroken through the earlier one (unless the rocks stand apart).
+  if (rocks.length === 2 && s.later === 'X' && !s.apart) rocks.reverse();
+  rocks.forEach(([rock, n], i) => (rock === 'X' ? drawDark : drawPale)(n, i === 1 && !!s.later && !s.apart));
   const dots = (x: number, y: number) => {
     for (const [dx, dy] of [
       [-0.6, -0.1],

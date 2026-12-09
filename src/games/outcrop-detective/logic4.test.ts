@@ -39,7 +39,7 @@ const histogram = (obs: Obs): number[] => {
 
 describe('level 4: nothing to change, the model', () => {
   it('opens levels 4–5 to grown-up only and uses level4Obs without setting cross on obs', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 6 } });
     expect(describeLevel(4)).toBe(
       'Sand on the cliff, one story fits: say when a hidden place changes nothing',
     );

@@ -60,6 +60,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
           cross: g.s.round.cross,
           hidden: g.s.round.hidden,
           brushed: g.s.brushed.join('+'),
+          looked: g.s.looked.join('+'),
           picked: g.picked,
           looks: g.s.round.looks,
           misses: g.s.misses,
@@ -137,8 +138,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
 
     const before = await stickers();
-    // OUTCROP_LEVELS=5 plays level 5 alone; the default plays levels 1 to 5.
-    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3,4,5').split(',').map(Number);
+    // OUTCROP_LEVELS=6 plays level 6 alone; the default plays levels 1 to 6.
+    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3,4,5,6').split(',').map(Number);
     let landPage;
     let s;
     if (levels.includes(1) || levels.includes(2)) {
@@ -360,6 +361,49 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal(await stickers(), stickers0 + 1);
       log(
         'outcrop detective level 5: two drifts at 390 × 625, wrong Check, hint, wrong Yes, look-low, crossing look, still two stories, brushed card ignored, cap look, three misses one hint, one sticker',
+      );
+    }
+
+    if (levels.includes(6)) {
+      // Level 6 (grown-up): two rocks apart, nothing hidden. A wrong Check, a hint, a fitting ribbon, Play,
+      // wrong Yes (swaps to other story), Not enough to tell, One more look with look-gap (free), No look can tell:
+      // two misses, one hint, one sticker.
+      const stickers0 = await stickers();
+      landPage = await launch(6);
+      s = await state();
+      assert.deepEqual([s.step, s.record, s.ribbon.length], ['order', 'seen', 5]);
+      await screenshot('outcrop-detective-6-portrait');
+      await tap(`${game}.checkButton.node`);
+      assert.deepEqual([(await state()).misses, (await state()).hints], [1, 0]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1);
+      await swapTo('ABXYC');
+      await tap(`${game}.play.node`);
+      await page.waitForFunction(() => neo.scene.game.built === 5 && !neo.scene.game.playing, null, {
+        timeout: 40000,
+      });
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[0].node`); // Yes: a miss, swaps to ABYXC and plays
+      await page.waitForFunction(() => !neo.scene.game.playing, null, { timeout: 40000 });
+      s = await state();
+      assert.deepEqual([s.misses, s.ribbon, s.step], [2, 'ABYXC', 'sure']);
+      await tap(`${game}.answers[1].node`); // Not enough to tell -> decide
+      assert.equal((await state()).step, 'decide');
+      await tap(`${game}.answers[0].node`); // One more look (free) -> look
+      s = await state();
+      assert.deepEqual([s.step, s.misses], ['look', 2]);
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-gap')}].node`);
+      await tap(`${game}.lookButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.lens, s.step, s.looked], [2, true, 'decide', 'look-gap']);
+      await tap(`${game}.cards[0].node`);
+      assert.equal((await state()).lens, false);
+      await tap(`${game}.answers[1].node`); // No look can tell -> closes
+      await done(landPage, { misses: 2, hints: 1, level: 6 });
+      assert.equal(await stickers(), stickers0 + 1);
+      log(
+        'outcrop detective level 6: rocks apart at 390 × 625, wrong Check, hint, wrong Yes, Not enough to tell, One more look with look-gap, No look can tell, two misses one hint, one sticker',
       );
     }
   }

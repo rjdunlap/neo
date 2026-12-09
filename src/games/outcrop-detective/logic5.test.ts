@@ -63,7 +63,7 @@ const TRUTH: Record<Rock, string> = { X: 'ABYXC', Y: 'ABXYC' };
 
 describe('level 5: two sandy places, the model', () => {
   it('opens level 5 to grown-ups only', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 6 } });
     expect(describeLevel(5)).toBe('Sand hides two places: look twice before you are sure');
   });
 

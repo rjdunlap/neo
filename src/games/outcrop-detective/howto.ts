@@ -27,6 +27,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Sand hides two places. After one look, ask again: can you tell yet? Brush off the other drift when two stories still fit.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Two rocks that never meet: nothing is hidden, yet two stories fit. If both stories build the same cliff, say no look can tell.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'The case closes when the story fits and the answer is given.' },
@@ -36,6 +41,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'The case closes when both drifts are brushed off and the one story left is checked.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'The case closes when you say no look can tell.',
     },
   ],
   note: 'The island’s rules: layers laid flat, lower first; nothing flipped; dark rock cuts what was already there. Real cliffs can be bent or broken; this one is not. Swaps, Play and look cards are free; a wrong Check, answer or look is a miss.',

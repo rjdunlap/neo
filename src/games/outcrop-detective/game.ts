@@ -11,6 +11,7 @@ import { outcropLayout, type Box } from './layout';
 import {
   answer,
   check,
+  decide,
   decidingLook,
   laterOf,
   fits,
@@ -28,6 +29,7 @@ import {
   type Card,
   type Contact,
   type Cross,
+  type DecideChoice,
   type Deposit,
   type Event,
   type LookId,
@@ -47,6 +49,7 @@ import {
   previewLine,
   sureWrong5,
   whyLine,
+  words,
   type OutcropLine,
 } from './voice';
 import {
@@ -159,6 +162,12 @@ function drawLensView(
       .stroke({ color: c.line, width: 5 });
     return;
   }
+  if (kind === 'look-gap') {
+    // Level 6: plain A and B running unbroken between the two rocks, with no rock in between.
+    band('B', -r * 0.75, r * 0.75);
+    band('A', 0, r * 0.75);
+    return;
+  }
   if (kind === 'look-top') {
     band('C', -r * 0.1, r * 0.8);
     for (const x of [-0.5, -0.1, 0.35]) g.ellipse(x * r, -r * 0.14, 12, 7).fill(swatch.white.line);
@@ -220,6 +229,7 @@ const LOOK_LABEL: Record<LookId, string> = {
   'look-top': 'Top of C',
   'look-cross': 'Where they cross',
   'look-cap': 'Top of the dark rock',
+  'look-gap': 'Between the rocks',
 };
 const lookLabel = (id: LookId, hidden?: Rock) =>
   id === 'look-cap' && hidden === 'Y' ? 'Top of the pale rock' : LOOK_LABEL[id];
@@ -302,9 +312,15 @@ class Round implements Game {
     this.play.text.text = '▶ Play';
     this.checkButton = button(this.root, () => this.check(), 30);
     this.checkButton.text.text = 'Check';
-    this.answers = (['yes', 'unsure'] as const).map((a) => button(this.root, () => this.answer(a), 26));
-    this.answers[0].text.text = 'Yes, only this story';
-    this.answers[1].text.text = 'Not enough to tell';
+    this.answers = (['yes', 'unsure'] as const).map((a, i) =>
+      button(
+        this.root,
+        () => (this.s.step === 'decide' ? this.decide(i ? 'none' : 'look') : this.answer(a)),
+        26,
+      ),
+    );
+    this.answers[0].text.text = words('outcrop.answer.yes');
+    this.answers[1].text.text = words('outcrop.answer.unsure');
     this.lookCards = [0, 1, 2].map((i) => button(this.root, () => this.pick(this.s.round.looks[i]), 18));
     this.lookButton = button(this.root, () => this.commitLook(), 30);
     this.lookButton.text.text = 'Look';
@@ -329,7 +345,9 @@ class Round implements Game {
               ? 'outcrop3.start'
               : level === 4
                 ? 'outcrop4.start'
-                : 'outcrop5.start',
+                : level === 5
+                  ? 'outcrop5.start'
+                  : 'outcrop6.start',
       ),
     );
   }
@@ -427,7 +445,7 @@ class Round implements Game {
     this.lifted = null;
     this.playing = true;
     const ribbon = this.storyRibbon ?? this.ribbon;
-    const lines = playLines(ribbon);
+    const lines = playLines(ribbon, { apart: this.s.round.level === 6 });
     for (let i = 0; i < ribbon.length; i++) {
       if (!this.ctx.alive || turn !== this.turn) return false;
       this.built = i + 1;
@@ -454,7 +472,8 @@ class Round implements Game {
     if (this.ordering()) {
       const step = hintStep(this.ribbon, obsOf(this.s));
       this.glow = step ? { card: step.card, slot: step.slot } : {};
-    } else if (this.s.step === 'sure') this.glow = { answer: rightAnswer(this.s) };
+    } else if (this.s.step === 'sure' || this.s.step === 'decide')
+      this.glow = { answer: rightAnswer(this.s) };
     else if (this.s.step === 'look')
       this.glow = {
         looks: this.s.round.level === 5 ? sandLooks(this.s) : [decidingLook(this.s.round.level)],
@@ -517,11 +536,13 @@ class Round implements Game {
       this.built = 0;
       this.render();
       const words =
-        level === 5
-          ? sureWrong5(this.s.round.hidden!, this.s.brushed)
-          : level === 3
-            ? 'outcrop3.sure.wrong'
-            : 'outcrop.sure.wrong.2';
+        level === 6
+          ? 'outcrop6.sure.wrong'
+          : level === 5
+            ? sureWrong5(this.s.round.hidden!, this.s.brushed)
+            : level === 3
+              ? 'outcrop3.sure.wrong'
+              : 'outcrop.sure.wrong.2';
       void this.playStory(turn).then((done) => done && this.sayAll([words], turn));
       return;
     }
@@ -537,7 +558,29 @@ class Round implements Game {
     });
   }
 
-  /** Level 5: a drift already brushed off is dimmed and no longer a target. */
+  private decide(choice: DecideChoice) {
+    if (this.busy) return;
+    if (choice === 'look' && this.s.round.level === 6 && this.s.looked.length >= this.s.round.looks.length)
+      return;
+    this.touched();
+    const r = decide(this.s, choice);
+    const e = r.events[0];
+    this.apply(r);
+    if (e.kind === 'decide-none') {
+      sfx.bell(8);
+      this.glow = {};
+      this.render();
+      return void this.close('outcrop6.close');
+    }
+    if (e.kind === 'decide-look') {
+      sfx.pluck(6);
+      this.glow = {};
+      this.picked = null;
+      this.render();
+    }
+  }
+
+  /** Level 5: a drift already brushed off, or level 6: a look already committed, is dimmed and no longer a target. */
   private brushedCard(id: LookId) {
     return (
       this.s.round.level === 5 &&
@@ -546,8 +589,12 @@ class Round implements Game {
     );
   }
 
+  private usedLook(id: LookId) {
+    return this.brushedCard(id) || (this.s.round.level === 6 && this.s.looked.includes(id));
+  }
+
   private pick(id: LookId) {
-    if (this.busy || this.s.step !== 'look' || this.brushedCard(id)) return;
+    if (this.busy || this.s.step !== 'look' || this.usedLook(id)) return;
     this.touched();
     this.picked = id;
     sfx.pluck(6);
@@ -568,6 +615,13 @@ class Round implements Game {
     const e = r.events[0];
     this.apply(r);
     this.openLens(id);
+    if (e.kind === 'look-same') {
+      this.picked = null;
+      this.glow = {};
+      this.render();
+      void this.sayAll([e.look === 'look-gap' ? 'outcrop6.result.look-gap' : 'outcrop6.result.same']);
+      return;
+    }
     if (e.kind === 'look-wrong') {
       sfx.boing();
       this.render();
@@ -667,13 +721,15 @@ class Round implements Game {
       sfx.marimba(5);
       this.render();
       void this.sayAll([
-        this.s.round.level === 5
-          ? hintLine5(e.step, this.s.round.hidden!, this.s.brushed)
-          : this.s.round.level === 4
-            ? hintLine4(e.step, this.s.round.cross!)
-            : this.s.round.level === 3
-              ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
-              : hintLine(e.step, this.s.record, this.s.round.truth),
+        this.s.round.level === 6
+          ? hintLine3(e.step, null)
+          : this.s.round.level === 5
+            ? hintLine5(e.step, this.s.round.hidden!, this.s.brushed)
+            : this.s.round.level === 4
+              ? hintLine4(e.step, this.s.round.cross!)
+              : this.s.round.level === 3
+                ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
+                : hintLine(e.step, this.s.record, this.s.round.truth),
       ]);
       return;
     }
@@ -690,10 +746,13 @@ class Round implements Game {
               ? 'outcrop3.hint.sure'
               : level === 4
                 ? 'outcrop4.hint.sure'
-                : this.s.brushed.length
-                  ? 'outcrop5.hint.sure.2'
-                  : 'outcrop5.hint.sure.1',
+                : level === 5
+                  ? this.s.brushed.length
+                    ? 'outcrop5.hint.sure.2'
+                    : 'outcrop5.hint.sure.1'
+                  : 'outcrop6.hint.sure',
       ]);
+    else if (step === 'decide' || level === 6) void this.sayAll(['outcrop6.hint.decide']);
     else
       void this.sayAll([
         level === 5
@@ -735,6 +794,17 @@ class Round implements Game {
 
   private sectionFor(record: State['record']): Section {
     const { truth, cross, level, hidden } = this.s.round;
+    // Level 6: both rocks cut A and B under C, standing upright apart with no sand.
+    if (level === 6)
+      return {
+        layers: ['A', 'B', 'C'],
+        dark: 2,
+        pale: 2,
+        later: null,
+        apart: true,
+        sand: false,
+        pulse: this.pulse,
+      };
     // Level 5: both rocks cut A and B under C; one drift hides the crossing, the cap hides the hidden rock's top.
     if (level === 5) {
       const crossOff = this.s.brushed.includes('cross');
@@ -786,6 +856,7 @@ class Round implements Game {
       later: both ? p.later! : null,
       sand: false,
       low: this.s.round.level === 5,
+      apart: this.s.round.level === 6,
       pulse: this.built === ribbon.length ? this.pulse : null,
     };
   }
@@ -854,12 +925,24 @@ class Round implements Game {
     frame(this.checkButton, l.check, swatch.teal, true);
 
     const sure = this.s.step === 'sure';
+    const deciding = this.s.step === 'decide';
+    const allLooked = deciding && this.s.looked.length >= this.s.round.looks.length;
     (['yes', 'unsure'] as const).forEach((a, i) => {
       const b = this.answers[i];
-      b.node.visible = sure;
+      b.node.visible = sure || deciding;
+      b.text.text = deciding
+        ? words(i ? 'outcrop6.answer.none' : 'outcrop6.answer.look')
+        : words(i ? 'outcrop.answer.unsure' : 'outcrop.answer.yes');
       place(b, l.answers[i]);
       b.text.style.wordWrapWidth = l.answers[i].w - 20;
-      frame(b, l.answers[i], this.glow.answer === a ? swatch.yellow : swatch.peach, this.glow.answer === a);
+      const dim = deciding && i === 0 && allLooked;
+      frame(
+        b,
+        l.answers[i],
+        this.glow.answer === a ? swatch.yellow : dim ? swatch.white : swatch.peach,
+        this.glow.answer === a,
+      );
+      b.node.alpha = dim ? 0.55 : 1;
     });
 
     const looking = this.s.step === 'look';
@@ -870,7 +953,7 @@ class Round implements Game {
       place(b, box);
       const on = this.picked === id;
       const glow = !!this.glow.looks?.includes(id);
-      const missed = this.s.lookMissed.includes(id) || this.brushedCard(id);
+      const missed = this.s.lookMissed.includes(id) || this.usedLook(id);
       frame(
         b,
         box,
@@ -943,6 +1026,7 @@ class Round implements Game {
       return { tap: { on: this.cards[step.slot].node } };
     }
     if (s.step === 'sure') return { tap: { on: this.answers[rightAnswer(s) === 'yes' ? 0 : 1].node } };
+    if (s.step === 'decide') return { tap: { on: this.answers[1].node } };
     if (s.step === 'look') {
       const want = s.round.level === 5 ? sandLooks(s)[0] : decidingLook(s.round.level);
       if (this.picked !== want)

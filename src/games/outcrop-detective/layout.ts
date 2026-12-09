@@ -83,9 +83,11 @@ export function targets(l: OutcropLayout, step: Step) {
   if (step === 'order' || step === 'again') out.push({ ...l.check, what: 'Check' });
   if (step === 'sure')
     out.push(...l.answers.map((b, i) => ({ ...b, what: i ? 'Not enough to tell' : 'Yes' })));
+  if (step === 'decide')
+    out.push(...l.answers.map((b, i) => ({ ...b, what: i ? 'No look can tell' : 'One more look' })));
   if (step === 'look')
     out.push(...l.looks.map((b, i) => ({ ...b, what: `look card ${i + 1}` })), { ...l.look, what: 'Look' });
   return out;
 }
 
-export const STEPS: readonly Step[] = ['order', 'sure', 'look', 'again'];
+export const STEPS: readonly Step[] = ['order', 'sure', 'decide', 'look', 'again'];
