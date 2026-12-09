@@ -33,7 +33,12 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'Get the drop into the tree and out through its leaves; a tree takes in water through its roots, from the ground, so rain on the hill comes first.',
     },
-    { from: 6, to: 6, text: 'The book button replays the whole trip with the pet telling it.' },
+    { from: 6, to: 7, text: 'The book button replays the whole trip with the pet telling it.' },
+    {
+      from: 7,
+      to: 7,
+      text: 'Send one drop from the cloud onto the leaves and back up, and one through the tree; rain on the leaves stays outside the tree.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'Tap the leaf; it appears after three stops.' },
@@ -50,8 +55,14 @@ export const HOW_TO: GameHowTo = {
       text: 'Once all four pictures are sorted, tap the book to replay or the leaf to finish.',
     },
     { from: 6, to: 6, text: 'Tap the leaf; it appears when the drop leaves the tree as vapour.' },
+    { from: 7, to: 7, text: 'Tap the leaf; it appears when both kinds of trip are home.' },
   ],
   note: [
+    {
+      from: 7,
+      to: 7,
+      text: 'How much rain leaves catch varies a lot between trees and storms, so the game names no amount. Rounds without hints mean she found both ways, not that she can explain them.',
+    },
     {
       from: 5,
       to: 5,

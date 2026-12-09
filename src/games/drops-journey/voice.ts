@@ -69,4 +69,25 @@ export const VOICE = {
   'drop.tree.hint.roots': ["The tree's roots can take in water from the ground."],
   'drop.tree.hint.leaves': ['Leaves let water out into the air as invisible vapour.'],
   'drop.tree.done': ["It went through the tree and out of its leaves! Tap the leaf when you're all done."],
+  // Level 7, Rain on the leaves: under the unrendered `dropleaves.` prefix until its clips are rendered.
+  'dropleaves.instruct': [
+    'Rain can go back to the sky from a tree two ways. Send one drop off the leaves, and one through the tree.',
+  ],
+  'dropleaves.catch': ['On the leaves!'],
+  'dropleaves.catch.why': ['The rain landed on a leaf and stayed on the outside of it.'],
+  'dropleaves.dryoff': ['Dried off the leaf!'],
+  'dropleaves.dryoff.why': [
+    'The sun dried it off the leaf. It went into the air as invisible vapour and never reached the ground.',
+  ],
+  'dropleaves.drip': ['Drip!'],
+  'dropleaves.drip.why': ['It dripped off the leaf and down onto the ground.'],
+  'dropleaves.stay': ['It sits on the leaf for now.'],
+  'dropleaves.hint.catch': ["Rain can land on the tree's leaves."],
+  'dropleaves.hint.dry': ['The sun can dry rain off the leaves, back into the air.'],
+  'dropleaves.hint.drip': ['Rain on the leaves can drip down to the ground.'],
+  'dropleaves.next.through': ['That drop dried off the leaves. Now send one through the tree, up its roots.'],
+  'dropleaves.next.off': ['That drop went through the tree. Now send one that dries off the leaves.'],
+  'dropleaves.done': [
+    "Two ways back to the sky! One dried off the leaves, and one went through the tree. Tap the leaf when you're all done.",
+  ],
 } satisfies Record<string, string[]>;

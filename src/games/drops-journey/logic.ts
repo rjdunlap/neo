@@ -6,7 +6,7 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const PLACES = ['sea', 'cloud', 'river', 'snow', 'ground', 'tree'] as const;
+export const PLACES = ['sea', 'cloud', 'river', 'snow', 'ground', 'tree', 'leaves'] as const;
 export type Place = (typeof PLACES)[number];
 export type Process =
   | 'evaporate'
@@ -18,17 +18,29 @@ export type Process =
   | 'rainsoak'
   | 'snowfall'
   | 'uptake'
-  | 'transpire';
+  | 'transpire'
+  | 'catch'
+  | 'dryoff'
+  | 'drip';
 export type Driver = 'warm' | 'cold' | 'down' | 'plant';
 export type State = 'liquid' | 'ice' | 'cloud';
 
 /** Heights on the picture: up is higher. */
-export const HEIGHT: Record<Place, number> = { cloud: 4, snow: 3, tree: 3, ground: 2, river: 1, sea: 0 };
+export const HEIGHT: Record<Place, number> = {
+  cloud: 4,
+  snow: 3,
+  tree: 3,
+  leaves: 3,
+  ground: 2,
+  river: 1,
+  sea: 0,
+};
 export const STATE: Record<Place, State> = {
   sea: 'liquid',
   river: 'liquid',
   ground: 'liquid',
   tree: 'liquid',
+  leaves: 'liquid',
   snow: 'ice',
   cloud: 'cloud',
 };
@@ -57,12 +69,25 @@ export const MOVES: Record<Place, readonly Move[]> = {
     { to: 'snow', process: 'snowfall', driver: 'cold' },
   ],
   tree: [],
+  leaves: [],
 };
 
 /** Level 6 only: the tree's roots take in ground water and its leaves release invisible vapour to the cloud. */
 export const TREE_MOVES: Partial<Record<Place, readonly Move[]>> = {
   ground: [{ to: 'tree', process: 'uptake', driver: 'plant' }],
   tree: [{ to: 'cloud', process: 'transpire', driver: 'warm' }],
+};
+
+/**
+ * Level 7 only: rain lands on the outside of the tree's leaves (`catch`), where the sun dries it back into the air
+ * (`dryoff`) or it drips to the ground (`drip`). There is no `leaves → tree` move: rain on the leaves never goes inside.
+ */
+export const LEAF_MOVES: Partial<Record<Place, readonly Move[]>> = {
+  cloud: [{ to: 'leaves', process: 'catch', driver: 'down' }],
+  leaves: [
+    { to: 'cloud', process: 'dryoff', driver: 'warm' },
+    { to: 'ground', process: 'drip', driver: 'down' },
+  ],
 };
 
 /** The only unlawful destinations ever offered (level 3): uphill as liquid, wrong in any picture of this land. */
@@ -73,6 +98,7 @@ export const CANT: Record<Place, readonly Place[]> = {
   snow: [],
   cloud: [],
   tree: [],
+  leaves: [],
 };
 
 export type Choice =
@@ -89,7 +115,7 @@ export interface Journey {
   stops: Stop[];
 }
 
-export type Level = 1 | 2 | 3 | 4 | 5 | 6;
+export type Level = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export interface Plan {
   level: Level;
   name: string;
@@ -101,14 +127,15 @@ export const PLANS: readonly Plan[] = [
   { level: 4, name: 'Many routes: two different ways to the same postcard' },
   { level: 5, name: 'Where it waits: sort pictured drops by what happens before sunset' },
   { level: 6, name: 'Through a tree: roots take the drop in, leaves let it out as vapour' },
+  { level: 7, name: 'Rain on the leaves: one drop dries off the leaves, one goes through the tree' },
 ];
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 6 },
+  school: { min: 2, max: 7 },
 };
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(6, Math.round(level))) - 1];
+  return PLANS[Math.max(1, Math.min(7, Math.round(level))) - 1];
 }
 
 /** Level 1 plays among three places only; the snow and the ground are scenery. */
@@ -116,19 +143,21 @@ export const LEVEL1_PLACES: readonly Place[] = ['sea', 'cloud', 'river'];
 /** Levels 2–5 use the five places without the tree. */
 export const LEVEL2_PLACES: readonly Place[] = ['sea', 'cloud', 'river', 'snow', 'ground'];
 
-/** The places in play at a level: level 1 has three, levels 2–5 have five, level 6 adds the tree. */
+/** Level 6 adds the tree. */
+export const LEVEL6_PLACES: readonly Place[] = ['sea', 'cloud', 'river', 'snow', 'ground', 'tree'];
+
+/** The places in play at a level: level 1 has three, levels 2–5 have five, level 6 adds the tree, level 7 its leaves. */
 export function placesFor(level: number): readonly Place[] {
   const l = planFor(level).level;
   if (l === 1) return LEVEL1_PLACES;
-  return l === 6 ? PLACES : LEVEL2_PLACES;
+  return l === 7 ? PLACES : l === 6 ? LEVEL6_PLACES : LEVEL2_PLACES;
 }
 
-/** The moves available from `place` at `level`: level 6 merges `TREE_MOVES` into `MOVES`. */
+/** The moves available from `place` at `level`: level 6 merges `TREE_MOVES` into `MOVES`, level 7 `LEAF_MOVES` too. */
 export function movesAt(place: Place, level: number): readonly Move[] {
-  const base = MOVES[place];
-  if (planFor(level).level !== 6) return base;
-  const extra = TREE_MOVES[place];
-  return extra ? [...base, ...extra] : base;
+  const l = planFor(level).level;
+  if (l < 6) return MOVES[place];
+  return [...MOVES[place], ...(TREE_MOVES[place] ?? []), ...(l === 7 ? (LEAF_MOVES[place] ?? []) : [])];
 }
 
 /** Level 2's postcard requests: (start, goal), each with a shortest route of two or three moves. */
@@ -169,6 +198,7 @@ export function makeRound(level: number, rng: Rng, authored: boolean): Round {
   }
   if (plan.level === 3)
     return { level: 3, start: authored ? 'sea' : rng.pick(['sea', 'river', 'ground'] as const), goal: null };
+  if (plan.level === 7) return { level: 7, start: 'cloud', goal: 'tree' };
   if (plan.level === 6)
     return { level: 6, start: authored ? 'sea' : rng.pick(['sea', 'river', 'snow'] as const), goal: 'tree' };
   const [start, goal] = authored ? PAIRS_4[0] : rng.pick(PAIRS_4);
@@ -186,7 +216,7 @@ export function lawful(level: number, from: Place): Choice[] {
   ];
 }
 
-export function moveTo(from: Place, to: Place, level = 6): Move | undefined {
+export function moveTo(from: Place, to: Place, level = 7): Move | undefined {
   return movesAt(from, level).find((m) => m.to === to);
 }
 
@@ -212,7 +242,7 @@ export function offer(level: number, from: Place, rng: Rng, authored = false): C
 /** The most cards any stop offers at a level (the land keeps one size for the round). */
 export function maxCards(level: number): number {
   const l = planFor(level).level;
-  return l === 2 || l === 6 ? 5 : l === 4 ? 4 : 3;
+  return l === 7 ? 6 : l === 2 || l === 6 ? 5 : l === 4 ? 4 : 3;
 }
 
 export function isLawful(c: Choice): boolean {
@@ -248,6 +278,8 @@ export function canFinish(round: Round, j: Journey, first: readonly Place[] | nu
   if (round.level === 4)
     return first !== null && round.goal !== null && here(j) === round.goal && j.stops.length > 0;
   if (round.level === 6) return j.stops.some((s) => s.via === 'transpire');
+  // Level 7 needs both trips; the scene keeps the first trip's kind and asks `canFinish7`.
+  if (round.level === 7) return false;
   return moves(j) >= 4;
 }
 
@@ -409,4 +441,80 @@ export function hintFor(
 /** The sticker's stop: cloud, snow or river, seeded. */
 export function stickerPlace(seed: number): Place {
   return (['cloud', 'snow', 'river'] as const)[Math.abs(seed) % 3];
+}
+
+// ---- level 7: rain on the leaves ----
+
+/** The two kinds of trip home to the cloud at level 7. */
+export type Kind = 'off' | 'through';
+
+/** The kind of trip a move brings home: drying off the leaves, or out of the tree's leaves after the roots took it in. */
+export function homeKind(process: Process): Kind | null {
+  return process === 'dryoff' ? 'off' : process === 'transpire' ? 'through' : null;
+}
+
+/** True once one trip of each kind is home. */
+export function canFinish7(first: Kind | null, second: Kind | null): boolean {
+  return first !== null && second !== null && first !== second;
+}
+
+const LEAF_PROCESSES: readonly Process[] = ['catch', 'dryoff', 'drip'];
+
+/**
+ * Level 7's lawful moves on the trip in progress: once the first trip is home, the move that would bring this one home
+ * the same way is left out (after an off-the-leaves trip, the leaves' dry-off; after a through-the-tree trip, the
+ * roots' uptake, since inside the tree the only way home is the kind already found). `done` lifts the rule.
+ */
+export function moves7(from: Place, first: Kind | null, done = false): Move[] {
+  return movesAt(from, 7).filter(
+    (m) => done || !first || (first === 'off' ? m.process !== 'dryoff' : m.process !== 'uptake'),
+  );
+}
+
+/** Level 7's cards: every lawful move under `moves7`, then Stay. */
+export function offer7(from: Place, first: Kind | null, done = false): Choice[] {
+  return [...moves7(from, first, done).map((m): Choice => ({ kind: 'move', ...m })), { kind: 'stay' }];
+}
+
+/**
+ * Fewest moves from `(from, first)` until both kinds of trip are home (0 once `done`). A first trip home starts the
+ * next in the cloud, which is where it already is, so the state is just the place and the first kind.
+ */
+export function distance7(from: Place, first: Kind | null, done = false): number {
+  if (done) return 0;
+  const key = (p: Place, k: Kind | null) => `${p}:${k ?? '-'}`;
+  const seen = new Map<string, number>([[key(from, first), 0]]);
+  const queue: [Place, Kind | null][] = [[from, first]];
+  while (queue.length) {
+    const [p, k] = queue.shift()!;
+    const d = seen.get(key(p, k))!;
+    for (const m of moves7(p, k)) {
+      const home = homeKind(m.process);
+      if (home && k && home !== k) return d + 1;
+      const next: Kind | null = k ?? home;
+      if (!seen.has(key(m.to, next))) {
+        seen.set(key(m.to, next), d + 1);
+        queue.push([m.to, next]);
+      }
+    }
+  }
+  return Infinity;
+}
+
+/**
+ * Level 7's hint: the card on a shortest way to both trips home, preferring the leaves' moves on a tie (so before any
+ * trip is home it aims at the nearer kind, off the leaves); `-1` once both are home.
+ */
+export function hint7(from: Place, first: Kind | null, cards: readonly Choice[], done = false): number {
+  if (done) return -1;
+  const d = distance7(from, first);
+  const after = (c: Choice): number => {
+    if (c.kind !== 'move') return Infinity;
+    const home = homeKind(c.process);
+    if (home && first && home !== first) return 0;
+    return distance7(c.to, first ?? home);
+  };
+  const ok = cards.map((c, i) => ({ c, i })).filter(({ c }) => after(c) === d - 1);
+  const leafy = ok.find(({ c }) => c.kind === 'move' && LEAF_PROCESSES.includes(c.process));
+  return (leafy ?? ok[0] ?? { i: cards.findIndex((c) => c.kind === 'move') }).i;
 }
