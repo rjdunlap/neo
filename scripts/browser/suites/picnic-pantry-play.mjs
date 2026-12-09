@@ -465,6 +465,116 @@ export function createSuite({ page, context, log, launch, finished, screenshot }
     log(
       'Picnic Pantry level 3: a wish heard, a missed wish and a short pair (two misses, one hint), Another way?, both picnics and one sticker passed',
     );
+    await bothPlay(state, tapNode);
+  }
+
+  /**
+   * Level 4, One dish for both (its top level): placing the both-wish dish lights both hearts at once; a bell on a pair short on
+   * a wished jar is one miss; Show a hint names the dish to put back (one hint); the bot lays a menu; Another way? lays the
+   * other; the second picnic is played by the bot; one sticker.
+   */
+  async function bothPlay(state, tapNode) {
+    await launch('picnic-pantry', 4);
+    await page.waitForTimeout(400);
+    const before = await page.evaluate(() => kit.store.data.stickers.length);
+    const plan = await page.evaluate(async () => {
+      const { menusThatFit, pairsOf, shortages } = await import('/src/games/picnic-pantry/logic.ts');
+      const g = neo.scene.game;
+      const c = g.picnic.case;
+      const [w0, w1] = c.wishes;
+      const bothDish = c.dishes.findIndex((d) => d.cost[w0] > 0 && d.cost[w1] > 0);
+      const shortPair = pairsOf(c).find(
+        (p) => p.includes(bothDish) && shortages(c, p).some((s) => c.wishes.includes(s.jar)),
+      );
+      const partner = shortPair.find((d) => d !== bothDish);
+      return {
+        menus: menusThatFit(c),
+        bothDish,
+        partner,
+        id: c.id,
+        n: g.n,
+        cards: g.cards.length,
+        wishers: g.wishers.length,
+      };
+    });
+    assert.deepEqual(
+      [plan.n, plan.cards, plan.wishers],
+      [2, 4, 2],
+      'level 4: two places, four cards, two wishing friends',
+    );
+    const hearts = () =>
+      page.evaluate(() => neo.scene.game.wishBubbles.map((b) => b.children[b.children.length - 1].visible));
+
+    // One dish keeps both wishes at once.
+    await tapNode(`g.cardOf(${plan.bothDish})`);
+    assert.deepEqual(await hearts(), [true, true], 'the both-wish dish lights both hearts at once');
+
+    // A partner that leaves a wished jar short: one miss on the bell.
+    await tapNode(`g.cardOf(${plan.partner})`);
+    await tapNode('g.bell');
+    let st = await state();
+    assert.deepEqual(
+      [st.misses, st.hints, st.phase],
+      [1, 0, 'plan'],
+      'a bell on a pair short on a wished jar is one miss',
+    );
+    assert.deepEqual(st.selection, [plan.bothDish, plan.partner], 'the plan stays');
+
+    // Pause-sheet hint: puts back the second dish (one hint), then the bot lays a menu that fits.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    await page.waitForTimeout(300);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints], [1, 1], 'a shown hint is one hint');
+    assert.deepEqual(st.hint, { putBack: plan.partner }, 'the hint puts back the partner');
+
+    await page.evaluate(async () => {
+      const g = neo.scene.game;
+      for (let guard = 0; guard < 6 && g.phase === 'plan'; guard++) {
+        await kit.until(() => !g.fx.children.length);
+        kit.tapOn(g.autotouch().tap.on);
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    });
+    st = await state();
+    assert.deepEqual([st.phase, st.laid, st.misses, st.hints], ['laid', 1, 1, 1], 'a menu that fits is laid');
+
+    // Another way?: the other menu.
+    await tapNode('g.anotherButton');
+    const other = await page.evaluate(async (menus) => {
+      const { sameMenu } = await import('/src/games/picnic-pantry/logic.ts');
+      return menus.find((m) => !sameMenu(m, neo.scene.game.laid[0].menu));
+    }, plan.menus);
+    for (const d of other) await tapNode(`g.cardOf(${d})`);
+    await tapNode('g.bell');
+    st = await state();
+    assert.deepEqual(
+      [st.phase, st.laid, st.misses, st.hints],
+      ['laid', 2, 1, 1],
+      'the other menu is laid too',
+    );
+    await tapNode('g.nextButton');
+    assert.notEqual(await page.evaluate(() => neo.scene.game.picnic.case.id), plan.id, 'a different case');
+
+    await page.evaluate(async () => {
+      const g = neo.scene.game;
+      for (let guard = 0; guard < 12 && !g.finished; guard++) {
+        await kit.until(() => !g.fx.children.length);
+        const intent = g.autotouch();
+        if (!intent?.tap) throw new Error('The demonstration has no next touch');
+        kit.tapOn(intent.tap.on);
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      if (!g.finished) throw new Error('The second picnic did not finish');
+      if (!g.wishHeard) throw new Error('The demonstration did not hear a wish');
+      if (g.t.misses !== 1 || g.t.hints !== 1)
+        throw new Error(`Tally ${g.t.misses}/${g.t.hints}, expected 1/1`);
+    });
+    await finished('picnic-pantry');
+    assert.equal(await page.evaluate(() => kit.store.data.stickers.length), before + 1, 'one sticker');
+    log(
+      'Picnic Pantry level 4: both-wish dish, wished-jar shortage (one miss, one hint), Another way?, both picnics and one sticker passed',
+    );
   }
   return { picnicPantryPlay };
 }

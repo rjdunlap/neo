@@ -5,13 +5,15 @@ import type { BandLevels } from '../../progress/difficulty';
  * Picnic Pantry's rules (docs/definitions/picnic-pantry.md): three dish cards draw on one pantry of three jars, a plan is two
  * different dishes, and every pair the pantry can cover is accepted. Every dish and count is invented puzzle data, not a recipe.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } };
 export const describeLevel = (level: number) =>
-  level >= 3
-    ? 'Two wishes: two friends each wish for a fruit or oats; pick two of four dishes that keep both wishes and fit the pantry (about 9 and up)'
-    : level === 2
-      ? 'Batches for six: make a dish more than once so one pantry covers three dishes (about 9 and up)'
-      : 'Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up)';
+  level >= 4
+    ? "One dish for both: one dish can keep both friends' wishes; pick two of four dishes that keep both wishes and fit the pantry (about 9 and up)"
+    : level === 3
+      ? 'Two wishes: two friends each wish for a fruit or oats; pick two of four dishes that keep both wishes and fit the pantry (about 9 and up)'
+      : level === 2
+        ? 'Batches for six: make a dish more than once so one pantry covers three dishes (about 9 and up)'
+        : 'Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up)';
 
 /** A token kind: eight fruit pictures from `src/art/props.ts` and the game's own oat. */
 export type Ingredient =
@@ -180,8 +182,65 @@ export const WISH_CASES: readonly Case[] = [
   },
 ];
 
+/**
+ * Level 4's four frozen cases (docs/definitions/picnic-pantry-both.md): four dishes, where the first keeps both wishes and
+ * nothing from the unwished jar, and the other three each keep one wish and use the unwished jar. Exactly two disjoint pairs
+ * fit (one with the both-wish dish); the other four each fail for one reason, including shortages on a wished jar.
+ */
+export const BOTH_CASES: readonly Case[] = [
+  {
+    id: 'A',
+    ingredients: ['blueberries', 'oat', 'apple'],
+    pantry: [2, 3, 4],
+    wishes: [0, 2],
+    dishes: [
+      { name: 'Orchard Cups', shape: 'cup', cost: [1, 0, 2] },
+      { name: 'Apple Crisp', shape: 'square', cost: [0, 1, 3] },
+      { name: 'Oat Nests', shape: 'bowl', cost: [0, 2, 1] },
+      { name: 'Berry Rafts', shape: 'boat', cost: [2, 2, 0] },
+    ],
+  },
+  {
+    id: 'B',
+    ingredients: ['pear', 'oat', 'plum'],
+    pantry: [3, 2, 4],
+    wishes: [0, 1],
+    dishes: [
+      { name: 'Pear Pancakes', shape: 'stack', cost: [2, 1, 0] },
+      { name: 'Plum Crumble', shape: 'bowl', cost: [0, 2, 2] },
+      { name: 'Purple Cups', shape: 'cup', cost: [1, 0, 3] },
+      { name: 'Pear Sails', shape: 'boat', cost: [2, 0, 1] },
+    ],
+  },
+  {
+    id: 'C',
+    ingredients: ['orange', 'oat', 'banana'],
+    pantry: [4, 3, 2],
+    wishes: [1, 2],
+    dishes: [
+      { name: 'Banana Bars', shape: 'square', cost: [0, 2, 1] },
+      { name: 'Orange Bake', shape: 'bowl', cost: [1, 2, 0] },
+      { name: 'Tropic Boats', shape: 'boat', cost: [2, 0, 2] },
+      { name: 'Orange Tower', shape: 'stack', cost: [3, 1, 0] },
+    ],
+  },
+  {
+    id: 'D',
+    ingredients: ['strawberry', 'oat', 'lemon'],
+    pantry: [3, 4, 2],
+    wishes: [0, 2],
+    dishes: [
+      { name: 'Sunrise Cups', shape: 'cup', cost: [2, 0, 1] },
+      { name: 'Lemon Squares', shape: 'square', cost: [0, 2, 2] },
+      { name: 'Berry Porridge', shape: 'bowl', cost: [1, 3, 0] },
+      { name: 'Jam Boats', shape: 'boat', cost: [2, 1, 0] },
+    ],
+  },
+];
+
 /** The cases a level draws from. */
-export const casesFor = (level: number) => (level >= 3 ? WISH_CASES : level === 2 ? BATCH_CASES : CASES);
+export const casesFor = (level: number) =>
+  level >= 4 ? BOTH_CASES : level === 3 ? WISH_CASES : level === 2 ? BATCH_CASES : CASES;
 /** The case's dish indexes in table order. */
 export const dishesOf = (c: Case) => c.dishes.map((_, d) => d);
 

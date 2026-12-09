@@ -1,6 +1,6 @@
 # Picnic Pantry, level 4: One dish for both (definition)
 
-**Status:** defined 2026-12-09 (docs only); build queued in [Next ten](../ready/next/).
+**Status:** defined 2026-12-09 ([PR #3066](https://github.com/rjdunlap/neo/pull/3066)); **built 2026-12-09** ([PR #3069](https://github.com/rjdunlap/neo/pull/3069)) as below.
 
 *Game `picnic-pantry` · `school` and `grownup` (`{ 1, 4 }` each) · from [Two wishes](picnic-pantry-wishes.md#open-decisions)' decision 3, its later rung. Levels 1 to 3, their cases, tests and pins stay unchanged; this page names only what level 4 adds or changes, and [the level 3 definition](picnic-pantry-wishes.md) still holds everywhere it is silent.*
 
