@@ -17,6 +17,13 @@ export interface WordPlan {
   letters: number;
   pool: readonly string[];
   name: string;
+  /** How many pictures are shown, one of them hidden (4 when unset). */
+  candidates?: number;
+  /**
+   * Level 5's pre-K round: every tray letter is said aloud, a picture tap spells its word, a set is kept only when the
+   * marks always tell about another picture (`tellingSet`), and only a letter the marks ruled out counts as a miss.
+   */
+  spoken?: boolean;
 }
 
 export const PLANS: Readonly<Record<number, WordPlan>> = {
@@ -44,10 +51,24 @@ export const PLANS: Readonly<Record<number, WordPlan>> = {
     pool: ANSWERS6,
     name: 'Six-letter words: a longer hidden word from the marks',
   },
+  5: {
+    picture: true,
+    letters: 3,
+    pool: POOL3,
+    candidates: 3,
+    spoken: true,
+    name: 'Three pictures: three letters, three pictures, one hidden, every letter said',
+  },
 };
 
-/** School plays the picture words; the grown-up band plays five letters, then six. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 3, max: 4 } };
+/** Pre-K plays level 5 alone; school plays the picture words; the grown-up band plays five letters, then six. */
+export const LEVELS: BandLevels = {
+  prek: { min: 5, max: 5 },
+  school: { min: 1, max: 2 },
+  grownup: { min: 3, max: 4 },
+};
+/** A saved level 5 carried into school or grown-up (a birthday, a pin) starts that band at its easiest level. */
+export const ENTRY_LEVELS = [5] as const;
 export const planFor = (level: number): WordPlan => PLANS[level] ?? PLANS[1];
 export const describeLevel = (level: number): string => planFor(level).name;
 
@@ -127,6 +148,10 @@ export function ignoredMarks(shown: readonly Try[], guess: string): Ignored[] {
   return out.filter((x) => !seen.has(x.kind + x.letter) && !!seen.add(x.kind + x.letter));
 }
 
+/** The ignored marks that count as the try's miss: at level 5 only a letter the marks ruled out; elsewhere every kind. */
+export const countedIgnored = (plan: Pick<WordPlan, 'spoken'>, ignored: readonly Ignored[]): Ignored[] =>
+  plan.spoken ? ignored.filter((i) => i.kind === 'absent') : [...ignored];
+
 /** The latest tries that still fit on screen; a mark that has scrolled away never counts as ignored. */
 export const visibleTries = <T>(history: readonly T[], fit: number): T[] => history.slice(-Math.max(1, fit));
 
@@ -142,12 +167,12 @@ export function hintFor(hidden: string, history: readonly Try[]): { index: numbe
   return { index, letter: hidden[index] };
 }
 
-// ---- School: four pictured candidates and a letter tray ---------------------------------------------------------------
+// ---- School and pre-K: pictured candidates and a letter tray ---------------------------------------------------------------
 
 export interface SchoolSet {
   words: string[];
   hidden: string;
-  /** The distinct letters of the four words, in alphabetical order: the tray. */
+  /** The distinct letters of the words, in alphabetical order: the tray. */
   tray: string[];
 }
 
@@ -169,12 +194,37 @@ export const SCHOOL_TRIES = 3;
 export const goodSet = (words: readonly string[], hidden: string): boolean =>
   trayOf(words).length <= TRAY_MAX && candidateTries(words, hidden) <= SCHOOL_TRIES;
 
-/** A level's four distinct candidates from its own pool, one of them hidden, seeded. Sets that break the tray or tries bound are redrawn. */
+/** Whether a wrong picture's try, with `hidden` hidden, comes back with marks that leave exactly one picture standing. */
+export const tellingTry = (words: readonly string[], hidden: string, wrong: string): boolean => {
+  const history: Try[] = [{ word: wrong, marks: score(hidden, wrong) }];
+  return words.filter((w) => consistent(w, history)).length === 1;
+};
+
+/**
+ * Level 5 keeps a set only when, whichever word hides, some wrong picture's try already rules out another picture too:
+ * then the marks always say something beyond "not this one", and reading them is worth something on every round.
+ */
+export const tellingSet = (words: readonly string[]): boolean =>
+  words.every((hidden) => words.some((w) => w !== hidden && tellingTry(words, hidden, w)));
+
+/** Level 5's fallback: a fixed telling set (a cross on DOG's G also rules out PIG). */
+export const LITTLE_FALLBACK = { words: ['CAT', 'DOG', 'PIG'], hidden: 'CAT' } as const;
+
+/**
+ * A level's distinct candidates (four, or the plan's count) from its own pool, one of them hidden, seeded. Sets that
+ * break the tray or tries bound, or at level 5 the telling rule, are redrawn.
+ */
 export function schoolSet(plan: WordPlan, rng: Rng): SchoolSet {
+  const n = plan.candidates ?? 4;
   for (let attempt = 0; attempt < 200; attempt++) {
-    const words = rng.shuffle([...plan.pool]).slice(0, 4);
+    const words = rng.shuffle([...plan.pool]).slice(0, n);
     const hidden = rng.pick(words);
-    if (goodSet(words, hidden)) return { words, hidden, tray: trayOf(words) };
+    if (goodSet(words, hidden) && (!plan.spoken || tellingSet(words)))
+      return { words, hidden, tray: trayOf(words) };
+  }
+  if (plan.spoken) {
+    const words = [...LITTLE_FALLBACK.words];
+    return { words, hidden: LITTLE_FALLBACK.hidden, tray: trayOf(words) };
   }
   // Deterministic fallback: the pool's first four words in order, whichever is last hidden (always within the bounds the test enumerates).
   const words = plan.pool.slice(0, 4).slice();

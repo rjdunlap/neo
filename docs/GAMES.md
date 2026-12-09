@@ -874,7 +874,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Code
 
-*school–grown-up* · [Word Code](games/word-code.md)
+*pre-K–grown-up* · [Word Code](games/word-code.md)
 
 ### Sum Crates
 

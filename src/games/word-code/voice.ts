@@ -12,6 +12,12 @@ export const VOICE = {
     'Find the hidden six-letter word. Type a word and send it: a check means the right place, a dot means another place, a cross means not in the word.',
   ],
   'wc.word': ['{word}'],
+  // Level 5 (pre-K); its prefix is not rendered to clips yet, so it uses device speech.
+  'wclittle.instruct': [
+    'Which picture is hiding? Tap letters to make a word. A check means right place, a dot means another place, a cross means not in it.',
+  ],
+  'wclittle.letter': ['{letter}'],
+  'wclittle.spell': ['{word}: {letters}.'],
   'wc.readout': ['{text}'],
   'wc.fill': ['Fill every box first, then tap the check.'],
   'wc.notword': ['That is not a word on my list. Try another one!'],

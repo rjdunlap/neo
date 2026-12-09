@@ -44,7 +44,7 @@ const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'back', 'enter'];
  */
 export function wordLayout(
   v: Pick<View, 'w' | 'h' | 'upright'>,
-  plan: Pick<WordPlan, 'picture' | 'letters'>,
+  plan: Pick<WordPlan, 'picture' | 'letters' | 'candidates'>,
 ): WordLayout {
   const upright = !!v.upright;
   const n = plan.letters;
@@ -54,7 +54,8 @@ export function wordLayout(
     const trayPitch = upright ? 108 : 106;
     const cx = upright ? v.w / 2 : 372;
     const picY = upright ? 215 : 190;
-    const pics = [0, 1, 2, 3].map((i) => ({ x: cx + (i - 1.5) * 118, y: picY }));
+    const count = plan.candidates ?? 4;
+    const pics = Array.from({ length: count }, (_, i) => ({ x: cx + (i - (count - 1) / 2) * 118, y: picY }));
     const trayBottom = v.h - 60;
     const trayX = (c: number) => (upright ? v.w / 2 + (c - 1.5) * trayPitch : v.w - 70 - (3 - c) * trayPitch);
     const tray = Array.from({ length: 12 }, (_, i) => ({
