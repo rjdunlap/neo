@@ -72,6 +72,8 @@ export class RoundScope implements Game {
   private at = 0;
   private hint: ScopeHint | null = null;
   private ringRecords = new Set<number>();
+  /** The lamp whose records `ringRecords` points at. */
+  private ringLamp = -1;
   private ringTabs = new Set<number>();
   private ringFinding = false;
   private lit: number | null = null;
@@ -149,6 +151,7 @@ export class RoundScope implements Game {
 
   private clearRings() {
     this.ringRecords.clear();
+    this.ringLamp = -1;
     this.ringTabs.clear();
     this.ringFinding = false;
     this.hint = null;
@@ -227,7 +230,8 @@ export class RoundScope implements Game {
       lines.push('lamp.repeat');
     } else {
       this.lit = result.records.length - 1;
-      if (this.hint?.step === 2) this.clearRings();
+      // A new record changes what the bench shows, so an old explanation's rings go.
+      this.clearRings();
       this.show(
         `Lamp ${this.at + 1}, record ${result.records.length}: ${setupWords(this.bench.pair, setup).toLowerCase()}, ${bright ? 'bright' : 'dim'}.`,
       );
@@ -240,7 +244,8 @@ export class RoundScope implements Game {
   private point(lamp: LampNo, records: number[]) {
     this.bring(lamp - 1);
     this.ringTabs.add(lamp - 1);
-    for (const r of records) this.ringRecords.add(r);
+    this.ringRecords = new Set(records);
+    this.ringLamp = lamp - 1;
   }
 
   private separating(lamp: LampNo) {
@@ -435,7 +440,7 @@ export class RoundScope implements Game {
       b.node.visible = !!rec;
       if (!rec) return;
       place(b, box);
-      const ringed = this.ringRecords.has(i);
+      const ringed = this.ringLamp === this.at && this.ringRecords.has(i);
       const color = ringed ? swatch.coral : this.lit === i ? swatch.teal : swatch.white;
       frame(b, box, color, ringed || this.lit === i);
       const g = b.panel;

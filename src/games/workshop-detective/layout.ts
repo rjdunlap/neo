@@ -154,7 +154,7 @@ export function benchLayoutScope({ w, h, upright }: Pick<View, 'w' | 'h' | 'upri
       lamp: box(cx, 218 + d * 0.25, 180, 170),
       levers: [box(cx - 190, 226 + d * 0.25, 130, 150), box(cx + 190, 226 + d * 0.25, 130, 150)],
       tryIt: box(cx, 364 + d * 0.4, 260, 100),
-      status: { x: cx, y: 432 + d * 0.45, wrap: 720, size: 21 },
+      status: { x: cx, y: 436 + d * 0.45, wrap: 740, size: 18 },
       records: [0, 1, 2, 3].map((i) => box(cx + (i - 1.5) * 172, 498 + d * 0.55, 160, 82)),
       finding: box(cx, 602 + d * 0.75, 640, 96),
       help: box(cx - 266, buttonY, 170, 72 + grow),
