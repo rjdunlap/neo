@@ -227,13 +227,17 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal(sl6.shape, 'knoll');
     assert.equal(sl6.name, `Slope ${sl6.seed} · knoll`);
     assert.equal(sl6.tags > 0, true, 'every knoll slope shows dry-sign tags');
+    // Check for the miss and tap in one step: with separate calls the flow can end between them, and the ghost finger's
+    // next tap (on a channel) clears the pulse being checked (about 1 run in 12, bug hunt 2026-12-09).
     for (let i = 0; i < 60; i++) {
-      s = await state();
-      if (s.misses === 1 && !s.busy) break;
-      await page.evaluate(() => {
-        const intent = neo.scene.game.autotouch();
+      const stop = await page.evaluate(() => {
+        const g = neo.scene.game;
+        if (g.misses === 1 && !g.busy) return true;
+        const intent = g.autotouch();
         if (intent) kit.tapOn(intent.tap.on);
+        return false;
       });
+      if (stop) break;
       await page.waitForTimeout(250);
     }
     s = await state();

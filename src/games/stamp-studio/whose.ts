@@ -14,6 +14,7 @@ import {
   WHOSE_GAP,
   whoseButtonXs,
   whoseDemo,
+  whoseShow,
   whosePick,
   whoseRound,
   whoseState,
@@ -203,9 +204,11 @@ export class WhoseFoot implements Game {
     this.glow(this.choiceGlow.visible ? glowing : null);
   }
   update() {}
-  /** Guided first play points at the bot's next move. */
+  /** Guided first play points at the right maker for the waiting print (never the demo's deliberate wrong first try). */
   showMove(): TouchIntent | null {
-    return this.autotouch();
+    if (this.done || this.busy || !this.waiting) return null;
+    const maker = whoseShow(this.state);
+    return maker ? { tap: { on: this.makers[this.plan.makers.indexOf(maker)] } } : null;
   }
   /** The ghost finger: the right maker for each print, after one wrong maker on the first print. */
   autotouch(): TouchIntent | null {
