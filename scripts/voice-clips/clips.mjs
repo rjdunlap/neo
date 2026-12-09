@@ -106,6 +106,7 @@ export const PREFIXES = [
   'swap-meet',
   'harbor-orders',
   'ww',
+  'wwplaza',
   'says',
   'memory',
   'slice',
