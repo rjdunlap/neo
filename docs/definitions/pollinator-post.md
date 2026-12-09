@@ -1,6 +1,6 @@
 # Pollinator Post, levels 1–3 (definition)
 
-**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). Other later rungs need their own packet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). **Level 5, *Guess first*,** is [defined in its own packet](pollinator-post-5.md) (2026-12-09), not built. Other later rungs need their own packet.
 
 Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
@@ -152,7 +152,7 @@ Each has a default, and the build proceeds on the defaults.
 
 1. **Identity.** Default: a new game, per [overlap](#overlap). The alternative, a Seed Travelers level, is rejected because its one pairing table has no load or flower state; it becomes the fallback only if the build drops those decisions.
 2. **Wrong flower at level 2 is a miss.** Default: yes, once per distinct wrong flower, with the sip still shown so the bee is never refused food. Alternative: free, with the hint only; chosen if a playtest shows a pre-K player treats the key as a puzzle she cannot read.
-3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung; settled 2026-12-08 (with level 4's packet): if built, the prediction is **never a miss** and never counts a hint, whatever she picks.
+3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung; settled 2026-12-08 (with level 4's packet): if built, the prediction is **never a miss** and never counts a hint, whatever she picks. Defined as [level 5, *Guess first*](pollinator-post-5.md) (2026-12-09).
 4. **The later picture.** Default: every round, skippable. Alternative: only on the first round of a session, if it slows repeated play.
 5. **Land.** Default Rainbow Meadow, per [registration](#art-ghost-finger-how-to-card-voice-and-registration).
 
