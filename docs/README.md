@@ -200,6 +200,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Drop's Journey 5](definitions/drops-journey-5.md) | Where it waits: sort four pictured examples by whether the drop leaves its stop by sunset; school, defined |
 | [Pollinator Post 5](definitions/pollinator-post-5.md) | Guess first: a free guess of which bee will help more before level 3's two plan runs, never a miss or a hint; school, defined |
 | [Drop's Journey 6](definitions/drops-journey-6.md) | Through a tree: the drop soaks into the ground, goes up a tree's roots and leaves its leaves as invisible vapour; school, defined |
+| [Drop's Journey 7](definitions/drops-journey-7.md) | Rain on the leaves: one trip's rain dries off the leaves, one goes through the tree, the outside and inside of the tree kept apart; school, defined |
 | [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; built |
 | [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; built |
 | [Drift Cards 6](definitions/drift-cards-wind.md) | Level 6, the wind changes: summer's cards ride, she taps the flag to turn the wind, every sideways current reverses, and she predicts where each card washes up in winter; school, after level 5; built 2026-12-04 |

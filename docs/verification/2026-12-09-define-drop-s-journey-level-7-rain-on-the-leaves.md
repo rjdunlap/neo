@@ -1,0 +1,5 @@
+# 2026-12-09 — Define Drop's Journey level 7, Rain on the leaves (PR #3070)
+
+**Changed:** docs only. New [definition](../definitions/drops-journey-7.md) of school level 7, *Rain on the leaves*: a separate `leaves` place on the tree's crown, rain that lands there dries off into the air or drips to the ground and never enters the tree, and the round needs one trip home off the leaves and one through the tree. Next ten define line 3839 swapped for build line 3819; level 6's open decision, What comes next, the ROADMAP weather-and-water row and the docs map updated.
+**Ran:** source check, opening the USDA Forest Service abstracts of Link, Unsworth and Marks 2004, Gavazzi and others 2016 and Helvey 1964 in full; the USGS precipitation and infiltration pages and the USGS Liu-model abstract in full, and the USGS evapotranspiration page only in part (none mentions an amount of interception; they are not cited for it); an overlap search of GAMES.md, IDEAS.md, ROADMAP.md, the game pages and the weather-and-water study; `node scripts/check-links.mjs`; `git diff --check`.
+**Not run:** code checks (docs only).
