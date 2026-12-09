@@ -77,7 +77,7 @@ describe('the patch model', () => {
     const levels = Object.keys(LEVELS).flatMap((band) =>
       levelsInOrder(rangeFor(LEVELS, band as keyof typeof LEVELS)),
     );
-    expect(levels).toEqual([1, 1, 2, 2, 3, 4]);
+    expect(levels).toEqual([1, 1, 2, 2, 3, 4, 5]);
     for (const level of new Set(levels)) {
       expect(describeLevel(level)).toBeTruthy();
       for (const seed of SEEDS) {
@@ -413,6 +413,142 @@ describe('level 4, none here', () => {
       'pollen.none.miss-flyon',
       'pollen.none.key',
       'pollen.none.done',
+    ])
+      expect(VOICE).toHaveProperty([id]);
+  });
+});
+
+/** Level 4's patches over seeds 0–199, recorded on main before the level 5 change (2026-12-09). */
+const BEFORE_LEVEL_5 = 'bcb15e46';
+
+describe('level 5, guess first', () => {
+  it('names the level and opens it to school only', () => {
+    expect(describeLevel(5)).toBe('Guess first');
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 5 });
+    expect(rangeFor(LEVELS, 'prek').max).toBe(2);
+    expect(rangeFor(LEVELS, 'preschool').max).toBe(1);
+  });
+
+  it('deals exactly as level 3 for every seed, with no heart', () => {
+    for (const seed of SEEDS) {
+      const five = deal(5, seed);
+      const three = deal(3, seed);
+      expect(five.level).toBe(5);
+      expect(five.flowers).toEqual(three.flowers);
+      expect(five.plans).toEqual(three.plans);
+      expect(five.winningPlan).toBe(three.winningPlan);
+      expect(five.flowers.some(({ kind }) => kind === 'heart')).toBe(false);
+    }
+  });
+
+  it('waits for a guess before any plan runs or any bee is chosen', () => {
+    const round = deal(5);
+    expect(round.awaitingGuess).toBe(true);
+    expect(round.startPlan(0)).toBe(false);
+    expect(round.startPlan(1)).toBe(false);
+    expect(round.choose(0)).toBeUndefined();
+    expect(round.choose(1)).toBeUndefined();
+    expect(round.guess(2)).toBe(false);
+    expect(round.guess(1)).toBe(true);
+    expect(round.awaitingGuess).toBe(false);
+    expect(travel(round, 0)).toBeDefined();
+    expect(travel(round, 1)).toBeDefined();
+    expect(round.counts).toEqual({ misses: 0, hints: 0 });
+  });
+
+  it('lets the guess move until a plan starts, fixes it after, and clears it on Start again', () => {
+    const round = deal(5);
+    expect(round.guess(0)).toBe(true);
+    expect(round.guess(1)).toBe(true);
+    expect(round.guessed).toBe(1);
+    expect(round.startPlan(0)).toBe(true);
+    expect(round.guess(0)).toBe(false);
+    expect(round.canGuess).toBe(false);
+    for (const id of round.plans[0]) round.visit(id);
+    round.finishPlan();
+    expect(round.guess(0)).toBe(false);
+    expect(round.guessed).toBe(1);
+    round.reset();
+    expect(round.guessed).toBeUndefined();
+    expect(round.awaitingGuess).toBe(true);
+    expect(round.planHelped).toEqual([undefined, undefined]);
+  });
+
+  it('never counts the guess, moving it or the guess-step hint; the only miss is the bee with fewer marks', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      for (const guess of [0, 1]) {
+        for (const order of [
+          [0, 1],
+          [1, 0],
+        ]) {
+          const round = deal(5, seed);
+          expect(round.hint()).toEqual({ type: 'guess' });
+          expect(round.hint()).toEqual({ type: 'guess' });
+          expect(round.startPlan(0)).toBe(false);
+          round.guess(1 - guess);
+          round.guess(guess);
+          expect(round.counts).toEqual({ misses: 0, hints: 0 });
+          for (const index of order) travel(round, index);
+          expect(round.counts).toEqual({ misses: 0, hints: 0 });
+          const winner = round.winningPlan!;
+          expect(round.choose(1 - winner)).toEqual({ correct: false, showHint: false });
+          expect(round.counts).toEqual({ misses: 1, hints: 0 });
+          expect(round.choose(winner)).toEqual({ correct: true, showHint: false });
+          expect(round.guessAgreed).toBe(guess === winner);
+          expect(round.finish()).toEqual({ misses: 1, hints: 0 });
+        }
+      }
+    }
+  });
+
+  it('reaches a finishing tap within five hint requests from any start, and finishes once', () => {
+    for (const seed of SEEDS) {
+      const round = deal(5, seed);
+      expect(round.hint()).toEqual({ type: 'guess' });
+      round.guess(seed % 2);
+      let requests = 1;
+      for (;;) {
+        const move = round.hint()!;
+        requests++;
+        if (move.type === 'plan') travel(round, move.index);
+        else {
+          expect(move).toEqual({ type: 'compare', index: round.winningPlan });
+          break;
+        }
+      }
+      expect(requests).toBeLessThanOrEqual(5);
+      expect(round.choose(round.winningPlan!)).toEqual({ correct: true, showHint: false });
+      expect(round.finish()).toEqual({ misses: 0, hints: requests - 1 });
+      expect(round.finish()).toBeUndefined();
+      expect(round.hint()).toBeUndefined();
+    }
+  });
+
+  it('reads guessAgreed from the guess and the winning bee without touching the tally', () => {
+    for (const seed of SEEDS.slice(0, 20)) {
+      for (const guess of [0, 1]) {
+        const round = deal(5, seed);
+        expect(round.guessAgreed).toBe(false);
+        round.guess(guess);
+        const before = { ...round.counts };
+        expect(round.guessAgreed).toBe(guess === round.winningPlan);
+        expect(round.counts).toEqual(before);
+      }
+    }
+  });
+
+  it('keeps level 4 dealing exactly as before level 5 existed', () => {
+    const out = SEEDS.map((seed) => deal(4, seed).patches);
+    expect(fingerprint(JSON.stringify(out))).toBe(BEFORE_LEVEL_5);
+  });
+
+  it('has every level 5 line in voice.ts', () => {
+    for (const id of [
+      'pollenguess.ask',
+      'pollenguess.set',
+      'pollenguess.hint',
+      'pollenguess.same',
+      'pollenguess.other',
     ])
       expect(VOICE).toHaveProperty([id]);
   });

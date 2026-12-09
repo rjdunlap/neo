@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 4 },
+  school: { min: 2, max: 5 },
 };
 
 const LEVEL_NAMES = [
@@ -13,12 +13,14 @@ const LEVEL_NAMES = [
   'Which flower can it help?',
   'Two bees, two plans',
   'None here',
+  'Guess first',
 ] as const;
-type Level = 1 | 2 | 3 | 4;
-const levelFor = (level: number): Level => (level === 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1);
+type Level = 1 | 2 | 3 | 4 | 5;
+const levelFor = (level: number): Level =>
+  level === 5 ? 5 : level === 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1;
 export const describeLevel = (level: number) => LEVEL_NAMES[levelFor(level) - 1];
 
-/** The kinds levels 1–3 deal from (and the sticker picks from). */
+/** The kinds levels 1–3 and 5 deal from (and the sticker picks from). */
 export const FLOWER_KINDS = ['star', 'bell', 'cup'] as const;
 /** Level 4 alone adds `heart`, so every patch can hold three flowers of three different kinds without the bee's. */
 export const ALL_KINDS = [...FLOWER_KINDS, 'heart'] as const;
@@ -108,6 +110,8 @@ export type PollinatorHint =
   | { type: 'key'; kind: FlowerKind; id: number }
   | { type: 'plan'; index: PlanIndex }
   | { type: 'compare'; index: PlanIndex }
+  /** Level 5's guess step: both bees glow; free, never counted. */
+  | { type: 'guess' }
   | { type: 'flyon'; kind: FlowerKind };
 
 export class PollinatorRound {
@@ -133,6 +137,8 @@ export class PollinatorRound {
   private readonly flyOnMissed = new Set<number>();
   /** Level 4: the kinds helped this round, one per partner patch, for the later picture. */
   private readonly helpedKinds: FlowerKind[] = [];
+  /** Level 5: the card she guessed would help more, before either run. */
+  private guessedPlan?: PlanIndex;
 
   constructor(level: number, rng: Rng) {
     this.level = levelFor(level);
@@ -151,9 +157,48 @@ export class PollinatorRound {
       [this.dealtSource, this.dealtPartner] = matches.map(({ id }) => id);
       this.currentTrip = visit(EMPTY_TRIP, this.dealt, this.dealt[this.dealtSource]);
     }
-    const deal = this.level === 3 ? dealPlans(this.flowers, [a, b, c], rng) : undefined;
+    const deal = this.comparing ? dealPlans(this.flowers, [a, b, c], rng) : undefined;
     this.plans = deal?.plans ?? [];
     this.winningPlan = deal?.winningPlan;
+  }
+
+  /** Levels 3 and 5: two bees fly two plan cards and she compares their pollen marks (level 5 guesses first). */
+  get comparing(): boolean {
+    return this.level === 3 || this.level === 5;
+  }
+
+  /** Level 5: the card she guessed, if any. */
+  get guessed(): PlanIndex | undefined {
+    return this.guessedPlan;
+  }
+
+  /** Level 5: a guess is still open (made or not) until the first plan starts. */
+  get canGuess(): boolean {
+    return (
+      this.level === 5 &&
+      !this.complete &&
+      !this.accepted &&
+      this.currentPlan === undefined &&
+      !this.recordedTrips[0] &&
+      !this.recordedTrips[1]
+    );
+  }
+
+  /** Level 5: nothing runs until she has guessed. */
+  get awaitingGuess(): boolean {
+    return this.canGuess && this.guessedPlan === undefined;
+  }
+
+  /** Level 5: whether her guess matched the bee that really helped more. Read only by the finish line; never counted. */
+  get guessAgreed(): boolean {
+    return this.guessedPlan !== undefined && this.guessedPlan === this.winningPlan;
+  }
+
+  /** Level 5: guess (or move the guess) before any plan runs. Free whatever she picks. */
+  guess(index: number): boolean {
+    if (!this.canGuess || (index !== 0 && index !== 1)) return false;
+    this.guessedPlan = index;
+    return true;
   }
 
   /** The flowers on screen now. At level 4 that is the current patch (with its source at 0), and after the third patch the round's helped flowers. */
@@ -229,7 +274,7 @@ export class PollinatorRound {
     const flower = this.flowers[id];
     if (!flower || this.complete || this.accepted) return;
     if (this.level === 4 && (id === 0 || this.patchEnded)) return;
-    if (this.level === 3) {
+    if (this.comparing) {
       const plan = this.currentPlan;
       if (plan === undefined || this.plans[plan][this.trip.load.length] !== id) return;
     }
@@ -296,7 +341,8 @@ export class PollinatorRound {
 
   startPlan(index: number): boolean {
     if (
-      this.level !== 3 ||
+      !this.comparing ||
+      this.awaitingGuess ||
       this.complete ||
       this.accepted ||
       this.currentPlan !== undefined ||
@@ -334,6 +380,8 @@ export class PollinatorRound {
 
   hint(): PollinatorHint | undefined {
     if (this.complete || this.accepted || this.ended) return;
+    // Level 5's guess step: any guess is fine, so this help is free.
+    if (this.awaitingGuess) return { type: 'guess' };
     hinted(this.counts);
     if (this.level === 1) {
       const unvisited = this.flowers.find(({ id }) => !this.trip.load.includes(id));
@@ -368,6 +416,7 @@ export class PollinatorRound {
       source === undefined ? EMPTY_TRIP : visit(EMPTY_TRIP, this.flowers, this.flowers[source]);
     this.currentPlan = undefined;
     this.recordedTrips[0] = this.recordedTrips[1] = undefined;
+    this.guessedPlan = undefined;
     this.accepted = false;
   }
 

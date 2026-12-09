@@ -5,7 +5,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { BEE_COLORS, beePicture, head, hive, plant, pod, pollen } from './art';
+import { BEE_COLORS, beePicture, head, hive, plant, pod, pollen, thought } from './art';
 import { CHOOSE, HIVE, KEY, RESTART, TAG, patchLayout } from './layout';
 import { ALL_KINDS, FLOWER_KINDS, PollinatorRound, type FlowerKind } from './logic';
 
@@ -55,6 +55,10 @@ class Round implements Game {
   private flowerHint?: number;
   private planHint?: number;
   private chooseHint?: number;
+  /** Level 5: both bee badges glow during the guess step. */
+  private guessHint = false;
+  /** Level 5: the bee the ghost finger guesses, seeded once. */
+  private readonly demoGuess: 0 | 1;
   private hiveHint = false;
   private flyOnHint = false;
   private away?: { t: number };
@@ -67,9 +71,10 @@ class Round implements Game {
     this.round = new PollinatorRound(ctx.level, ctx.rng);
     this.view = ctx.view;
     this.layout = patchLayout(this.view, this.round.level);
+    this.demoGuess = this.round.level === 5 && ctx.rng.chance(0.5) ? 1 : 0;
     this.flowers = this.round.flowers.map(({ id }) => {
       const flower = new Graphics();
-      if (this.round.level !== 3) onTap(flower, () => this.tapFlower(id));
+      if (!this.round.comparing) onTap(flower, () => this.tapFlower(id));
       return flower;
     });
     this.runs = this.round.plans.map((_, index) => {
@@ -77,6 +82,10 @@ class Round implements Game {
       onTap(run, () => {
         if (this.busy) return;
         this.press(run);
+        if (this.round.awaitingGuess) {
+          void this.ctx.say('pollenguess.hint');
+          return;
+        }
         void this.work(() => this.playPlan(index, true));
       });
       return run;
@@ -84,7 +93,9 @@ class Round implements Game {
     this.cards = this.round.plans.map(() => new Graphics());
     this.choices = this.round.plans.map((_, index) => {
       const choice = new Container();
-      choice.addChild(new Graphics(), beePicture(2.15));
+      const cloud = new Graphics();
+      cloud.eventMode = 'none';
+      choice.addChild(new Graphics(), beePicture(2.15), cloud);
       choice.hitArea = centered(CHOOSE, CHOOSE);
       onTap(choice, () => this.pick(index));
       return choice;
@@ -190,7 +201,9 @@ class Round implements Game {
     } else if (level === 4) {
       const kind = this.round.beeKind;
       if (kind && !this.round.patchEnded) void this.ctx.instruct('pollen.none.ask', { kind });
-    } else if (level === 3) {
+    } else if (this.round.awaitingGuess) {
+      void this.ctx.instruct('pollenguess.ask');
+    } else if (this.round.comparing) {
       void this.ctx.instruct(
         readyToCompare
           ? 'pollen.ask.which'
@@ -211,7 +224,7 @@ class Round implements Game {
   private clearHints() {
     this.flowerHint = this.planHint = this.chooseHint = undefined;
     this.keyHint = undefined;
-    this.hiveHint = this.flyOnHint = false;
+    this.hiveHint = this.flyOnHint = this.guessHint = false;
   }
 
   private reset() {
@@ -393,6 +406,15 @@ class Round implements Game {
 
   private pick(index: number) {
     if (this.busy || this.later) return;
+    if (this.round.canGuess) {
+      if (!this.round.guess(index)) return;
+      this.press(this.choices[index]);
+      sfx.pluck(9, 0.14);
+      this.guessHint = false;
+      this.draw();
+      void this.ctx.instruct('pollenguess.set');
+      return;
+    }
     const result = this.round.choose(index);
     if (!result) return;
     this.press(this.choices[index]);
@@ -407,6 +429,10 @@ class Round implements Game {
     this.rested = this.round.plans[index].at(-1);
     this.draw();
     void this.work(async () => {
+      if (this.round.guessed !== undefined) {
+        await this.ctx.say(this.round.guessAgreed ? 'pollenguess.same' : 'pollenguess.other');
+        if (!this.ctx.alive) return;
+      }
       await this.ctx.say('pollen.done.steady');
       if (this.ctx.alive) await this.showLater();
     });
@@ -440,6 +466,11 @@ class Round implements Game {
         if (!this.ctx.alive) return;
         this.flyOnHint = true;
         this.ask();
+        break;
+      case 'guess':
+        this.guessHint = true;
+        this.draw();
+        await this.ctx.say('pollenguess.hint');
         break;
       case 'plan':
         await this.playPlan(move.index, true);
@@ -511,7 +542,7 @@ class Round implements Game {
       flower.hitArea = centered(flowerRadius * 2, flowerRadius * 2);
       // Level 4's flower 0 is the source next door, shown only on the tag.
       flower.visible = !(level === 4 && i === 0) && i < this.round.flowers.length;
-      flower.eventMode = level === 3 || this.later || !flower.visible ? 'none' : 'static';
+      flower.eventMode = this.round.comparing || this.later || !flower.visible ? 'none' : 'static';
     });
     this.again.position.copyFrom(this.layout.again);
     this.again.visible = !this.later;
@@ -576,6 +607,8 @@ class Round implements Game {
       const run = this.runs[i];
       const choice = this.choices[i];
       const ready = this.round.readyToCompare;
+      // Level 5: the badges are guess buttons until the first run starts; the trails wait, dimmed, for a guess.
+      const guessing = this.round.canGuess;
       const marks = this.round.planHelped[i];
       card.position.copyFrom(cards[i]);
       card.visible = !this.later;
@@ -588,6 +621,7 @@ class Round implements Game {
         ? centered(runWidth, cardHeight - 12)
         : new Rectangle(68 - cardWidth / 2, -cardHeight / 2, cardWidth, cardHeight);
       run.visible = card.visible;
+      run.alpha = this.round.awaitingGuess ? 0.5 : 1;
       run.clear();
       const step = runWidth / 4;
       // The trail is the replay target; the separate bee button is the answer.
@@ -612,12 +646,18 @@ class Round implements Game {
       choice.position.set(card.x + cardWidth / 2 - 67, card.y);
       // Keep the two bees visible as card identities before their answer controls appear.
       choice.visible = card.visible;
-      choice.eventMode = ready && card.visible ? 'static' : 'none';
+      choice.eventMode = (ready || guessing) && card.visible ? 'static' : 'none';
       const badge = choice.children[0] as Graphics;
       badge.clear();
       if (ready) panel(badge, CHOOSE, CHOOSE, swatch.white.fill, color.line, this.chooseHint === i);
+      else if (guessing) panel(badge, CHOOSE, CHOOSE, swatch.white.fill, color.line, this.guessHint);
       else badge.circle(0, 0, 47).fill(color.fill);
       badge.circle(21, 24, 9).fill(color.fill).stroke({ color: color.line, width: 2 });
+      // Level 5's thought cloud: decorative, on the guessed bee's corner until the round ends or Start again.
+      const cloud = choice.children[2] as Graphics;
+      cloud.clear();
+      if (this.round.guessed === i && card.visible)
+        thought(cloud, -CHOOSE / 2 + 4, -CHOOSE / 2 + 2, color.line);
     });
     this.skip.visible = Boolean(this.later);
     this.skip.hitArea = new Rectangle(0, 0, this.view.w, this.view.h);
@@ -742,7 +782,10 @@ class Round implements Game {
       if (this.round.patchEnded) return null;
       return { tap: { on: partner === undefined ? this.flyOn : this.flowers[partner] } };
     }
-    if (level === 3 && winningPlan !== undefined) {
+    if (this.round.canGuess && this.round.guessed === undefined) {
+      return { tap: { on: this.choices[this.demoGuess] } };
+    }
+    if (this.round.comparing && winningPlan !== undefined) {
       return {
         tap: { on: readyToCompare ? this.choices[winningPlan] : this.runs[planHelped.findIndex((r) => !r)] },
       };

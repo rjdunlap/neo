@@ -152,7 +152,7 @@ Each has a default, and the build proceeds on the defaults.
 
 1. **Identity.** Default: a new game, per [overlap](#overlap). The alternative, a Seed Travelers level, is rejected because its one pairing table has no load or flower state; it becomes the fallback only if the build drops those decisions.
 2. **Wrong flower at level 2 is a miss.** Default: yes, once per distinct wrong flower, with the sip still shown so the bee is never refused food. Alternative: free, with the hint only; chosen if a playtest shows a pre-K player treats the key as a puzzle she cannot read.
-3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung; settled 2026-12-08 (with level 4's packet): if built, the prediction is **never a miss** and never counts a hint, whatever she picks. Defined as [level 5, *Guess first*](pollinator-post-5.md) (2026-12-09).
+3. **Level 3's question.** Default: "which helped more", answered after watching both. A free prediction before the runs is a later rung; settled 2026-12-08 (with level 4's packet): if built, the prediction is **never a miss** and never counts a hint, whatever she picks. Built as [level 5, *Guess first*](pollinator-post-5.md) (2026-12-09, PR #3074).
 4. **The later picture.** Default: every round, skippable. Alternative: only on the first round of a session, if it slows repeated play.
 5. **Land.** Default Rainbow Meadow, per [registration](#art-ghost-finger-how-to-card-voice-and-registration).
 
