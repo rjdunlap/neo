@@ -22,7 +22,7 @@ Every 2×2 stack of three or four crates with two-crate lines and fruit 1 to 4 w
 ## Bands and ladder
 
 - **Level ID 5**, the next free stable ID (`SPECS` ends at 4). No saved level or pin is renumbered.
-- `prek: { min: 1, max: 5, order: [5, 1] }`. A new pre-K player starts at 5 and can step up to level 1 (two-crate lines, fruit 1 to 5) after two smooth rounds, then back down to 5.
+- `prek: { min: 5, max: 5 }`. Pre-K plays only level 5, the same one-level pattern grown-ups had at level 3 before level 4. It does not step up to level 1: level 1 keeps its row-and-column words, 50-unit signs with no dots, no sign tap and fruit to 5, which this level exists to avoid. A rung between them is left open below.
 - **School is unchanged** (`{ min: 1, max: 2 }`). The READY line said pre-K *or* early school. Putting 5 first in school's order would start every new school player on a three-crate board, two rounds below the level 1 they already manage. A school player who struggles at level 1 stays at 1, which is already two-crate lines.
 - `entryLevels: [5]` on the module. A saved 5 carried into school or grown-up (a birthday, a pin) starts that band at its easiest level, not "above the top". The grown-up range is unchanged.
 - `bands: ['prek', 'school', 'grownup']`. The scaffold's upright stub and the thumbs table are unaffected, since level 5's targets are larger than level 1's.
@@ -60,13 +60,13 @@ Level 5 uses its own lines with no "row", "column", "across" or "down". New keys
 - `sum-crates.little-hint`: "Only one fruit fits the glowing crate. {n} is {a} and {b}." The step's line gives `{n}`, and the solution gives `{a}` and `{b}` (smaller first). Every level 5 sign has exactly one pair, so this is always the whole reason.
 - The repeat, take-back and done lines are short enough to share as built.
 
-**How-to card.** A level-5-only step (`from: 5, to: 5`): "Each sign shows its number with dots. Tap a sign to hear it. Put two different fruit in its line that make that number." The existing `to: 2` step gains `from: 1` so it stays off level 5, and the crossing step becomes `from: 3, to: 4`. The note gains: "On level 5, the little crates, every sign has only one pair of fruit that makes it."
+**How-to card.** A level-5-only step (`from: 5, to: 5`): "Each sign shows its number with dots. Tap a sign to hear it. Put two different fruit in its line that make that number." The crossing step becomes `from: 3, to: 4`. The note gains: "On level 5, the little crates, every sign has only one pair of fruit that makes it."
 
 ## Rule tests (`logic.test.ts`)
 
 1. Over a fixed seed set at level 5: three or four crates, a 2×2 or smaller grid, every line two crates, fruit 1 to 4, no repeat in a line, exactly one answer by `countSolutions`, the rule-only solver done within 6 eliminations, every sign in {3, 4, 6, 7}, and both shapes reachable.
 2. `specOf(5)`, `fallbackBoard(5)` and `describeLevel(5)` are level 5's own; `makeBoard(5)` never returns a level 4 stack.
-3. Band table: pre-K's `firstLevel` is 5, stepping up from 5 gives 1, and stepping down from 1 gives 5; school's first level is still 1 and does not list 5; a saved 5 lands on school's and grown-up's easiest level through `landing` with `entryLevels`.
+3. Band table: pre-K's range is 5 only (`firstLevel` 5, stepping either way stays at 5); school's first level is still 1 and does not list 5; a saved 5 lands on school's and grown-up's easiest level through `landing` with `entryLevels`.
 4. The hint pair for every step of a seeded level 5 board adds to its line's sign and contains the step's value.
 5. The ghost finger (`autotouch` over the solver's steps) finishes level 5 with no misses and no hints.
 
@@ -84,6 +84,6 @@ New-level tier, as AGENTS.md sets it: typecheck, Sum Crates' rule and upright te
 
 ## Settled and open
 
-**Settled here:** level ID 5 *Little crates*; pre-K only, entering at 5 with level 1 above it; school and grown-up unchanged; `entryLevels: [5]`; a 2×2 stack of three or four crates, fruit 1 to 4, signs 3, 4, 6 or 7; 100-unit signs with dots and a free sign tap at this level only; younger words without row, column, across or down; Lantern Lake as the land.
+**Settled here:** level ID 5 *Little crates*; pre-K only, playing level 5 alone; school and grown-up unchanged; `entryLevels: [5]`; a 2×2 stack of three or four crates, fruit 1 to 4, signs 3, 4, 6 or 7; 100-unit signs with dots and a free sign tap at this level only; younger words without row, column, across or down; Lantern Lake as the land.
 
-**Open, not blocking:** whether a pre-K player who masters 5 should see a level between it and level 1 (three-crate lines are not part of this level); whether the sign tap should come to the older levels if a later layout gives their badges room; the earlier open items in [Sum Crates](sum-crates.md#settled-and-open) stay as they were.
+**Open, not blocking:** a pre-K rung between 5 and level 1 for a player who masters 5 (perhaps level 1's board with this level's signs and words; level 1 as built is not that rung); whether the sign tap should come to the older levels if a later layout gives their badges room; the earlier open items in [Sum Crates](sum-crates.md#settled-and-open) stay as they were.
