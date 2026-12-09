@@ -4,9 +4,13 @@ export const HOW_TO: GameHowTo = {
   goal: 'Look at the whole picture and spot what could not happen in real life.',
   steps: [
     { to: 1, text: 'Tap the one thing that could not happen.' },
-    { from: 2, text: 'Tap the two things that could not happen. A star marks each find.' },
-    { from: 3, text: 'Some unusual things could really happen. Listen to why they fit.' },
-    'The pet says why each find cannot happen and the picture puts itself right.',
+    { from: 2, to: 3, text: 'Tap the two things that could not happen. A star marks each find.' },
+    { from: 3, to: 3, text: 'Some unusual things could really happen. Listen to why they fit.' },
+    { to: 3, text: 'The pet says why each find cannot happen and the picture puts itself right.' },
+    {
+      from: 4,
+      text: 'Drag each silly thing to the spot where it belongs. Some unusual things could really happen.',
+    },
   ],
   finish: [
     { to: 1, text: 'The sticker comes after the silly thing is found and fixed.' },

@@ -10,13 +10,14 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–3 |
+| school | 2–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Spot the silly thing |
 | 2 | Two silly things |
 | 3 | Could it happen? |
+| 4 | Fix it: drag each silly thing to where it belongs |
 
 <!-- end generated -->
 
