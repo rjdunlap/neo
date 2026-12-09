@@ -2,7 +2,7 @@
 // `{name}` is her name, `{a}` an animal, `{does}` its motion word ("hops") and, at level 2, `{doing}` its action word
 // ("eating"), so every line carries a slot and stays on
 // device speech. Level 4's family lines (`family-start`, `family-act`, `hint-column`) are slot-free because the actor and
-// guessers at a family table are not the profile's owner; they stay on device speech until a clips pass renders them.
+// guessers at a family table are not the profile's owner; they play as rendered clips (scripts/voice-clips).
 // The Peek card has no line at all: nothing is spoken or played while it is open. No line says right,
 // wrong, correct or mistake; "Watch again!" is the only correction.
 export const VOICE = {

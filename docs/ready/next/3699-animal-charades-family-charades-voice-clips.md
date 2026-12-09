@@ -1,1 +1,0 @@
-**`animal-charades` Family charades voice clips** (voice pass; needs a Mac): render the three slot-free level 4 lines `animal-charades.family-start`, `animal-charades.family-act` and `animal-charades.hint-column` in `src/games/animal-charades/voice.ts`, which play on device speech today; [definition](../../definitions/animal-charades-family.md#speech-voicets).
