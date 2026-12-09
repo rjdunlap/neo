@@ -95,4 +95,4 @@ Level 20 was built with this pack (PR #2880), opened 2026-12-07. Sources found b
 
 ## Later
 
-A mixed line from two packs at one scale, or another living animal beside long-ago ones, each needs its own definition and source check. Height and mass stay out, for level 18's reasons.
+A mixed line from level 18's and level 19's packs at one scale is [defined as level 21](size-parade-mixed-line.md) (2026-12-09); it leaves this pack out, since at a 26 m span Archaeopteryx would be 12 units long. Another living animal beside long-ago ones needs its own definition and source check. Height and mass stay out, for level 18's reasons.
