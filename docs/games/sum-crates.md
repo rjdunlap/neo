@@ -28,7 +28,7 @@
 
 ## Design notes
 
-- **Level 5, the little crates (2026-12-08):** the signs are 100-unit badges centred on their line (off-axis, as on the older levels, two big badges would meet in the corner), so they can be tap targets clear of the crates; the older levels keep 50-unit badges and no sign tap. The hint names the pair ("7 is 3 and 4") from `pairOf`. A saved 5 carried into school or grown-up starts at that band's easiest level (`entryLevels`).
+- **Level 5, the little crates (2026-12-08):** the signs are 100-unit badges centred on their line (off-axis, as on the older levels, two big badges would meet in the corner), so they can be tap targets clear of the crates; the older levels keep 50-unit badges and no sign tap. The hint names the pair ("7 is 3 and 4") from `pairOf`. A saved 5 carried into school or grown-up starts at that band's easiest level (`entryLevels`). Its instruction (`sumlittle.start`) plays as a Kokoro clip since 2026-12-08 ([PR #3024](https://github.com/rjdunlap/neo/pull/3024)); its four lines with a number slot stay on device speech, as every slotted line does.
 
 Built from [the definition](../definitions/sum-crates.md), levels 1-3, upright from the first slice; level 4 added 2026-11-28 to give grown-ups a second level.
 
