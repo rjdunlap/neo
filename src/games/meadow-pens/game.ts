@@ -33,11 +33,13 @@ import {
   CELLS,
   cellAt,
   cellRect,
+  cardsFor,
   centre,
   check,
   drawnSide,
   drawnRows,
   FenceHeap,
+  FIELDS,
   fenceEdges,
   fieldCells,
   flowersOf,
@@ -106,12 +108,23 @@ class MeadowPens implements Game {
   private readonly onCancel = () => this.endStroke();
   /** The next friend's spoken request, waiting behind the last friend's thanks (U7 R4), or null. */
   private unasked: (() => unknown) | null = null;
+  /** Level 2's lesson opens the first field (a 3 by 4, so there are rows to count on); cleared once it plays. */
+  private lessonDue = false;
+  private teaching = false;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
     this.tasks = makeTasks(this.plan, ctx.rng, ctx.demo ? 1 : this.plan.count);
     this.lay = meadowLayout(ctx.view, this.plan.level)!;
+    if (this.plan.level === 2 && ctx.lesson && !ctx.demo) {
+      this.lessonDue = true;
+      const lesson = FIELDS.find((f) => f.rows === 3 && f.cols === 4)!;
+      const at = this.tasks.findIndex((t) => t.kind === 'field' && t.field === lesson);
+      const first = this.tasks[0];
+      if (at > 0) [this.tasks[0], this.tasks[at]] = [this.tasks[at], first];
+      else if (at < 0) this.tasks[0] = { kind: 'field', field: lesson, cards: cardsFor(lesson, ctx.rng) };
+    }
     this.backdrop = ctx.track(
       new Backdrop(
         {
@@ -263,6 +276,10 @@ class MeadowPens implements Game {
       // The field's ask and its demonstration counts are held, so they wait for the thanks to end.
       if (line) await line;
       if (!this.alive) return;
+      if (this.lessonDue) {
+        this.lessonDue = false;
+        return void this.teachRows();
+      }
       await this.ctx.instruct('meadow.field-ask');
       if (!this.alive) return;
       await this.startField();
@@ -660,6 +677,89 @@ class MeadowPens implements Game {
   }
 
   // ----- level 2: fields and cards -----
+
+  /** The pause sheet's "Show me how" at level 2, while the field waits for her card and she has not tapped a square. */
+  showLesson() {
+    if (this.plan.level !== 2 || this.busy || this.finished || this.teaching || !this.task) return;
+    if (this.task.kind !== 'field' || !this.cardsLive) return;
+    const rows = drawnRows(this.field, this.lay.tall);
+    if (this.painted.length > rows[0].length + rows.length - 1) return;
+    void this.teachRows();
+  }
+
+  /**
+   * School (explain), level 2 (docs/definitions/pet-lessons.md): a field is rows, and every row is the same, so count a
+   * whole row at a time. Watch: the pet counts the first row square by square, then paints each next row whole and adds
+   * it on ("4, 8"). Faded: the last row is left for her; she counts it on and taps the card. Nothing in it is a miss or a
+   * hint; a wrong card fills the field row by row aloud, as always.
+   */
+  private async teachRows() {
+    const at = this.index,
+      tall = this.lay.tall;
+    const live = () => this.alive && !this.finished && this.index === at && this.lay.tall === tall;
+    this.teaching = true;
+    this.busy = true;
+    this.cardsLive = false;
+    for (const c of this.cards) c.alpha = 0.5;
+    this.painted = [];
+    this.redraw();
+    let done = false;
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      const rows = drawnRows(this.field, tall);
+      const size = rows[0].length;
+      await this.ctx.say('mplesson.row', { n: size });
+      if (!live()) return;
+      for (const c of rows[0]) {
+        this.painted.push(c);
+        sfx.bell(Math.min(12, 2 + this.painted.length));
+        this.redraw();
+        void this.flashCell(c);
+        await this.ctx.say('count', { n: this.painted.length });
+        if (!live()) return;
+      }
+      await this.ctx.say('mplesson.same', { n: size });
+      if (!live()) return;
+      for (let k = 1; k < rows.length - 1; k++) {
+        for (const c of rows[k]) this.painted.push(c);
+        sfx.bell(Math.min(12, 2 + k * 2));
+        this.redraw();
+        void this.flashRow(rows[k]);
+        await this.ctx.say('count', { n: this.painted.length });
+        if (!live()) return;
+      }
+      // Her ask: the guide repeats it.
+      await this.ctx.instruct('mplesson.you', { total: this.painted.length, n: size });
+      if (!live()) return;
+      await this.ctx.teach?.(false);
+      done = true;
+    } finally {
+      this.teaching = false;
+      if (this.alive && !this.finished && this.index === at) {
+        if (done) {
+          this.cardsLive = true;
+          for (const c of this.cards) c.alpha = 1;
+          this.busy = false;
+        } else {
+          // A rotation turned the rows: the pet walks off and the field starts as a round always does.
+          void this.ctx.teach?.(false);
+          this.painted = [];
+          void this.startField();
+        }
+      }
+    }
+  }
+
+  private async flashRow(row: readonly Cell[]) {
+    const g = this.flash.clear();
+    for (const c of row) {
+      const r = cellRect(this.lay, c);
+      g.roundRect(r.x, r.y, r.w, r.h, 14).fill({ color: 0xffffff, alpha: 0.6 });
+    }
+    await this.ctx.tw.wait(0.25);
+    if (this.alive) this.flash.clear();
+  }
 
   /** The field's first row, then the rest of its first column, paint themselves with a count; then the cards wake. */
   private async startField() {
