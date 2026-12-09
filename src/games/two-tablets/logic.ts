@@ -124,11 +124,15 @@ const LEVEL_4: CaseDef = {
   ],
 };
 export const CASES: Record<number, CaseDef> = { 1: LEVEL_1, 2: LEVEL_2, 3: LEVEL_3, 4: LEVEL_4 };
-const TOP = 4;
+/** The last authored case; level 5 deals a seeded case (docs/definitions/two-tablets-seeded.md). */
+const AUTHORED = 4;
+const TOP = 5;
 
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 export function describeLevel(level: number): string {
+  if (level >= 5)
+    return 'A fresh tablet: a new message each round from words you have met; it reads only as a chain';
   if (level >= 4) return 'Follow the trail: each reading uses up a sound the next group needed';
   if (level >= 3) return 'A new tablet: new signs and words, four unknown; one reading unlocks another';
   return level <= 1
@@ -137,7 +141,187 @@ export function describeLevel(level: number): string {
 }
 
 export function caseFor(level: number): CaseDef {
-  return CASES[Math.max(1, Math.min(TOP, Math.round(level)))];
+  return CASES[Math.max(1, Math.min(AUTHORED, Math.round(level)))];
+}
+
+/** A word family: the eight sounds of one built case and its words, in the order the seeded deal lists them. */
+export interface Family {
+  id: 'quay' | 'picnic' | 'snow';
+  sounds: readonly string[];
+  words: readonly WordId[];
+}
+export const FAMILIES: readonly Family[] = [
+  { id: 'quay', sounds: SOUNDS, words: ['ladder', 'table', 'baby', 'rider', 'river'] },
+  {
+    id: 'picnic',
+    sounds: SOUNDS3,
+    words: ['sunset', 'cupcake', 'starfish', 'sunfish', 'starlight', 'sunlight', 'pancake'],
+  },
+  {
+    id: 'snow',
+    sounds: SOUNDS4,
+    words: ['snowman', 'snowball', 'snowflake', 'football', 'footprint', 'handprint', 'handbag'],
+  },
+];
+
+/** A seeded case's skeleton: two first-tablet words and three answers, all different words of one family. */
+export interface Skeleton {
+  family: Family;
+  crib: readonly WordId[];
+  answers: readonly WordId[];
+}
+
+const pairs = <T>(xs: readonly T[]): [T, T][] =>
+  xs.flatMap((a, i) => xs.slice(i + 1).map((b) => [a, b] as [T, T]));
+const triples = <T>(xs: readonly T[]): [T, T, T][] =>
+  xs.flatMap((a, i) => pairs(xs.slice(i + 1)).map(([b, c]) => [a, b, c] as [T, T, T]));
+
+/** Every skeleton that uses all eight signs and gives each answer a sign not on the first tablet (rules 1 and 2). */
+export function allSkeletons(): Skeleton[] {
+  const out: Skeleton[] = [];
+  for (const family of FAMILIES)
+    for (const crib of pairs(family.words)) {
+      const cribSigns = new Set(crib.flatMap((w) => WORDS[w]));
+      const rest = family.words.filter((w) => !crib.includes(w));
+      for (const answers of triples(rest)) {
+        const used = new Set([...cribSigns, ...answers.flatMap((w) => WORDS[w])]);
+        if (used.size !== SIGNS) continue;
+        if (!answers.every((a) => WORDS[a].some((s) => !cribSigns.has(s)))) continue;
+        out.push({ family, crib, answers });
+      }
+    }
+  return out;
+}
+
+/** A case built from a skeleton and each group's two wrong cards; candidates list the answer first. */
+function buildCase(sk: Skeleton, wrong: readonly (readonly [WordId, WordId])[]): CaseDef {
+  return {
+    sounds: sk.family.sounds,
+    crib: sk.crib.map(entry),
+    groups: sk.answers.map((answer, i) => ({
+      signs: [...WORDS[answer]],
+      candidates: [answer, ...wrong[i]],
+      answer,
+    })),
+  };
+}
+
+/** Rule 3: the groups can be named A, B, C so that A reads one way at once, B only once A is read, C only once both are. */
+export function readsAsChain(def: CaseDef): boolean {
+  const n = (g: number, read: number[]) => readings(def, def.groups[g], new Set(read)).length;
+  for (const [a, b, c] of ORDERS)
+    if (
+      n(a, []) === 1 &&
+      n(b, []) > 1 &&
+      n(b, [a]) === 1 &&
+      n(c, []) > 1 &&
+      n(c, [a]) > 1 &&
+      n(c, [a, b]) === 1
+    )
+      return true;
+  return false;
+}
+
+/** Rule 4: level 4's own skeleton is never dealt. */
+const isLevel4 = (sk: Skeleton) =>
+  sk.crib.join() === 'snowman,handbag' && sk.answers.join() === 'snowball,snowflake,footprint';
+
+const ORDERS = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+] as const;
+
+/**
+ * A skeleton's cases in deal order: each group's wrong-card pairs in the family's word-list order, kept when the case reads
+ * only as a chain (rule 3). The keys depend only on the first tablet and the groups read, not on the wrong cards, so which
+ * word fits which group after which reads is worked out once per skeleton; the case-by-case test checks each against
+ * `readsAsChain`.
+ */
+export function skeletonCases(sk: Skeleton): CaseDef[] {
+  if (isLevel4(sk)) return [];
+  const base = buildCase(
+    sk,
+    sk.answers.map(() => ['', ''] as unknown as [WordId, WordId]),
+  );
+  // fit[mask][g] is the set of family words group g could read once the groups in `mask` are read.
+  const fit = Array.from({ length: 8 }, (_, mask) => {
+    const read = new Set([0, 1, 2].filter((g) => mask & (1 << g)));
+    const ks = keys(base, read);
+    return base.groups.map(
+      (grp) =>
+        new Set(
+          sk.family.words.filter((w) => ks.some((k) => grp.signs.every((sg, i) => k[sg] === WORDS[w][i]))),
+        ),
+    );
+  });
+  const choices = sk.answers.map((a) => pairs(sk.family.words.filter((w) => w !== a)));
+  const out: CaseDef[] = [];
+  for (const w0 of choices[0])
+    for (const w1 of choices[1])
+      for (const w2 of choices[2]) {
+        const wrong = [w0, w1, w2];
+        const n = (g: number, mask: number) =>
+          [sk.answers[g], ...wrong[g]].filter((w) => fit[mask][g].has(w)).length;
+        const chain = ORDERS.some(
+          ([a, b, c]) =>
+            n(a, 0) === 1 &&
+            n(b, 0) > 1 &&
+            n(b, 1 << a) === 1 &&
+            n(c, 0) > 1 &&
+            n(c, 1 << a) > 1 &&
+            n(c, (1 << a) | (1 << b)) === 1,
+        );
+        if (chain) out.push(buildCase(sk, wrong));
+      }
+  return out;
+}
+
+/**
+ * The 18 skeletons level 5 deals from, in deal order (family, then first-tablet pair, then answers, in word-list order):
+ * every skeleton with at least one case. Listed rather than searched so a round builds one skeleton only; the rule tests
+ * prove the list equals the search.
+ */
+const SEEDED: readonly (readonly [Family['id'], string, string])[] = [
+  ['picnic', 'sunset sunfish', 'cupcake starlight pancake'],
+  ['picnic', 'sunset sunlight', 'cupcake starfish pancake'],
+  ['picnic', 'cupcake pancake', 'sunset starfish starlight'],
+  ['picnic', 'cupcake pancake', 'sunset starfish sunlight'],
+  ['picnic', 'cupcake pancake', 'sunset sunfish starlight'],
+  ['picnic', 'starfish starlight', 'sunset cupcake pancake'],
+  ['snow', 'snowman snowflake', 'snowball footprint handbag'],
+  ['snow', 'snowman snowflake', 'football footprint handbag'],
+  ['snow', 'snowman snowflake', 'football handprint handbag'],
+  ['snow', 'snowman handbag', 'snowflake football footprint'],
+  ['snow', 'snowman handbag', 'snowflake football handprint'],
+  ['snow', 'snowflake handbag', 'snowman snowball footprint'],
+  ['snow', 'snowflake handbag', 'snowman football footprint'],
+  ['snow', 'snowflake handbag', 'snowman football handprint'],
+  ['snow', 'football footprint', 'snowman snowflake handbag'],
+  ['snow', 'footprint handbag', 'snowman snowball snowflake'],
+  ['snow', 'footprint handbag', 'snowman snowflake football'],
+  ['snow', 'handprint handbag', 'snowman snowflake football'],
+];
+let seeded: Skeleton[] | null = null;
+export function seededSkeletons(): Skeleton[] {
+  if (!seeded)
+    seeded = SEEDED.map(([id, crib, answers]) => ({
+      family: FAMILIES.find((f) => f.id === id) as Family,
+      crib: crib.split(' ') as WordId[],
+      answers: answers.split(' ') as WordId[],
+    }));
+  return seeded;
+}
+
+/** Level 5's deal: a skeleton picked uniformly, then one of its cases, then a seeded group order. */
+export function seededCase(rng: Rng): CaseDef {
+  const sks = seededSkeletons();
+  const cases = skeletonCases(sks[Math.floor(rng.next() * sks.length)]);
+  const def = cases[Math.floor(rng.next() * cases.length)];
+  return { ...def, groups: rng.shuffle([...def.groups]) };
 }
 
 /** A seeded round: which clay shape each sign wears, and the order of each group's candidates. */
@@ -149,7 +333,7 @@ export interface TabletsRound {
 }
 
 export function makeRound(level: number, rng: Rng): TabletsRound {
-  const base = caseFor(level);
+  const base = Math.round(level) >= 5 ? seededCase(rng) : caseFor(level);
   const shapes = rng.shuffle(Array.from({ length: SIGNS }, (_, i) => i));
   const groups = base.groups.map((g) => ({ ...g, candidates: rng.shuffle([...g.candidates]) }));
   return {

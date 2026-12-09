@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, launch, finished, screenshot }) {
   /** Two Tablets by touch and keys: level 1 with a crib sign (stamps the key), an unknown sign (not yet), one wrong reading (the one miss), one Show me (dims a card), a portrait screenshot, then the ghost finger to a finish; level 2 with a wrong reading and a Show me, then a finish. */
   async function twoTabletsPlay() {
-    // TABLETS_LEVELS=3 plays only level 3 (a new tablet); TABLETS_LEVELS=4 only level 4 (follow the trail).
+    // TABLETS_LEVELS=3 plays only level 3 (a new tablet); TABLETS_LEVELS=4 only level 4 (follow the trail);
+    // TABLETS_LEVELS=5 only level 5 (a fresh tablet, seeded).
     const levels = (process.env.TABLETS_LEVELS ?? '1,2,3,4').split(',');
     const state = () =>
       page.evaluate(() => {
@@ -49,6 +50,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     });
     if (levels.includes('3')) await levelThree();
     if (levels.includes('4')) await levelFour();
+    if (levels.includes('5')) await levelFive(botFinish);
     if (!levels.includes('1') && !levels.includes('2')) return;
     await launch('two-tablets', 1, 'Mia', 'grownup');
     await page.waitForTimeout(400);
@@ -202,6 +204,58 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('two-tablets');
     const r = await page.evaluate(() => kit.store.stats('two-tablets').history.at(-1));
     assert.deepEqual([r.misses, r.hints, r.level], [1, 2, 4]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+  }
+  /**
+   * Level 5 upright: a seeded case. Every group's answer except one trap (a wrong card the first tablet alone allows) is a
+   * miss that keeps the right groups read; one Show me, then the ghost finger finishes.
+   */
+  async function levelFive(botFinish) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await launch('two-tablets', 5, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    const info = await page.evaluate(() => {
+      const t = neo.scene.game;
+      return { level: t.round.level, groups: t.round.def.groups.length, crib: t.round.def.crib.length };
+    });
+    assert.deepEqual(
+      info,
+      { level: 5, groups: 3, crib: 2 },
+      'a seeded case has two first-tablet words and three groups',
+    );
+    // Find a trap with the game's own rules: a wrong card that fits a key of the first tablet.
+    const trap = await page.evaluate(async () => {
+      const t = neo.scene.game;
+      const { readings } = await import('/src/games/two-tablets/logic.ts');
+      const def = t.round.def;
+      for (let gi = 0; gi < def.groups.length; gi++) {
+        const w = readings(def, def.groups[gi]).find((c) => c !== def.groups[gi].answer);
+        if (w) return { gi, w };
+      }
+      return null;
+    });
+    assert.ok(trap, 'every seeded case has a trap');
+    await page.evaluate(({ gi, w }) => {
+      const t = neo.scene.game;
+      t.round.def.groups.forEach((gr, i) =>
+        kit.tapOn(t.cards[i][gr.candidates.indexOf(i === gi ? w : gr.answer)]),
+      );
+      kit.tapOn(t.buttons[0]);
+    }, trap);
+    await page.waitForTimeout(300);
+    let s = await page.evaluate(() => ({ misses: neo.scene.game.misses, right: [...neo.scene.game.right] }));
+    assert.equal(s.misses, 1, 'a trap is a miss');
+    assert.equal(s.right.length, 2, 'the other groups stay read');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[1]));
+    await page.waitForTimeout(300);
+    await screenshot('two-tablets-level5-portrait');
+    await botFinish();
+    await finished('two-tablets');
+    const r = await page.evaluate(() => kit.store.stats('two-tablets').history.at(-1));
+    assert.deepEqual([r.misses, r.level], [1, 5]);
+    assert.ok(r.hints >= 1, 'the Show me press is counted');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
   }

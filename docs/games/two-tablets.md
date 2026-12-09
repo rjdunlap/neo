@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,12 +16,13 @@
 | 2 | Two unknown signs: read one group to learn a sign, then use it on the next |
 | 3 | A new tablet: new signs and words, four unknown; one reading unlocks another |
 | 4 | Follow the trail: each reading uses up a sound the next group needed |
+| 5 | A fresh tablet: a new message each round from words you have met; it reads only as a chain |
 
 <!-- end generated -->
 
 **Starts as:** A scribe left two tablets: a line of picture-words with the island signs written under each, and a new line of signs nobody has read. She taps the first tablet's signs to drop their sounds into the key strip, finds the one sound the first tablet has not used, and reads one group of new signs by choosing the picture it spells. The learning is cross-referencing and elimination: a sign carries one sound and a sound sits in one sign.
 
-**Grows into:** Level 2 leaves two signs unknown on both lines; reading the first group teaches a sign the second group needs. Level 3 (*A new tablet*) brings new sounds and words, four unknown signs and three groups; one group reads two ways from the first tablet alone and one way once another group is read ([definition](../definitions/two-tablets-3.md)). Level 4 (*Follow the trail*) is a third case (*snowman*, *handbag* on the first tablet) whose three groups read only as a chain: each reading uses up a sound the next group needs, so the sign that gives it away was learned from her own reading ([definition](../definitions/two-tablets-4.md)).
+**Grows into:** Level 2 leaves two signs unknown on both lines; reading the first group teaches a sign the second group needs. Level 3 (*A new tablet*) brings new sounds and words, four unknown signs and three groups; one group reads two ways from the first tablet alone and one way once another group is read ([definition](../definitions/two-tablets-3.md)). Level 4 (*Follow the trail*) is a third case (*snowman*, *handbag* on the first tablet) whose three groups read only as a chain: each reading uses up a sound the next group needs, so the sign that gives it away was learned from her own reading ([definition](../definitions/two-tablets-4.md)). Level 5 (*A fresh tablet*) deals a seeded case each round from a bank of 6,670 three-step chain cases on the words already met (18 skeletons, one picked uniformly, then a case, then the group order); no new pictures, voice lines or hint change, and `logic5.test.ts` checks the rules on every case ([definition](../definitions/two-tablets-seeded.md)).
 
 ## Design notes
 
