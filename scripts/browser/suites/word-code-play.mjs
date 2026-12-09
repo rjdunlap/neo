@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, screenshot, launch, finished }) {
-  /** Word Code by touch: level 1 (school) with one picture word that is not the hidden one, a try that ignores a mark (the one miss), a requested hint, then the hidden word, a portrait screenshot, saved score; level 3 (grown-up) with a word that is not on the list turned down free, a try that ignores a mark, a hint, then the hidden word on the keys. */
+  /** Word Code by touch: level 5 (pre-K) with three pictures, a wrong picture, a crossed-out letter used again (the one miss), a hint, then the hidden word and a portrait screenshot; level 1 (school) with one picture word that is not the hidden one, a try that ignores a mark (the one miss), a requested hint, then the hidden word, a portrait screenshot, saved score; level 3 (grown-up) with a word that is not on the list turned down free, a try that ignores a mark, a hint, then the hidden word on the keys. */
   async function wordCodePlay() {
     const score = () =>
       page.evaluate(() => {
@@ -54,6 +54,36 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    let s5;
+    // Pre-K, level 5: three pictures; a wrong picture, then a crossed-out letter used again (the one miss), a hint, the hidden word.
+    await launch('word-code', 5, 'Mia', 'prek');
+    await settle();
+    s5 = await state();
+    assert.equal(s5.words.length, 3);
+    assert.ok(s5.words.includes(s5.hidden));
+    await type(s5.words.find((w) => w !== s5.hidden));
+    await submit(false);
+    await settle();
+    const crossed = await page.evaluate(async () => {
+      const L = await import('/src/games/word-code/logic.ts');
+      return [...L.absentLetters(neo.scene.game.history)][0] ?? null;
+    });
+    assert.ok(crossed, 'the wrong picture crossed out a letter');
+    await type(crossed.repeat(3));
+    await submit(false);
+    await settle();
+    assert.equal((await state()).misses, 1, 'a crossed-out letter used again is the one miss at level 5');
+    await tapHint();
+    await page.waitForTimeout(400);
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(1300);
+    await screenshot('word-code-5-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    await type(s5.hidden);
+    await submit(false);
+    await finished('word-code');
+    assert.deepEqual(await score(), [1, 1]);
     // School, level 1: a candidate that is not hidden, then a try that ignores a mark, a hint, then the hidden word.
     await launch('word-code', 1, 'Mia', 'school');
     await settle();
