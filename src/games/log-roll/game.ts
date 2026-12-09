@@ -5,6 +5,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -190,12 +191,12 @@ class LogRoll implements Game {
       this.directions[d] = node;
       ctx.stage.addChild(node);
     }
-    for (const [node, text, action] of [
-      [this.undoButton, 'Undo ↶', () => this.undo()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.againButton, 'Start over ↺', () => this.restart()],
+    for (const [node, kind, text, action] of [
+      [this.undoButton, 'undo', 'Undo', () => this.undo()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.againButton, 'again', 'Start over', () => this.restart()],
     ] as const) {
-      node.addChild(tile(160, 100, 'purple'), label(text, 24, ink));
+      node.addChild(tile(160, 100, 'purple'), toolFace(kind, text, 160, 100));
       node.hitArea = new Rectangle(-80, -50, 160, 100);
       onTap(node, action);
       ctx.stage.addChild(node);

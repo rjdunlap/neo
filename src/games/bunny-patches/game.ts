@@ -5,6 +5,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { drawGarden } from './garden';
@@ -123,12 +124,12 @@ class Round implements Game {
     this.root.addChildAt(this.ground, 0);
     this.root.addChild(this.markLayer, this.over, this.bunnyLayer);
     for (const [node, text, action] of [
-      [this.hintButton, 'Hint ◇', () => this.askForHint?.()],
+      [this.hintButton, 'Hint', () => this.askForHint?.()],
       [this.lampButton, '', () => this.toggleLamp()],
     ] as const) {
       node.addChild(tile(BUTTON.w, BUTTON.h, 'purple'));
       node.hitArea = new Rectangle(-BUTTON.w / 2, -BUTTON.h / 2, BUTTON.w, BUTTON.h);
-      if (text) node.addChild(label(text, 26, ink));
+      if (text) node.addChild(toolFace('hint', text, BUTTON.w, BUTTON.h, 24));
       onTap(node, action);
     }
     this.lampButton.addChild(this.lampText);

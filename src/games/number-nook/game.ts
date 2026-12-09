@@ -4,6 +4,7 @@ import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -77,12 +78,12 @@ class NumberNook implements Game {
       this.grid.addChild(node);
     }
     this.grid.addChild(this.glow);
-    for (const [node, text, action] of [
-      [this.undoButton, 'Undo ↶', () => this.undo()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.againButton, 'Start over ↺', () => this.restart()],
+    for (const [node, kind, text, action] of [
+      [this.undoButton, 'undo', 'Undo', () => this.undo()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.againButton, 'again', 'Start over', () => this.restart()],
     ] as const) {
-      node.addChild(tile(160, 100, 'purple'), label(text, 24, ink));
+      node.addChild(tile(160, 100, 'purple'), toolFace(kind, text, 160, 100));
       onTap(node, action);
     }
     for (const part of [this.heading, this.status, this.target, this.targetLabel]) part.eventMode = 'none';

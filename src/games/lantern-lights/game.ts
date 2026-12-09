@@ -6,6 +6,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace, type ToolIcon } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { courseMinimum, coursePonds, isLanternCourse } from './course';
@@ -144,13 +145,13 @@ class LanternLights implements Game {
     // A layer over the pond works out which lantern a finger touched, so a press never depends on a drawing's own hit area.
     onTap(this.tapLayer, (e) => this.tapPond(e.global.x, e.global.y), { cooldown: 60 });
     this.tapLayer.cursor = 'pointer';
-    const buttons: [Container, string, () => void][] = [
-      [this.undoButton, 'Undo ↶', () => this.back()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.againButton, 'Start over ↺', () => this.restart()],
+    const buttons: [Container, ToolIcon, string, () => void][] = [
+      [this.undoButton, 'undo', 'Undo', () => this.back()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.againButton, 'again', 'Start over', () => this.restart()],
     ];
-    for (const [node, text, act] of buttons) {
-      node.addChild(tile(160, 100, 'purple'), label(text, 24, ink));
+    for (const [node, kind, text, act] of buttons) {
+      node.addChild(tile(160, 100, 'purple'), toolFace(kind, text, 160, 100));
       onTap(node, act, { cooldown: 200 });
     }
     this.shortButton.addChild(tile(320, 100, 'purple'), label('Show me a short way ▷', 24, ink));

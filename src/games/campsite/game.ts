@@ -5,6 +5,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { BUTTON, SIGN, campLayout } from './layout';
@@ -135,11 +136,13 @@ class Round implements Game {
     this.root.addChild(this.treeLayer, this.over, this.tentLayer, this.signs, this.signLabels, this.supply);
     for (const [node, text, action] of [
       [this.checkButton, 'Check camp', () => this.checkCamp()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
+      [this.hintButton, 'Hint', () => this.askForHint()],
     ] as const) {
       node.addChild(tile(BUTTON.w, BUTTON.h, node === this.checkButton ? 'green' : 'purple'));
       node.hitArea = new Rectangle(-BUTTON.w / 2, -BUTTON.h / 2, BUTTON.w, BUTTON.h);
-      node.addChild(label(text, 26, ink));
+      node.addChild(
+        node === this.checkButton ? label(text, 26, ink) : toolFace('hint', text, BUTTON.w, BUTTON.h, 24),
+      );
       onTap(node, () => {
         node.scale.set(0.94);
         void ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.15 });
