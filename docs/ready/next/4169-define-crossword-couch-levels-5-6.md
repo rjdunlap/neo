@@ -1,0 +1,1 @@
+**Define `crossword` couch levels 5–6** (docs only; from [Crossword](../../definitions/crossword.md#what-comes-next)’s later proposals and the [puzzle-pages study](../../deep-dives/subjects/puzzle-pages.md)): couch controller play (cursor on the grid and a letter wheel, `COUCH_IDS`, `UNLOCK_TIERS`, catalog entry and `control()` bot) for levels 5–6.
