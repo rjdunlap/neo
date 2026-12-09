@@ -401,8 +401,14 @@ class DropsJourney implements Game {
       return;
     }
     const rising = driver === 'warm' && to === 'cloud';
-    const sx = process === 'transpire' ? a.x + 18 : a.x;
-    const sy = process === 'transpire' ? a.y - 26 : a.y;
+    // Out of the leaves (transpire) from the crown's top; a drip slides to the leaf's tip first.
+    const sx = process === 'transpire' ? a.x + 18 : process === 'drip' ? a.x + 34 : a.x;
+    const sy = process === 'transpire' ? a.y - 26 : process === 'drip' ? a.y + 22 : a.y;
+    if (process === 'drip') {
+      await this.ctx.tw.to(this.dropNode, { x: sx, y: sy }, { duration: time * 0.25, ease: ease.inOutSine });
+      if (this.finished) return;
+      time *= 0.75;
+    }
     this.setLook(
       rising
         ? 'vapour'
@@ -420,7 +426,16 @@ class DropsJourney implements Game {
       void this.ctx.tw.to(this.sun.scale, { x: 1, y: 1 }, { duration: time, ease: ease.outQuad });
     }
     this.chevron.visible = driver === 'down' || driver === 'cold' || process === 'melt';
-    this.notes(rising || process === 'sublimate' ? 'up' : process === 'snowfall' ? 'chime' : 'down', time);
+    this.notes(
+      rising || process === 'sublimate'
+        ? 'up'
+        : process === 'snowfall'
+          ? 'chime'
+          : process === 'drip'
+            ? 'drip'
+            : 'down',
+      time,
+    );
     const midX = (sx + b.x) / 2,
       midY = Math.min(sy, b.y) - (rising ? 40 : 10);
     this.flight = {
@@ -482,15 +497,17 @@ class DropsJourney implements Game {
     this.setLook(STATE.tree);
   }
 
-  private notes(kind: 'up' | 'down' | 'chime' | 'uptake', time: number) {
+  private notes(kind: 'up' | 'down' | 'chime' | 'uptake' | 'drip', time: number) {
     const steps =
-      kind === 'up'
-        ? [2, 4, 6, 8]
-        : kind === 'uptake'
-          ? [2, 4, 6]
-          : kind === 'down'
-            ? [8, 6, 4, 2]
-            : [10, 12];
+      kind === 'drip'
+        ? [1]
+        : kind === 'up'
+          ? [2, 4, 6, 8]
+          : kind === 'uptake'
+            ? [2, 4, 6]
+            : kind === 'down'
+              ? [8, 6, 4, 2]
+              : [10, 12];
     const gain = kind === 'uptake' ? 0.14 : 0.25;
     steps.forEach((s, k) => {
       void this.ctx.tw.wait((k * time) / (steps.length + 1)).then(() => {
@@ -571,7 +588,15 @@ class DropsJourney implements Game {
       this.homeAt = moves(this.journey);
       this.cheer();
       if (this.postcard) this.postcard.visible = false;
-      outlineFrom(this.strip, 1);
+      this.dealCards();
+      // Busy through the stop's line and the two-ways line, so a quick tap cannot cut it off.
+      await said;
+      if (this.finished) return;
+      await this.ctx.say('dropleaves.done');
+      if (this.finished) return;
+      this.leaf.visible = true;
+      this.busy = false;
+      return;
     }
     this.leaf.visible = this.bothHome;
     this.dealCards();
@@ -579,8 +604,7 @@ class DropsJourney implements Game {
     const stops = this.journey.stops.length;
     await said;
     if (this.finished || this.journey.stops.length !== stops) return;
-    if (nowHome) await this.ctx.say('dropleaves.done');
-    else if (!this.bothHome && stops % 4 === 0) await this.instruct();
+    if (!this.bothHome && stops % 4 === 0) await this.instruct();
     if (this.finished) return;
     if (this.bothHome && !this.saidEnough && moves(this.journey) - this.homeAt >= 6) {
       this.saidEnough = true;

@@ -5,7 +5,17 @@ import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { journeyLayout, LAND_TALL, stripRoom, type Box } from './layout';
-import { LEVELS, maxCards, offer, offer4, offer7, PAIRS_4, placesFor, simplePaths, type Place } from './logic';
+import {
+  LEVELS,
+  maxCards,
+  offer,
+  offer4,
+  offer7,
+  PAIRS_4,
+  placesFor,
+  simplePaths,
+  type Place,
+} from './logic';
 
 /**
  * Drop's Journey held upright (chunk 31, docs/definitions/phone-portrait.md): every route level (1–4, 6), every number

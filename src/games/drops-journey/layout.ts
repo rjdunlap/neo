@@ -90,7 +90,10 @@ const SPOTS: Record<Place, [[number, number], [number, number]]> = {
 const LEAVES_UP = 50,
   TRUNK_DOWN = 80,
   /** Level 7's leaves and tree rings where the land is too short for two full rings one above the other. */
-  TREE_RING = 112;
+  TREE_RING = 112,
+  /** Level 7's rings on a land shorter than `SHORT_LAND`. */
+  SMALL_RING = 100,
+  SHORT_LAND = 330;
 
 /** How many stops of the journey the strip shows at once (at most six; older ones slide off the left). */
 export function stripRoom(strip: Box): number {
@@ -148,16 +151,20 @@ export function journeyLayout(
   const land = box(w / 2, landFloor - landH / 2, w, landH);
   const places = {} as PlaceBoxes;
   const active = level === 6 || level === 7 ? placesFor(level) : placesFor(2);
+  // Level 7's six cards and first-way strip leave a short land sideways on a 4:3 screen: smaller (still 100+) rings.
+  const ring = level === 7 && land.h < SHORT_LAND ? SMALL_RING : RING;
   for (const p of active) {
     const [fx, fy] = SPOTS[p][portrait ? 1 : 0];
-    places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, RING, RING);
+    places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, ring, ring);
   }
   if (level === 7) {
+    // A short land brings the river close under the cloud: keep it a ring's height below.
+    if (ring === SMALL_RING) places.river.y = Math.max(places.river.y, places.cloud.y + ring + 4);
     // The crown's top (water on the outside) and the trunk (water inside) are two separate targets.
     // On a short sideways land the two are a little smaller and the crown sits at the land's top.
     const t = places.tree!;
     const landTop = land.y - land.h / 2;
-    const r = land.h >= 2 * RING + 20 ? RING : TREE_RING;
+    const r = land.h >= 2 * RING + 20 ? RING : ring === SMALL_RING ? SMALL_RING : TREE_RING;
     const leavesY = Math.max(landTop + r / 2 + 2, t.y - LEAVES_UP);
     places.leaves = box(t.x, leavesY, r, r);
     places.tree = box(t.x, Math.max(t.y + TRUNK_DOWN, leavesY + r + 6), r, r);
