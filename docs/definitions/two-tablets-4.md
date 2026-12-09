@@ -1,6 +1,6 @@
 # Two Tablets, level 4: *Follow the trail*
 
-**Built:** levels 1–4 (PR #2903); no further level is defined, and any new case starts from “Case `snow` (authored)”.
+**Built:** levels 1–4 (PR #2903). Level 5, seeded cases from a proven bank, is [defined on its own page](two-tablets-seeded.md) (2026-12-09, not built).
 
 **Defined 2026-12-07** (docs only; branch `claude/define-two-tablets-4`), from the *More cases* item in [Two Tablets' Open decisions](two-tablets.md#open-decisions). **Built 2026-12-07** (PR #2903). It builds on [levels 1–2](two-tablets.md) and [level 3](two-tablets-3.md), and grown-ups would then play levels 1–4. The scene, controls, accounting and finish do not change. This page adds a fourth case, a change to the hint rule with a small routing fix, seven pictures and their voice lines.
 
@@ -101,4 +101,4 @@ New level on the existing interaction, with a changed hint rule: run typecheck a
 ## Open decisions
 
 - **Name.** *Follow the trail* points at the footprints at the end of the chain. The build may rename it if a play-through finds a clearer name, keeping level 4.
-- **More cases.** Level 4 is the last authored case this page defines. A seeded case bank (cases drawn from a pool of proven cases, as Observatory Files level 6 does) would be its own definition. Each case would need its own enumeration test, plus a passing hint walk through `hintTarget`.
+- **More cases.** Level 4 is the last authored case this page defines. A seeded case bank is [defined as level 5](two-tablets-seeded.md) (2026-12-09): 6,670 three-step chain cases on the built words, each proved with `readings` and a hint walk through `hintTarget`.
