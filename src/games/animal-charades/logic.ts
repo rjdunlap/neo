@@ -3,13 +3,16 @@ import { HINT_AFTER } from '../../progress/coach';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
- * Animal Charades, level 1 (docs/definitions/animal-charades.md). Six animals, each with one signature motion that no
- * other animal shares. A round deals three animals and one target; she watches the motion and points. Everything here is
- * integers over fixed tables, so a test can walk every round.
+ * Animal Charades (docs/definitions/animal-charades.md). Six animals, each with one signature motion that no other animal
+ * shares. Level 1 deals three animals and one target; she watches the motion and points. Level 2
+ * (docs/definitions/animal-charades-action.md) adds an action after the motion and deals three animal-and-action cards,
+ * each wrong one matching exactly one clue. Everything here is integers over fixed tables, so a test can walk every round.
  */
-export const LEVELS: BandLevels = { preschool: { min: 1, max: 1 }, prek: { min: 1, max: 1 } };
-export const describeLevel = (_level: number) =>
-  'Who is moving?: watch how it moves and name the animal. The pet or a friend acts; then, once, she acts for the pet';
+export const LEVELS: BandLevels = { preschool: { min: 1, max: 2 }, prek: { min: 1, max: 2 } };
+export const describeLevel = (level: number) =>
+  level >= 2
+    ? 'An animal with an action: watch how it moves and what it does, then find both'
+    : 'Who is moving?: watch how it moves and name the animal. The pet or a friend acts; then, once, she acts for the pet';
 
 export const ANIMALS = ['frog', 'duck', 'fish', 'bird', 'snail', 'bear'] as const;
 export type AnimalId = (typeof ANIMALS)[number];
@@ -62,9 +65,36 @@ export const PHRASE: Record<MotionId, [number, number][]> = {
   ],
 };
 
+/** Level 2's three actions, open to every animal and naming none of them. */
+export const ACTIONS = ['eat', 'sleep', 'play'] as const;
+export type ActionId = (typeof ACTIONS)[number];
+/** The action word the voice says: "This frog is eating." */
+export const DOING: Record<ActionId, string> = { eat: 'eating', sleep: 'sleeping', play: 'playing' };
+/** The phrase played with each action, seconds into the action (which starts when the motion ends). */
+export const ACTION_PHRASE: Record<ActionId, [number, number][]> = {
+  // Two quick equal notes, one per munch.
+  eat: [
+    [0.55, 3],
+    [0.85, 3],
+  ],
+  // Two slow falling notes.
+  sleep: [
+    [0.3, 7],
+    [1.2, 4],
+  ],
+  // Three bouncing notes, one per bounce of the ball.
+  play: [
+    [0.4, 6],
+    [1.2, 8],
+    [1.9, 6],
+  ],
+};
+
 export interface Deal {
-  /** Three distinct animals, left to right. */
+  /** Three animals, left to right: distinct at level 1; at level 2 two cards share the target's animal. */
   animals: [AnimalId, AnimalId, AnimalId];
+  /** Level 2 only: what each card's animal is doing. */
+  actions?: [ActionId, ActionId, ActionId];
   /** Which of the three (0–2) the pet acts. */
   target: number;
 }
@@ -79,12 +109,46 @@ export function allDeals(): { triple: [number, number, number]; target: number }
 }
 const DEALS = allDeals();
 
-/** One seeded round: a triple, a target and a left-to-right shuffle of the three cards. */
-export function dealRound(rng: Rng): Deal {
+/**
+ * Every level 2 deal: a target (animal A doing X), the same animal doing another action Y, and another animal B doing X.
+ * 6 animals × 3 actions × 5 other animals × 2 other actions = 180. Cards are listed target first, then (A, Y), then (B, X).
+ */
+export function allActionDeals(): { animals: [number, number, number]; actions: [number, number, number] }[] {
+  const out: { animals: [number, number, number]; actions: [number, number, number] }[] = [];
+  for (let a = 0; a < 6; a++)
+    for (let x = 0; x < 3; x++)
+      for (let b = 0; b < 6; b++)
+        for (let y = 0; y < 3; y++)
+          if (b !== a && y !== x) out.push({ animals: [a, a, b], actions: [x, y, x] });
+  return out;
+}
+const ACTION_DEALS = allActionDeals();
+
+/** One seeded round: a deal for the level, a target and a left-to-right shuffle of the three cards. */
+export function dealRound(rng: Rng, level = 1): Deal {
+  if (level >= 2) {
+    const base = rng.pick(ACTION_DEALS);
+    const order = rng.shuffle([0, 1, 2]);
+    return {
+      animals: order.map((i) => ANIMALS[base.animals[i]]) as Deal['animals'],
+      actions: order.map((i) => ACTIONS[base.actions[i]]) as NonNullable<Deal['actions']>,
+      target: order.indexOf(0),
+    };
+  }
   const base = rng.pick(DEALS);
   const order = rng.shuffle([0, 1, 2]);
   const animals = order.map((i) => ANIMALS[base.triple[i]]) as Deal['animals'];
   return { animals, target: order.indexOf(base.target) };
+}
+
+/**
+ * Which clue a wrong card at level 2 got right, so its line says which to watch again: `doing` for the target's animal
+ * doing something else ("watch what it does"), `who` for another animal doing the target's action ("watch how it moves").
+ * Null for the target and at level 1.
+ */
+export function wrongKind(deal: Deal, card: number): 'doing' | 'who' | null {
+  if (!deal.actions || card === deal.target) return null;
+  return deal.animals[card] === deal.animals[deal.target] ? 'doing' : 'who';
 }
 
 export type Phase = 'guess' | 'reveal';
