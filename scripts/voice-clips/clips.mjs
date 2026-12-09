@@ -210,6 +210,8 @@ export const PREFIXES = [
   'sudoku',
   'sum-crates',
   'sumlittle',
+  'gearway',
+  'gearsize',
   'nook',
   'rm',
   'tangram',
