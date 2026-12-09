@@ -45,7 +45,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 9,
       to: 9,
-      text: "Ten flaps, three days, three wind vanes. Each night's vane names the side its sky comes from: tonight's the near island for tomorrow, tomorrow night's the far island for the day after, the third night's the outer island for the third day. The wind can turn every night. Open up to seven flaps, pick a weather in each row and press Check.",
+      text: "Ten flaps, three days, three wind vanes. Each night's vane names a side: tonight's for tomorrow's near island, tomorrow night's for the day after's far island, the third night's for the third day's outer island. Open up to seven flaps, pick a weather in each row and press Check.",
     },
   ],
   finish: [
@@ -53,7 +53,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: "A right Check shows both days' skies arriving." },
     { from: 7, to: 7, text: "A right Check shows all three days' skies arriving." },
     { from: 8, to: 8, text: "A right Check shows both nights' winds and the skies they bring." },
-    { from: 9, to: 9, text: "A right Check shows all three nights' winds and the skies they bring." },
+    { from: 9, to: 9, text: "A right Check shows each night's wind and the sky it brings." },
   ],
   note: [
     {
