@@ -249,7 +249,7 @@ describe('Toy Drawer rules', () => {
     }
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
-    expect(LEVELS.school).toEqual({ min: 2, max: 6 });
+    expect(LEVELS.school).toEqual({ min: 2, max: 7 });
   });
 
   describe('level 4, make room for one more', () => {
@@ -466,8 +466,8 @@ describe('Toy Drawer rules', () => {
       expect(outlinePoints(TOY_CELLS.boot!, 10, 1)).toEqual([-1, -1, 11, -1, 11, 19, 21, 19, 21, 31, -1, 31]);
     });
 
-    it('is the school top, turning on, no fixture and no starting arrangement, one boot per case', () => {
-      expect(LEVELS.school!.max).toBe(6);
+    it('is a school level, turning on, no fixture and no starting arrangement, one boot per case', () => {
+      expect(LEVELS.school!.max).toBeGreaterThanOrEqual(6);
       expect(plan.canTurn).toBe(true);
       for (const p of puzzles) {
         expect(p.blocked).toBeUndefined();
@@ -525,6 +525,173 @@ describe('Toy Drawer rules', () => {
         expect(legal(ball, s, 'probe', 0, [0, 1])).toBe(true);
         expect(legal(ball, s, 'probe', 0, [0, 0])).toBe(false);
         expect(nearestAnchor(ball, s, 'probe', 0, { r: 0.2, c: 1.3 })).toEqual([0, 1]);
+      }
+    });
+
+    it('repeated hints from every legal arrangement reach a full packing', () => {
+      for (const p of puzzles) {
+        for (const start of everyArrangement(p)) {
+          let s = copyState(start);
+          let steps = 0;
+          while (!complete(p, s)) {
+            const h = nextHint(p, s);
+            expect(h).not.toBeNull();
+            s = copyState(s);
+            if (h!.kind === 'place') {
+              expect(legal(p, s, h!.toy, h!.turns, h!.anchor)).toBe(true);
+              s.turns[h!.toy] = h!.turns;
+              s.at[h!.toy] = h!.anchor;
+            } else s.at[h!.toy] = undefined;
+            expect(++steps).toBeLessThan(p.toys.length * 3 + 3);
+          }
+        }
+      }
+    });
+  });
+
+  describe('level 7, a pair of boots', () => {
+    const plan = PLANS[6];
+    const puzzles = plan.cases.map((c) => puzzleOf(c, plan.canTurn));
+    const key = (cells: readonly Cell[]) =>
+      JSON.stringify([...cells].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
+    const own = (p: Puzzle, kind: ToyKind) => p.toys.find((t) => t.kind === kind)!;
+    const fulls = (p: Puzzle) => everyArrangement(p).filter((a) => complete(p, a));
+    /** Cells of the toy's bounding box that the toy itself leaves empty. */
+    const corner = (kind: ToyKind, t: number, at: Cell): Set<string> => {
+      const { w, h } = t % 2 ? { w: 3, h: 2 } : { w: 2, h: 3 };
+      const cells = new Set(cellsAt(kind, t, at).map(([r, k]) => `${r},${k}`));
+      const out = new Set<string>();
+      for (let r = 0; r < h; r++)
+        for (let k = 0; k < w; k++)
+          if (!cells.has(`${at[0] + r},${at[1] + k}`)) out.add(`${at[0] + r},${at[1] + k}`);
+      return out;
+    };
+    /** For a packing: does each boot reach into the other's corner? */
+    const tucks = (p: Puzzle, a: State) => {
+      const [x, y] = [own(p, 'boot'), own(p, 'pairBoot')];
+      const into = (outer: typeof x, inner: typeof x) => {
+        const c = corner(outer.kind, a.turns[outer.id], a.at[outer.id]!);
+        return cellsAt(inner.kind, a.turns[inner.id], a.at[inner.id]!).some(([r, k]) => c.has(`${r},${k}`));
+      };
+      return [into(x, y), into(y, x)];
+    };
+
+    it('is the school top, turning on, no fixture, no start, one of each boot, one spare cell', () => {
+      expect(LEVELS.school!.max).toBe(7);
+      expect(plan.canTurn).toBe(true);
+      expect(puzzles).toHaveLength(5);
+      for (const p of puzzles) {
+        expect(p.blocked).toBeUndefined();
+        expect(p.start).toBeUndefined();
+        expect(p.toys.filter((t) => t.kind === 'boot')).toHaveLength(1);
+        expect(p.toys.filter((t) => t.kind === 'pairBoot')).toHaveLength(1);
+        expect(spareCells(p)).toBe(1);
+        expect(startState(p)).toEqual(emptyState(p));
+      }
+      expect(describeLevel(7).length).toBeGreaterThan(10);
+    });
+
+    it('pairBoot is the mirror of boot: four cells, four distinct turns, none shared with boot', () => {
+      const pair = [0, 1, 2, 3].map((t) => footprint('pairBoot', t));
+      const boots = [0, 1, 2, 3].map((t) => footprint('boot', t));
+      for (const c of pair) expect(c).toHaveLength(4);
+      expect(new Set(pair.map(key)).size).toBe(4);
+      for (const c of pair) for (const b of boots) expect(key(c)).not.toBe(key(b));
+      expect(footprint('pairBoot', 4)).toEqual(pair[0]);
+      const maxC = Math.max(...boots[0].map(([, c]) => c));
+      expect(key(pair[0])).toBe(key(boots[0].map(([r, c]) => [r, maxC - c] as Cell)));
+      expect(turnChoices('pairBoot', true)).toEqual([0, 1, 2, 3]);
+      expect(turnChoices('pairBoot', false)).toEqual([0]);
+      expect(outlinePoints(TOY_CELLS.pairBoot!, 10)).toHaveLength(12);
+    });
+
+    // [boot turns, pairBoot turns, nothing turned, one or both tucked, both tucked]
+    const table = [
+      { packings: 8, turns: [1, 3, 1, 3], unturned: 0, one: 8, both: 4, same: 16, every: true },
+      { packings: 8, turns: [3, 1, 3, 1], unturned: 0, one: 8, both: 4, same: 16, every: true },
+      { packings: 128, turns: [30, 34, 30, 34], unturned: 4, one: 88, both: 16, same: 160, every: false },
+      { packings: 52, turns: [17, 9, 17, 9], unturned: 0, one: 8, both: 0, same: 84, every: false },
+      { packings: 52, turns: [17, 9, 17, 9], unturned: 0, one: 8, both: 0, same: 84, every: false },
+    ];
+
+    it('every case solves and packs as the definition counts, with every turn of both boots used', () => {
+      puzzles.forEach((p, i) => {
+        const s = solve(p, emptyState(p))!;
+        expect(s).not.toBeNull();
+        expect(complete(p, s)).toBe(true);
+        const full = fulls(p);
+        const t = table[i];
+        expect(full.length).toBe(t.packings);
+        for (const kind of ['boot', 'pairBoot'] as const) {
+          const id = own(p, kind).id;
+          const counts = [0, 1, 2, 3].map((n) => full.filter((a) => a.turns[id] === n).length);
+          expect(counts).toEqual(t.turns);
+        }
+        expect(full.filter((a) => p.toys.every((x) => a.turns[x.id] === 0)).length).toBe(t.unturned);
+        // No packing leaves a boot's corner wholly empty (the one spare cell can fill at most half of it).
+        for (const a of full) {
+          const filled = new Set(
+            p.toys.flatMap((x) => cellsAt(x.kind, a.turns[x.id], a.at[x.id]!)).map(([r, k]) => `${r},${k}`),
+          );
+          for (const kind of ['boot', 'pairBoot'] as const) {
+            const b = own(p, kind);
+            expect([...corner(kind, a.turns[b.id], a.at[b.id]!)].some((c) => filled.has(c))).toBe(true);
+          }
+        }
+      });
+    });
+
+    it('boot-in-a-boot counts match, and the first two cases always tuck one boot into the other', () => {
+      puzzles.forEach((p, i) => {
+        const full = fulls(p);
+        const t = table[i];
+        expect(full.filter((a) => tucks(p, a).some(Boolean)).length).toBe(t.one);
+        expect(full.filter((a) => tucks(p, a).every(Boolean)).length).toBe(t.both);
+        if (t.every) for (const a of full) expect(tucks(p, a).some(Boolean)).toBe(true);
+      });
+    });
+
+    it('with either boot a solid 2 x 3 block, or a copy of boot, the other counts hold', () => {
+      const saved = { boot: TOY_CELLS.boot, pairBoot: TOY_CELLS.pairBoot };
+      const solid: Cell[] = [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+        [2, 0],
+        [2, 1],
+      ];
+      try {
+        puzzles.forEach((p) => {
+          for (const kind of ['boot', 'pairBoot'] as const) {
+            TOY_CELLS[kind] = solid;
+            TOY_CELLS[kind === 'boot' ? 'pairBoot' : 'boot'] = saved[kind === 'boot' ? 'pairBoot' : 'boot'];
+            const q = { ...p, toys: p.toys.map((x) => ({ ...x })) };
+            expect(fulls(q).length).toBe(0);
+          }
+        });
+        TOY_CELLS.boot = saved.boot;
+        TOY_CELLS.pairBoot = saved.boot;
+        puzzles.forEach((p, i) => expect(fulls(p).length).toBe(table[i].same));
+      } finally {
+        TOY_CELLS.boot = saved.boot;
+        TOY_CELLS.pairBoot = saved.pairBoot;
+      }
+    });
+
+    it('a tap on the inner boot is reachable: a boot tucked into the other corner is legal and snapping finds it', () => {
+      for (const p of puzzles) {
+        const full = fulls(p).filter((a) => tucks(p, a).some(Boolean));
+        expect(full.length).toBeGreaterThan(0);
+        const a = full[0];
+        // Rebuild it one toy at a time: every placement stays legal.
+        const s = emptyState(p);
+        for (const x of p.toys) {
+          expect(legal(p, s, x.id, a.turns[x.id], a.at[x.id]!)).toBe(true);
+          s.turns[x.id] = a.turns[x.id];
+          s.at[x.id] = a.at[x.id];
+        }
+        expect(complete(p, s)).toBe(true);
       }
     });
 
