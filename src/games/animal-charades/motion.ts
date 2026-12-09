@@ -1,7 +1,9 @@
-import type { MotionId } from './logic';
+import type { ActionId, MotionId } from './logic';
 
 /** How long the pet's performance lasts, in seconds. */
 export const MOTION_SECONDS = 3;
+/** How long a level 2 action lasts after the motion, in seconds. */
+export const ACTION_SECONDS = 2;
 
 export interface Pose {
   x: number;
@@ -55,6 +57,61 @@ export function pose(motion: MotionId, t: number): Pose {
       p.y = -16 * k;
       p.sy = 1 - 0.1 * (1 - k);
       p.shake = k < 0.05 ? 5 * Math.sin(t * 90) : 0;
+      break;
+    }
+  }
+  return p;
+}
+
+/** A level 2 action's pose: the shape's pose, the prop beside it (in stage units) and whether its eyes are closed. */
+export interface ActionPose extends Pose {
+  prop: 'none' | 'leaf' | 'ball';
+  px: number;
+  py: number;
+  eyesClosed: boolean;
+}
+/** The ball's and the leaf's radius in stage units, so a test can keep the prop inside the stage. */
+export const PROP_R = 20;
+
+/**
+ * Where the shape and its prop are `t` seconds into an action. Pure, like `pose`. Eat: a leaf sits beside the shape, which
+ * leans in and munches (squashing twice). Sleep: it sinks low and wide, closes its eyes and breathes slowly. Play: a ball
+ * drops beside it and bounces off it twice; the shape only tilts as the ball touches it. None moves the shape across the
+ * stage, so the action never looks like one of the six motions.
+ */
+export function actionPose(action: ActionId, t: number): ActionPose {
+  const p: ActionPose = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, shake: 0, prop: 'none', px: 0, py: 0, eyesClosed: false };
+  switch (action) {
+    case 'eat': {
+      const lean = Math.min(1, t / 0.4);
+      const m = t > 0.4 && t < 1.6 ? Math.abs(Math.sin((Math.PI * (t - 0.4)) / 0.6)) : 0;
+      p.x = 18 * lean;
+      p.rot = 0.22 * lean;
+      p.sy = 1 - 0.16 * m;
+      p.sx = 1 + 0.1 * m;
+      p.prop = 'leaf';
+      p.px = 98;
+      p.py = 20;
+      break;
+    }
+    case 'sleep': {
+      const s = Math.min(1, t / 0.5);
+      const breath = Math.sin((2 * Math.PI * t) / 1.6);
+      p.y = 20 * s;
+      p.sy = 1 - 0.24 * s + 0.05 * s * breath;
+      p.sx = 1 + 0.2 * s - 0.03 * s * breath;
+      p.eyesClosed = t >= 0.3;
+      break;
+    }
+    case 'play': {
+      // The ball falls in for 0.4 s, then two bounces of 0.8 s each; it touches the shape's side at each landing.
+      const drop = Math.min(1, t / 0.4);
+      const k = t > 0.4 ? Math.abs(Math.sin((Math.PI * (t - 0.4)) / 0.8)) : 1 - drop;
+      const touch = t > 0.4 ? 1 - k : 0;
+      p.prop = 'ball';
+      p.px = 98 - 8 * touch;
+      p.py = 56 - 150 * k;
+      p.rot = -0.2 * touch * touch;
       break;
     }
   }
