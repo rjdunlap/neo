@@ -1,0 +1,7 @@
+# 2026-12-08 — Define Word Code level 5, Three pictures (PR #3014)
+
+**Changed:** docs only. [A new definition](../definitions/word-code-pre-k.md) sets Word Code level 5, *Three pictures*, a pre-K entry: three picture words from level 1's pool with one hidden, kept only when a wrong try's marks always rule out another picture; every tray letter said aloud and a picture tap that spells its word; only a letter used again after a visible cross counts as a miss; pre-K playing level 5 alone with `entryLevels: [5]`, school and grown-up unchanged; and a list of the places in the built code that assume four pictures. The [Word Code definition](../definitions/word-code.md#settled-and-open), the [game page](../games/word-code.md), the docs map, the study backlog and the puzzle-pages PP9 note point to it, and the pick-list line became a build line (`3349`).
+
+**Ran:** a throwaway enumeration (a temporary vitest file, not committed) over every two- and three-word set from `POOL3`, using the game's own `trayOf`, `candidateTries`, `score` and `consistent`. Two words: 45 sets, the wrong try always leaves the other, so two pictures were ruled out. Three words: 120 sets, trays of 5 to 9 letters, at most three candidate tries; in 91 sets every hidden word has a wrong try whose marks leave one picture, and no set without a shared letter does. `node scripts/check-links.mjs`, `git diff --check`, and the game-docs, docs-map, ready and verification unit tests.
+
+**Not run:** typecheck, the full unit suite, build and browser suites: docs only, nothing to run them on.
