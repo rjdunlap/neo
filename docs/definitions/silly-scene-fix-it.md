@@ -1,5 +1,7 @@
 # Silly Scene level 4: Fix it (definition)
 
+**Built:** level 4 (built 2026-12-09, PR #3009).
+
 Level 4 follow-up to [Silly Scene levels 1–3](silly-scene.md) (PP7 of the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#build-slices-in-order)), defined 2026-12-08 from `origin/main` (`50ce38c0f`). **Docs only:** no code, art or device evidence. One build slice.
 
 In levels 1–3, she taps what could not happen and the picture fixes itself. In level 4 (**Fix it**, school top), she spots the **two** things in the wrong place, grabs each one and **drags it (or taps it, then taps) to where it actually belongs** among **three visible home zones** on the backdrop. She has to decide both *which* things are out of place (even beside a *silly but possible* decoy, as at level 3) and *where* each one belongs. It makes no claim about school, reasoning or everyday-knowledge outcomes beyond checking these pictured scenes; [device and child checks](../DEVICE-CHECKS.md) remain parked.
