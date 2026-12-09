@@ -127,7 +127,7 @@ class Round implements Game {
     b.lines.forEach((l) => {
       const bg = new Graphics();
       const num = label('', this.little ? 36 : 30, ink);
-      const made = label('', 22, swatch.red.line);
+      const made = label('', this.little ? 26 : 22, swatch.red.line);
       const a = new Graphics();
       const dots = new Graphics();
       this.badgeLayer.addChild(bg, num, made, a, dots);
@@ -418,7 +418,9 @@ class Round implements Game {
       }
       // A full line that made a different sum shows what it made, under the sign.
       w.made.text = st.full && !st.right && st.repeat.size === 0 ? `${st.made}` : '';
-      w.made.position.set(x, y + B / 2 + 12);
+      // A big down sign's made number goes in the gap beside it: under it, the fruit's stem would hide it.
+      if (this.little && l.dir === 'down') w.made.position.set(x - c / 2, y);
+      else w.made.position.set(x, y + B / 2 + 12);
     });
   }
 

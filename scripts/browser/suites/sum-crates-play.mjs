@@ -64,6 +64,7 @@ export function createSuite({ page, finished, screenshot, launch }) {
       for (const at of crates) await put(at, (s.solution[at] % 4) + 1);
       s = await state();
       assert.equal(s.misses, 1, 'a full wrong stack is one miss');
+      await screenshot('sum-crates-portrait-5-wrong');
       await page.evaluate(() => kit.tapOn(neo.scene.game.hintButton));
       await wait(200);
       assert.equal((await state()).hints, 1, 'a requested hint is counted once');
