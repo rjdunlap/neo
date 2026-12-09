@@ -583,9 +583,117 @@ New levels on the existing interaction, plus a generator in `logic.ts`.
 - `fingerdemo` at level 5.
 - `npm run game-docs`.
 
+## Level 6, *A knoll on the new slope* (seeded knoll slopes)
+
+Defined 2026-12-08 from the *More cases* open decision below ([PR #3010](https://github.com/rjdunlap/neo/pull/3010), branch `claude/define-water-commissioner-knoll-slopes`). Docs only: nothing below is built yet.
+
+**What changes.** Level 5's generator gains a third shape, `knoll`: a one-spring slope with one more fountain, **FX, on a knoll above the spring**, like level 3's. Every round is a new town again, so the commissioner meets level 3's lesson without a remembered answer: read the numerals, see which fountain the spring can never reach, **hang its dry sign**, and lay the fewest channels for everything else. The rules, screen, tags, accounting, hints and explanations are levels 3 and 5's unchanged. The new things are the shape's draw order, a changed rejection rule and its own bank.
+
+### The generator, `slope(seed, 'knoll')`
+
+Steps 3–5 of [level 5's generator](#the-generator-slopeseed-shape) are unchanged. `one` and `two` keep their draw order exactly, so level 5's bank is untouched. For `knoll`, drawn through `Rng` in this order:
+
+1. **Counts.** `nf = int(2, 3)` reachable fountains, `nh = int(1, 2)` houses, `nb = int(2, 4)` basins, and one bath, as for one spring.
+2. **Placement**, with the same `place` (60 tries, 1.3 apart, half-unit columns, height `10 − y`), in this order, as rows / columns:
+   - the knoll fountain FX: 0 / 0–6;
+   - the spring: 1 / 1–5 (height 9, so FX at height 10 is always above it, and nothing else is);
+   - each fountain: 2–6 / 0–6 (row 1 would be level with the spring, so never reachable);
+   - the bath: 5–9 / 0–6;
+   - each house: 6–9 / 0–6;
+   - each basin: 2–8 / 0–6.
+3. **Names.** As level 5, except that the knoll fountain is always named **FX**, as at level 3, and the reachable fountains are F1, F2, … in reading order. FX is not counted among them.
+
+The case carries `slope: { seed, shape: 'knoll' }`, and `Shape` becomes `'one' | 'two' | 'knoll'`.
+
+### The rejection rule
+
+Level 5's rule, in its order, with these changes:
+
+- **Unreachable** now rejects a slope where any outlet **other than FX** is unreachable. FX is unreachable by construction.
+- **No knoll mark** (new, straight after *unreachable*): no slot touches FX. At least one must, so the knoll carries a trap like level 3's S–FX (uphill) or FX–C (falls, but FX is never wet).
+- Every count below is taken **with the correct sign held fixed** (FX signed), as level 3's `least` and `verdict` do. Signs are free and are not counted as channels.
+- *Same-size trap*, *stuck*, *no basin* and *layout* are as level 5's. The layout check now includes the dry-sign tags: every fountain's tag, at least 64 units, clear of every point, mark, button and the corners, at every `UPRIGHT_VIEWS` and landscape view, both mirrors.
+
+### The bank and the replay slope
+
+Seeds 1–2,751 scanned (26.7 s on this Mac), taking the first 16 accepted. Rejections: 1,539 unreachable, 759 too few slots, 331 unsolvable, 50 no knoll mark, 14 least size, 13 no basin, 13 layout, 9 tied least, 5 no same-size trap, 2 stuck. No seed was crowded. Each row is pinned by test, like level 5's.
+
+| Seed | Points | Slots | Working | Least | Stuck | Same-size traps | Knoll marks | Least plan (water order) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 197 | 10 | 15 | 688 | 5 | 3 | 1 | FX–S, FX–F2 | S–F1, F1–F2, F2–C, C–H, C–B |
+| 227 | 12 | 16 | 80 | 7 | 0 | 2 | FX–S, FX–A | S–F1, F1–F2, F2–F3, F3–D, F3–H2, D–H1, D–B |
+| 241 | 10 | 15 | 504 | 5 | 0 | 2 | FX–S, FX–A | S–F1, F1–F2, F2–B, F2–E, E–H |
+| 424 | 9 | 15 | 128 | 6 | 0 | 3 | FX–S, FX–A | S–F1, F1–F2, F2–C, F2–B, C–D, D–H |
+| 484 | 9 | 16 | 48 | 6 | 0 | 31 | FX–S, FX–F1 | S–F1, F1–C, C–F2, F2–B, F2–D, D–H |
+| 961 | 10 | 15 | 640 | 5 | 1 | 1 | FX–S, FX–F1, FX–A | S–F1, F1–F2, F2–B, F2–D, D–H |
+| 1340 | 9 | 15 | 88 | 6 | 1 | 3 | FX–S, FX–F1 | S–A, A–F1, F1–F2, F2–F3, F3–B, F3–H |
+| 1344 | 9 | 16 | 112 | 6 | 0 | 16 | FX–S, FX–F1 | S–F1, F1–A, A–F2, F2–D, D–H, D–B |
+| 1538 | 10 | 16 | 512 | 6 | 0 | 1 | FX–S, FX–F1 | S–F1, F1–F2, F2–D, D–H1, D–H2, D–B |
+| 1962 | 9 | 12 | 80 | 5 | 1 | 1 | FX–S, FX–F1 | S–F1, F1–F2, F2–H, F2–C, C–B |
+| 1964 | 8 | 12 | 32 | 5 | 0 | 3 | FX–S | S–F1, F1–F2, F2–H, F2–A, A–B |
+| 2059 | 8 | 13 | 88 | 5 | 2 | 3 | FX–S, FX–F1 | S–F1, F1–F2, F2–A, A–H, A–B |
+| 2218 | 9 | 16 | 80 | 6 | 0 | 7 | FX–S, FX–F1 | S–F1, F1–F2, F2–C, F2–B, C–H1, C–H2 |
+| 2361 | 10 | 15 | 32 | 7 | 0 | 22 | FX–S, FX–A | S–F1, F1–A, A–F2, F2–C, F2–E, C–B, E–H |
+| 2608 | 9 | 15 | 320 | 5 | 0 | 1 | FX–S, FX–A | S–F1, F1–F2, F2–B, F2–D, D–H |
+| 2751 | 8 | 13 | 88 | 5 | 1 | 1 | FX–S, FX–A | S–F1, F1–A, A–F2, F2–B, F2–H |
+
+"Points" includes FX. "Knoll marks" are the slots touching FX: FX–S always runs uphill, and the rest fall from a fountain that is never wet. Every accepted slope has FX–S, the trap of a commissioner who thinks the top fountain must run first.
+
+For every bank entry the scan also checked:
+- the hint property, counted over channels ∪ signs as level 3 defines it, from four starts: the empty plan with no sign, every slot laid with no sign, the first same-size trap with no sign, and that trap with a sign wrongly hung on every reachable fountain. Each followed hint shrank the difference by exactly one, and the hints ended on the least plan with FX signed;
+- that the first same-size trap opened **without** the sign faults `unsaid` (FX), since `fault` checks signs before `dry` and `first`, and **with** the sign faults `first`.
+
+**Replay slope, seed 197:**
+
+| Point | Kind | Height | (x, y) |
+| --- | --- | --- | --- |
+| FX | fountain | 10 | (6, 0) |
+| S | spring | 9 | (3, 1) |
+| F1 | fountain | 8 | (1, 2) |
+| A | basin | 7 | (0, 3) |
+| F2 | fountain | 7 | (3.5, 3) |
+| C | basin | 5 | (4.5, 5) |
+| D | basin | 4 | (1.5, 6) |
+| H | house | 3 | (6, 7) |
+| E | basin | 2 | (1.5, 8) |
+| B | bath | 1 | (4.5, 9) |
+
+Fifteen slots: FX–S, FX–F2, S–F1, S–F2, F1–F2, A–D, F2–C, F2–D, C–D, C–H, C–E, C–B, D–E, H–B, E–B. The least plan, with the sign on FX, is S–F1, F1–F2, F2–C, C–H, C–B. Its one same-size trap is **S–F2 in place of F1–F2** (`first` at F1). The other traps: FX–S runs uphill; FX–F2 falls from a fountain that is never wet; basin A has only A–D and is never wet either; H–B asks a house to pass water on.
+
+If the build's generator does not reproduce seed 197 point for point, or any row above, the draw order differs. The build then fixes its order, or re-scans and pins its own bank under every rule above, and records which it did.
+
+### Rounds, levels and voice
+
+- **Level 6,** `grownup` 1–6 (`TOP = 6`). Every round is a knoll slope from this bank, picked with `ctx.rng`, never the previous round's slope (level 5's `nextSlope` with a third pool). `dress` mirrors it as level 5 does.
+- **Tags** appear on every fountain, as at level 3, because `hasSigns` is true for every knoll slope.
+- **The slope's name** in the footer: "Slope 197 · knoll", never spoken.
+- **Voice lines** (new in `voice.ts`, unrendered like levels 3–5): the instruction the pet repeats, "A new slope with a knoll. Hang a sign on any fountain the spring can't reach, then the fewest channels." The `unsaid`, `signed`, sign hints and finish line are level 3's.
+- **How-to card** level 6: "A new slope every round, with one fountain up on a knoll. Hang its dry sign, then lay the fewest channels for the rest." The card's ghost plays seed 197 cleanly: FX's tag, then the least plan in water order, then Open.
+- **`describeLevel(6)`**: `"A knoll on the new slope: a seeded town where one fountain stands above the spring; hang its sign, then the fewest channels"`.
+- **Ghost finger, level 6** (generic for any bank case):
+  1. Lay the round's first same-size trap, with no sign.
+  2. Open the spring: the `unsaid` miss at FX.
+  3. Follow `channelHint` until it returns null: the sign first, then the channels.
+  4. Open again to finish.
+
+### Check tier (for the build)
+
+New level on the existing interaction, plus a third shape in the generator.
+- Typecheck.
+- The game folder's unit tests:
+  - seed 197 point for point;
+  - every bank entry re-proved with FX signed: its row's counts, its knoll marks and every rejection rule passing;
+  - the hint property from the four starts above, and the trap's `unsaid` and `first` faults, per bank entry;
+  - the upright layout test extended to every knoll case in both mirrors, tags included;
+  - level 5's bank and levels 1–4's counts unchanged.
+- One filtered scripted play of level 6 (`watercommissioner` suite): the unsigned miss, a sign hint and a finish.
+- One upright phone screenshot (390 × 844).
+- `fingerdemo` at level 6.
+- `npm run game-docs`.
+
 ## Open decisions
 
 - **School access.** The default is `grownup` only. If the lands test and a read-through suggest level 1 is within reach of an older school child, the build may add `school` level 1, a one-line change, and say so.
-- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll), two springs as [level 4](#level-4-two-springs-case-quarters) and a seeded generator as [level 5](#level-5-a-new-slope-seeded-slopes). The generator leaves dry signs out (it rejects unreachable outlets). Seeded knoll slopes with a sign to hang would be a later rule on the same generator.
+- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll), two springs as [level 4](#level-4-two-springs-case-quarters) and a seeded generator as [level 5](#level-5-a-new-slope-seeded-slopes). Level 5's generator leaves dry signs out (it rejects unreachable outlets); seeded knoll slopes with a sign to hang are defined as [level 6](#level-6-a-knoll-on-the-new-slope-seeded-knoll-slopes), a third shape on the same generator. **Mixed rounds** stay open: level 6 could alternate knoll slopes with level 5's one-spring slopes, tags shown on every round, so she must also decide whether any fountain is too high. That needs level 5's slopes laid out with tags and checked, and is left to a later rule.
 - **The two-springs reading.** Level 4 takes the per-quarter reading, for the reasons given in its section. It is reversible before the build: the joint reading would need a different slope (this one has no working plan under it), and the per-spring reading would need a rule against a spring that feeds a house without passing any fountain.
 - **The one historical line.** It is kept only if the build's source check supports it.
