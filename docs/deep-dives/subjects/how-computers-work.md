@@ -101,7 +101,7 @@ Effort: S small definition/content extension; M new finite interaction; L larger
 | **Memory Desk**, second distinct new-game candidate | Store a pictured message, change live input and recall the old value; separate input, state and output | S/U first; M/G conditional-write cases | M. Small discrete state machine, all state visible; no recursive feedback wiring or persistent project. Consolidate with Parcel Programs if authored commands become central |
 | **Computer Helper**, later existing-game content | Trace a pictured button → program → screen response and locate one disconnected stage | K/S | S–M only if an existing Little Helpers/Day by Day action can host it. Otherwise defer until a new interaction earns its place; no generic hardware-naming quiz |
 
-Do not add a binary number game merely because a number-themed home exists. A later Picture Bytes comparison can offer weights 4/2/1 beside the same three bits, including 000, if it teaches representation instead of reproducing a sum puzzle. Cipher-wheel decoding remains the separate Decoder Ring seed; binary encoding is not encryption or secrecy.
+Do not add a binary number game merely because a number-themed home exists. A later Picture Bytes comparison can offer weights 4/2/1 beside the same three bits, including 000, if it teaches representation instead of reproducing a sum puzzle (checked 2026-12-09: every three-card form is a sum puzzle, level 11 again, or place value Lasso Loops already teaches, so it is [not defined](../../definitions/picture-bytes.md#weights-4-2-1-decided-not-to-define)). Cipher-wheel decoding remains the separate Decoder Ring seed; binary encoding is not encryption or secrecy.
 
 ## First game's proposed ladder: Sorting Machine
 

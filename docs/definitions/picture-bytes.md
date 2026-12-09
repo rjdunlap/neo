@@ -1,6 +1,6 @@
 # Picture Bytes, Pixel Pictures levels 11–12 (definition)
 
-**Levels 11–12 built 2026-11-11 (level 11 [PR #1503](https://github.com/rjdunlap/neo/pull/1503), level 12 [PR #1506](https://github.com/rjdunlap/neo/pull/1506)); to build anything further, read “The levels”.** Defined 2026-11-11 as slice H6 of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#build-slices-in-order) ([packet](../deep-dives/subjects/RECOMMENDATIONS.md#how-computers-work-recommendations), [the brief](../deep-dives/subjects/how-computers-work.md#picture-bytes-and-memory-desk-bounded-follow-ups)). It is a mode of [Pixel Pictures](../games/pixel-pictures.md) ([dive](../deep-dives/pixel-pictures.md)), not a new game, as decided on 2026-10-23. Levels 1–10 keep their IDs, plans, pictures and behaviour; nothing is renumbered. The study's later rungs (two keys for the same bits, since [defined as level 14](pixel-pictures-two-keys.md); the weights 4, 2, 1 beside three bits) are named under [Later rungs](#later-rungs-not-defined-here) and are **not** defined here.
+**Levels 11–12 built 2026-11-11 (level 11 [PR #1503](https://github.com/rjdunlap/neo/pull/1503), level 12 [PR #1506](https://github.com/rjdunlap/neo/pull/1506)); to build anything further, read “The levels”.** Defined 2026-11-11 as slice H6 of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#build-slices-in-order) ([packet](../deep-dives/subjects/RECOMMENDATIONS.md#how-computers-work-recommendations), [the brief](../deep-dives/subjects/how-computers-work.md#picture-bytes-and-memory-desk-bounded-follow-ups)). It is a mode of [Pixel Pictures](../games/pixel-pictures.md) ([dive](../deep-dives/pixel-pictures.md)), not a new game, as decided on 2026-10-23. Levels 1–10 keep their IDs, plans, pictures and behaviour; nothing is renumbered. The study's later rungs (two keys for the same bits, since [defined as level 14](pixel-pictures-two-keys.md); the weights 4, 2, 1 beside three bits, [decided 2026-12-09](#weights-4-2-1-decided-not-to-define) not to define) are named under [Later rungs](#later-rungs-not-defined-here) and are **not** defined here.
 
 **Fun action and purpose:** flip four big cards between 0 and 1, press the arrow, and watch the cards turn into a row of squares, left to right. Learning goal: the same row can be written two ways, as squares or as ones and zeros, and a stated key turns one into the other exactly; a whole picture is only its rows, written one after another. It is exposure to the idea of a representation, not arithmetic: no decimal totals, no place values, no sums.
 
@@ -101,7 +101,19 @@ Not run in this definition: everything but `node scripts/check-links.mjs` and `g
 ## Later rungs (not defined here)
 
 - **Two keys:** **built 2026-12-07** as level 14, defined in [its own definition](pixel-pictures-two-keys.md): the same four cards read through two shown keys, filled/empty and two colours, so the same digits make different rows.
-- **Weights 4, 2, 1** beside three cards, only if it teaches representation and not a sum puzzle; the study's caution stands.
+- **Weights 4, 2, 1** beside three cards: **decided 2026-12-09 not to define**; the reasons follow.
+
+### Weights 4, 2, 1: decided not to define
+
+The study allows this rung only "if it teaches representation instead of reproducing a sum puzzle" ([how computers work](../deep-dives/subjects/how-computers-work.md#candidates-and-priority)), and levels 11–12 were defined as "no decimal totals, no place values, no sums". Every form the rung can take with three cards and weights 4, 2 and 1 fails that test or repeats something the island already has, so no level is defined and nothing is queued:
+
+- **The target is an amount** (loose dots, a jar, a count): she splits it into 4, 2 and 1 to find the cards. That is the familiar dot-card activity, a decomposition into a sum, which is the puzzle the study warns against.
+- **The target is drawn as groups in card order** (a group of four under card 1, nothing under card 2, one under card 3): each card only says whether its group is there. That is level 11's filled-or-empty reading with bigger squares and teaches nothing new.
+- **The target is groups in a loose layout**, matched by size to a card's position: not a sum, but bundle place value (the size of what a 1 brings depends on where it sits), which [Lasso Loops](../games/lasso-loops.md) 4–6 already teaches with jars of ten and loose fireflies ([place-value audit](../deep-dives/subjects/number-structure.md)). A binary version would be a second place-value game in a picture mode that set out to avoid one.
+- **The study's own word, a comparison**: write a row through level 11's key, then watch the same three cards re-read through a weights key into a total. The tapped action stays level 11's or level 14's, and the only new thing is a total with no task, which is place value shown passively. The lesson it would carry, the same cards meaning different things through a different key, is [level 14](pixel-pictures-two-keys.md)'s, already built.
+- **Size:** the rung needs three cards where every Pixel Pictures picture is four squares wide, so it would also need a new layout and would have no picture to reveal.
+
+If a later study finds a form that passes the test (for example one where the cards' total is never asked, shown or needed), it defines that form under a new heading here; until then the mode stays at its three ones-and-zeros levels (11, 12 and 14).
 
 ## Open decisions
 
