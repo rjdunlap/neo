@@ -1,0 +1,5 @@
+# 2026-12-08 — Gear Garden levels 4–5 voice clips (PR #3030)
+
+**Changed:** `gearway` (level 4, *Turn this way*) and `gearsize` (level 5, *Big and small*) added to the rendered `PREFIXES` in `scripts/voice-clips/clips.mjs`; their ten slot-free lines rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings) and committed with `src/content/voice-clips.json` (7751 entries; ten added, none deleted). The [game page](../games/gear-garden.md) says so. Next ten line 3389 removed (enough unclaimed lines remain, so none added).
+**Ran:** `npm run typecheck`, `npm run format:check`, ESLint on the changed file (the full `npm run lint` ran out of memory locally; PR CI runs it), `node scripts/content-barrels.mjs` (current), `npm run game-docs`, vitest on `scripts/voice-clips` and `src/content` (409 passed, 1 skipped), `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** browser play (no game code changed; the clips play through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clips on a phone.
