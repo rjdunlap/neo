@@ -7,11 +7,11 @@ export const VOICE = {
   'wc.grownup': [
     'Find the hidden five-letter word. Type a word and send it: a check means the right place, a dot means another place, a cross means not in the word.',
   ],
-  // Level 4's instruction; its prefix is not rendered to clips yet, so it uses device speech.
+  // Level 4's instruction (rendered to a clip).
   'wordsix.instruct': [
     'Find the hidden six-letter word. Type a word and send it: a check means the right place, a dot means another place, a cross means not in the word.',
   ],
-  // Level 5, pre-K's Three pictures; its prefix is not rendered to clips yet, so it uses device speech.
+  // Level 5, pre-K's Three pictures. The instruction is a rendered clip; the slotted letter and spelling lines stay on device speech.
   'wclittle.instruct': [
     'Which picture is hiding? Tap letters to make a word. A check means right place, a dot means another place, a cross means not in it.',
   ],
