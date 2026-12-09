@@ -1,20 +1,26 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays 1 then 2; the grown-up band plays 3 then 4. */
+/** Pre-K plays 5 alone (the little crates); school plays 1 then 2; the grown-up band plays 3 then 4. */
 export const LEVELS: BandLevels = {
+  prek: { min: 5, max: 5 },
   school: { min: 1, max: 2 },
   grownup: { min: 3, max: 4 },
 };
 
+/** Level 5, the little crates: pre-K's own opening, with big dotted signs, a sign tap and words without row or column. */
+export const LITTLE = 5;
+
 export const describeLevel = (level: number) =>
-  level <= 1
-    ? 'Two lines cross: four or five crates, every line two crates long, fruit 1 to 5'
-    : level === 2
-      ? 'A longer line: six or seven crates, lines of two or three, fruit 1 to 6'
-      : level === 3
-        ? 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9'
-        : 'The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9';
+  level === LITTLE
+    ? 'Little crates: three or four crates, two in every line, fruit 1 to 4, a dot on the sign for every one'
+    : level <= 1
+      ? 'Two lines cross: four or five crates, every line two crates long, fruit 1 to 5'
+      : level === 2
+        ? 'A longer line: six or seven crates, lines of two or three, fruit 1 to 6'
+        : level === 3
+          ? 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9'
+          : 'The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9';
 
 interface Spec {
   rows: number;
@@ -30,6 +36,8 @@ interface Spec {
    * tests, with room to spare), so no level needs a leap she cannot see.
    */
   cap: number;
+  /** The fewest crates that sit in two lines at once (2 unless set; the little crates' L shape has one). */
+  crossings?: number;
 }
 
 export const SPECS: Record<number, Spec> = {
@@ -37,8 +45,11 @@ export const SPECS: Record<number, Spec> = {
   2: { rows: 3, cols: 4, crates: [6, 7], maxLine: 3, fruit: 6, cap: 24 },
   3: { rows: 5, cols: 5, crates: [10, 10], maxLine: 4, fruit: 9, cap: 40 },
   4: { rows: 6, cols: 6, crates: [13, 14], maxLine: 5, fruit: 9, cap: 36 },
+  5: { rows: 2, cols: 2, crates: [3, 4], maxLine: 2, fruit: 4, cap: 6, crossings: 1 },
 };
-export const specOf = (level: number): Spec => SPECS[Math.min(4, Math.max(1, level))];
+/** A level's own ID in `SPECS`, or the nearest of 1 to 4 for anything else. */
+const known = (level: number) => (SPECS[level] ? level : Math.min(4, Math.max(1, level)));
+export const specOf = (level: number): Spec => SPECS[known(level)];
 
 export interface Line {
   dir: 'across' | 'down';
@@ -287,7 +298,10 @@ export function attempt(level: number, rng: Rng, gate = true): Board | null {
   if (runs.some((r) => r.cells.length > s.maxLine)) return null;
   const inLines = new Map<number, number>();
   for (const r of runs) for (const c of r.cells) inLines.set(c, (inLines.get(c) ?? 0) + 1);
-  if ([...inLines.values()].filter((v) => v >= 2).length < 2 || [...shape].some((c) => !inLines.has(c)))
+  if (
+    [...inLines.values()].filter((v) => v >= 2).length < (s.crossings ?? 2) ||
+    [...shape].some((c) => !inLines.has(c))
+  )
     return null;
   // Fruit with no repeat in a line.
   const fruit = new Array<number>(s.rows * s.cols).fill(0);
@@ -317,9 +331,10 @@ const FALLBACK: Record<number, { rows: number; cols: number; fruit: number[] }> 
   1: { rows: 2, cols: 2, fruit: grid(['51', '23']) },
   2: { rows: 3, cols: 4, fruit: grid(['#23#', '615#', '5#1#']) },
   3: { rows: 5, cols: 5, fruit: grid(['#14##', '##32#', '###61', '###35', '###12']) },
+  5: { rows: 2, cols: 2, fruit: grid(['12', '34']) },
 };
 export const fallbackBoard = (level: number): Board => {
-  const l = Math.min(4, Math.max(1, level));
+  const l = known(level);
   const f = l === 4 ? turned(BIG_STACKS[0], 0) : FALLBACK[l];
   return {
     rows: f.rows,
@@ -381,7 +396,7 @@ export function bigStack(rng: Rng): Board {
 
 /** The round's stack, drawn from `rng`; a bounded search, then an audited one. */
 export function makeBoard(level: number, rng: Rng): Board {
-  if (level >= 4) return bigStack(rng);
+  if (level === 4) return bigStack(rng);
   for (let i = 0; i < 6000; i++) {
     const b = attempt(level, rng);
     if (b) return b;
@@ -405,4 +420,13 @@ export function hintFor(b: Board, fill: readonly number[]): Hint | null {
   const missing = b.solution.findIndex((v, at) => v > 0 && !(fill[at] > 0));
   if (missing < 0) return null;
   return { kind: 'place', cell: missing, line: b.lines.findIndex((l) => l.cells.includes(missing)) };
+}
+
+/**
+ * The two fruit of a two-crate line, smaller first: the little crates' hint names them ("7 is 3 and 4"), since every sign
+ * at that level has only one pair.
+ */
+export function pairOf(b: Pick<Board, 'lines' | 'solution'>, line: number): [number, number] {
+  const [a, c] = b.lines[line].cells.map((at) => b.solution[at]);
+  return a < c ? [a, c] : [c, a];
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, finished, screenshot, launch }) {
-  /** Sum Crates by touch: level 1 with a full wrong stack (one miss), the same stack again (free), a changed wrong stack (second miss, one glow hint), a requested hint, then the finish; level 3 with a hint and the answer. `SUMCRATES_ONLY=upright` runs the 390×844 phone check (touch context, crates sized, a screenshot of each level). */
+  /** Sum Crates by touch: level 1 with a full wrong stack (one miss), the same stack again (free), a changed wrong stack (second miss, one glow hint), a requested hint, then the finish; level 3 with a hint and the answer. `SUMCRATES_ONLY=upright` runs the 390×844 phone check (touch context, crates sized, a screenshot of each level); `SUMCRATES_ONLY=little` plays level 5, the little crates, upright (a free sign tap, one wrong full stack, one hint, the finish). */
   async function sumCratesPlay() {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
@@ -39,6 +39,45 @@ export function createSuite({ page, finished, screenshot, launch }) {
       await screenshot(`sum-crates-portrait-${level}`);
       await page.setViewportSize({ width: 1024, height: 768 });
     };
+
+    if (process.env.SUMCRATES_ONLY === 'little') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('sum-crates', 5);
+      await wait(400);
+      let s = await state();
+      const crates = crateList(s);
+      assert.ok(crates.length >= 3 && crates.length <= 4, `level 5 has ${crates.length} crates`);
+      const look = await page.evaluate(() => ({
+        cell: neo.scene.game.cell,
+        signs: neo.scene.game.signs.length,
+        lines: neo.scene.game.board.lines.length,
+        tray: neo.scene.game.tray.length,
+      }));
+      assert.ok(look.cell >= 120, `crates are ${look.cell} units`);
+      assert.equal(look.signs, look.lines, 'every line has a sign to tap');
+      assert.equal(look.tray, 4, 'fruit 1 to 4');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.signs[0]));
+      await wait();
+      assert.equal((await state()).misses, 0, 'a sign tap is free');
+      await screenshot('sum-crates-portrait-5');
+      // A wrong full stack: every crate one fruit up (4 wraps to 1) is one miss.
+      for (const at of crates) await put(at, (s.solution[at] % 4) + 1);
+      s = await state();
+      assert.equal(s.misses, 1, 'a full wrong stack is one miss');
+      await screenshot('sum-crates-portrait-5-wrong');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.hintButton));
+      await wait(200);
+      assert.equal((await state()).hints, 1, 'a requested hint is counted once');
+      for (const at of crates) {
+        s = await state();
+        if (s.fill[at] !== s.solution[at]) await put(at, s.solution[at]);
+      }
+      await wait(300);
+      assert.equal((await state()).finished, true);
+      await finished('sum-crates');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      return;
+    }
 
     if (process.env.SUMCRATES_ONLY === 'upright') {
       await upright(1);
