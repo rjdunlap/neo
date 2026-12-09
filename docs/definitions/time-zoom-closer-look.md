@@ -45,7 +45,7 @@ Steps 1–2 are levels 1–2's, unchanged: light a piece, **Zoom in** (judged) a
    - **Inside the cut window:** the card slides to its hang point, the pet reads its dates and a note rises.
    - **Outside it:** a boing and the built reason against the nearest numbered mark (now a 10-million mark: "... That is nearer now than the 140 mark."). The card stays where she put it, and that is a miss.
 5. **In a piece that holds none of it.** The line shows its marks and nothing else. The pet says the built reason from the piece's ends and the card's dates, followed by "Back out and look again." ("Tyrannosaurus lived 68 to 66 million years ago. This piece is 120 to 80 million years ago, a bit too long ago. Back out and look again."). That is **not a miss**. She can still drag and drop the card (free). Pressing Hang it there repeats the same line and counts nothing, so looking in the wrong place never costs anything. **Back out** returns to the close view with the piece she came from still lit.
-6. **Finish.** At the deep view the pet says `timezoom.finish4` ("Up close, Tyrannosaurus's 2 million years take up this much of the line. On Earth's whole line, they are a tiny sliver."). The views then zoom back out one at a time to Earth's line, where the card shrinks to its dot. Next comes level 1's finish line for the card's path (the dinosaur line, then `timezoom.birds` as the dot reaches the *now* post; or the Anomalocaris or Arthropleura line), then the shell's celebration and one sticker.
+6. **Finish.** At the deep view the pet says `timezoom.finish4` for a card whose whole range is in view (Stegosaurus, Tyrannosaurus, Anomalocaris: "Up close, Tyrannosaurus's 2 million years take up this much of the line. On Earth's whole line, they are a tiny sliver.") or `timezoom.finish4long` for a card that crosses a piece end (Iguanodon, Arthropleura: "Iguanodon's 30 million years are too long for one piece up close. On Earth's whole line, they are a tiny sliver."). The views then zoom back out one at a time to Earth's line, where the card shrinks to its dot. Next comes level 1's finish line for the card's path (the dinosaur line, then `timezoom.birds` as the dot reaches the *now* post; or the Anomalocaris or Arthropleura line), then the shell's celebration and one sticker.
 
 **The deal.** One card per round, as at level 1, from the five cards above. `dealForSession` never deals the same path twice in a row; there are three paths here (dinosaur, Anomalocaris, Arthropleura). Across seeds all five cards come up, both crossing cards included.
 
@@ -76,7 +76,9 @@ Steps 1–2 are levels 1–2's, unchanged: light a piece, **Zoom in** (judged) a
 - `timezoom.pickLook`: "Tap the piece where you want to look."
 - `timezoom.lookAgain`: "Back out and look again." It is spoken after the built `timezoom.older` / `timezoom.younger` reason.
 - `timezoom.goesOn`: "{name}'s time goes on past {edge} years ago, into the next piece."
-- `timezoom.finish4`: "Up close, {name}'s {n} million years take up this much of the line. On Earth's whole line, they are a tiny sliver." The values of {n} are Stegosaurus 7, Iguanodon 30, Tyrannosaurus 2, Anomalocaris 5 and Arthropleura 56, each worked out from the card's dates, never typed in.
+- `timezoom.finish4`: "Up close, {name}'s {n} million years take up this much of the line. On Earth's whole line, they are a tiny sliver." Only for a card whose whole range is inside the opened piece: Stegosaurus (7), Tyrannosaurus (2) and Anomalocaris (5).
+- `timezoom.finish4long`: "{name}'s {n} million years are too long for one piece up close. On Earth's whole line, they are a tiny sliver." For the two crossing cards: Iguanodon (30) and Arthropleura (56).
+- Each {n} is worked out from the card's dates, never typed in.
 - Every other line is reused as built. Every number is spoken, and no reading skill is claimed.
 
 ## Rule tests (`logic.test.ts`)
@@ -91,7 +93,7 @@ Extend the built tests rather than adding a parallel set:
 6. (extend) At level 4, `dealForSession` deals only the five range cards (never Stromatolites), never the same path twice in a row, and all five across seeds.
 7. (extend) At both layouts the third overview line and its bracket stay clear of the deep view's numbers, the tray, the buttons, the pet's corner and the corner buttons.
 8. (extend) Hints never exceed three per card. Empty looks add no misses and no hints; Show a hint adds one.
-9. (extend) `rangeFor(LEVELS, band)` gives 1–4 for school and grown-up and nothing for younger bands. `levelName(4)` is *A closer look*. `timezoom.finish4`'s {n} matches each card's dates.
+9. (extend) `rangeFor(LEVELS, band)` gives 1–4 for school and grown-up and nothing for younger bands. `levelName(4)` is *A closer look*. Each finish line's {n} matches the card's dates, and `timezoom.finish4` ("this much of the line") is chosen only when the card's whole range lies inside the opened piece; otherwise `timezoom.finish4long`.
 10. (extend) The ghost finger finishes level 4 without a miss: for a crossing card it opens the piece holding its window's middle (Iguanodon 160–120, Arthropleura 320–280).
 
 ## Ghost finger, how-to card, game page

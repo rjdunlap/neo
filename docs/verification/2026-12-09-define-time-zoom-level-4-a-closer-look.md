@@ -1,5 +1,5 @@
 # 2026-12-09 — Define Time Zoom level 4, A closer look (PR #3042)
 
 **Changed:** Docs only: `docs/definitions/time-zoom-closer-look.md` (a free third zoom inside the close view into five 40-million-year pieces, never a miss; the hang moves to that deep view with windows of the dates ±2 million years, so the zoom is needed; Iguanodon and Arthropleura cross a piece end and either neighbouring piece is a good place to look; Stromatolites left out for their "about" date), its Next ten build line (3519) in place of the define line (3439), a refill line (3529, define Two Tablets seeded two-step cases), and pointers in the Time Zoom definitions' Later notes, the game page, the docs map, the roadmap's Deep time row and the deep-time study's D8. Window widths were worked from the built layout's shortest line (`MIN_LINE`, about 769 units).
-**Ran:** `node scripts/check-links.mjs` and `git diff --check`.
+**Ran:** `node scripts/check-links.mjs`, `git diff --check` and `npx prettier --check` on the new files.
 **Not run:** The full `npm test`, `npm run build` and any game code or browser check (nothing is built).
