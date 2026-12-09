@@ -1,0 +1,5 @@
+# 2026-12-09 — Define Workshop Detective level 5, Two levers together (PR #3075)
+
+**Changed:** Defined `workshop-detective` level 5, *Two levers together* ([definition](../definitions/workshop-detective-5.md)), from [level 1's later proposals](../definitions/workshop-detective.md#build-batch) and [inquiry slice Q6](../deep-dives/subjects/inquiry.md#build-slices-in-order); updated [docs/README.md](../README.md), [docs/ROADMAP.md](../ROADMAP.md), [docs/STUDY-BACKLOG.md](../STUDY-BACKLOG.md) and [docs/READY.md](../READY.md); queued `workshop-detective` level 5 (`4139`) and refilled Next ten with three unclaimed study-backed `Define` lines (`4149` `logic-grid` upper-school rung, `4159` `sorting-machine` level 6, `4169` `crossword` couch 5–6).
+**Ran:** Prototype enumeration of all 16 looks, 4 rules (`4` looks each) and `6,480` reachable `(look, opened, records, marks)` hint walks (`maxHints: 5`); 8-view layout check (`phone`, `small`, `tall`, `captioned`, `shortPhone`, `sideways`, `tablet`, `rail`); `node scripts/check-links.mjs` and `git diff --check` on the docs-only diff.
+**Not run:** Typecheck, unit tests, build, browser and offline suites (docs-only tier).
