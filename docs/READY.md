@@ -116,6 +116,8 @@ Refilled 2026-12-09 after Define `picture-bytes` weights 4, 2, 1 (#3051) left fo
 
 Refilled 2026-12-09 (evening) after `sorting-machine` level 4 was built (#3062) left one eligible line: five unclaimed `Define` lines (`3809`–`3849`: `pollinator-post` level 5 *Guess first*, `picnic-pantry` level 4 *One dish for both*, `common-ground` level 7 *Now by the door*, `drops-journey` level 7 *Rain on the leaves*, `forecast-detective` level 9 *Three days of turning wind*), from the definitions' open decisions and later rungs, each checked against the game's level table, `LEVELS` on `origin/main`, branches and the open pull requests.
 
+Refilled 2026-12-09 after Define `picnic-pantry` level 4: queued its build, `picnic-pantry` level 4 *One dish for both* (`3869`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
