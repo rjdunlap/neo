@@ -1009,10 +1009,13 @@ class DownWeGo implements Game {
       return;
     }
     const s = this.plant(k, false);
+    const b = s.scale.x;
     sfx.tada();
-    void this.ctx.tw.to(s.scale, { x: 1.2, y: 1.2 }, { duration: 0.15, ease: ease.outBack }).then(() => {
-      if (this.ctx.alive && !s.destroyed) void this.ctx.tw.to(s.scale, { x: 1, y: 1 }, { duration: 0.2 });
-    });
+    void this.ctx.tw
+      .to(s.scale, { x: b * 1.2, y: b * 1.2 }, { duration: 0.15, ease: ease.outBack })
+      .then(() => {
+        if (this.ctx.alive && !s.destroyed) void this.ctx.tw.to(s.scale, { x: b, y: b }, { duration: 0.2 });
+      });
     if (dd.readings[k + 1] === null) {
       await this.ctx.tw.wait(0.3);
       if (!this.ctx.alive) return;
