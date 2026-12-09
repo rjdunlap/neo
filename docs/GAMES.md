@@ -228,7 +228,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Animal Charades
 
-*preschool–pre-K* · [Animal Charades](games/animal-charades.md)
+*preschool–pre-K, grown-up* · [Animal Charades](games/animal-charades.md)
 
 ## Counting Cove
 

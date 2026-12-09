@@ -205,6 +205,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `pack-unpack` | 56.9 | Go, 112 units | Level 4, added 2026-12-04: the grown-up rung's six stop tiles are 172 × 135 units in a 2 × 3 grid; Go, 112 units tall, is the smallest target. |
 | `word-stack` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-04: the grown-up rung has a twelve-tile rack and one deck per gap; sideways the tiles may take three rows. |
 | `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
+| `animal-charades` | 54.0 | board card, 106 units | Level 4 (*Family charades*, added 2026-12-09): eighteen board cards six across; the hand cards are 200 units and the round buttons 112. |
 
 Most games are at about 44 pixels or more (`pond-conga`, `block-garden` and the Sudoku Garden buttons and 6 × 6 beds were fixed 2026-11-18, as were the buttons of `island-bridges`, `marble-jump` and `word-search`, the 10 × 10 grids of `word-search` and the seas of `island-bridges`). Marble Jump’s holes grew to 44.7 pixels on 2026-11-19. Sudoku Garden keeps its 42.7 px 9 × 9 bed.
 
