@@ -120,6 +120,8 @@ Refilled 2026-12-09 after Define `common-ground` level 7: queued its build, `com
 
 Refilled 2026-12-09 after Define `picnic-pantry` level 4: queued its build, `picnic-pantry` level 4 *One dish for both* (`3869`).
 
+Refilled 2026-12-09 after Define `forecast-detective` level 9: queued its build, `forecast-detective` level 9 *Three days of turning wind* (`3849`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
