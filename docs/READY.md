@@ -122,6 +122,8 @@ Refilled 2026-12-09 after Define `picnic-pantry` level 4: queued its build, `pic
 
 Refilled 2026-12-09 after Define `forecast-detective` level 9: queued its build, `forecast-detective` level 9 *Three days of turning wind* (`3849`).
 
+Refilled 2026-12-09 after Define `workshop-detective` level 5: queued its build, `workshop-detective` level 5 *Two levers together*, plus three unclaimed study-backed `Define` lines (`logic-grid` upper-school 4 × 4 ordering rung, `sorting-machine` level 6 *Hat, without whiskers*, `crossword` couch levels 5–6), each checked against `LEVELS` / `src/couch/`, open PRs, worktrees and recent commits (>24 h).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
