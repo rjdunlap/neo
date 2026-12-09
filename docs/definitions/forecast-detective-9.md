@@ -1,6 +1,6 @@
 # Forecast Detective, level 9: Three days of turning wind (definition)
 
-Defined 2026-12-09, docs only, as the open alternative in [The wind turns overnight](forecast-detective-8.md#open-decisions): a turning wind over three days, with [level 7](forecast-detective-7.md)'s outer islands. It is a `grownup`-only rung after level 8, and the game stays in Tinker Lab. One same-game build batch with three subtasks: the model and its tests, the board (with its phone layout) and reveal, then the voice, how-to card, bot and play. Not built yet.
+Defined 2026-12-09, docs only, as the open alternative in [The wind turns overnight](forecast-detective-8.md#open-decisions): a turning wind over three days, with [level 7](forecast-detective-7.md)'s outer islands. It is a `grownup`-only rung after level 8, and the game stays in Tinker Lab. One same-game build batch with three subtasks: the model and its tests, the board (with its phone layout) and reveal, then the voice, how-to card, bot and play. Built 2026-12-09 ([PR #3076](https://github.com/rjdunlap/neo/pull/3076)); differences are on the [game page](../games/forecast-detective.md#three-days-of-turning-wind-level-9).
 
 ## Why this rung
 

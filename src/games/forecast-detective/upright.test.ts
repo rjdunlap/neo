@@ -102,3 +102,43 @@ describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { 
     });
   },
 );
+
+describe.each(
+  Object.entries({
+    ...views,
+    sideways: { w: 1024, h: 768 },
+    wide: { w: 1366, h: 768 },
+    phoneSide: { w: 1662, h: 768 },
+  }),
+)('Lantern Lake level 9 on %s', (_, v) => {
+  it('fits its ten flaps, rule, twelve cards and Check around the shell, every target at least 90', () => {
+    const l = lakeLayout(v, 3, true);
+    const targets = [
+      box('rule', l.rule),
+      ...Object.entries(l.flaps).map(([clue, b]) => box(clue, b)),
+      ...l.cards.map((b, i) => box(`card ${i}`, b)),
+      box('check', l.check),
+    ];
+    expect(Object.keys(l.flaps)).toHaveLength(10);
+    expect(l.cards).toHaveLength(12);
+    expect(targets).toHaveLength(24);
+    for (const t of targets) expect(Math.min(t.w, t.h)).toBeGreaterThanOrEqual(90);
+    expect(uprightProblems(v, targets, 64)).toEqual([]);
+    // The second row: the three vanes in night order, then the rule card and the thermometer.
+    const second = [l.flaps.wind, l.flaps.turn, l.flaps.third, l.rule, l.flaps.temp];
+    for (const b of second) expect(b.y).toBe(l.flaps.wind.y);
+    for (let i = 1; i < second.length; i++) expect(second[i].x).toBeGreaterThan(second[i - 1].x);
+    expect(l.flaps.wind.y).toBeGreaterThan(l.flaps.outerWest.y);
+    if (v.w < v.h) {
+      expect(v.h - l.check.y - l.check.h / 2).toBe(UPRIGHT_FLOOR);
+      expect(l.scene.h).toBeGreaterThanOrEqual(180);
+    } else {
+      expect(l.scene.h).toBeGreaterThanOrEqual(168);
+    }
+    expect(l.scene.y - l.scene.h / 2).toBeGreaterThan(l.flaps.wind.y + l.flaps.wind.h / 2);
+    // Level 7's cards and Check are unchanged by the turning variant.
+    const seven = lakeLayout(v, 3);
+    expect(l.cards).toEqual(seven.cards);
+    expect(l.check).toEqual(seven.check);
+  });
+});
