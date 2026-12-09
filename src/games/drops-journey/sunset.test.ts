@@ -57,7 +57,7 @@ describe('Drop’s Journey: Where it waits', () => {
     expect(LEVELS).toEqual({
       preschool: { min: 1, max: 1 },
       prek: { min: 1, max: 2 },
-      school: { min: 2, max: 6 },
+      school: { min: 2, max: 7 },
     });
     expect(dropsJourney.describeLevel(5)).toMatch(/Where it waits/i);
 

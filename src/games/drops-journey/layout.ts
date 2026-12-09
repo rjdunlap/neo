@@ -16,7 +16,7 @@ export interface Box {
   w: number;
   h: number;
 }
-export type PlaceBoxes = Record<Exclude<Place, 'tree'>, Box> & { tree?: Box };
+export type PlaceBoxes = Record<Exclude<Place, 'tree' | 'leaves'>, Box> & { tree?: Box; leaves?: Box };
 export interface Layout {
   portrait: boolean;
   /** The land picture's area. */
@@ -80,7 +80,20 @@ const SPOTS: Record<Place, [[number, number], [number, number]]> = {
     [0.29, 0.34],
     [0.36, 0.48],
   ],
+  // Level 7 only: placed from the tree's spot below (the crown above, the trunk under it).
+  leaves: [
+    [0.29, 0.34],
+    [0.36, 0.48],
+  ],
 };
+/** Level 7: the leaves ring sits this far above the tree's spot and the tree's (trunk) ring this far below it. */
+const LEAVES_UP = 50,
+  TRUNK_DOWN = 80,
+  /** Level 7's leaves and tree rings where the land is too short for two full rings one above the other. */
+  TREE_RING = 112,
+  /** Level 7's rings on a land shorter than `SHORT_LAND`. */
+  SMALL_RING = 100,
+  SHORT_LAND = 330;
 
 /** How many stops of the journey the strip shows at once (at most six; older ones slide off the left). */
 export function stripRoom(strip: Box): number {
@@ -137,25 +150,42 @@ export function journeyLayout(
   const landH = upright ? Math.min(landRoom, LAND_TALL * w) : landRoom;
   const land = box(w / 2, landFloor - landH / 2, w, landH);
   const places = {} as PlaceBoxes;
-  const active = level === 6 ? placesFor(6) : placesFor(2);
+  const active = level === 6 || level === 7 ? placesFor(level) : placesFor(2);
+  // Level 7's six cards and first-way strip leave a short land sideways on a 4:3 screen: smaller (still 100+) rings.
+  const ring = level === 7 && land.h < SHORT_LAND ? SMALL_RING : RING;
   for (const p of active) {
     const [fx, fy] = SPOTS[p][portrait ? 1 : 0];
-    places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, RING, RING);
+    places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, ring, ring);
   }
-  if (level === 6) {
-    // Reject if the tree ring overlaps any other place ring, leaves the land, or covers the top-left buttons.
-    const tr = places.tree!;
+  if (level === 7) {
+    // A short land brings the river close under the cloud: keep it a ring's height below.
+    if (ring === SMALL_RING) places.river.y = Math.max(places.river.y, places.cloud.y + ring + 4);
+    // The crown's top (water on the outside) and the trunk (water inside) are two separate targets.
+    // On a short sideways land the two are a little smaller and the crown sits at the land's top.
+    const t = places.tree!;
+    const landTop = land.y - land.h / 2;
+    const r = land.h >= 2 * RING + 20 ? RING : ring === SMALL_RING ? SMALL_RING : TREE_RING;
+    const leavesY = Math.max(landTop + r / 2 + 2, t.y - LEAVES_UP);
+    places.leaves = box(t.x, leavesY, r, r);
+    places.tree = box(t.x, Math.max(t.y + TRUNK_DOWN, leavesY + r + 6), r, r);
+  }
+  if (level === 6 || level === 7) {
+    // Reject if a tree ring overlaps any other place ring, leaves the land, or covers the top-left buttons.
     const hit = (a: Box, b: Box) =>
       Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
-    if (
-      tr.x - tr.w / 2 < 0 ||
-      tr.x + tr.w / 2 > w ||
-      tr.y - tr.h / 2 < land.y - land.h / 2 ||
-      tr.y + tr.h / 2 > land.y + land.h / 2 ||
-      (tr.x - tr.w / 2 < 120 && tr.y - tr.h / 2 < 215)
-    )
-      return null;
-    for (const p of placesFor(2)) if (hit(tr, places[p]!)) return null;
+    const extra = active.filter((p) => p === 'tree' || p === 'leaves');
+    for (const p of extra) {
+      const tr = places[p]!;
+      if (
+        tr.x - tr.w / 2 < 0 ||
+        tr.x + tr.w / 2 > w ||
+        tr.y - tr.h / 2 < land.y - land.h / 2 ||
+        tr.y + tr.h / 2 > land.y + land.h / 2 ||
+        (tr.x - tr.w / 2 < 120 && tr.y - tr.h / 2 < 215)
+      )
+        return null;
+      for (const q of active) if (q !== p && hit(tr, places[q]!)) return null;
+    }
   }
   const sun = {
     x: land.x + land.w / 2 - (portrait ? 110 : 130),

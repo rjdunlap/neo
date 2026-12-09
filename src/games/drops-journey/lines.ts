@@ -10,6 +10,7 @@ export const SPOKEN: Record<Place, string> = {
   snow: 'snowy mountain top',
   ground: 'ground under the hill',
   tree: 'tree',
+  leaves: 'leaves',
 };
 export const SHORT: Record<Process, LineId> = {
   evaporate: 'drop.evaporate',
@@ -22,6 +23,9 @@ export const SHORT: Record<Process, LineId> = {
   seep: 'drop.seep',
   uptake: 'drop.tree.uptake',
   transpire: 'drop.tree.transpire',
+  catch: 'dropleaves.catch',
+  dryoff: 'dropleaves.dryoff',
+  drip: 'dropleaves.drip',
 };
 export const LONG: Record<Process, LineId> = {
   evaporate: 'drop.evaporate.why',
@@ -34,6 +38,9 @@ export const LONG: Record<Process, LineId> = {
   seep: 'drop.seep.why',
   uptake: 'drop.tree.uptake.why',
   transpire: 'drop.tree.transpire.why',
+  catch: 'dropleaves.catch.why',
+  dryoff: 'dropleaves.dryoff.why',
+  drip: 'dropleaves.drip.why',
 };
 export const HINT: Record<Process | 'stay', LineId> = {
   evaporate: 'drop.hint.up',
@@ -46,7 +53,16 @@ export const HINT: Record<Process | 'stay', LineId> = {
   seep: 'drop.hint.down',
   uptake: 'drop.tree.hint.roots',
   transpire: 'drop.tree.hint.leaves',
+  catch: 'dropleaves.hint.catch',
+  dryoff: 'dropleaves.hint.dry',
+  drip: 'dropleaves.hint.drip',
   stay: 'drop.hint.stay',
 };
 export const stayLine = (p: Place): LineId =>
-  p === 'tree' ? 'drop.tree.stay' : p === 'cloud' || p === 'river' ? 'drop.stay.while' : 'drop.stay.long';
+  p === 'leaves'
+    ? 'dropleaves.stay'
+    : p === 'tree'
+      ? 'drop.tree.stay'
+      : p === 'cloud' || p === 'river'
+        ? 'drop.stay.while'
+        : 'drop.stay.long';

@@ -148,7 +148,26 @@ export function landArt(l: Layout): Graphics {
     [0, 22, 44],
   ];
   paperPoints(g, cloudOutline(c.x, c.y, puffs, 50), 0xffffff, { line: 0xb4c4d4, seed: 'drops-cloud' });
-  if (tr) {
+  const lv = p.leaves;
+  if (tr && lv) {
+    // Level 7: a taller tree, its round crown around the leaves ring (water on the outside) and its trunk down through
+    // the tree ring (water inside), so the two are separate places on one tree.
+    const k = lv.w / 100;
+    g.poly([tr.x - 17, tr.y + 44, tr.x - 11, lv.y + 20, tr.x + 11, lv.y + 20, tr.x + 17, tr.y + 44])
+      .fill(swatch.brown.fill)
+      .stroke({ width: 3, color: swatch.brown.line });
+    for (const pass of [0, 1])
+      for (const [dx, dy, r] of [
+        [-28, 4, 30],
+        [28, 4, 30],
+        [0, -16, 36],
+        [0, 18, 28],
+      ]) {
+        const c = g.circle(lv.x + dx * k, lv.y + dy * k, (r - pass * 2) * k).fill(HILL.fill);
+        if (!pass) c.stroke({ width: 3, color: HILL.line });
+      }
+    g.circle(lv.x - 14 * k, lv.y - 22 * k, 12 * k).fill({ color: swatch.green.light, alpha: 0.7 });
+  } else if (tr) {
     // Level 6: a healthy tree on the hill's crest with a brown trunk and round green crown.
     g.poly([tr.x - 15, tr.y + 36, tr.x - 10, tr.y - 10, tr.x + 10, tr.y - 10, tr.x + 15, tr.y + 36])
       .fill(swatch.brown.fill)
@@ -404,6 +423,21 @@ export function placeIcon(place: Place | 'stay', size: number): Graphics {
       ])
         g.circle(dx * s, dy * s, r * s).fill(HILL.fill);
       break;
+    case 'leaves':
+      // One leaf with a round bead of rain sitting on top of it, on the outside.
+      g.moveTo(-40 * s, 22 * s)
+        .quadraticCurveTo(-30 * s, -30 * s, 38 * s, -20 * s)
+        .quadraticCurveTo(26 * s, 34 * s, -40 * s, 22 * s)
+        .fill(HILL.fill)
+        .stroke({ width: 3, color: HILL.line });
+      g.moveTo(-36 * s, 20 * s)
+        .quadraticCurveTo(0, 4 * s, 30 * s, -14 * s)
+        .stroke({ width: 2.5, color: HILL.line, cap: 'round' });
+      g.circle(2 * s, -14 * s, 11 * s)
+        .fill(SEA.fill)
+        .stroke({ width: 2.5, color: SEA.line });
+      g.circle(-2 * s, -18 * s, 3.5 * s).fill({ color: 0xffffff, alpha: 0.7 });
+      break;
     case 'stay':
       g.ellipse(0, 12 * s, 40 * s, 20 * s)
         .fill(wood.fill)
@@ -540,7 +574,14 @@ export function leafArt(size: number): Container {
 }
 
 /** The postcard: a friend asks for the drop at a place (plus an optional driver badge, e.g. sun at level 6). */
-export function postcardArt(place: Place, friend: Container, size: number, badge?: Driver): Container {
+export function postcardArt(
+  place: Place,
+  friend: Container,
+  size: number,
+  badge?: Driver,
+  /** Level 7: a second badge, a raindrop on a leaf, beside the root. */
+  leafBadge = false,
+): Container {
   const c = new Container();
   c.addChild(
     new Graphics()
@@ -556,6 +597,14 @@ export function postcardArt(place: Place, friend: Container, size: number, badge
   if (badge) {
     const b = badgeArt(badge, size * 0.34);
     b.position.set(size * 0.28, -size * 0.24);
+    c.addChild(b);
+  }
+  if (leafBadge) {
+    const r = size * 0.17;
+    const b = new Graphics().circle(0, 0, r).fill(cream).stroke({ width: 3, color: ink });
+    const leaf = placeIcon('leaves', r * 1.7);
+    b.addChild(leaf);
+    b.position.set(size * 0.3, size * 0.3);
     c.addChild(b);
   }
   return c;

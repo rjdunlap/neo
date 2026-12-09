@@ -5,6 +5,7 @@ import { journeyLayout, type Box } from './layout';
 import {
   CANT,
   HEIGHT,
+  LEAF_MOVES,
   LEVEL1_PLACES,
   MOVES,
   PAIRS,
@@ -12,11 +13,19 @@ import {
   PLACES,
   TREE_MOVES,
   canFinish,
+  canFinish7,
   completions,
   distance,
   distance6,
   enough,
   here,
+  hint7,
+  homeKind,
+  distance7,
+  maxCards,
+  moves7,
+  offer7,
+  type Kind,
   hint4,
   hintFor,
   isLawful,
@@ -461,6 +470,237 @@ describe('level 6: through a tree', () => {
   });
 });
 
+describe('level 7: rain on the leaves', () => {
+  const kinds: (Kind | null)[] = [null, 'off', 'through'];
+  /** Every (place, first kind) state reachable from the cloud with no trip home yet, under the level's own offers. */
+  const reachable = (): [Place, Kind | null][] => {
+    const seen = new Map<string, [Place, Kind | null]>([['cloud:-', ['cloud', null]]]);
+    const queue: [Place, Kind | null][] = [['cloud', null]];
+    while (queue.length) {
+      const [p, k] = queue.shift()!;
+      for (const m of moves7(p, k)) {
+        const h = homeKind(m.process);
+        if (h && k && h !== k) continue;
+        const next: [Place, Kind | null] = [m.to, k ?? h];
+        const key = `${next[0]}:${next[1] ?? '-'}`;
+        if (!seen.has(key)) {
+          seen.set(key, next);
+          queue.push(next);
+        }
+      }
+    }
+    return [...seen.values()];
+  };
+  /** Advance a trip tracker by one card: the first kind home, and whether both are. */
+  const advance = (first: Kind | null, c: Choice): { first: Kind | null; done: boolean } => {
+    const h = c.kind === 'move' ? homeKind(c.process) : null;
+    if (!h) return { first, done: false };
+    return first ? { first, done: canFinish7(first, h) } : { first: h, done: false };
+  };
+
+  it('levels 1 to 6 never offer the leaves card, place or a leaf move (300 seeds each)', () => {
+    for (let level = 1; level <= 6; level++) {
+      expect(placesFor(level)).not.toContain('leaves');
+      for (const p of PLACES) {
+        expect(
+          movesAt(p, level).some((m) => m.to === 'leaves' || m.process in { catch: 1, dryoff: 1, drip: 1 }),
+        ).toBe(false);
+      }
+      for (let seed = 1; seed <= 300; seed++) {
+        const r = makeRound(level, new Rng(seed), seed === 1);
+        expect(r.start).not.toBe('leaves');
+        expect(r.goal).not.toBe('leaves');
+        for (const p of placesFor(level)) {
+          for (const c of offer(level, p, new Rng(seed), seed === 1)) {
+            if (c.kind === 'stay') continue;
+            expect(c.to).not.toBe('leaves');
+            if (c.kind === 'move') expect(['catch', 'dryoff', 'drip']).not.toContain(c.process);
+          }
+        }
+      }
+    }
+    // Level 6's tree moves are unchanged.
+    expect(movesAt('ground', 6).map((m) => m.process)).toContain('uptake');
+    expect(movesAt('tree', 6).map((m) => m.process)).toEqual(['transpire']);
+    expect(movesAt('cloud', 6).map((m) => m.to)).toEqual(['sea', 'river', 'ground', 'snow']);
+  });
+
+  it('LEAF_MOVES is exactly catch, dryoff and drip; no move goes into the tree from the leaves or the cloud', () => {
+    expect(LEAF_MOVES).toEqual({
+      cloud: [{ to: 'leaves', process: 'catch', driver: 'down' }],
+      leaves: [
+        { to: 'cloud', process: 'dryoff', driver: 'warm' },
+        { to: 'ground', process: 'drip', driver: 'down' },
+      ],
+    });
+    // Gravity: falling moves go to a lower place, the warm one rises.
+    for (const m of [...(LEAF_MOVES.cloud ?? []), ...(LEAF_MOVES.leaves ?? [])]) {
+      const from = (LEAF_MOVES.cloud ?? []).includes(m) ? 'cloud' : 'leaves';
+      if (m.driver === 'down') expect(HEIGHT[m.to]).toBeLessThan(HEIGHT[from]);
+      if (m.driver === 'warm') expect(HEIGHT[m.to]).toBeGreaterThan(HEIGHT[from]);
+    }
+    for (let level = 1; level <= 7; level++)
+      for (const from of ['leaves', 'cloud'] as const)
+        expect(movesAt(from, level).some((m) => m.to === 'tree')).toBe(false);
+  });
+
+  it('the round starts in the cloud and offers at most six cards, only ever one to six', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(makeRound(7, new Rng(seed), seed === 1)).toEqual({ level: 7, start: 'cloud', goal: 'tree' });
+      expect(makeRound(7, new Rng(seed), false)).toEqual(makeRound(7, new Rng(seed), false));
+    }
+    expect(maxCards(7)).toBe(6);
+    for (const [p, k] of reachable()) {
+      for (const done of [false, true]) {
+        const n = offer7(p, k, done).length;
+        expect(n).toBeGreaterThanOrEqual(2);
+        expect(n).toBeLessThanOrEqual(6);
+      }
+    }
+  });
+
+  it('from every reachable place, in either half, two or more cards are offered and a trip home of the needed kind is reachable', () => {
+    const states = reachable();
+    expect(new Set(states.map(([p]) => p))).toEqual(
+      new Set(['cloud', 'sea', 'river', 'snow', 'ground', 'tree', 'leaves']),
+    );
+    for (const [p, k] of states) {
+      expect(offer7(p, k).length).toBeGreaterThanOrEqual(2);
+      expect(offer7(p, k).filter((c) => c.kind === 'move').length).toBeGreaterThanOrEqual(1);
+      expect(distance7(p, k)).toBeLessThan(Infinity);
+    }
+    // Never stuck mid-trip: every first-half state also reaches a home of some kind.
+    for (const [p] of states) expect(distance7(p, null)).toBeLessThan(Infinity);
+  });
+
+  it('on the second trip no offered card brings the drop home the same way as the first', () => {
+    for (const [p, first] of reachable()) {
+      if (!first) continue;
+      for (const c of offer7(p, first)) {
+        if (c.kind !== 'move') continue;
+        expect(homeKind(c.process)).not.toBe(first);
+      }
+    }
+    expect(offer7('leaves', 'off').some((c) => c.kind === 'move' && c.process === 'dryoff')).toBe(false);
+    expect(offer7('leaves', 'through').some((c) => c.kind === 'move' && c.process === 'dryoff')).toBe(true);
+    // Done lifts the rule.
+    expect(offer7('leaves', 'off', true).some((c) => c.kind === 'move' && c.process === 'dryoff')).toBe(true);
+    // The first trip sees everything.
+    expect(offer7('leaves', null).filter((c) => c.kind === 'move').length).toBe(2);
+  });
+
+  it('a drip trip counts as through the tree, a dryoff trip as off the leaves, and staying never brings a trip home', () => {
+    expect(homeKind('dryoff')).toBe('off');
+    expect(homeKind('transpire')).toBe('through');
+    for (const process of [
+      'drip',
+      'catch',
+      'uptake',
+      'rain',
+      'rainsoak',
+      'evaporate',
+      'flow',
+      'seep',
+    ] as const)
+      expect(homeKind(process)).toBeNull();
+    // Cloud, leaves, ground (drip), tree (uptake), cloud (transpire): through the tree.
+    let t = { first: null as Kind | null, done: false };
+    for (const [from, to] of [
+      ['cloud', 'leaves'],
+      ['leaves', 'ground'],
+      ['ground', 'tree'],
+      ['tree', 'cloud'],
+    ] as const)
+      t = advance(
+        t.first,
+        offer7(from, null).find((c) => c.kind === 'move' && c.to === to)!,
+      );
+    expect(t).toEqual({ first: 'through', done: false });
+    // Then the leaves' dry-off completes the pair.
+    t = advance(
+      t.first,
+      offer7('cloud', 'through').find((c) => c.kind === 'move' && c.to === 'leaves')!,
+    );
+    t = advance(
+      t.first,
+      offer7('leaves', 'through').find((c) => c.kind === 'move' && c.to === 'cloud')!,
+    );
+    expect(t).toEqual({ first: 'through', done: true });
+    // Staying anywhere is no trip.
+    expect(advance('off', { kind: 'stay' })).toEqual({ first: 'off', done: false });
+    expect(advance(null, { kind: 'stay' })).toEqual({ first: null, done: false });
+  });
+
+  it('canFinish7 needs one trip of each kind', () => {
+    expect(canFinish7(null, null)).toBe(false);
+    for (const k of ['off', 'through'] as const) {
+      expect(canFinish7(k, null)).toBe(false);
+      expect(canFinish7(null, k)).toBe(false);
+      expect(canFinish7(k, k)).toBe(false);
+    }
+    expect(canFinish7('off', 'through')).toBe(true);
+    expect(canFinish7('through', 'off')).toBe(true);
+  });
+
+  it('following the hint from any (place, first kind) state reaches the finish in BFS distance, then points at the leaf', () => {
+    for (const p of PLACES) {
+      for (const first of kinds) {
+        let place: Place = p;
+        let k: Kind | null = first;
+        let done = false;
+        const d = distance7(p, k);
+        expect(d).toBeLessThan(Infinity);
+        let n = 0;
+        while (!done && n < 12) {
+          const cards = offer7(place, k);
+          const i = hint7(place, k, cards);
+          expect(i).toBeGreaterThanOrEqual(0);
+          const c = cards[i];
+          expect(c.kind).toBe('move');
+          // The hint always makes progress.
+          expect(distance7(place, k)).toBe(d - n);
+          if (c.kind === 'move') place = c.to;
+          ({ first: k, done } = advance(k, c));
+          n++;
+        }
+        expect(done).toBe(true);
+        expect(n).toBe(d);
+        expect(hint7(place, k, offer7(place, k, true), true)).toBe(-1);
+      }
+    }
+  });
+
+  it('the shortest whole journey is five moves, and the hint from the cloud first picks the leaves', () => {
+    expect(distance7('cloud', null)).toBe(5);
+    const cards = offer7('cloud', null);
+    const c = cards[hint7('cloud', null, cards)];
+    expect(c).toMatchObject({ kind: 'move', to: 'leaves', process: 'catch' });
+    // After a dry-off trip the next trip must go through the tree: ground, tree, cloud.
+    expect(distance7('cloud', 'off')).toBe(3);
+    // After a through trip, one catch and one dryoff.
+    expect(distance7('cloud', 'through')).toBe(2);
+    expect(distance7('cloud', 'off', true)).toBe(0);
+  });
+
+  it('every offered stop keeps playing across many seeds: a random walk always reaches a finish', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = new Rng(seed);
+      let place: Place = 'cloud';
+      let k: Kind | null = null;
+      let done = false;
+      for (let n = 0; n < 200 && !done; n++) {
+        const cards = offer7(place, k);
+        expect(cards.length).toBeGreaterThanOrEqual(2);
+        const c = rng.pick(cards);
+        if (c.kind === 'move') place = c.to;
+        ({ first: k, done } = advance(k, c));
+      }
+      // Random walks of 200 moves finish (the chain is small and connected).
+      expect(done).toBe(true);
+    }
+  });
+});
+
 describe('layout', () => {
   const VIEWS = {
     landscape: computeView(1024, 768),
@@ -482,9 +722,10 @@ describe('layout', () => {
       [4, 4],
       [2, 5],
       [6, 5],
+      [7, 6],
     ] as const) {
       it(`${name}, level ${level}, ${count} cards: big targets, inside, apart, corners clear`, () => {
-        const l = journeyLayout(v, count, level === 4, level)!;
+        const l = journeyLayout(v, count, level === 4 || level === 7, level)!;
         expect(l).not.toBeNull();
         expect(l.cards.length).toBe(count);
         const targets = [...l.cards, l.book, l.leaf];
@@ -503,8 +744,9 @@ describe('layout', () => {
           for (let k = i + 1; k < targets.length; k++) expect(overlap(targets[i], targets[k])).toBe(false);
         expect(l.leaf.w).toBeGreaterThanOrEqual(120);
         expect(l.book.w).toBeGreaterThanOrEqual(110);
-        const active = placesFor(level === 6 ? 6 : 2);
-        expect(Boolean(l.places.tree)).toBe(level === 6);
+        const active = placesFor(level >= 6 ? level : 2);
+        expect(Boolean(l.places.tree)).toBe(level >= 6);
+        expect(Boolean(l.places.leaves)).toBe(level === 7);
         for (const p of active) {
           const ring = l.places[p]!;
           expect(ring.w).toBeGreaterThanOrEqual(100);
