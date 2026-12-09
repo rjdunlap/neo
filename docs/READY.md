@@ -112,6 +112,8 @@ Refilled 2026-12-09 after `animal-charades` level 3 *Four cards* left three uncl
 
 Refilled 2026-12-09 after Define `two-tablets` seeded two-step cases: queued its build (`two-tablets` level 6 *Another fresh tablet*) and added Define `down-we-go` grown-up fewest-measurements case from [Down We Go](definitions/down-we-go.md#what-comes-next)'s *What comes next*, checked unclaimed against `LEVELS` on `origin/main`, recent commits (>36 h) and the open pull requests, keeping five routine-eligible lines in Next ten.
 
+Refilled 2026-12-09 after Define `picture-bytes` weights 4, 2, 1 (#3051) left four eligible lines: Define `sorting-machine` level 4 *Either badge* and level 5 *No hat needed* (`3669`–`3679`), from the [how-computers-work study](deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder (IDs 4–7 reserved for them by [Festival Signals](definitions/festival-signals.md)), checked unclaimed against `LEVELS` on `origin/main`, branches and the open pull requests.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
