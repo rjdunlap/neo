@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { rangeFor } from '../../progress/difficulty';
+import { firstLevel, landing, rangeFor, stepLevel } from '../../progress/difficulty';
+import { game } from './index';
 import {
   BIG_STACKS,
   LEVELS,
+  LITTLE,
   SPECS,
   attempt,
   countSolutions,
@@ -16,7 +18,10 @@ import {
   isSolved,
   lineStatus,
   makeBoard,
+  pairOf,
   runsOf,
+  specOf,
+  describeLevel,
   turned,
   linesFrom,
   wrongLines,
@@ -24,7 +29,7 @@ import {
 } from './logic';
 
 const SEEDS = [1, 2, 3, 7, 42, 99, 123, 2024];
-const LEVEL_LIST = [1, 2, 3, 4];
+const LEVEL_LIST = [1, 2, 3, 4, 5];
 
 const bigStackOf = (rows: readonly string[]): Board => {
   const t = turned(rows, 0);
@@ -43,6 +48,19 @@ describe('Sum Crates ladder', () => {
   it('gives school levels 1 to 2 and the grown-up band levels 3 to 4', () => {
     expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 2 });
     expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 3, max: 4 });
+  });
+
+  it('gives pre-K the little crates alone, and lands a saved 5 on the older bands at their easiest level', () => {
+    const prek = rangeFor(LEVELS, 'prek');
+    expect(prek).toEqual({ min: 5, max: 5 });
+    expect(firstLevel(prek)).toBe(5);
+    expect(stepLevel(5, 1, prek)).toBe(5);
+    expect(stepLevel(5, -1, prek)).toBe(5);
+    expect(firstLevel(rangeFor(LEVELS, 'school'))).toBe(1);
+    expect(game.entryLevels).toEqual([LITTLE]);
+    expect(landing(5, rangeFor(LEVELS, 'school'), game.entryLevels)).toBe(1);
+    expect(landing(5, rangeFor(LEVELS, 'grownup'), game.entryLevels)).toBe(3);
+    expect(landing(5, prek, game.entryLevels)).toBe(5);
   });
 });
 
@@ -80,7 +98,7 @@ describe.each(LEVEL_LIST)('Sum Crates level %i boards', (level) => {
       expect(crates).toBeGreaterThanOrEqual(spec.crates[0]);
       expect(crates).toBeLessThanOrEqual(spec.crates[1]);
       expect(count.size).toBe(crates);
-      expect([...count.values()].filter((v) => v >= 2).length).toBeGreaterThanOrEqual(2);
+      expect([...count.values()].filter((v) => v >= 2).length).toBeGreaterThanOrEqual(spec.crossings ?? 2);
     }
   });
 
@@ -115,7 +133,7 @@ describe.each(LEVEL_LIST)('Sum Crates level %i boards', (level) => {
         got++;
         worst = Math.max(worst, humanSolve(bigStackOf(rows)).eliminations);
       }
-    for (let i = 0; level < 4 && i < 4000 && got < 12; i++) {
+    for (let i = 0; level !== 4 && i < 4000 && got < 12; i++) {
       const b = attempt(level, rng, false);
       if (!b) continue;
       got++;
@@ -199,6 +217,58 @@ describe('Sum Crates judging and hints', () => {
     fill[0] = 1;
     fill[3] = 3;
     expect(hintFor(b, fill)).toEqual({ kind: 'remove', cell: 0 });
+  });
+});
+
+describe('Sum Crates level 5, the little crates', () => {
+  const boards = Array.from({ length: 60 }, (_, s) => makeBoard(LITTLE, new Rng(s * 13 + 5)));
+
+  it('lays three or four crates on a 2×2 stack, two in every line, fruit 1 to 4, signs only 3, 4, 6 or 7', () => {
+    const shapes = new Set<number>();
+    for (const b of boards) {
+      expect(b.rows).toBeLessThanOrEqual(2);
+      expect(b.cols).toBeLessThanOrEqual(2);
+      expect(b.maxFruit).toBe(4);
+      const crates = b.solution.filter((v) => v > 0).length;
+      shapes.add(crates);
+      for (const l of b.lines) {
+        expect(l.cells.length).toBe(2);
+        expect([3, 4, 6, 7]).toContain(l.sum);
+      }
+      expect(solutions(b)).toBe(1);
+      const h = humanSolve(b);
+      expect(h.done).toBe(true);
+      expect(h.eliminations).toBeLessThanOrEqual(6);
+    }
+    expect([...shapes].sort()).toEqual([3, 4]);
+  });
+
+  it('has its own spec, fallback and description, and never draws a level 4 stack', () => {
+    expect(specOf(5)).toBe(SPECS[5]);
+    expect(specOf(5)).not.toBe(SPECS[4]);
+    expect(fallbackBoard(5).solution).toEqual([1, 2, 3, 4]);
+    expect(fallbackBoard(5).maxFruit).toBe(4);
+    expect(describeLevel(5)).toMatch(/^Little crates/);
+    expect(describeLevel(4)).toMatch(/^The big stack/);
+    for (const b of boards) expect(b.maxFruit).not.toBe(9);
+  });
+
+  it('names a hint pair that makes the line and holds the settled fruit', () => {
+    for (const b of boards.slice(0, 20)) {
+      const fill = new Array<number>(b.rows * b.cols).fill(0);
+      for (let guard = 0; guard < 8; guard++) {
+        const h = hintFor(b, fill);
+        if (!h) break;
+        expect(h.kind).toBe('place');
+        if (h.kind !== 'place') break;
+        const [a, c] = pairOf(b, h.line);
+        expect(a).toBeLessThan(c);
+        expect(a + c).toBe(b.lines[h.line].sum);
+        expect([a, c]).toContain(b.solution[h.cell]);
+        fill[h.cell] = b.solution[h.cell];
+      }
+      expect(isSolved(b, fill)).toBe(true);
+    }
   });
 });
 
