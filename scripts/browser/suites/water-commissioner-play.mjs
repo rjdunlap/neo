@@ -214,6 +214,55 @@ export function createSuite({ page, launch, finished, screenshot }) {
       assert.equal(r5.misses, 1, `slope ${sl.seed}: the trap opens once wrongly`);
       assert.equal(r5.hints, 1, `slope ${sl.seed}: and Show me once`);
     }
+
+    // Level 6, A knoll on the new slope: lay the trap without FX's sign (unsaid miss), press Show me (sign hint on FX),
+    // portrait screenshot, then follow channelHint to the least plan and finish.
+    await launch('water-commissioner', 6, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    const sl6 = await page.evaluate(() => ({
+      ...neo.scene.game.c.slope,
+      name: neo.scene.game.slopeName.text,
+      tags: neo.scene.game.tags.length,
+    }));
+    assert.equal(sl6.shape, 'knoll');
+    assert.equal(sl6.name, `Slope ${sl6.seed} · knoll`);
+    assert.equal(sl6.tags > 0, true, 'every knoll slope shows dry-sign tags');
+    for (let i = 0; i < 60; i++) {
+      s = await state();
+      if (s.misses === 1 && !s.busy) break;
+      await page.evaluate(() => {
+        const intent = neo.scene.game.autotouch();
+        if (intent) kit.tapOn(intent.tap.on);
+      });
+      await page.waitForTimeout(250);
+    }
+    s = await state();
+    assert.equal(s.misses, 1, `slope ${sl6.seed}: opening without FX signed is a miss`);
+    assert.equal(s.pulse.includes('FX'), true, 'FX pulses on unsaid miss');
+    // Show me points at FX's dry sign tag.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[1]));
+    await page.waitForTimeout(200);
+    s = await state();
+    assert.equal(s.hints, 1, 'one sign hint');
+    assert.deepEqual(s.glow, { kind: 'sign', fountain: 'FX', hang: true }, 'hint glows FX sign to hang');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await screenshot('water-commissioner-6-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 200; i++) {
+      const done = await page.evaluate(() => neo.scene.finished || neo.scene.game.finished);
+      if (done) break;
+      await page.evaluate(() => {
+        const intent = neo.scene.game.autotouch();
+        if (intent) kit.tapOn(intent.tap.on);
+      });
+      await page.waitForTimeout(250);
+    }
+    await finished('water-commissioner');
+    const r6 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+    assert.equal(r6.misses, 1, `slope ${sl6.seed}: unsigned miss`);
+    assert.equal(r6.hints, 1, `slope ${sl6.seed}: sign hint`);
   }
   return { waterCommissionerPlay };
 }

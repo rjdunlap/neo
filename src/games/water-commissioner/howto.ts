@@ -25,6 +25,11 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'Each round is a new slope with one spring or two: read the numbers, fountains first, then the fewest channels.',
       from: 5,
+      to: 5,
+    },
+    {
+      text: 'Hang the dry sign on the knoll fountain, then lay the fewest channels.',
+      from: 6,
     },
     'Tap a channel again to lift it; tap a stone to hear its height.',
     'Open the spring to watch a dry day, then a full day.',
