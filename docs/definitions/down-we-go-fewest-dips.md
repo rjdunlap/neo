@@ -2,7 +2,7 @@
 
 Defined 2026-12-09 from the parent [definition's What comes next](down-we-go.md#what-comes-next) ("a grown-up Lantern Lake case that plans the fewest measurements"; Next ten line 3589). Docs only: nothing is built. Levels 1–7 are built; level 8 is the next free level ID, so no saved level or pin moves, and nothing waits on the developer (standing rules S1 and S8, [decision record](../archive/DECISIONS-2026-10-23.md#standing-rules)). The parent owns the rope, dials, need card, ledges, sprout, friends, sound and music this level reuses; only what changes is written here.
 
-**Fun action and purpose:** level 2's dive, for a grown-up, on a longer rope and with a count. The rope has **nine knots**. The top dial (just under the boat) is open and full, and the bottom dial (the sea floor) is open and shut, so the deepest ledge where the sprout can grow is one of the eight knots from the top down to the one above the floor. Each dial she opens is **one dip**, and a small tally beside the need card counts them against the **fewest sure**: the number of dips that always finds the ledge, however the light falls. The learning is **halving what is still unknown**: light never rises with depth, so one dial tells her about every knot above or below it, and dipping the middle of the knots she does not know yet is the only way that is sure to finish in three. Grown-ups know the guess-a-number game; here it is a measurement plan, with the reason (light only fades going down) on screen.
+**Fun action and purpose:** level 2's dive, for a grown-up, on a longer rope and with a count. The rope has **nine knots**. The top dial (just under the boat) is open and full, and the bottom dial (the sea floor) is open and shut, so the deepest ledge where the sprout can grow is one of the eight knots from the top down to the one above the floor. Each dial she opens is **one dip**, and a small tally in the boat strip counts them against the **fewest sure**: the number of dips that always finds the ledge, however the light falls. The learning is **halving what is still unknown**: light never rises with depth, so one dial tells her about every knot above or below it, and dipping the middle of the knots she does not know yet is the only way that is sure to finish in three. Grown-ups know the guess-a-number game; here it is a measurement plan, with the reason (light only fades going down) on screen.
 
 ## Identity and overlap
 
@@ -50,17 +50,19 @@ A round draws one start from A or C and one from B or D, in a seeded order, so t
 
 ## The tally and the endings
 
-- **The tally** is one line of plain text under the need card, grown-ups' reading size: "Dips 2 · fewest sure 3". Nothing a child needs depends on it.
+- **The tally** is one line of plain text (its place is in [Screen and layout](#screen-and-layout)), grown-ups' reading size: "Dips 2 · fewest sure 3". Nothing a child needs depends on it.
 - **A dive ends** when the ledge is proven and the sprout roots: the tally stays with a soft word, **on par** or **over par**, and the pet says the slotted line "3 dips. 3 is the fewest that is always sure." After an over-par dive the pet adds, once per round, "Dip the middle of the knots you don't know yet. Each dip halves them." Under par cannot happen and is never offered. Both endings use the same sound and colour.
 - **The round ends** after the third dive: the lantern rides up with the friends waving, then `ctx.finish({ misses, hints })` once, one ordinary sticker whatever the count. No score, best or record is kept (`RoundResult.score` is not set).
 - **Adaptation:** a smooth round (at most one miss, no hints) steps nothing above 8; misses here are rare, so the ladder mostly moves a grown-up from 2 to 8 and leaves them there. Par is the level's own measure and is never fed to the ladder.
 
 ## Screen and layout
 
-- **Nine knots** need the grown-up 64-unit floor. `downLayout(v, 9, { grownup: true })` keeps the parent's shape with a lower band floor: in landscape the sea starts at 120 (not 150) and the band is `floor((768 - 120 - 24) / 9) = 69`; upright it is 97 (captioned 768 × 1,206), 115 (small phone), 129 (tall phone) and 148 (phone). It returns null below a 64-unit band.
-- **Targets** at the grown-up size: each knot's tap area is 120 × band; a ledge is 170 × `min(110, band - 4)` (65 in landscape); the lantern drags at `min(110, band)` across. Displays shrink with the band: the dial radius is `min(48, floor(band / 2) - 4)` (30 in landscape), the logbook flag sits left of its dial.
-- **Upright** is the phone view the playtest uses and has room to spare; landscape is the tight case and is the one the layout test must pass at 69.
-- The layout test runs `downLayout(v, 9, { grownup: true })` at the four views the parent uses and asserts: every target at least 64 each way, no overlap between targets, the tally and need card clear of the boat, Home and the pet corner, every dial inside its band, everything inside `view`, and null rather than shrink below 64. Levels 1–7 keep the parent's call and its 112 floor.
+- **Nine knots** need the grown-up 64-unit floor. `downLayout(v, 9, { grownup: true })` keeps the parent's shape with a lower band floor and moves the sea's top. Landscape: the sea starts at 128 (not 150) and the band is `floor((768 - 128 - 24) / 9) = 68`. Upright: the sea starts at 190, making room for the tally line under the boat strip, and the band is `floor((h - 190 - 180) / 9)`: 72 (minimum, 768 × 1,024), 92 (captioned, 768 × 1,206), 110 (small phone), 125 (tall phone) and 143 (phone). It returns null below a 64-unit band.
+- **The need card** is drawn at 0.8 scale at level 8 (176 × 90, so at the parent's centre `(v.w - 180, 80)` it ends at y 125), which keeps it clear of ledge 0 (from y 130 in landscape). The parent's full-size card (220 × 112, down to y 136) would overlap ledge 0 at this band.
+- **The tally's home:** landscape, in the boat strip between the boat and the need card (at 1,024 wide, x 440–740, y 80); upright, one line under the boat strip at y 160, between the rope's top and the wall. Both places exist at every view the test runs.
+- **Targets** at the grown-up size: each knot's tap area is 120 × band; a ledge is 170 × `band - 4` up to 110 (64 in landscape); the lantern drags at `min(110, band)` across. Displays shrink with the band: the dial radius is `min(48, floor(band / 2) - 4)` (30 in landscape), the logbook flag sits left of its dial.
+- **Upright** is the phone view the playtest uses and has room to spare; landscape is the tight case, and the minimum view (72) the tight upright one.
+- The layout test runs `downLayout(v, 9, { grownup: true })` at the six views the parent's test uses (sideways, minimum, phone, small, tall, captioned) and asserts: every target at least 64 each way, no overlap between targets, the tally and the scaled need card clear of the boat, Home, the pet corner and every ledge and knot, every dial inside its band, everything inside `view`, and null rather than shrink below 64. Levels 1–7 keep the parent's call and its 112 floor.
 
 ## Speech (`voice.ts`)
 
@@ -86,7 +88,7 @@ A round draws one start from A or C and one from B or D, in a seeded order, so t
 7. **Accounting:** only a plant on an open too-dark dial counts a miss; two misses give exactly one glow hint; over par is never a miss; misses never block the proof.
 8. **Hints lead somewhere:** the glowed knot is the middle of `[lo + 1, hi]` (the higher on a tie) and dipping it keeps par.
 9. **Unchanged levels:** `rangeFor(LEVELS, 'prek')` and `'school'` as before; `rangeFor(LEVELS, 'grownup')` is `[2, 8]`; levels 1–7 still open passed knots.
-10. **Layout:** as above, at the four views.
+10. **Layout:** as above, at the six views.
 
 ## Ghost finger, how-to card and registration
 
