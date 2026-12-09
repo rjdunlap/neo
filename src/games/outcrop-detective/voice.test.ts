@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   CROSSES,
   LEVEL3_OBS,
+  LEVEL6_OBS,
   LOOKS,
   LOOKS3,
+  LOOKS6,
   RIBBONS,
   RIBBONS5,
   crossObs,
@@ -161,6 +163,46 @@ describe('Outcrop Detective voice, level 4', () => {
       'outcrop4.hint.Y.cuts-C',
       'outcrop4.close.pale',
       'outcrop4.close.dark',
+    ] as const)
+      has(id);
+  });
+});
+
+describe('Outcrop Detective voice, level 6', () => {
+  it('playLines with apart never uses a crossing line', () => {
+    for (const r of RIBBONS5) {
+      const lines = playLines(r, { apart: true });
+      expect(lines).toHaveLength(5);
+      for (const id of lines) {
+        has(id);
+        expect(id).not.toMatch(/\.cross\./);
+      }
+    }
+  });
+
+  it('has reasons, null-cross hints, previews and all level 6 lines', () => {
+    for (const r of RIBBONS5) {
+      const reason = whyNot(r, LEVEL6_OBS);
+      if (reason) has(whyLine(reason));
+      const step = hintStep(r, LEVEL6_OBS);
+      if (step) {
+        const id = hintLine3(step, null);
+        has(id);
+        expect(id).not.toMatch(/hint\.(later|earlier)/);
+      }
+    }
+    LOOKS6.forEach((l) => has(previewLine(l, 6)));
+    for (const id of [
+      'outcrop6.start',
+      'outcrop6.sure.wrong',
+      'outcrop6.answer.look',
+      'outcrop6.answer.none',
+      'outcrop6.close',
+      'outcrop6.preview.look-gap',
+      'outcrop6.result.look-gap',
+      'outcrop6.result.same',
+      'outcrop6.hint.sure',
+      'outcrop6.hint.decide',
     ] as const)
       has(id);
   });
