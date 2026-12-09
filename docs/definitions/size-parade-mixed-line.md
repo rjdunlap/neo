@@ -1,6 +1,6 @@
 # Size Parade, level 21: All in one yard (definition)
 
-**Built:** not yet. Defined 2026-12-09; the build line is in [READY](../READY.md)'s Next ten.
+**Built:** not yet; claimed 2026-12-09 on `claude/size-parade-all-in-one-yard`. Defined 2026-12-09; the build line is in [READY](../READY.md)'s Next ten.
 
 Defined 2026-12-09 from the "Later" notes of [level 18](size-parade-dinosaur-lengths.md#later), [level 19](size-parade-second-dino-pack.md#later) and [level 20](size-parade-living-bird.md#later), which ask for a mixed line drawn from both dinosaur packs at one scale, with its own definition and source check. It is a fourth use of level 18's built scene (`DinoParade` in `src/games/size-parade/dinos.ts`), dealing a different mix of level 18's and level 19's cutouts each round instead of reading one fixed pack.
 
