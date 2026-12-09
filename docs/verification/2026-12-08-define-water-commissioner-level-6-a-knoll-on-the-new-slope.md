@@ -1,0 +1,7 @@
+# 2026-12-08 — Define Water Commissioner level 6, A knoll on the new slope (PR #3010)
+
+**Changed:** docs only. [The Water Commissioner definition](../definitions/water-commissioner.md#level-6-a-knoll-on-the-new-slope-seeded-knoll-slopes) gains level 6: a third generator shape, `knoll`, with one fountain above the spring and its dry sign to hang, its draw order, the changed rejection rule, a pinned bank of 16 seeds and one replay slope (seed 197) point for point. Its *More cases* open decision is updated, the ancient-mediterranean study's AM5 row notes the definition, and the pick-list line became a build line (`3329`).
+
+**Ran:** a throwaway generator and enumeration script (not committed), run as a temporary vitest file against the game's own `fault`, `reachable`, `expectedSigns`, `channelHint`, `waterOrder` and `commissionerLayout`. It scanned seeds 1–2,751 in 26.7 s and accepted 16. For each it found exactly one least plan with the sign held fixed, at most 3 stuck plans, at least one same-size trap and at least one slot touching the knoll fountain. The layout check, tags included, passed in pixels at every upright and landscape view in both mirrors. The hint property held from four starts, and each first trap faulted `unsaid` without the sign and `first` with it. `node scripts/check-links.mjs` and `git diff --check`.
+
+**Not run:** typecheck, unit tests, build and browser suites: docs only, nothing to run them on.
