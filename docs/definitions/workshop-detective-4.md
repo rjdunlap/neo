@@ -61,7 +61,7 @@ A second separating try on a lamp agrees with the first, adds its card and says 
 
 Every answer in every one of the nine states falls in exactly one row. *Not every lamp* closes as soon as one lamp rules the finding out, even with the other lamp still open. *Every lamp* needs both lamps decided. That asymmetry is the point of the level. Neither answer is latched, and there is no incomplete answer: the buttons work from the first moment.
 
-**Misses.** One per distinct wrong answer within a bench state: the key is the answer with the state. Pressing the same wrong answer again in the same state replays its explanation, free. A try that changes a lamp's status changes the state, so the same answer can count once more; a repeat or an agreeing second separating try never changes the state. At most nine wrong answer–state pairs exist.
+**Misses.** One per distinct wrong answer within a bench state: the key is the answer with the state. Pressing the same wrong answer again in the same state replays its explanation, free. A try that changes a lamp's status changes the state, so the same answer can count once more; a repeat or an agreeing second separating try never changes the state. Twelve wrong answer–state pairs exist (*Every lamp* in eight states, *Not every lamp* in four), but one round passes through at most three bench states, so a round has at most five misses.
 
 **Free moves.** Choosing a lamp, flipping levers, any try (repeats, opening setups and tries on lamp 1 included), tapping a record card, the finding card or a lamp on the shelf to hear it, and Help when nothing new is owed.
 
