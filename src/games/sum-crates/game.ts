@@ -10,7 +10,7 @@ import { toolFace } from '../../art/tool-icons';
 import { fruit } from '../fruit-sums/common';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { BADGE, BADGE_SHIFT, BUTTON, crateLayout } from './layout';
+import { BADGE_SHIFT, BUTTON, badgeFor, crateLayout } from './layout';
 import {
   countsMiss,
   fillKey,
@@ -19,7 +19,9 @@ import {
   isFull,
   isSolved,
   lineStatus,
+  LITTLE,
   makeBoard,
+  pairOf,
   wrongLines,
   type Board,
   type Hint,
@@ -34,10 +36,21 @@ const fruitArt = (v: number, size: number) => {
 };
 
 /** An arrow head at the badge's far edge: right for across, down for down, so a sign says which way its line runs. */
-function paintArrow(g: Graphics, dir: 'across' | 'down', color: number) {
+function paintArrow(g: Graphics, dir: 'across' | 'down', color: number, badge: number) {
   g.clear();
-  if (dir === 'across') g.poly([BADGE / 2 - 2, -8, BADGE / 2 + 8, 0, BADGE / 2 - 2, 8]).fill(color);
-  else g.poly([-8, BADGE / 2 - 2, 0, BADGE / 2 + 8, 8, BADGE / 2 - 2]).fill(color);
+  if (dir === 'across') g.poly([badge / 2 - 2, -8, badge / 2 + 8, 0, badge / 2 - 2, 8]).fill(color);
+  else g.poly([-8, badge / 2 - 2, 0, badge / 2 + 8, 8, badge / 2 - 2]).fill(color);
+}
+
+/** The little crates' sign dots: one for every one in the number, in rows of up to four (7 is four then three). */
+function paintDots(g: Graphics, n: number, color: number) {
+  g.clear();
+  const gap = 21;
+  for (let row = 0; row * 4 < n; row++) {
+    const inRow = Math.min(4, n - row * 4);
+    for (let i = 0; i < inRow; i++) g.circle((i - (inRow - 1) / 2) * gap, 8 + row * 22, 5.5);
+  }
+  g.fill(color);
 }
 
 class Round implements Game {
@@ -60,7 +73,14 @@ class Round implements Game {
     made: ReturnType<typeof label>;
     num: ReturnType<typeof label>;
     arrow: Graphics;
+    dots: Graphics;
   }[] = [];
+  /** The little crates: big dotted signs that speak when tapped, and words without row or column. */
+  private readonly little: boolean;
+  private readonly badge: number;
+  private readonly shift: number;
+  /** Sign tap targets by line (the little crates only). */
+  readonly signs: Container[] = [];
   /** What is in each crate (0 empty), and the crate chosen to receive the next fruit. */
   fill: number[];
   selected: number | null = null;
@@ -83,6 +103,10 @@ class Round implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
+    this.little = ctx.level === LITTLE;
+    this.badge = badgeFor(this.little);
+    // The big signs sit centred on their line: off-axis they would meet in the corner.
+    this.shift = this.little ? 0 : BADGE_SHIFT;
     this.board = makeBoard(ctx.level, ctx.rng);
     const b = this.board;
     this.fill = new Array<number>(b.rows * b.cols).fill(0);
@@ -100,13 +124,21 @@ class Round implements Game {
       this.root.addChild(node);
     }
     this.root.addChild(this.fruitLayer, this.over, this.badgeLayer, this.trayLayer);
-    b.lines.forEach(() => {
+    b.lines.forEach((l) => {
       const bg = new Graphics();
-      const num = label('', 30, ink);
+      const num = label('', this.little ? 36 : 30, ink);
       const made = label('', 22, swatch.red.line);
       const a = new Graphics();
-      this.badgeLayer.addChild(bg, num, made, a);
-      this.badges.push({ bg, num, made, arrow: a });
+      const dots = new Graphics();
+      this.badgeLayer.addChild(bg, num, made, a, dots);
+      this.badges.push({ bg, num, made, arrow: a, dots });
+      if (this.little) {
+        const sign = new Container();
+        sign.hitArea = new Rectangle(-this.badge / 2, -this.badge / 2, this.badge, this.badge);
+        onTap(sign, () => this.tapSign(l.sum));
+        this.signs.push(sign);
+        this.root.addChild(sign);
+      }
     });
     for (let v = 1; v <= b.maxFruit; v++) {
       const node = new Container();
@@ -140,7 +172,14 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct('sum-crates.start');
+    void this.ctx.instruct(this.little ? 'sum-crates.little-start' : 'sum-crates.start');
+  }
+
+  /** A little crates sign says its number, free. */
+  private tapSign(n: number) {
+    if (this.finished || !this.ctx.alive) return;
+    this.tick();
+    void this.ctx.say('sum-crates.little-sign', { n });
   }
 
   private tick() {
@@ -162,7 +201,7 @@ class Round implements Game {
   }
 
   private lay() {
-    return crateLayout(this.view, this.board.rows, this.board.cols, this.board.maxFruit);
+    return crateLayout(this.view, this.board.rows, this.board.cols, this.board.maxFruit, 100, this.badge);
   }
 
   private crateCenter(at: number) {
@@ -255,7 +294,11 @@ class Round implements Game {
       this.told.set(li, key);
       if (!key) return;
       if (key[0] === 'r') void this.ctx.say('sum-crates.repeat');
-      else void this.ctx.say('sum-crates.makes', { m: st.made, n: l.sum });
+      else
+        void this.ctx.say(this.little ? 'sum-crates.little-makes' : 'sum-crates.makes', {
+          m: st.made,
+          n: l.sum,
+        });
     });
   }
 
@@ -288,6 +331,7 @@ class Round implements Game {
     if (wrong) {
       const st = lineStatus(wrong, this.fill);
       if (st.repeat.size > 0) void this.ctx.say('sum-crates.miss-repeat');
+      else if (this.little) void this.ctx.say('sum-crates.little-miss', { n: wrong.sum });
       else void this.ctx.say('sum-crates.miss', { n: wrong.sum, dir: wrong.dir });
     }
     if (due) this.showHint();
@@ -302,7 +346,10 @@ class Round implements Game {
     if (h.kind === 'remove') void this.ctx.say('sum-crates.hint-remove');
     else {
       const l = this.board.lines[h.line];
-      void this.ctx.say('sum-crates.hint', { n: l.sum, dir: l.dir });
+      if (this.little) {
+        const [a, c] = pairOf(this.board, h.line);
+        void this.ctx.say('sum-crates.little-hint', { n: l.sum, a, b: c });
+      } else void this.ctx.say('sum-crates.hint', { n: l.sum, dir: l.dir });
     }
   }
 
@@ -351,21 +398,27 @@ class Round implements Game {
       const st = lineStatus(l, this.fill);
       const w = this.badges[li];
       const first = this.crateCenter(l.cells[0]);
-      const x = l.dir === 'across' ? first.x - c / 2 - BADGE / 2 : first.x - BADGE_SHIFT;
-      const y = l.dir === 'across' ? first.y - BADGE_SHIFT : first.y - c / 2 - BADGE / 2;
+      const B = this.badge;
+      const x = l.dir === 'across' ? first.x - c / 2 - B / 2 : first.x - this.shift;
+      const y = l.dir === 'across' ? first.y - this.shift : first.y - c / 2 - B / 2;
       const stroke = st.right ? swatch.green.line : lineBad.has(li) ? swatch.red.line : ink;
       w.bg
         .clear()
-        .roundRect(x - BADGE / 2, y - BADGE / 2, BADGE, BADGE, 12)
+        .roundRect(x - B / 2, y - B / 2, B, B, 12)
         .fill(st.right ? swatch.green.light : 0xffffff)
         .stroke({ width: st.right || lineBad.has(li) ? 6 : 3, color: stroke });
       w.num.text = `${l.sum}`;
-      w.num.position.set(x, y);
+      w.num.position.set(x, this.little ? y - 22 : y);
       w.arrow.position.set(x, y);
-      paintArrow(w.arrow, l.dir, stroke);
+      paintArrow(w.arrow, l.dir, stroke, B);
+      if (this.little) {
+        paintDots(w.dots, l.sum, ink);
+        w.dots.position.set(x, y);
+        this.signs[li].position.set(x, y);
+      }
       // A full line that made a different sum shows what it made, under the sign.
       w.made.text = st.full && !st.right && st.repeat.size === 0 ? `${st.made}` : '';
-      w.made.position.set(x, y + BADGE / 2 + 12);
+      w.made.position.set(x, y + B / 2 + 12);
     });
   }
 
@@ -417,7 +470,7 @@ class Round implements Game {
   resize(view: View) {
     this.view = view;
     const b = this.board;
-    const lay = crateLayout(view, b.rows, b.cols, b.maxFruit);
+    const lay = crateLayout(view, b.rows, b.cols, b.maxFruit, 100, this.badge);
     this.cell = lay.cell;
     this.heading.position.set(lay.heading.x, lay.heading.y);
     this.heading.style.fontSize = view.upright ? 28 : 30;
