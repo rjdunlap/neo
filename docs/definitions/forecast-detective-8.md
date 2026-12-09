@@ -164,4 +164,4 @@ Each has a default the build uses; none waits on the developer.
 1. **Two vane flaps, or one vane that shows both nights?** Default: two flaps, so skipping tomorrow night's vane (when both far skies match) is a real choice and costs a stamp like any clue.
 2. **Budget five, or four?** Default: five. With four, only the 144 four-flap worlds could be solved, so most rounds would be impossible.
 3. **How often the wind turns.** Default: at least one round in two, from a pool where half the worlds turn anyway. Always turning would make tomorrow night's vane a formality.
-4. **Two days, or three with level 7's outer islands?** Default: two. A turning wind over three days (three vanes, ten flaps) would need its own definition and a new layout.
+4. **Two days, or three with level 7's outer islands?** Default: two. A turning wind over three days (three vanes, ten flaps, a new phone row) is now defined as level 9 in [forecast-detective-9.md](forecast-detective-9.md).
