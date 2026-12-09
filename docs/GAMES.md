@@ -634,7 +634,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Dream Cards
 
-*school* · [Dream Cards](games/dream-cards.md)
+*pre-K–school* · [Dream Cards](games/dream-cards.md)
 
 ### Rainbreak
 
