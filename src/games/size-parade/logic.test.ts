@@ -10,6 +10,12 @@ import {
   DINO_PACKS,
   DINO_PACK_ENDS,
   SWAN_PARADE,
+  ALL_IN_ONE_YARD,
+  MIX_DEALS,
+  MIX_DINOS,
+  MIX_SPAN_M,
+  dinoPairFits,
+  dinoSpanM,
   dinoEndLine,
   LITTLE_TO_LONG,
   dinoPackOf,
@@ -433,8 +439,8 @@ describe('Size Parade', () => {
     expect(sizeParade.levels('prek')).toEqual({ min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] });
     expect(sizeParade.levels('school')).toEqual({
       min: 7,
-      max: 20,
-      order: [7, 8, 12, 13, 14, 15, 18, 19, 20],
+      max: 21,
+      order: [7, 8, 12, 13, 14, 15, 18, 19, 20, 21],
     });
     expect(sizeParade.describeLevel(11)).toMatch(/bed, chair, bowl and door/);
   });
@@ -604,8 +610,8 @@ describe('Size Parade', () => {
       expect(sizeParade.describeLevel(13).length).toBeGreaterThan(0);
       expect(sizeParade.levels('school')).toEqual({
         min: 7,
-        max: 20,
-        order: [7, 8, 12, 13, 14, 15, 18, 19, 20],
+        max: 21,
+        order: [7, 8, 12, 13, 14, 15, 18, 19, 20, 21],
       });
       expect(new Set(HIDDEN_LINES)).toEqual(new Set([4, 5]));
       expect(new Set(BOOT_COLORS).size).toBeGreaterThanOrEqual(Math.max(...HIDDEN_LINES));
@@ -704,7 +710,7 @@ describe('Size Parade', () => {
     const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
     it('is planned as a ribbon level in the school ladder, between 13 and 15', () => {
       expect(sizePlan(14)).toBe(MEASURING_RIBBON);
-      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15, 18, 19, 20]);
+      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15, 18, 19, 20, 21]);
       expect(sizeParade.describeLevel(14)).toMatch(/ribbon/);
     });
     it('deals four pairs of two different friends whose true heights differ by at least 10 units, more than the snap', () => {
@@ -1139,5 +1145,134 @@ describe('Size Parade level 20, A swan in the parade', () => {
         expect(ms).toEqual([...ms].sort((x, y) => (lineNo === 0 ? x - y : y - x)));
       });
     }
+  });
+});
+
+describe('Size Parade level 21, All in one yard', () => {
+  const SEEDS = Array.from({ length: 60 }, (_, i) => i * 7919 + 3);
+  const VIEWS21 = [
+    { w: 768, h: 1024, upright: true as const },
+    { w: 1024, h: 768 },
+    { w: 768, h: 1500, upright: true as const },
+    // A 390×844 phone, as the shell scales it.
+    { w: 768, h: Math.round((844 / 390) * 768), upright: true as const },
+  ];
+  const sameSet = (a: readonly unknown[], b: readonly unknown[]) =>
+    a.length === b.length && a.every((x) => b.includes(x as never));
+
+  it('is planned at 21 as a mixed dinosaur level, described, after 20 in school only', () => {
+    expect(sizePlan(21)).toBe(ALL_IN_ONE_YARD);
+    expect(ALL_IN_ONE_YARD.mode).toBe('dino');
+    expect(ALL_IN_ONE_YARD.dinoMix).toBe(true);
+    expect(sizeParade.describeLevel(21)).toMatch(/both sets/);
+    expect(dinoEndLine(sizePlan(21))).toBe('sizedino.birds');
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school'] as const) {
+      const r = rangeFor(LEVELS, band);
+      const has = levelsInOrder(r).includes(21) && r.min <= 21 && 21 <= r.max;
+      expect(has).toBe(band === 'school');
+    }
+    const order = levelsInOrder(rangeFor(LEVELS, 'school'));
+    expect(order.indexOf(21)).toBe(order.indexOf(20) + 1);
+  });
+
+  it('mixes the same entries as packs one and two, every figure inside its sources, and keeps their margins', () => {
+    expect(MIX_DINOS).toHaveLength(8);
+    for (const d of [...DINOS, ...DINOS_2]) expect(MIX_DINOS).toContain(d);
+    for (const d of MIX_DINOS) expect(d.low <= d.m && d.m <= d.high).toBe(true);
+    for (const p of [DINOS, DINOS_2])
+      for (let i = 0; i + 1 < p.length; i++) expect(p[i].high * DINO_MARGIN).toBeLessThan(p[i + 1].low);
+    expect(MIX_SPAN_M).toBe(26);
+  });
+
+  it('deals only fours where every pair fits, from both packs, never a whole pack', () => {
+    for (const deal of MIX_DEALS) {
+      expect(deal).toHaveLength(4);
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) expect(dinoPairFits(deal[i], deal[j])).toBe(true);
+      expect(deal.some((d) => DINOS.includes(d))).toBe(true);
+      expect(deal.some((d) => DINOS_2.includes(d))).toBe(true);
+      expect(sameSet(deal, DINOS)).toBe(false);
+      expect(sameSet(deal, DINOS_2)).toBe(false);
+      // Shortest first, and strictly, so index order is length order.
+      for (let i = 0; i + 1 < 4; i++) expect(deal[i].m).toBeLessThan(deal[i + 1].m);
+    }
+    // The pairs the definition names never meet.
+    const never = [
+      ['stegosaurus', 'triceratops'],
+      ['tyrannosaurus', 'edmontosaurus'],
+      ['brachiosaurus', 'diplodocus'],
+    ];
+    for (const [a, b] of never)
+      expect(MIX_DEALS.some((d) => d.some((x) => x.id === a) && d.some((x) => x.id === b))).toBe(false);
+  });
+
+  it('keeps the pool above its floor: at least 12 deals, every animal in at least 3', () => {
+    expect(MIX_DEALS.length).toBeGreaterThanOrEqual(12);
+    for (const d of MIX_DINOS)
+      expect(MIX_DEALS.filter((deal) => deal.includes(d)).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('draws every animal the same length in every deal, Diplodocus filling the span', () => {
+    const plan = ALL_IN_ONE_YARD;
+    for (const view of VIEWS21) {
+      const lay = dinoLayout(view);
+      const lenOf = new Map<string, number>();
+      for (const deal of MIX_DEALS) {
+        expect(dinoSpanM(plan, deal)).toBe(26);
+        deal.forEach((d, i) => {
+          const len = dinoLen(i, lay, deal, dinoSpanM(plan, deal));
+          if (lenOf.has(d.id)) expect(len).toBeCloseTo(lenOf.get(d.id)!, 9);
+          else lenOf.set(d.id, len);
+          expect(lay.post + len).toBeLessThanOrEqual(lay.right + 1e-9);
+          expect(lay.post + len).toBeLessThanOrEqual(view.w);
+          const h = dinoHit(len, lay.band);
+          expect(h.w).toBeGreaterThanOrEqual(140);
+          expect(h.h).toBeGreaterThanOrEqual(100);
+        });
+      }
+      expect(lenOf.get('diplodocus')).toBeCloseTo(lay.span, 9);
+    }
+    // Levels 18–20 keep their own pack's span.
+    expect(dinoSpanM(NOSE_TO_TAIL, DINOS)).toBe(26);
+    expect(dinoSpanM(LITTLE_TO_LONG, DINOS_2)).toBe(22);
+    expect(dinoSpanM(SWAN_PARADE, DINOS_3)).toBe(10);
+  });
+
+  it('scatters every dealt line with noses 60 apart and misleading tails, inside the yard', () => {
+    for (const view of VIEWS21) {
+      const lay = dinoLayout(view);
+      for (const seed of SEEDS) {
+        const rng = new Rng(seed);
+        const deal = rng.pick(MIX_DEALS);
+        for (const line of dinoLines(rng)) {
+          const noses = waitingNoses(rng, line, lay, deal, MIX_SPAN_M);
+          expect(nosesApart(noses)).toBe(true);
+          expect(tailsMisleading(line, noses, lay, deal, MIX_SPAN_M)).toBe(true);
+          const tips = line.map((d, i) => noses[i] + dinoLen(d, lay, deal, MIX_SPAN_M));
+          const byLen = line.map((_, i) => i).sort((a, b) => deal[line[a]].m - deal[line[b]].m);
+          const byTip = line.map((_, i) => i).sort((a, b) => tips[a] - tips[b]);
+          expect(byTip).not.toEqual(byLen);
+          line.forEach((d, i) => {
+            expect(noses[i]).toBeGreaterThanOrEqual(lay.post - 1e-9);
+            expect(noses[i] + dinoLen(d, lay, deal, MIX_SPAN_M)).toBeLessThanOrEqual(lay.right + 1e-9);
+          });
+        }
+      }
+    }
+  });
+
+  it('lets a ghost finger line both lines up without touching a wrong cutout, for every deal', () => {
+    for (const deal of MIX_DEALS)
+      for (const seed of SEEDS.slice(0, 8))
+        dinoLines(new Rng(seed)).forEach((line, lineNo) => {
+          const waiting = [...line];
+          for (let step = 0; step < line.length; step++) {
+            const want = dinoOrder(line, lineNo)[step];
+            for (const o of waiting)
+              if (o !== want)
+                expect(lineNo === 0 ? deal[want].m < deal[o].m : deal[want].m > deal[o].m).toBe(true);
+            waiting.splice(waiting.indexOf(want), 1);
+          }
+        });
   });
 });
