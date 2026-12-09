@@ -1,1 +1,3 @@
 **`two-tablets` level 5, *A fresh tablet*** (grown-up, after level 4; Lantern Lake; [definition](../../definitions/two-tablets-seeded.md)): a seeded case each round from a bank of 6,670 three-step chain cases on the built words (18 skeletons, one picked uniformly, then a case, then the group order); no new pictures, voice lines or hint change; `logic5.test.ts` pins the counts and walks every case. Tier: new level (typecheck, rule and upright tests, one filtered `twotablets` play at level 5, `fingerdemo` at 5, one upright screenshot).
+
+Claimed by `claude/nightly-two-tablets-fresh-tablet` (levels run, 2026-12-09).
