@@ -172,14 +172,14 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct(this.little ? 'sum-crates.little-start' : 'sum-crates.start');
+    void this.ctx.instruct(this.little ? 'sumlittle.start' : 'sum-crates.start');
   }
 
   /** A little crates sign says its number, free. */
   private tapSign(n: number) {
     if (this.finished || !this.ctx.alive) return;
     this.tick();
-    void this.ctx.say('sum-crates.little-sign', { n });
+    void this.ctx.say('sumlittle.sign', { n });
   }
 
   private tick() {
@@ -295,7 +295,7 @@ class Round implements Game {
       if (!key) return;
       if (key[0] === 'r') void this.ctx.say('sum-crates.repeat');
       else
-        void this.ctx.say(this.little ? 'sum-crates.little-makes' : 'sum-crates.makes', {
+        void this.ctx.say(this.little ? 'sumlittle.makes' : 'sum-crates.makes', {
           m: st.made,
           n: l.sum,
         });
@@ -331,7 +331,7 @@ class Round implements Game {
     if (wrong) {
       const st = lineStatus(wrong, this.fill);
       if (st.repeat.size > 0) void this.ctx.say('sum-crates.miss-repeat');
-      else if (this.little) void this.ctx.say('sum-crates.little-miss', { n: wrong.sum });
+      else if (this.little) void this.ctx.say('sumlittle.miss', { n: wrong.sum });
       else void this.ctx.say('sum-crates.miss', { n: wrong.sum, dir: wrong.dir });
     }
     if (due) this.showHint();
@@ -348,7 +348,7 @@ class Round implements Game {
       const l = this.board.lines[h.line];
       if (this.little) {
         const [a, c] = pairOf(this.board, h.line);
-        void this.ctx.say('sum-crates.little-hint', { n: l.sum, a, b: c });
+        void this.ctx.say('sumlittle.hint', { n: l.sum, a, b: c });
       } else void this.ctx.say('sum-crates.hint', { n: l.sum, dir: l.dir });
     }
   }
