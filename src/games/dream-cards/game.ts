@@ -491,6 +491,7 @@ class Round implements Game {
     await this.ctx.say('dream-cards.word', { a: word });
     if (!this.ctx.alive) return false;
     await this.ctx.tw.to(node.scale, { x: s, y: s }, { duration: 0.18 });
+    if (this.ctx.alive) this.place(); // a resize during the pulse changed the layout scale
     return this.ctx.alive;
   }
 
