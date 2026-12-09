@@ -448,11 +448,13 @@ class ToyDrawer implements Game {
         ? 'toy-drawer.odd-shape'
         : this.puzzle.start
           ? 'toy-drawer.make-room'
-          : this.puzzle.toys.some((t) => TOY_CELLS[t.kind])
-            ? 'toy-drawer.corner'
-            : this.puzzle.canTurn
-              ? 'toy-drawer.turn'
-              : 'toy-drawer.fit',
+          : this.puzzle.toys.filter((t) => TOY_CELLS[t.kind]).length > 1
+            ? 'toy-drawer.pair'
+            : this.puzzle.toys.some((t) => TOY_CELLS[t.kind])
+              ? 'toy-drawer.corner'
+              : this.puzzle.canTurn
+                ? 'toy-drawer.turn'
+                : 'toy-drawer.fit',
     );
   }
 

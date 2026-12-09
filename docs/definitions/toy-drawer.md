@@ -188,7 +188,7 @@ Every case leaves exactly one spare cell (snug, as levels 2 and 5), uses every o
 
 ## Level 7: A pair of boots (school)
 
-Defined 2026-12-09 on `claude/nightly-define-toy-drawer-second-l` (docs only), from level 6's *Still later* list (a mirrored boot or a second L in one drawer). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a plain rectangular drawer (no fixture), with level 6's rain boot and its partner.
+Defined 2026-12-09 on `claude/nightly-define-toy-drawer-second-l` (docs only), from level 6's *Still later* list (a mirrored boot or a second L in one drawer); built 2026-12-09 on `claude/nightly-toy-drawer-pair-of-boots` ([page](../games/toy-drawer.md)). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a plain rectangular drawer (no fixture), with level 6's rain boot and its partner.
 
 **What is new and why.** Level 6 has one toy with a corner; level 7 has **two**, a real pair: level 6's boot and its **other boot**, the same L seen in a mirror (foot on the other side). Turning never flips (level 6's rule), so the partner is a new toy kind, not a turn of the first boot. Two corners must now be filled at once, and in the two smallest drawers one boot's foot always tucks into the other boot's corner: the idea she meets is that two odd shapes can fit *into each other*, not only around a rectangle. Level 6 kept the room plain and changed one toy; level 7 keeps the room and the L, and adds the second corner, so each level still adds one new thing.
 
