@@ -1,1 +1,0 @@
-**Define `workshop-detective` scoped claim** (docs only; from [Workshop Detective](../../definitions/workshop-detective.md)'s later proposals): a step that asks whether a finding holds "in this lamp" or "in every lamp", after levels 1–3. Tier: links and `git diff --check`.
