@@ -13,6 +13,7 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap two dishes: each wish needs a dish with its fruit or oats, and the jars must cover both.',
       from: 3,
     },
+    { text: 'One dish may keep both wishes. Look at the jars too.', from: 4 },
     {
       text: 'Tap a dish on the blanket, or its card, to put it back. Tap a jar to hear what is left.',
       to: 1,
