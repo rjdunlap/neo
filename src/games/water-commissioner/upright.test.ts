@@ -11,10 +11,10 @@ const sideways: Record<string, View> = {
   tall: computeView(1024, 1024, NO_INSETS),
 };
 
-/** Levels 1–4's cases and every level 5 bank slope. */
+/** Levels 1–4's cases and every level 5–6 bank slope. */
 const ALL: [string, Case][] = [
   ...CASES.map((c, k) => [`level ${k + 1}`, c] as [string, Case]),
-  ...(['one', 'two'] as const).flatMap((shape) =>
+  ...(['one', 'two', 'knoll'] as const).flatMap((shape) =>
     BANK[shape].map((seed) => [`slope ${seed} (${shape})`, bankCase(shape, seed)] as [string, Case]),
   ),
 ];
@@ -126,9 +126,14 @@ describe.each([
 
 describe('The Water Commissioner thumb sizes', () => {
   it('records the smallest mark in CSS pixels on the 390 × 844 phone', () => {
-    const sizes = ALL.map(([, c]) => commissionerLayout(UPRIGHT_VIEWS.phone, c).mark);
-    // Points are 100 units (50.8 px); on this phone every slot mark is the full 100 too.
-    expect(Math.min(...sizes)).toBe(100);
-    expect(thumbPx(Math.min(...sizes))).toBe(50.8);
+    const l1to5 = ALL.filter(([, c]) => c.slope?.shape !== 'knoll').map(
+      ([, c]) => commissionerLayout(UPRIGHT_VIEWS.phone, c).mark,
+    );
+    expect(Math.min(...l1to5)).toBe(100);
+    expect(thumbPx(Math.min(...l1to5))).toBe(50.8);
+    const all = ALL.map(([, c]) => commissionerLayout(UPRIGHT_VIEWS.phone, c).mark);
+    // With dry-sign tags on knoll slopes, marks stay at least 72 units (above the 64-unit grown-up floor).
+    expect(Math.min(...all)).toBe(72);
+    expect(Math.min(...all)).toBeGreaterThanOrEqual(64);
   });
 });

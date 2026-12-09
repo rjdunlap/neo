@@ -69,6 +69,9 @@ const BOT: Record<number, (string | 'open' | 'show' | 'follow')[]> = {
   // Any bank slope: lay its first same-size trap, open (a *fountains first* miss), ask Show me once and follow it, then
   // follow the hint rule to the least plan and open again.
   5: ['trap', 'open', 'show', 'follow', 'hints', 'open'],
+  // Knoll bank slope: lay its first same-size trap with no sign, open (the *unsaid* miss at FX), follow channelHint
+  // (sign first, then channels) to the least plan and open again.
+  6: ['trap', 'open', 'hints', 'open'],
 };
 
 /** Level 5's previous slope this session, so shapes alternate and a slope never plays twice in a row. */
@@ -126,8 +129,8 @@ class WaterCommissioner implements Game {
 
   constructor(private readonly ctx: GameContext) {
     if (ctx.level >= 5 && !ctx.demo) {
-      // A new slope each round; the how-to card's demonstration replays slope 379 (`caseFor(5)`).
-      const next = nextSlope(previous, () => ctx.rng.next());
+      // A new slope each round; the how-to card's demonstration replays slope 379 or 197 (`caseFor`).
+      const next = nextSlope(previous, () => ctx.rng.next(), ctx.level);
       previous = next;
       this.c = bankCase(next.shape, next.seed);
     } else this.c = caseFor(ctx.level);
@@ -169,7 +172,9 @@ class WaterCommissioner implements Game {
       new RoundButton(clearIcon(), swatch.white, r, () => this.clear()),
     ];
     const sl = this.c.slope;
-    this.slopeName.text = sl ? `Slope ${sl.seed}${sl.shape === 'two' ? ' · two springs' : ''}` : '';
+    this.slopeName.text = sl
+      ? `Slope ${sl.seed}${sl.shape === 'one' ? '' : sl.shape === 'two' ? ' · two springs' : ' · knoll'}`
+      : '';
     this.slopeName.alpha = 0.6;
     this.layer.addChild(...this.buttons, this.counter, this.slopeName, this.rings);
     ctx.stage.addChild(this.layer);
@@ -182,9 +187,11 @@ class WaterCommissioner implements Game {
     void this.ctx.instruct(
       this.hasQuarters
         ? 'water-commissioner.start-springs'
-        : this.c.slope
-          ? 'water-commissioner.start-slope'
-          : 'water-commissioner.start',
+        : this.c.slope?.shape === 'knoll'
+          ? 'water-commissioner.start-knoll'
+          : this.c.slope
+            ? 'water-commissioner.start-slope'
+            : 'water-commissioner.start',
     );
   }
 
@@ -661,7 +668,8 @@ class WaterCommissioner implements Game {
     if (this.busy || this.finished) return null;
     // The how-to card's demonstration plays cleanly, like every demo: sign first (at level 3), then least plan, then Open.
     if (this.ctx.demo) return this.showMove();
-    const script = BOT[this.c.slope ? 5 : CASES.indexOf(this.c) + 1] ?? [];
+    const script =
+      BOT[this.c.slope ? (this.c.slope.shape === 'knoll' ? 6 : 5) : CASES.indexOf(this.c) + 1] ?? [];
     while (this.bot < script.length) {
       const move = script[this.bot++];
       if (move === 'open') return { tap: { on: this.buttons[0] }, pause: 0.8 };
@@ -675,10 +683,13 @@ class WaterCommissioner implements Game {
         return { tap: { on: this.marks[s] }, pause: 0.35 };
       }
       if (move === 'hints') {
-        // Follow the hint rule (without pressing Show me) until the plan is the least plan.
+        // Follow the hint rule (without pressing Show me) until signs and channels match the least plan.
         const h = channelHint(this.c, this.laid, this.signs);
-        if (!h || h.kind !== 'slot') continue;
+        if (!h) continue;
         this.bot--;
+        if (h.kind === 'sign') {
+          return { tap: { on: this.tags[this.fountainList.indexOf(h.fountain)] }, pause: 0.35 };
+        }
         return { tap: { on: this.marks[h.slot] }, pause: 0.35 };
       }
       if (move === 'follow') {

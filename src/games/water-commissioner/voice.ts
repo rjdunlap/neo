@@ -23,5 +23,8 @@ export const VOICE = {
   'water-commissioner.point-quarter': ['{kind}, height {h}, {quarter} quarter'],
   'water-commissioner.first-quarter': ["On a dry day, this could drink before its own quarter's fountain."],
   'water-commissioner.start-slope': ['A new slope. Fountains first, with the fewest channels.'],
+  'water-commissioner.start-knoll': [
+    "A new slope with a knoll. Hang a sign on any fountain the spring can't reach, then the fewest channels.",
+  ],
   'water-commissioner.done-quarters': ["Fewest channels. Each quarter's fountains run first."],
 };

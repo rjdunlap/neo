@@ -36,15 +36,15 @@ export interface Case {
   slope?: { seed: number; shape: Shape };
 }
 
-/** Level 5's slope shapes: one spring (like levels 1–2) or two springs and two quarters (like level 4). */
-export type Shape = 'one' | 'two';
+/** Level 5–6's slope shapes: one spring (like levels 1–2), two springs (like level 4), or a knoll above the spring (level 6). */
+export type Shape = 'one' | 'two' | 'knoll';
 
 /** A plan: which slots are laid. */
 export type Plan = ReadonlySet<number>;
 /** Fountains marked as *left dry*. */
 export type Signs = ReadonlySet<number>;
 
-export const TOP = 5;
+export const TOP = 6;
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 const DESCRIPTIONS = [
@@ -53,6 +53,7 @@ const DESCRIPTIONS = [
   "One fountain too high: hang a dry sign on the fountain the spring can't reach, then lay the fewest channels",
   "Two springs: serve two quarters with the fewest channels, each quarter's fountains before its own baths and houses",
   'A new slope: a seeded town with one spring or two, fountains first with the fewest channels',
+  'A knoll on the new slope: a seeded town where one fountain stands above the spring; hang its sign, then the fewest channels',
 ];
 export const describeLevel = (level: number): string => DESCRIPTIONS[Math.min(TOP, Math.max(1, level)) - 1];
 
@@ -220,11 +221,15 @@ export const QUARTERS = build(
   ],
 );
 
-/** The authored cases, levels 1–4. Level 5 plays a generated slope from the bank (`bankCase`). */
+/** The authored cases, levels 1–4. Levels 5–6 play a generated slope from the bank (`bankCase`). */
 export const CASES = [HILLSIDE, TERRACES, KNOLL, QUARTERS];
-/** The level's authored case; level 5 falls back to replay slope 379 (a round plays `bankCase`). */
+/** The level's authored case; levels 5–6 fall back to replay slopes 379 and 197 (a round plays `bankCase`). */
 export const caseFor = (level: number): Case =>
-  level >= 5 ? bankCase('one', 379) : CASES[Math.min(CASES.length, Math.max(1, level)) - 1];
+  level >= 6
+    ? bankCase('knoll', 197)
+    : level === 5
+      ? bankCase('one', 379)
+      : CASES[Math.min(CASES.length, Math.max(1, level)) - 1];
 
 /** Slot index by its name ("F1-F2", either order). */
 export function slotNamed(c: Case, name: string): number {
@@ -512,9 +517,9 @@ export function fullDay(c: Case, plan: Plan): { slot: number; from: number; to: 
     .sort((a, b) => rank.get(a.from)! - rank.get(b.from)!);
 }
 
-// ---- Level 5, *A new slope*: seeded slopes (docs/definitions/water-commissioner.md#level-5-a-new-slope-seeded-slopes) ----
+// ---- Levels 5–6, seeded slopes (docs/definitions/water-commissioner.md#level-5-a-new-slope-seeded-slopes) ----
 
-type Draft = { kind: Kind; x: number; y: number; quarter?: Quarter };
+type Draft = { kind: Kind; x: number; y: number; quarter?: Quarter; knoll?: boolean };
 
 const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
   const dx = b.x - a.x;
@@ -564,12 +569,16 @@ export function slope(seed: number, shape: Shape): Case | null {
     [r0, r1]: [number, number],
     [x0, x1]: [number, number],
     quarter?: Quarter,
+    knoll?: boolean,
   ): boolean => {
     for (let t = 0; t < 60; t++) {
       const y = rng.int(r0, r1);
       const x = rng.int(2 * x0, 2 * x1) / 2;
       if (drafts.every((d) => Math.hypot(d.x - x, d.y - y) >= 1.3)) {
-        drafts.push(quarter ? { kind, x, y, quarter } : { kind, x, y });
+        const d: Draft = { kind, x, y };
+        if (quarter) d.quarter = quarter;
+        if (knoll) d.knoll = true;
+        drafts.push(d);
         return true;
       }
     }
@@ -586,6 +595,16 @@ export function slope(seed: number, shape: Shape): Case | null {
     put('bath', [5, 9], [0, 6]);
     for (let i = 0; i < nh; i++) put('house', [6, 9], [0, 6]);
     for (let i = 0; i < nb; i++) put('basin', [1, 8], [0, 6]);
+  } else if (shape === 'knoll') {
+    const nf = rng.int(2, 3);
+    const nh = rng.int(1, 2);
+    const nb = rng.int(2, 4);
+    put('fountain', [0, 0], [0, 6], undefined, true);
+    put('spring', [1, 1], [1, 5]);
+    for (let i = 0; i < nf; i++) put('fountain', [2, 6], [0, 6]);
+    put('bath', [5, 9], [0, 6]);
+    for (let i = 0; i < nh; i++) put('house', [6, 9], [0, 6]);
+    for (let i = 0; i < nb; i++) put('basin', [2, 8], [0, 6]);
   } else {
     const nfw = rng.int(1, 2);
     put('spring', [0, 0], [0.5, 3]);
@@ -600,24 +619,27 @@ export function slope(seed: number, shape: Shape): Case | null {
   }
   if (!ok) return null;
   drafts.sort((a, b) => a.y - b.y || a.x - b.x);
-  // Names in reading order.
-  const count = (k: Kind) => drafts.filter((d) => d.kind === k).length;
+  // Names in reading order (FX is named separately and does not count among F1, F2, ...).
+  const count = (k: Kind) => drafts.filter((d) => d.kind === k && !d.knoll).length;
   const seen: Record<Kind, number> = { spring: 0, basin: 0, fountain: 0, bath: 0, house: 0 };
   const BASINS = ['A', 'C', 'D', 'E', 'G'];
   const points: Point[] = drafts.map((d) => {
-    const k = seen[d.kind]++;
-    const id =
-      d.kind === 'fountain'
-        ? `F${k + 1}`
-        : d.kind === 'basin'
-          ? BASINS[k]
-          : d.kind === 'bath'
-            ? 'B'
-            : count(d.kind) === 1
-              ? d.kind === 'house'
-                ? 'H'
-                : 'S'
-              : `${d.kind === 'house' ? 'H' : 'S'}${k + 1}`;
+    const id = d.knoll
+      ? 'FX'
+      : (() => {
+          const k = seen[d.kind]++;
+          return d.kind === 'fountain'
+            ? `F${k + 1}`
+            : d.kind === 'basin'
+              ? BASINS[k]
+              : d.kind === 'bath'
+                ? 'B'
+                : count(d.kind) === 1
+                  ? d.kind === 'house'
+                    ? 'H'
+                    : 'S'
+                  : `${d.kind === 'house' ? 'H' : 'S'}${k + 1}`;
+        })();
     const p: Point = { id, kind: d.kind, h: 10 - d.y, x: d.x, y: d.y };
     if (d.quarter) p.quarter = d.quarter;
     return p;
@@ -699,8 +721,14 @@ export function proveSlope(c: Case): SlopeProof {
   if (n < 12) return fail('too few slots');
   if (n > 16) return fail('too many slots');
   const reach = reachable(c);
-  if (outlets(c).some((o) => !reach.has(o))) return fail('unreachable');
-  const none = new Set<number>();
+  const isKnoll = c.slope?.shape === 'knoll';
+  if (outlets(c).some((o) => (!isKnoll || c.points[o].id !== 'FX') && !reach.has(o)))
+    return fail('unreachable');
+  if (isKnoll) {
+    const fx = c.points.findIndex((p) => p.id === 'FX');
+    if (fx < 0 || !c.slots.some(([a, b]) => a === fx || b === fx)) return fail('no knoll mark');
+  }
+  const signs = expectedSigns(c);
   const all = (1 << n) - 1;
   const ok = new Uint8Array(1 << n);
   const isFirst = new Uint8Array(1 << n);
@@ -710,7 +738,7 @@ export function proveSlope(c: Case): SlopeProof {
     return k;
   };
   for (let m = 0; m <= all; m++) {
-    const f = fault(c, planOf(m, n), none);
+    const f = fault(c, planOf(m, n), signs);
     if (!f) ok[m] = 1;
     else if (f.kind === 'first') isFirst[m] = 1;
   }
@@ -757,12 +785,13 @@ export function proveSlope(c: Case): SlopeProof {
 }
 
 /**
- * The bank (definition, *The bank and the replay slopes*): the first 16 accepted one-spring seeds and the first 8
- * accepted two-spring seeds, each re-proved by the rule tests. A round only ever plays one of these.
+ * The bank (definition, *The bank and the replay slopes*): the first 16 accepted one-spring seeds, the first 8
+ * accepted two-spring seeds, and the first 16 accepted knoll seeds, each re-proved by the rule tests.
  */
 export const BANK: Record<Shape, readonly number[]> = {
   one: [379, 569, 605, 829, 832, 922, 1002, 1157, 1172, 1182, 1223, 1299, 1303, 1417, 1436, 1499],
   two: [321, 848, 910, 1737, 1959, 2068, 2246, 2942],
+  knoll: [197, 227, 241, 424, 484, 961, 1340, 1344, 1538, 1962, 1964, 2059, 2218, 2361, 2608, 2751],
 };
 
 /** A bank slope, built once and kept. */
@@ -778,14 +807,15 @@ export function bankCase(shape: Shape, seed: number): Case {
 }
 
 /**
- * Level 5's next round: a visit's first round is one spring, then the shapes alternate, and a round never repeats the
- * previous round's slope.
+ * Next round's slope: level 5 starts with one spring and alternates between one and two; level 6 picks from `knoll`;
+ * neither repeats the previous round's slope.
  */
 export function nextSlope(
   previous: { shape: Shape; seed: number } | null,
   rng: () => number,
+  level = 5,
 ): { shape: Shape; seed: number } {
-  const shape: Shape = previous?.shape === 'one' ? 'two' : 'one';
+  const shape: Shape = level >= 6 ? 'knoll' : previous?.shape === 'one' ? 'two' : 'one';
   const pool = BANK[shape].filter((s) => !(previous && previous.shape === shape && previous.seed === s));
   return { shape, seed: pool[Math.floor(rng() * pool.length)] };
 }
