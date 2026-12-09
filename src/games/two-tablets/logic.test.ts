@@ -120,8 +120,8 @@ describe('the cases', () => {
     );
   });
 
-  it('the ladder is five levels for grown-ups with descriptions', () => {
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 5 });
+  it('the ladder is six levels for grown-ups with descriptions', () => {
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 6, order: [1, 2, 3, 6, 4, 5] });
     expect(describeLevel(1)).not.toBe(describeLevel(2));
     expect(describeLevel(2)).not.toBe(describeLevel(3));
   });

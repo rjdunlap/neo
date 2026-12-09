@@ -126,11 +126,13 @@ const LEVEL_4: CaseDef = {
 export const CASES: Record<number, CaseDef> = { 1: LEVEL_1, 2: LEVEL_2, 3: LEVEL_3, 4: LEVEL_4 };
 /** The last authored case; level 5 deals a seeded case (docs/definitions/two-tablets-seeded.md). */
 const AUTHORED = 4;
-const TOP = 5;
+const TOP = 6;
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
+/** Level 6 (docs/definitions/two-tablets-seeded-two-step.md) is easier than level 4, so it sits between 3 and 4. */
+export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP, order: [1, 2, 3, 6, 4, 5] } };
 
 export function describeLevel(level: number): string {
+  if (level >= 6) return 'Another fresh tablet: a new message each round; one first reading unlocks the rest';
   if (level >= 5)
     return 'A fresh tablet: a new message each round from words you have met; it reads only as a chain';
   if (level >= 4) return 'Follow the trail: each reading uses up a sound the next group needed';
@@ -236,12 +238,15 @@ const ORDERS = [
 ] as const;
 
 /**
- * A skeleton's cases in deal order: each group's wrong-card pairs in the family's word-list order, kept when the case reads
- * only as a chain (rule 3). The keys depend only on the first tablet and the groups read, not on the wrong cards, so which
- * word fits which group after which reads is worked out once per skeleton; the case-by-case test checks each against
- * `readsAsChain`.
+ * A skeleton's cases in deal order: each group's wrong-card pairs in the family's word-list order, kept when `keep` accepts
+ * them. The keys depend only on the first tablet and the groups read, not on the wrong cards, so which word fits which
+ * group after which reads is worked out once per skeleton; `keep` gets `n(g, mask)`, how many of group g's cards can be
+ * read once the groups in `mask` are read.
  */
-export function skeletonCases(sk: Skeleton): CaseDef[] {
+function skeletonCasesWhere(
+  sk: Skeleton,
+  keep: (n: (g: number, mask: number) => number) => boolean,
+): CaseDef[] {
   if (isLevel4(sk)) return [];
   const base = buildCase(
     sk,
@@ -266,18 +271,50 @@ export function skeletonCases(sk: Skeleton): CaseDef[] {
         const wrong = [w0, w1, w2];
         const n = (g: number, mask: number) =>
           [sk.answers[g], ...wrong[g]].filter((w) => fit[mask][g].has(w)).length;
-        const chain = ORDERS.some(
-          ([a, b, c]) =>
-            n(a, 0) === 1 &&
-            n(b, 0) > 1 &&
-            n(b, 1 << a) === 1 &&
-            n(c, 0) > 1 &&
-            n(c, 1 << a) > 1 &&
-            n(c, (1 << a) | (1 << b)) === 1,
-        );
-        if (chain) out.push(buildCase(sk, wrong));
+        if (keep(n)) out.push(buildCase(sk, wrong));
       }
   return out;
+}
+
+/** Level 5's cases of a skeleton: those that read only as a chain (rule 3; the rule tests check each against `readsAsChain`). */
+export function skeletonCases(sk: Skeleton): CaseDef[] {
+  return skeletonCasesWhere(sk, (n) =>
+    ORDERS.some(
+      ([a, b, c]) =>
+        n(a, 0) === 1 &&
+        n(b, 0) > 1 &&
+        n(b, 1 << a) === 1 &&
+        n(c, 0) > 1 &&
+        n(c, 1 << a) > 1 &&
+        n(c, (1 << a) | (1 << b)) === 1,
+    ),
+  );
+}
+
+/**
+ * Level 6's rule 3 on counts: one or two groups read one way at the start, every other group reads one way once those are
+ * read, and the three groups hold at least two traps between them.
+ */
+function twoStep(n: (g: number, mask: number) => number, groups = 3): boolean {
+  const all = Array.from({ length: groups }, (_, g) => g);
+  const first = all.filter((g) => n(g, 0) === 1);
+  if (first.length < 1 || first.length > 2) return false;
+  const mask = first.reduce((m, g) => m | (1 << g), 0);
+  if (!all.every((g) => first.includes(g) || n(g, mask) === 1)) return false;
+  return all.reduce((t, g) => t + n(g, 0) - 1, 0) >= 2;
+}
+
+/** Level 6's rule 3, checked with `readings`: the case reads in two steps with at least two traps. */
+export function readsInTwoSteps(def: CaseDef): boolean {
+  return twoStep((g, mask) => {
+    const read = new Set(def.groups.map((_, i) => i).filter((i) => mask & (1 << i)));
+    return readings(def, def.groups[g], read).length;
+  }, def.groups.length);
+}
+
+/** Level 6's cases of a skeleton: those that read in two steps with at least two traps. */
+export function skeletonTwoStepCases(sk: Skeleton): CaseDef[] {
+  return skeletonCasesWhere(sk, (n) => twoStep(n));
 }
 
 /**
@@ -305,21 +342,63 @@ const SEEDED: readonly (readonly [Family['id'], string, string])[] = [
   ['snow', 'footprint handbag', 'snowman snowflake football'],
   ['snow', 'handprint handbag', 'snowman snowflake football'],
 ];
+const skeletonsOf = (list: readonly (readonly [Family['id'], string, string])[]): Skeleton[] =>
+  list.map(([id, crib, answers]) => ({
+    family: FAMILIES.find((f) => f.id === id) as Family,
+    crib: crib.split(' ') as WordId[],
+    answers: answers.split(' ') as WordId[],
+  }));
 let seeded: Skeleton[] | null = null;
 export function seededSkeletons(): Skeleton[] {
-  if (!seeded)
-    seeded = SEEDED.map(([id, crib, answers]) => ({
-      family: FAMILIES.find((f) => f.id === id) as Family,
-      crib: crib.split(' ') as WordId[],
-      answers: answers.split(' ') as WordId[],
-    }));
-  return seeded;
+  return (seeded ??= skeletonsOf(SEEDED));
 }
 
 /** Level 5's deal: a skeleton picked uniformly, then one of its cases, then a seeded group order. */
 export function seededCase(rng: Rng): CaseDef {
   const sks = seededSkeletons();
   const cases = skeletonCases(sks[Math.floor(rng.next() * sks.length)]);
+  const def = cases[Math.floor(rng.next() * cases.length)];
+  return { ...def, groups: rng.shuffle([...def.groups]) };
+}
+
+/**
+ * The 23 skeletons level 6 deals from, in deal order (as `SEEDED`): every skeleton with at least one two-step case. The rule
+ * tests prove the list equals the search.
+ */
+const TWO_STEP: readonly (readonly [Family['id'], string, string])[] = [
+  ['quay', 'ladder table', 'baby rider river'],
+  ['quay', 'ladder baby', 'table rider river'],
+  ['quay', 'table baby', 'ladder rider river'],
+  ['quay', 'table river', 'ladder baby rider'],
+  ['quay', 'baby river', 'ladder table rider'],
+  ['picnic', 'sunset sunfish', 'cupcake starlight pancake'],
+  ['picnic', 'sunset sunlight', 'cupcake starfish pancake'],
+  ['picnic', 'cupcake pancake', 'sunset starfish starlight'],
+  ['picnic', 'cupcake pancake', 'sunset starfish sunlight'],
+  ['picnic', 'cupcake pancake', 'sunset sunfish starlight'],
+  ['picnic', 'starfish starlight', 'sunset cupcake pancake'],
+  ['snow', 'snowman snowball', 'snowflake footprint handbag'],
+  ['snow', 'snowman snowflake', 'snowball footprint handbag'],
+  ['snow', 'snowman snowflake', 'football footprint handbag'],
+  ['snow', 'snowman snowflake', 'football handprint handbag'],
+  ['snow', 'snowman handbag', 'snowflake football footprint'],
+  ['snow', 'snowball snowflake', 'snowman footprint handbag'],
+  ['snow', 'snowflake handbag', 'snowman snowball footprint'],
+  ['snow', 'snowflake handbag', 'snowman football footprint'],
+  ['snow', 'football footprint', 'snowman snowflake handbag'],
+  ['snow', 'footprint handbag', 'snowman snowball snowflake'],
+  ['snow', 'footprint handbag', 'snowman snowflake football'],
+  ['snow', 'handprint handbag', 'snowman snowflake football'],
+];
+let twoStepSeeded: Skeleton[] | null = null;
+export function seededTwoStepSkeletons(): Skeleton[] {
+  return (twoStepSeeded ??= skeletonsOf(TWO_STEP));
+}
+
+/** Level 6's deal: a skeleton picked uniformly, then one of its two-step cases, then a seeded group order. */
+export function seededTwoStepCase(rng: Rng): CaseDef {
+  const sks = seededTwoStepSkeletons();
+  const cases = skeletonTwoStepCases(sks[Math.floor(rng.next() * sks.length)]);
   const def = cases[Math.floor(rng.next() * cases.length)];
   return { ...def, groups: rng.shuffle([...def.groups]) };
 }
@@ -333,11 +412,12 @@ export interface TabletsRound {
 }
 
 export function makeRound(level: number, rng: Rng): TabletsRound {
-  const base = Math.round(level) >= 5 ? seededCase(rng) : caseFor(level);
+  const l = Math.max(1, Math.min(TOP, Math.round(level)));
+  const base = l === 6 ? seededTwoStepCase(rng) : l === 5 ? seededCase(rng) : caseFor(l);
   const shapes = rng.shuffle(Array.from({ length: SIGNS }, (_, i) => i));
   const groups = base.groups.map((g) => ({ ...g, candidates: rng.shuffle([...g.candidates]) }));
   return {
-    level: Math.max(1, Math.min(TOP, Math.round(level))),
+    level: l,
     def: { sounds: base.sounds, crib: base.crib, groups },
     shapes,
   };
@@ -461,13 +541,16 @@ export function readingHint(
   const known = knownSigns(def, right);
   const at = g.signs.findIndex((s) => known.has(s));
   if (at < 0) {
-    // A group that shares a sign with one that reads one way can wait for it; one that reads one way by itself is shown.
+    // A group that shares a sign with one that reads one way from the first tablet can wait for it; one that reads one way
+    // by itself is shown. The other group must hold a first-tablet sign, so two such groups never point at each other.
+    const cribOnly = new Set(cribMap(def).keys());
     const sharing = def.groups.findIndex(
       (o, i) =>
         i !== group &&
         !right.has(i) &&
         o.signs.some((s) => g.signs.includes(s)) &&
-        readings(def, o, right).length === 1,
+        readings(def, o, right).length === 1 &&
+        o.signs.some((s) => cribOnly.has(s)),
     );
     if (sharing >= 0) return { kind: 'other', group, first: sharing };
     if (readings(def, g, right).length !== 1) {

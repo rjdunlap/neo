@@ -176,8 +176,8 @@ describe('level 5, a fresh tablet: hints and the deal', () => {
     expect(snow).toBeLessThanOrEqual(760);
   }, 60000);
 
-  it('the ladder: grown-up 1–5, its own text, and caseFor(5) stays level 4', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 5 } });
+  it('level 5 has its own text, and caseFor(5) stays level 4 (the ladder is in logic6.test.ts)', () => {
+    expect(LEVELS.grownup?.max).toBe(6);
     expect(describeLevel(5)).not.toBe(describeLevel(4));
     expect(describeLevel(5)).toMatch(/fresh tablet/i);
     expect(caseFor(5)).toBe(CASES[4]);
