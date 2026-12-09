@@ -60,6 +60,17 @@ export const HOW_TO: GameHowTo = {
       to: 14,
       text: 'Tap the green check when the row matches. Then watch the same cards make a different row with the other key.',
     },
+    { from: 15, to: 15, text: 'Three cards now, each with a cup of beads above it.' },
+    {
+      from: 15,
+      to: 15,
+      text: 'Flip the cards to make the row, press the arrow to see it, then tap the green check. Looking is never counted.',
+    },
+    {
+      from: 15,
+      to: 15,
+      text: 'Then watch the same cards read with the bead key: each card that says 1 tips its cup into the jar.',
+    },
     {
       from: 13,
       to: 13,
@@ -83,6 +94,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Each row is finished by a right check; the round ends after three rows, the first and last with the two-color key.',
     },
     { from: 11, to: 11, text: 'Each row is finished by a right check; the round ends after three rows.' },
+    {
+      from: 15,
+      to: 15,
+      text: 'Each row is finished by a right check; after three rows a table shows all eight ways to set the cards, each with its jar.',
+    },
     {
       from: 12,
       to: 12,
