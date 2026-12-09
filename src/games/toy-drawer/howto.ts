@@ -19,9 +19,13 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 6,
+      to: 6,
       text: 'The rain boot is shaped like an L. Turn it to face any of four ways, and tuck another toy into its corner.',
     },
-    { from: 7, text: "Two boots make two corners. A boot can even tuck into the other boot's corner." },
+    {
+      from: 7,
+      text: "Two rain boots, each shaped like an L, make two corners. Turn them any of four ways; a boot can even tuck into the other boot's corner.",
+    },
   ],
   finish: 'When every toy is in, tap the green check to close the drawer.',
   note: 'Nothing here is ever wrong: a toy that will not fit just slides back. The yellow hand shows a spot that fits, or which toy to move.',
