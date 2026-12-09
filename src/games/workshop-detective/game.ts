@@ -9,6 +9,7 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { arrow, button, carve, drawLamp, frame, place, type Button } from './art';
 import { benchLayout } from './layout';
 import { Round3 } from './round3';
+import { RoundScope } from './round-scope';
 import {
   LINE,
   NO_MARKS,
@@ -521,4 +522,5 @@ class Round implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => (ctx.level >= 2 ? new Round3(ctx) : new Round(ctx));
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level >= 4 ? new RoundScope(ctx) : ctx.level >= 2 ? new Round3(ctx) : new Round(ctx);

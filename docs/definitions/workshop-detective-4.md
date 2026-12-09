@@ -1,5 +1,7 @@
 # Workshop Detective, level 4: every lamp? (definition)
 
+**Built:** 2026-12-09 ([PR #3046](https://github.com/rjdunlap/neo/pull/3046)); `scope.ts`, `round-scope.ts`, `benchLayoutScope`. Sideways the shelf strip sits at the top of the right column so the lamp keeps its height.
+
 **Defined:** 2026-12-09, docs only, branch `claude/define-workshop-detective-scoped-claim` ([PR #3036](https://github.com/rjdunlap/neo/pull/3036)). It is the scoped-claim step from [level 1's later proposals](workshop-detective.md#build-batch) and comes after [level 3, *We cannot tell*](workshop-detective-3.md). Grown-ups would run 1–4 (`LEVELS.grownup = { min: 1, max: 4 }`). Levels 1–3 keep their rules, looks and lines. The band stays `grownup` only.
 
 `describeLevel(4)`: "Three lamps on the bench: does one lamp's finding hold in every lamp?"
