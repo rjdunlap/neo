@@ -253,7 +253,7 @@ describe('slots', () => {
 
 describe('layout', () => {
   const views = [computeView(1024, 768), computeView(768, 1024)];
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3, 4]) {
     for (const v of views) {
       it(`level ${level} at ${v.w}x${v.h} has full-size, non-overlapping, in-view parts`, () => {
         const l = machineLayout(level, v);
@@ -264,14 +264,14 @@ describe('layout', () => {
           expect(f.h).toBeGreaterThanOrEqual(140);
         }
         expect(l.fixtures).toHaveLength(level === 1 ? 2 : 4);
-        expect(l.sensors).toHaveLength(level === 3 ? 2 : 0);
+        expect(l.sensors).toHaveLength(level >= 3 ? 2 : 0);
         for (const r of l.sensors) {
           // Inside the cabinet, above the gate slot and clear of each other.
           expect(r.x).toBeGreaterThanOrEqual(l.machine.x);
           expect(r.x + r.w).toBeLessThanOrEqual(l.machine.x + l.machine.w);
           expect(r.y + r.h).toBeLessThan(l.slot!.y);
         }
-        if (level === 3) expect(overlaps(l.sensors[0], l.sensors[1])).toBe(false);
+        if (level >= 3) expect(overlaps(l.sensors[0], l.sensors[1])).toBe(false);
         expect(l.door.y + l.door.h).toBeLessThanOrEqual(l.machine.y + l.machine.h);
         if (l.slot) expect(l.door.y).toBeGreaterThanOrEqual(l.slot.y + l.slot.h);
         if (level >= 2) {
@@ -332,8 +332,8 @@ describe('level 3, Both badges', () => {
   const briefs = SEEDS.map((seed) => briefFor(3, new Rng(seed)));
   const mixed = (f: Fixture) => f.p !== f.q;
 
-  it('is the top of the school ladder, named Both badges', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+  it('is the school rung before Either badge, named Both badges', () => {
+    expect(LEVELS.school).toEqual({ min: 1, max: 4 });
     expect(planFor(3).name).toBe('Both badges');
     expect(planFor(2).name).toBe('Choose the sensor');
   });

@@ -207,30 +207,32 @@ export interface Plan {
   name: string;
 }
 
-/** Plans by level ID. IDs 4–7 are reserved for the study's younger rungs, so 8 and 9 never read as 4 and 5. */
+/** Plans by level ID. IDs 5–7 are reserved for the study's later rungs, so 8 and 9 never read as 5 and 6. */
 const PLANS: readonly Plan[] = [
   { level: 1, name: 'See the signal' },
   { level: 2, name: 'Choose the sensor' },
   { level: 3, name: 'Both badges' },
+  { level: 4, name: 'Either badge' },
   { level: 8, name: 'Festival Signals' },
   { level: 9, name: 'Fix the lantern' },
 ];
 
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 3 },
-  // Fix the lantern (9) starts from a machine that is three-quarters right, so it comes before the empty one (8).
-  grownup: { min: 3, max: 9, order: [3, 9, 8] },
+  school: { min: 1, max: 4 },
+  // Either badge (4) is the short contrast before the festival's exactly-one lantern; Fix the lantern (9) starts
+  // from a machine that is three-quarters right, so it comes before the empty one (8).
+  grownup: { min: 3, max: 9, order: [3, 4, 9, 8] },
 };
 
 export const MAX_LEVEL = Math.max(...PLANS.map((p) => p.level));
 
-/** A level's plan by its ID; an ID with no plan (the reserved 4–7) reads as the nearest built level below it. */
+/** A level's plan by its ID; an ID with no plan (the reserved 5–7) reads as the nearest built level below it. */
 export function planFor(level: number): Plan {
   const id = Math.floor(level);
   return [...PLANS].reverse().find((p) => p.level <= id) ?? PLANS[0];
 }
 
-/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–3 are the tree above. */
+/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–4 are the tree above. */
 export const isFlat = (level: number) => planFor(level).level >= 8;
 
 /** A cast of distinct species and colors. */
@@ -261,8 +263,9 @@ export function briefFor(level: number, rng: Rng): Brief {
       candidates: [],
     };
   }
-  if (plan.level === 3) {
-    // Both sensors are part of the machine; the one slot is the gate that joins them. The sign always asks for both.
+  if (plan.level === 3 || plan.level === 4) {
+    // Both sensors are part of the machine; the one slot is the gate that joins them. The sign always asks for both
+    // at level 3 (AND) and always for either badge, or both, at level 4 (OR).
     const [p, q] = rng.shuffle([...rng.pick(PAIRS)]);
     const tuples = rng.shuffle([...TUPLES]);
     const who = cast(rng, 4);
@@ -273,10 +276,10 @@ export function briefFor(level: number, rng: Rng): Brief {
       b: { kind: 'sensor', prop: q, fixed: true },
     });
     return {
-      level: 3,
+      level: plan.level,
       props: [p, q],
       fixtures: tuples.map(([a, b], i) => ({ p: a, q: b, ...who[i] })),
-      target: gate('AND'),
+      target: gate(plan.level === 4 ? 'OR' : 'AND'),
       graph: gate(null),
       candidates: [],
     };
