@@ -403,7 +403,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await card('leaves');
     await settle();
     s = await state();
-    assert.deepEqual(s.cards, ['ground', 'stay'], 'after an off-the-leaves trip the leaves offer only the drip');
+    assert.deepEqual(
+      s.cards,
+      ['ground', 'stay'],
+      'after an off-the-leaves trip the leaves offer only the drip',
+    );
     await card('ground');
     await settle();
     await card('tree');
