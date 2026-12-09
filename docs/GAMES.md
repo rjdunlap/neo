@@ -878,7 +878,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sum Crates
 
-*school–grown-up* · [Sum Crates](games/sum-crates.md)
+*pre-K–grown-up* · [Sum Crates](games/sum-crates.md)
 
 ### Tide Tables
 
