@@ -11,7 +11,7 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = { preschool: { min: 1, max: 2 }, prek: { min: 1, max: 2 } };
 export const describeLevel = (level: number) =>
   level >= 2
-    ? 'An animal with an action: watch how it moves and what it does, then find both. Each wrong card matches one clue'
+    ? 'An animal with an action: watch how it moves and what it does, then find both'
     : 'Who is moving?: watch how it moves and name the animal. The pet or a friend acts; then, once, she acts for the pet';
 
 export const ANIMALS = ['frog', 'duck', 'fish', 'bird', 'snail', 'bear'] as const;

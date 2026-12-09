@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { frogArt, fishArt } from '../../art/animals';
 import { ink, swatch } from '../../art/palette';
-import { ANIMALS, type AnimalId } from './logic';
+import { ANIMALS, type ActionId, type AnimalId } from './logic';
 
 /** Draws one animal, centred on (0, 0), about 130 units across. The frog and fish are the shared drawings. */
 function drawing(id: AnimalId): Container {
@@ -77,8 +77,80 @@ export function animalArt(id: AnimalId, size: number): Container {
   return c;
 }
 
-/** An animal card: a white rounded square with the animal on it, `size` wide and centred on (0, 0). */
-export function animalCard(id: AnimalId, size: number): Container {
+/** A leaf, about `r` units in radius, its stem pointing left (at a mouth). */
+export function leafArt(r = 20): Graphics {
+  const g = new Graphics();
+  g.ellipse(0, 0, r, r * 0.6)
+    .fill(swatch.green.fill)
+    .stroke({ width: 4, color: swatch.green.line });
+  g.moveTo(-r, 0)
+    .lineTo(r * 0.8, 0)
+    .stroke({ width: 3, color: swatch.green.line });
+  g.moveTo(-r, 0)
+    .lineTo(-r * 1.4, r * 0.3)
+    .stroke({ width: 4, color: swatch.green.line, cap: 'round' });
+  g.rotation = -0.4;
+  return g;
+}
+/** A striped ball, `r` units in radius. */
+export function ballArt(r = 20): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(swatch.red.fill).stroke({ width: 4, color: swatch.red.line });
+  g.moveTo(-r, 0)
+    .quadraticCurveTo(0, r * 0.7, r, 0)
+    .stroke({ width: 5, color: 0xffffff });
+  return g;
+}
+/** A small moon with a z, for sleeping. */
+function moonArt(r = 22): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(swatch.yellow.fill).stroke({ width: 4, color: swatch.yellow.line });
+  g.circle(r * 0.5, -r * 0.35, r * 0.8).fill(0xffffff);
+  g.moveTo(r * 0.3, r * 0.1)
+    .lineTo(r * 1.0, r * 0.1)
+    .lineTo(r * 0.3, r * 0.8)
+    .lineTo(r * 1.0, r * 0.8)
+    .stroke({ width: 4, color: swatch.blue.line, cap: 'round', join: 'round' });
+  return g;
+}
+
+/**
+ * What a level 2 card's animal is doing, drawn on top of it inside a 200-unit card: a leaf at its mouth (front, upper
+ * right), a moon for sleeping (upper left) or a ball at its feet (lower left). Each sits in its own corner so two cards with
+ * the same animal never look alike.
+ */
+export function actionBadge(action: ActionId): Container {
+  const c = new Container();
+  if (action === 'eat') {
+    const leaf = leafArt(26);
+    leaf.position.set(66, -12);
+    c.addChild(leaf);
+  } else if (action === 'sleep') {
+    const moon = moonArt(26);
+    moon.position.set(-64, -62);
+    c.addChild(moon);
+  } else {
+    const ball = ballArt(24);
+    ball.position.set(-62, 66);
+    c.addChild(ball);
+  }
+  c.eventMode = 'none';
+  return c;
+}
+
+/** The animal on its own with what it is doing, `size` across, for the Peek card and the pet's guess. */
+export function cardArt(id: AnimalId, size: number, action?: ActionId): Container {
+  const c = animalArt(id, size);
+  if (!action) return c;
+  const wrap = new Container();
+  const badge = actionBadge(action);
+  badge.scale.set(size / 200);
+  wrap.addChild(c, badge);
+  return wrap;
+}
+
+/** An animal card: a white rounded square with the animal on it (and at level 2 what it is doing), `size` wide and centred on (0, 0). */
+export function animalCard(id: AnimalId, size: number, action?: ActionId): Container {
   const c = new Container();
   const back = new Graphics()
     .roundRect(-100, -100, 200, 200, 26)
@@ -88,20 +160,34 @@ export function animalCard(id: AnimalId, size: number): Container {
   art.scale.set(0.95);
   const inner = new Container();
   inner.addChild(back, art);
+  if (action) inner.addChild(actionBadge(action));
   inner.scale.set(size / 200);
   c.addChild(inner);
   return c;
 }
 
-/** The pet's plain shape for the stage: a round body with two eyes and nothing that names an animal. */
+/**
+ * The pet's plain shape for the stage: a round body with two eyes and nothing that names an animal. Its children named
+ * `eyes-open` and `eyes-closed` swap for level 2's sleeping; the closed pair starts hidden.
+ */
 export function plainPet(color = swatch.purple): Container {
   const c = new Container();
   const g = new Graphics();
   g.ellipse(0, 0, 80, 74).fill(color.fill).stroke({ width: 6, color: color.line });
   g.ellipse(0, 22, 46, 34).fill(color.light);
-  g.circle(-26, -18, 9).circle(26, -18, 9).fill(0xffffff);
-  g.circle(-24, -17, 5).circle(28, -17, 5).fill(ink);
-  c.addChild(g);
+  const open = new Graphics();
+  open.circle(-26, -18, 9).circle(26, -18, 9).fill(0xffffff);
+  open.circle(-24, -17, 5).circle(28, -17, 5).fill(ink);
+  open.label = 'eyes-open';
+  const closed = new Graphics();
+  for (const x of [-26, 26])
+    closed
+      .moveTo(x - 11, -18)
+      .quadraticCurveTo(x, -9, x + 11, -18)
+      .stroke({ width: 5, color: ink, cap: 'round' });
+  closed.label = 'eyes-closed';
+  closed.visible = false;
+  c.addChild(g, open, closed);
   return c;
 }
 

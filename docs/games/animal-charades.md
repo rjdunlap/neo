@@ -8,12 +8,13 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| preschool | 1 |
-| pre-K | 1 |
+| preschool | 1–2 |
+| pre-K | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Who is moving?: watch how it moves and name the animal. The pet or a friend acts; then, once, she acts for the pet |
+| 2 | An animal with an action: watch how it moves and what it does, then find both |
 
 <!-- end generated -->
 

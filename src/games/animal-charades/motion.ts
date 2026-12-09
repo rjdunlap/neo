@@ -80,7 +80,18 @@ export const PROP_R = 20;
  * stage, so the action never looks like one of the six motions.
  */
 export function actionPose(action: ActionId, t: number): ActionPose {
-  const p: ActionPose = { x: 0, y: 0, rot: 0, sx: 1, sy: 1, shake: 0, prop: 'none', px: 0, py: 0, eyesClosed: false };
+  const p: ActionPose = {
+    x: 0,
+    y: 0,
+    rot: 0,
+    sx: 1,
+    sy: 1,
+    shake: 0,
+    prop: 'none',
+    px: 0,
+    py: 0,
+    eyesClosed: false,
+  };
   switch (action) {
     case 'eat': {
       const lean = Math.min(1, t / 0.4);

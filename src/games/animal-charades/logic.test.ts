@@ -232,7 +232,12 @@ describe('level 2, an animal with an action', () => {
     for (let seed = 0; seed < 60; seed++) {
       const deal = dealRound(new Rng(seed), 2);
       const wrong = [0, 1, 2].filter((i) => i !== deal.target);
-      for (const order of [[0, 1, 2], [2, 1, 0], [1, 0, 2], [1, 2, 0]]) {
+      for (const order of [
+        [0, 1, 2],
+        [2, 1, 0],
+        [1, 0, 2],
+        [1, 2, 0],
+      ]) {
         let s = startState(deal);
         let taps = 0;
         for (const c of order) {
