@@ -24,6 +24,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           'bits',
           'bits12',
           'keys',
+          'beads',
           'night',
           'snack',
           'beat',
@@ -3426,6 +3427,99 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
         'Pixel Pictures 14 (two keys): upright, lit keys B, A, B, failed checks under key B as misses, the glow, the other-key run (never a miss), a flip ending it onto the next row, saved score and sticker passed',
+      );
+    }
+
+    if (!only || only === 'beads') {
+      // Level 15, Bead cups, on an upright phone: three cards write a row; then the same cards tip their cups into the jar.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('pixel-pictures', 15);
+      const read = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            bits: [...g.bits],
+            target: [...g.target],
+            glowing: g.glowing,
+            decoded: g.decoded,
+            index: g.index,
+            demo: !!g.demo,
+            beadKey: g.beadKey,
+            jar: g.jarBeads,
+            table: g.tableShown,
+            n: g.cards.length,
+          };
+        });
+      const settled = async () => {
+        await page.waitForFunction(
+          () => neo.scene.finished || (!neo.scene.game.run && !neo.scene.game.busy),
+          null,
+          { timeout: 20000 },
+        );
+        await page.waitForTimeout(450);
+      };
+      const press = async (what) => {
+        await tap(`neo.scene.game.${what}`);
+        await settled();
+      };
+      const flip = async (i) => {
+        await tap(`neo.scene.game.cards[${i}]`);
+        await page.waitForTimeout(140);
+      };
+      const beadsOf = (bits) => bits.reduce((sum, b, i) => sum + (b ? [4, 2, 1][i] : 0), 0);
+      const makeRow = async () => {
+        const { bits, target } = await read();
+        for (let i = 0; i < 3; i++) if (bits[i] !== target[i]) await flip(i);
+        const before = await counts();
+        await press('arrow');
+        assert.ok((await read()).decoded, 'the arrow shows the row the cards make');
+        assert.deepEqual(await counts(), before, 'flips and the arrow are never misses');
+        await tap('neo.scene.game.check');
+      };
+      const rows = await page.evaluate(() => neo.scene.game.rows.map((r) => r.bits.map(Number).join('')));
+      assert.equal(rows.length, 3);
+      assert.ok(rows.includes('100') && rows.includes('001'), 'every round has 100 and 001');
+      assert.equal((await read()).n, 3, 'three cards');
+      // Row 1: two failed checks (two misses, one glow).
+      await idle(0);
+      await press('check');
+      await press('check');
+      assert.deepEqual(await counts(), [2, 1]);
+      assert.notEqual((await read()).glowing, null, 'the first card that differs glows');
+      const want = beadsOf((await read()).target);
+      await makeRow();
+      // The bead run: the bead key lights and the jar fills with the row's beads; no tap waits on it.
+      await page.waitForFunction(
+        (w) => {
+          const g = neo.scene.game;
+          return g.demo && g.beadKey && g.jarBeads === w;
+        },
+        want,
+        { timeout: 20000 },
+      );
+      await page.waitForTimeout(300);
+      await screenshot('pixel-pictures-15-bead-run');
+      assert.deepEqual(await counts(), [2, 1], 'the bead run is never a miss');
+      // Row 2: a card flip during the run ends it at once and counts on the next row.
+      await idle(1);
+      await makeRow();
+      await page.waitForFunction(() => !!neo.scene.game.demo, null, { timeout: 20000 });
+      await flip(1);
+      const skipped = await read();
+      assert.equal(skipped.index, 2, 'a flip ends the run and moves to the next row');
+      assert.equal(skipped.demo, false);
+      assert.equal(skipped.beadKey, false);
+      assert.deepEqual(skipped.bits, [false, true, false], 'the flip counts on the new row');
+      // Row 3: the run plays out, then the table of all eight patterns.
+      await idle(2);
+      await makeRow();
+      await page.waitForFunction(() => neo.scene.game.tableShown === 8, null, { timeout: 30000 });
+      await screenshot('pixel-pictures-15-table');
+      await finished('pixel-pictures');
+      assert.deepEqual(await score('pixel-pictures'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pixel Pictures 15 (bead cups): upright, three cards, 100 and 001 in the round, failed checks as misses, the glow, the bead run filling the jar (never a miss), a flip ending it onto the next row, the eight-line table, saved score and sticker passed',
       );
     }
 

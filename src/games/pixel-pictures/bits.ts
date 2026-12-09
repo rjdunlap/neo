@@ -693,7 +693,7 @@ export class BitsRound implements Game {
         const digits = line.bits.map(Number).join('');
         const color = mine.get(digits);
         const sw = swatch[colorOf(color ?? 'b')];
-        const left = at.x - at.w / 2 + 14;
+        const left = at.x - at.w / 2 + 10;
         if (color)
           g.roundRect(at.x - at.w / 2 + 4, at.y - at.h / 2 + 3, at.w - 8, at.h - 6, 12).stroke({
             width: 5,
@@ -705,17 +705,17 @@ export class BitsRound implements Game {
             .stroke({ width: 2, color: b ? sw.line : LINE });
         });
         // Squares, then the digits, then the jar and its numeral, each placed after the one before.
-        const dx = left + 3 * (s + 4) + 28;
+        const dx = left + 3 * (s + 4) + 24;
         const d = label(digits, Math.min(26, s * 0.75), ink);
         d.position.set(dx, at.y);
         this.table.addChild(d);
         const jar = new Graphics();
         const jw = Math.min(46, at.h * 0.85);
-        drawJarShape(jar, 0, 0, jw, jw * 1.1, line.beads, jw / 9);
-        const jx = dx + 32 + jw / 2;
+        drawJarShape(jar, 0, 0, jw, jw * 1.1, line.beads, jw / 11);
+        const jx = dx + 28 + jw / 2;
         jar.position.set(jx, at.y);
         const n = label(String(line.beads), Math.min(26, s * 0.75), ink);
-        n.position.set(jx + jw / 2 + 16, at.y);
+        n.position.set(jx + jw / 2 + 12, at.y);
         this.table.addChild(jar, n);
       });
   }
