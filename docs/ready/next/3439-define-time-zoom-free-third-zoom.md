@@ -1,1 +1,0 @@
-**Define `time-zoom` free third zoom** (docs only; from [Three in one billion](../../definitions/time-zoom-three-in-a-billion.md#later)'s *Later*): a third zoom inside the close view, choosing where to look again; not the piece-size level, which that page explains would not vary. Tier: links and `git diff --check`.

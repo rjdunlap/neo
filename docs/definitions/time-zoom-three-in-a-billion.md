@@ -76,4 +76,4 @@ New levels on an existing interaction: `npm run typecheck`, Time Zoom's rule tes
 
 ## Later
 
-Dimetrodon (once two loading pages give its dates), a free third zoom inside the close view, and a grown-up level that asks her to choose the zoom's piece size stay possible follow-ups; each needs its own definition. A piece-size level should not judge "the finest cut that still holds the card" with today's cards: four of the five would always answer 10 pieces and Stromatolites always 5, so the choice would not vary.
+A free third zoom inside the close view is [defined 2026-12-09 as level 4, *A closer look*](time-zoom-closer-look.md). Dimetrodon (once two loading pages give its dates) and a grown-up level that asks her to choose the zoom's piece size stay possible follow-ups; each needs its own definition. A piece-size level should not judge "the finest cut that still holds the card" with today's cards: four of the five would always answer 10 pieces and Stromatolites always 5, so the choice would not vary.
