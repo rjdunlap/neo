@@ -1,6 +1,6 @@
 # Sum Crates, level 5: Little crates (definition)
 
-Defined 2026-12-08 from the open item in the [Sum Crates definition](sum-crates.md#settled-and-open) ("a younger opening with two-fruit lines and counters"), PP5 of the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#build-slices-in-order). **Built** 2026-12-08 in [PR #3018](https://github.com/rjdunlap/neo/pull/3018) as described here, except the how-to note line (the card test forbids level talk in a note; the level 5 step carries it) and the voice keys, which are `sumlittle.*` rather than `sum-crates.little-*` so they stay on device speech until their clips are rendered. It extends the built game ([game page](../games/sum-crates.md)) and keeps its crates, fruit art, placing, read-back, miss and hint accounting, solver, ghost finger and finish unless this page says otherwise.
+Defined 2026-12-08 from the open item in the [Sum Crates definition](sum-crates.md#settled-and-open) ("a younger opening with two-fruit lines and counters"), PP5 of the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#build-slices-in-order). **Built** 2026-12-08 in [PR #3018](https://github.com/rjdunlap/neo/pull/3018) as described here, except the how-to note line (the card test forbids level talk in a note; the level 5 step carries it) and the voice keys, which are `sumlittle.*` rather than `sum-crates.little-*` so they stayed on device speech until their clips were rendered; the one slot-free line, `sumlittle.start`, plays as a Kokoro clip since 2026-12-08 ([PR #3024](https://github.com/rjdunlap/neo/pull/3024)), and the four lines with a number slot stay on device speech. It extends the built game ([game page](../games/sum-crates.md)) and keeps its crates, fruit art, placing, read-back, miss and hint accounting, solver, ghost finger and finish unless this page says otherwise.
 
 **Fun action and purpose.** Three or four crates sit in a little 2×2 stack, with a big sign at the start of each line showing a number and that many dots. She taps a crate, then a fruit (1 to 4, each with its dots), and every line of two crates has to make its sign with two different fruit. The learning purpose is **one number as two parts** (3 is 1 and 2; 7 is 3 and 4), the pre-K end of K.OA.A.3, plus a first look at a crate that belongs to two lines. No outcome claim beyond that. A person can watch whether she starts to say "four is one and three, and the one goes here because the other line needs it".
 
@@ -51,7 +51,7 @@ These are places where the built code assumes the level IDs end at 4:
 
 ## Words for a younger player
 
-Level 5 uses its own lines with no "row", "column", "across" or "down". New keys in `voice.ts` (each under 180 characters; device speech until a Better voice line adds clips):
+Level 5 uses its own lines with no "row", "column", "across" or "down". New keys in `voice.ts` (each under 180 characters; device speech until a Better voice line adds clips; the slot-free instruction got its clip in [PR #3024](https://github.com/rjdunlap/neo/pull/3024)):
 
 - `sum-crates.little-start` (through `ctx.instruct`): "Put two different fruit in each line, so they make the number on its sign."
 - `sum-crates.little-sign`: "These two make {n}."

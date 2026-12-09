@@ -208,6 +208,7 @@ export const PREFIXES = [
   'weaver',
   'sudoku',
   'sum-crates',
+  'sumlittle',
   'nook',
   'rm',
   'tangram',
