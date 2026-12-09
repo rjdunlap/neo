@@ -1,6 +1,16 @@
 // What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 export const VOICE = {
   'game.meadow-pens': ['Meadow pens!'],
+  // The pet's lesson at level 2 (count a field a row at a time): device speech until `mplesson` is rendered.
+  'mplesson.row': [
+    'A field is made of rows. This first row has {n} squares: watch me count them, one by one.',
+  ],
+  'mplesson.same': [
+    'Every row in the field is the same, {n} squares. So I count a whole row at a time: {n} more for each row.',
+  ],
+  'mplesson.you': [
+    'That makes {total} so far. One more row of {n} to go. Count it on: how many squares in the whole field? Tap the card!',
+  ],
   'meadow.instruct.1': [
     'Paint squares of grass for a pen. Make it as big as your friend asks, then ring the bell.',
   ],

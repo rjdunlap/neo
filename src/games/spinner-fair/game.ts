@@ -62,6 +62,11 @@ class SpinnerFair implements Game {
   private unasked: (() => void) | null = null;
   /** Level 3: the spinner she picked (0 or 1), once picked. */
   picked: number | null = null;
+  /** Level 3's lesson or see-why: the spinners whose favourite section glows while the pet talks about it. */
+  private showing: number[] | null = null;
+  /** Bumped by each see-why, so only the latest one clears the glow. */
+  private whySerial = 0;
+  private teaching = false;
   spinners: SpinnerArt[] = [];
   columns: Container[] = [];
   readonly favourite = new Container();
@@ -145,7 +150,48 @@ class SpinnerFair implements Game {
   }
 
   start() {
+    if (this.phase === 'pick' && this.ctx.lesson && !this.ctx.demo) return void this.teachChance();
     void this.instruct();
+  }
+
+  /** The pause sheet's "Show me how" at level 3, while two spinners wait for her pick. */
+  showLesson() {
+    if (this.phase !== 'pick' || this.busy || this.finished || this.teaching) return;
+    void this.teachChance();
+  }
+
+  /**
+   * Pre-K (guided) and school (explain), level 3 (docs/definitions/pet-lessons.md): more of the wheel is a better chance.
+   * Watch: the pet lights its favourite's part of one wheel, then of the other, and says the arrow lands more often where
+   * there is more of the wheel. Her turn: she picks. Nothing in it is a miss or a hint.
+   */
+  private async teachChance() {
+    const set = this.setIndex;
+    const live = () => !this.finished && this.setIndex === set && this.phase === 'pick';
+    const kind = NAME_OF[this.set.favourite!];
+    this.teaching = true;
+    this.busy = true;
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      await this.ctx.say('sflesson.look', { kind });
+      if (!live()) return;
+      this.showing = [0];
+      await this.ctx.say('sflesson.this', { kind });
+      if (!live()) return;
+      this.showing = [1];
+      await this.ctx.say('sflesson.other', { kind });
+      if (!live()) return;
+      this.showing = [0, 1];
+      await this.ctx.say('sflesson.more', { kind });
+      if (!live()) return;
+      await this.ctx.teach?.(false);
+      if (live()) void this.instruct();
+    } finally {
+      this.teaching = false;
+      this.showing = null;
+      if (!this.finished) this.busy = false;
+    }
   }
 
   destroy() {
@@ -365,11 +411,12 @@ class SpinnerFair implements Game {
       this.misses++;
       this.setMisses++;
       sfx.boing();
-      void this.hearWrong('sf.more-of', { kind: NAME_OF[this.set.favourite!] });
+      void this.seeWhy(i);
       return;
     }
     this.busy = true;
     this.glowing = false;
+    this.showing = null;
     this.picked = i;
     sfx.bell(7, 0.3);
     // Her right pick's line never holds the wheel (U7 R4): it starts now, the wheel opens once it has moved over, and
@@ -417,7 +464,17 @@ class SpinnerFair implements Game {
     return this.askNow();
   }
 
-  private async hearWrong(line: 'sf.count-blocks' | 'sf.more-of', vars: Record<string, string> = {}) {
+  /** See why (level 3): both spinners light the favourite's part, and the pet says the picked one has less of it. */
+  private async seeWhy(i: number) {
+    const set = this.setIndex,
+      serial = ++this.whySerial;
+    this.showing = [i, 1 - i];
+    await this.hearWrong('sflesson.why', { kind: NAME_OF[this.set.favourite!] });
+    if (serial === this.whySerial && this.setIndex === set && this.phase === 'pick' && !this.teaching)
+      this.showing = null;
+  }
+
+  private async hearWrong(line: 'sf.count-blocks' | 'sflesson.why', vars: Record<string, string> = {}) {
     const set = this.setIndex;
     await this.ctx.say(line, vars);
     if (this.finished || this.busy || set !== this.setIndex) return;
@@ -553,6 +610,15 @@ class SpinnerFair implements Game {
     }
     this.glowRing.clear();
     for (const s of this.spinners) s.glow.clear();
+    if (this.showing && this.phase === 'pick' && !this.finished) {
+      const pulse = 7 + 3 * Math.sin(this.clock * 5);
+      for (const i of this.showing) {
+        const s = this.spinners[i];
+        if (s)
+          glowSection(s.glow, this.set.wheels[i], this.set.favourite!, SMALL + pulse, s.wheel.rotation, 9);
+      }
+      return;
+    }
     if (!this.glowing || this.finished || this.busy) return;
     const pulse = 7 + 3 * Math.sin(this.clock * 5);
     if (this.phase === 'ask') {
