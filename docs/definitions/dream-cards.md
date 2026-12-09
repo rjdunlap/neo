@@ -37,7 +37,7 @@ All integers and fixed tables; nothing is random except which deal is dealt.
 | --- | --- | --- |
 | 1 | *Dream clues: give one clue and read another's* | Three pictures, three clues; the pet or a second person gives a clue, she points, the picture turns over |
 
-`school` only (about 6–8, with a grown-up as the second person): `bands: ['school']`, level 1 only. The study's "pre-K considered separately" is **not built**: it waits until a phone has shown that the privacy blanket and the six clues read for a younger child (decision 4). Later levels, each its own definition: **2, two clues for one picture** (defined 2026-11-27: [definition](dream-cards-two-clues.md); the giver gives a second clue after the first reading), **3, make your own dream picture** (defined 2026-11-27: [definition](dream-cards-own-picture.md); build a stamp from three parts) and a grown-up couch mode. None is built or reserved beyond the next free stable IDs.
+`school` only (about 6–8, with a grown-up as the second person): `bands: ['school']`, level 1 only. The study's "pre-K considered separately" is **not built**; it is defined 2026-12-08 as level 4, *Little dreams* ([definition](dream-cards-pre-k.md)), with the pictures named and the clues read aloud and a tick to give, so it no longer waits on a phone check (decision 4). Later levels, each its own definition: **2, two clues for one picture** (defined 2026-11-27: [definition](dream-cards-two-clues.md); the giver gives a second clue after the first reading), **3, make your own dream picture** (defined 2026-11-27: [definition](dream-cards-own-picture.md); build a stamp from three parts) and a grown-up couch mode. None is built or reserved beyond the next free stable IDs.
 
 ### First round
 
@@ -113,6 +113,6 @@ New game: typecheck, unit tests, **one** filtered scripted play (level 1: a solo
 1. **Registration.** Default: a new game `dream-cards`, school only. The alternative (a mode of Story Theater) was rejected: the action is interpreting a picture, not choosing a story step.
 2. **Land.** Default: Story Grove, Painted Canyon as the lands-test fallback.
 3. **The fit table in the reveal.** Default: `both-fit` and `new-view` change only the line. If a phone playtest shows `new-view` sounds like a correction, drop it and use `both-fit`'s wording for every different pick; the rule tests do not change.
-4. **Pre-K.** Default: none until the blanket and six clues have been seen on a phone.
+4. **Pre-K.** Settled 2026-12-08: level 4, *Little dreams*, pre-K only ([definition](dream-cards-pre-k.md)). It answers the old "seen on a phone" gate by design (read-aloud pictures and clues, a narrated cloud, a tick to give), since a younger child's check is parked.
 5. **A larger pool.** Default: six pictures. Eight pictures and eight clues would raise the valid deals well past 28; do it only if play shows the deals repeat too soon.
 6. **Seat credit.** Default: none, per the family-role decisions; the second person is the same profile's helper.
