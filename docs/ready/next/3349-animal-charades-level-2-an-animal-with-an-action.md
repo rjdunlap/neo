@@ -1,0 +1,1 @@
+**`animal-charades` level 2, *An animal with an action*** (preschool and pre-K entry; Barnyard; [definition](../../definitions/animal-charades-action.md)): the pet moves like an animal, then sleeps, eats, spins or sneezes; she picks the card with both from a 2×2 grid of two animals × two actions; a wrong card's voice says which half it shares; pre-K starts at level 2.

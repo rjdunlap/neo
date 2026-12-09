@@ -19,7 +19,7 @@
 
 **Starts as:** the pet (or a friend on the same device) acts out an animal with a plain shape that hops, waddles, swishes, flaps, slides or stomps; she watches and taps the animal she thinks it is. A wrong card is a soft boing and "A duck waddles. Watch again!"; after two misses the right card glows. The animal then slides forward and moves its own way. Once, she can act for the pet, which guesses with *Yes!* and *Not yet*.
 
-**Grows into:** later levels are separate definitions: an animal with an action, a four-animal round and a grown-up family mode. Toddler and lap are not included until a phone has shown the guessing turn reads.
+**Grows into:** level 2, *An animal with an action* (two animals × two actions on a 2×2 grid; pre-K starts there), is [defined](../definitions/animal-charades-action.md) and not built yet. Later levels are separate definitions: a four-animal round and a grown-up family mode. Toddler and lap are not included until a phone has shown the guessing turn reads.
 
 ## Design notes
 
