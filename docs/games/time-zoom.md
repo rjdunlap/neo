@@ -34,3 +34,5 @@ Misses: only Zoom in on a wrong piece (the reason names the piece's ends and "mu
 **Layout.** Upright, the line runs down at x = 260 from y = 210 to 200 above the bottom; landscape, across at y = 300 from x = 170 to 80 from the right. The layout returns null rather than squeeze Tyrannosaurus's 26-million-year window under 100 units at the close view. Earth forming is a small drawn planet at the long-ago post; the island today, with its bird, at the now post. Nothing is saved; no line says anything died out.
 
 **Level 3** was [defined](../definitions/time-zoom-three-in-a-billion.md) and built 2026-12-08. Upright, name chips whose dots sit closer than a chip's height are nudged apart along the line, towards long ago, so level 3's three chips never overlap (rule test 3b).
+
+**Level 4, *A closer look*,** is [defined](../definitions/time-zoom-closer-look.md) 2026-12-09, not yet built: a free third zoom into a 40-million-year piece of the close view, where the card hangs in a window of its dates ±2 million years; Iguanodon and Arthropleura cross a piece end, so either neighbouring piece shows part of them.
