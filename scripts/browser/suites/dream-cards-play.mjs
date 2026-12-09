@@ -40,6 +40,9 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     );
     await screenshot('dream-cards-two-clues-portrait');
     await tap('g.cards[1].root');
+    // The tick is a RoundButton with a 400 ms tap cooldown, and with speech muted the second look can open well inside
+    // 400 ms of her first tick, so a second tick that soon is (rightly) ignored (bug hunt 2026-12-09: 276 ms, every run).
+    await page.waitForTimeout(450);
     await tap('g.tickBtn');
     await waitPhase('reveal');
     await tap('g.swapBtn');

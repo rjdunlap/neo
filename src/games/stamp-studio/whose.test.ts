@@ -16,6 +16,7 @@ import {
   whosePick,
   whoseRound,
   whoseSequences,
+  whoseShow,
   whoseState,
   type TraceMakerId,
 } from './logic';
@@ -158,6 +159,19 @@ describe('Stamp Studio level 17: which foot made this print?', () => {
       expect(whosePick(st, d).hint).toBe(true);
       expect(st.tally).toMatchObject({ misses: 4, hints: 2 });
     });
+  });
+
+  it('6b. guided first play shows the right maker, even on a fresh first print where the demo errs on purpose', () => {
+    for (const seed of SEEDS.slice(0, 50)) {
+      const st = whoseState(whoseRound(new Rng(seed), MAKERS, PRINTS));
+      expect(whoseDemo(st, MAKERS), `seed ${seed}`).not.toBe(st.answers[0]);
+      while (!st.done) {
+        const m = whoseShow(st);
+        expect(m, `seed ${seed}`).toBe(st.answers[st.at]);
+        whosePick(st, m!);
+      }
+      expect(whoseShow(st)).toBeNull();
+    }
   });
 
   it('6. the demo finishes from a fresh round in at most prints + 1 taps, one miss and no hint', () => {

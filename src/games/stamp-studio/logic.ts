@@ -1394,6 +1394,11 @@ export function whoseDemo(st: WhoseState, makers: readonly TraceMakerId[]): Trac
   return want;
 }
 
+/** Guided first play's hand (`showMove`): always the right maker for the waiting print, never the demo's wrong first try. */
+export function whoseShow(st: WhoseState): TraceMakerId | null {
+  return st.done ? null : st.answers[st.at];
+}
+
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 10, order: [7, 8, 1, 10, 2] },
   toddler: { min: 2, max: 11, order: [9, 10, 2, 11, 3] },

@@ -404,23 +404,34 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     const boxes = process.env.GARDEN_ROWS_ONLY;
     if (!boxes || boxes === 'boxes') {
       await page.setViewportSize({ width: 768, height: 1024 });
-      await launch('garden-rows', 8, 'Mia', 'school');
-      await settle();
-      s0 = await state();
-      assert.equal(s0.bed.flat().filter((v) => v === null).length, 6, 'level 8 starts with six empty spots');
       // An empty spot and a flower that repeats only in its hedge box (the spot diagonal to it in the box), not its row or column.
-      const trap = await page.evaluate(() => {
-        const bed = neo.scene.game.bed;
-        for (let r = 0; r < 4; r++)
-          for (let c = 0; c < 4; c++) {
-            if (bed[r][c] !== null) continue;
-            const d = { r: r ^ 1, c: c ^ 1 };
-            const f = bed[d.r][d.c];
-            if (f !== null && !bed[r].includes(f) && !bed.some((row) => row[c] === f)) return { r, c, f };
-          }
-        return null;
-      });
-      assert.ok(trap, 'level 8 bed has a spot whose box alone rules out a flower');
+      // About two in three level-8 beds have no such spot (300 seeds: 202 none), so the level is relaunched until one does;
+      // the check must not depend on which bed Math.random dealt (bug hunt 2026-12-09).
+      const findTrap = () =>
+        page.evaluate(() => {
+          const bed = neo.scene.game.bed;
+          for (let r = 0; r < 4; r++)
+            for (let c = 0; c < 4; c++) {
+              if (bed[r][c] !== null) continue;
+              const d = { r: r ^ 1, c: c ^ 1 };
+              const f = bed[d.r][d.c];
+              if (f !== null && !bed[r].includes(f) && !bed.some((row) => row[c] === f)) return { r, c, f };
+            }
+          return null;
+        });
+      let trap = null;
+      for (let tries = 0; tries < 20 && !trap; tries++) {
+        await launch('garden-rows', 8, 'Mia', 'school');
+        await settle();
+        s0 = await state();
+        assert.equal(
+          s0.bed.flat().filter((v) => v === null).length,
+          6,
+          'level 8 starts with six empty spots',
+        );
+        trap = await findTrap();
+      }
+      assert.ok(trap, 'a level 8 bed with a spot whose box alone rules out a flower, within 20 launches');
       await pick(trap.f);
       await tapCell(trap.r, trap.c);
       s0 = await state();
