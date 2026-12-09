@@ -220,7 +220,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `singalong` | 2026-11-14 · [Sing-Along Barn Itsy Bitsy's second line](verification/2026-11-14-sing-along-barn-itsy-bitsy-s-second-line.md) | `SING_ONLY=itsy` |
 | `smoke` | 2026-11-14 · [Frog Hop scenes: brook, flower path, evening](verification/2026-11-14-frog-hop-scenes-brook-flower-path-evening.md) | `SMOKE_ONLY=frog-hop` |
 | `snowball` | 2026-11-11 · [Snowball Merge slice 5, level 7 A wider field](archive/VERIFICATION-2026-11-11.md#2026-11-11--snowball-merge-slice-5-level-7-a-wider-field-pr-1501) | `SNOWBALL_LEVELS=7` |
-| `sortingmachine` | 2026-11-10 · [Sorting Machine level 3, Both badges](archive/VERIFICATION-2026-11-10.md#2026-11-10--sorting-machine-level-3-both-badges-pr-1491) | Levels 1–3 |
+| `sortingmachine` | 2026-12-09 · [Sorting Machine level 4, Either badge (PR #3062)](verification/2026-12-09-sorting-machine-level-4-either-badge.md); 2026-11-10 · [level 3, Both badges](archive/VERIFICATION-2026-11-10.md#2026-11-10--sorting-machine-level-3-both-badges-pr-1491) | `SORTING_LEVELS=4`; levels 1–3 |
 | `spinnerfair` | 2026-11-12 · [U7d fix batch 10: picture-graph, paint-mixer and spinner-fair never hold a tap on a cut line](archive/VERIFICATION-2026-11-12.md#2026-11-12--u7d-fix-batch-10-picture-graph-paint-mixer-and-spinner-fair-never-hold-a-tap-on-a-cut-line-pr-1550) | Levels 1 and 3 |
 | `spinnerfair10` | 2026-11-16 · [Spinner Fair level 10, Is it due?](verification/2026-11-16-spinner-fair-level-10-is-it-due.md) | — |
 | `spinnerfair11` | 2026-11-17 · [Spinner Fair level 11, The hidden spinner](verification/2026-11-17-spinner-fair-level-11-the-hidden-spinner.md) | — |

@@ -328,10 +328,15 @@ export function cardArt(w: number, h: number, lit = false): Graphics {
 }
 
 /**
- * The sign: a wooden board on a post with the property and an open arch. Two properties (level 3) are joined by the word
- * "and", on one row when the board is wide and above the arch when it is narrow.
+ * The sign: a wooden board on a post with the property and an open arch. Two properties (levels 3–4) are joined by the
+ * word "and" (level 3) or "or" (level 4), on one row when the board is wide and above the arch when it is narrow.
  */
-export function signArt(asked: Prop | [Prop, Prop], w: number, h: number): Container {
+export function signArt(
+  asked: Prop | [Prop, Prop],
+  w: number,
+  h: number,
+  join: 'and' | 'or' = 'and',
+): Container {
   const c = new Container();
   const g = new Graphics();
   g.roundRect(-10, h / 2 - 30, 20, 30, 4)
@@ -365,7 +370,7 @@ export function signArt(asked: Prop | [Prop, Prop], w: number, h: number): Conta
   const x0 = row ? -110 : 0;
   const a = propPicture(asked[0], size);
   a.position.set(x0 - 62, y);
-  const and = label('and', 24, ink);
+  const and = label(join, 24, ink);
   and.position.set(x0, y);
   const b = propPicture(asked[1], size);
   b.position.set(x0 + 62, y);
