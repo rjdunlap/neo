@@ -44,7 +44,7 @@ export async function createFixture(browser, suite) {
     (suite === 'mossypath' && process.env.MOSSY_ONLY === 'upright') ||
     (suite === 'raingarden' && Number(process.env.FROM_LEVEL) >= 5) ||
     (suite === 'bunnypatches' && ['upright', 'par'].includes(process.env.BUNNY_ONLY)) ||
-    (suite === 'sumcrates' && ['upright', 'little'].includes(process.env.SUMCRATES_ONLY)) ||
+    (suite === 'sumcrates' && ['upright', 'little', 'twoways'].includes(process.env.SUMCRATES_ONLY)) ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
     (suite === 'originals' &&
       (process.env.ORIGINALS_ONLY === 'jellysets' ||

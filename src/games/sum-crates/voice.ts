@@ -15,5 +15,8 @@ export const VOICE = {
   'sumlittle.makes': ['These make {m}. We need {n}.'],
   'sumlittle.miss': ['Look at the {n}. It needs two different fruit that make {n}.'],
   'sumlittle.hint': ['Only one fruit fits the glowing crate. {n} is {a} and {b}.'],
+  'sumlittle.twoways': [
+    'Only one fruit fits the glowing crate. {n} can be {a} and {b}, or {c} and {d}. The other sign says which.',
+  ],
   'sum-crates.done': ['Every line adds up! The crates are loaded.'],
 } satisfies Record<string, string[]>;
