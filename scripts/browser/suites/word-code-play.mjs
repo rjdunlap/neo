@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, screenshot, launch, finished }) {
-  /** Word Code by touch: level 1 (school) with one picture word that is not the hidden one, a try that ignores a mark (the one miss), a requested hint, then the hidden word, a portrait screenshot, saved score; level 3 (grown-up) with a word that is not on the list turned down free, a try that ignores a mark, a hint, then the hidden word on the keys. */
+  /** Word Code by touch: level 1 (school) with one picture word that is not the hidden one, a try that ignores a mark (the one miss), a requested hint, then the hidden word, a portrait screenshot, saved score; level 3 (grown-up) with a word that is not on the list turned down free, a try that ignores a mark, a hint, then the hidden word on the keys; level 5 (pre-K) where only a crossed-out letter used again is a miss. */
   async function wordCodePlay() {
     const score = () =>
       page.evaluate(() => {
@@ -143,6 +143,60 @@ export function createSuite({ page, screenshot, launch, finished }) {
     }
     await finished('word-code');
     assert.deepEqual(await score(), [0, 0]);
+
+    // Pre-K, level 5: three pictures on an upright phone. A wrong picture, then a try that only reuses a spot (free here),
+    // then one that reuses a crossed-out letter (the one miss), then the hidden word.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('word-code', 5, 'Mia', 'prek');
+    await settle();
+    s = await state();
+    assert.equal(s.words.length, 3);
+    assert.ok(s.words.includes(s.hidden));
+    await type(s.words.find((w) => w !== s.hidden));
+    await submit(false);
+    await settle();
+    await screenshot('word-code-5-upright');
+    const kinds = await page.evaluate(async () => {
+      const L = await import('/src/games/word-code/logic.ts');
+      const g = neo.scene.game;
+      const words = [];
+      for (const a of g.tray) for (const b of g.tray) for (const c of g.tray) words.push(a + b + c);
+      const find = (want) =>
+        words.find((w) => {
+          if (w === g.hidden) return false;
+          const k = L.ignoredMarks(g.history, w).map((i) => i.kind);
+          return want === 'absent' ? k.includes('absent') : k.length > 0 && !k.includes('absent');
+        }) ?? null;
+      return { spot: find('spot'), absent: find('absent') };
+    });
+    assert.ok(kinds.absent, 'a try that reuses a crossed-out letter exists');
+    if (kinds.spot) {
+      await type(kinds.spot);
+      await submit(false);
+      await settle();
+      assert.equal((await state()).misses, 0, 'a reused spot or dropped check is free at level 5');
+    }
+    if ((await state()).finished !== true) {
+      const again = await page.evaluate(async () => {
+        const L = await import('/src/games/word-code/logic.ts');
+        const g = neo.scene.game;
+        for (const a of g.tray)
+          for (const b of g.tray)
+            for (const c of g.tray) {
+              const w = a + b + c;
+              if (w !== g.hidden && L.ignoredMarks(g.history, w).some((i) => i.kind === 'absent')) return w;
+            }
+        return null;
+      });
+      await type(again);
+      await submit(false);
+      await settle();
+      assert.equal((await state()).misses, 1, 'reusing a crossed-out letter is the one miss');
+    }
+    await type((await state()).hidden);
+    await submit(false);
+    await finished('word-code');
+    assert.deepEqual(await score(), [1, 0]);
     await page.setViewportSize({ width: 1024, height: 768 });
   }
   return { wordCodePlay };

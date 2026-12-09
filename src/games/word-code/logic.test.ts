@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { rangeFor } from '../../progress/difficulty';
+import { landing, levelsInOrder, nextLevel, rangeFor } from '../../progress/difficulty';
+import { game } from './index';
 import {
   absentLetters,
   bestMarks,
   candidateTries,
   consistent,
+  countedIgnored,
+  describeLevel,
+  ENTRY_LEVELS,
+  LITTLE_FALLBACK,
   goodSet,
   hintFor,
   ignoredMarks,
@@ -15,6 +20,8 @@ import {
   schoolSet,
   score,
   solverTries,
+  tellingSet,
+  tellingTry,
   SOLVER_BOUND,
   trayOf,
   visibleTries,
@@ -216,5 +223,108 @@ describe('Word Code level 4, six letters', () => {
   });
   it('the reference solver reaches every six-letter answer within the bound', () => {
     expect(ANSWERS6.filter((a) => solverTries(a, ANSWERS6) > SOLVER_BOUND)).toEqual([]);
+  });
+});
+
+describe('level 5, three pictures', () => {
+  const seeds = Array.from({ length: 150 }, (_, i) => i * 7 + 1);
+
+  it('draws three distinct pool words, a small tray, and a telling wrong try for the hidden word', () => {
+    for (const seed of seeds) {
+      const set = schoolSet(planFor(5), new Rng(seed));
+      expect(set.words).toHaveLength(3);
+      expect(new Set(set.words).size).toBe(3);
+      for (const w of set.words) expect(POOL3).toContain(w);
+      expect(set.words).toContain(set.hidden);
+      expect(set.tray.length).toBeLessThanOrEqual(9);
+      expect(candidateTries(set.words, set.hidden)).toBeLessThanOrEqual(3);
+      expect(set.words.some((w) => w !== set.hidden && tellingTry(set.words, set.hidden, w))).toBe(true);
+    }
+  });
+
+  it('is deterministic for a seed', () => {
+    for (const seed of seeds.slice(0, 20))
+      expect(schoolSet(planFor(5), new Rng(seed))).toEqual(schoolSet(planFor(5), new Rng(seed)));
+  });
+
+  it('tellingSet over all three-word sets of POOL3 keeps only sets sharing a letter, and the fallback passes', () => {
+    let total = 0;
+    let passing = 0;
+    const n = POOL3.length;
+    for (let a = 0; a < n; a++)
+      for (let b = a + 1; b < n; b++)
+        for (let c = b + 1; c < n; c++) {
+          const words = [POOL3[a], POOL3[b], POOL3[c]];
+          total++;
+          const ok = tellingSet(words);
+          if (ok) passing++;
+          const shared = trayOf(words).length < 9;
+          if (!shared) expect(ok).toBe(false);
+        }
+    expect(total).toBe(120);
+    expect(passing).toBe(91);
+    expect(tellingSet([...LITTLE_FALLBACK.words])).toBe(true);
+    expect(LITTLE_FALLBACK.words).toContain(LITTLE_FALLBACK.hidden);
+  });
+
+  it('has its own plan and description; levels 1 and 2 still draw four', () => {
+    expect(planFor(5)).toBe(PLANS[5]);
+    expect(describeLevel(5)).toBe(PLANS[5].name);
+    expect(describeLevel(5)).not.toBe(describeLevel(1));
+    for (const level of [1, 2])
+      for (const seed of seeds.slice(0, 40))
+        expect(schoolSet(planFor(level), new Rng(seed)).words).toHaveLength(4);
+  });
+
+  it('band table: pre-K plays 5 only, school and grown-up land a saved 5 on their easiest level', () => {
+    const prek = game.levels('prek');
+    expect(levelsInOrder(prek)).toEqual([5]);
+    expect(nextLevel(5, [], prek)).toBe(5);
+    const smooth = { level: 5, misses: 0, hints: 0, seconds: 30, at: 0 };
+    const rough = { ...smooth, misses: 9 };
+    expect(nextLevel(5, [smooth, smooth], prek)).toBe(5);
+    expect(nextLevel(5, [rough, rough], prek)).toBe(5);
+    const school = game.levels('school');
+    expect(levelsInOrder(school)[0]).toBe(1);
+    expect(levelsInOrder(school)).not.toContain(5);
+    expect(game.entryLevels).toEqual(ENTRY_LEVELS);
+    expect(landing(5, school, game.entryLevels)).toBe(1);
+    expect(landing(5, game.levels('grownup'), game.entryLevels)).toBe(
+      levelsInOrder(game.levels('grownup'))[0],
+    );
+    expect(landing(5, prek, game.entryLevels)).toBe(5);
+  });
+
+  it('counts only absent marks as a miss at level 5, and every kind elsewhere', () => {
+    const plan = planFor(5);
+    for (const seed of seeds) {
+      const rng = new Rng(seed);
+      const set = schoolSet(plan, rng);
+      const history: Try[] = [];
+      for (let k = 0; k < 3; k++) {
+        const guess = rng.pick(set.words);
+        const ignored = ignoredMarks(history, guess);
+        const counted = countedIgnored(plan, ignored);
+        expect(counted).toEqual(ignored.filter((i) => i.kind === 'absent'));
+        expect(countedIgnored(planFor(1), ignored)).toEqual(ignored);
+        if (ignored.every((i) => i.kind !== 'absent')) expect(counted).toEqual([]);
+        history.push({ word: guess, marks: score(set.hidden, guess) });
+      }
+    }
+    expect(
+      countedIgnored(plan, [
+        { letter: 'A', kind: 'spot' },
+        { letter: 'B', kind: 'check' },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('typing the hidden word from the tray finishes the round with every mark green', () => {
+    for (const seed of seeds) {
+      const set = schoolSet(planFor(5), new Rng(seed));
+      for (const l of set.hidden) expect(set.tray).toContain(l);
+      expect(score(set.hidden, set.hidden)).toEqual([G, G, G]);
+      expect(ignoredMarks([], set.hidden)).toEqual([]);
+    }
   });
 });
