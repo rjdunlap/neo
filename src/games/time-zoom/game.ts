@@ -15,7 +15,9 @@ import {
   along,
   BACK,
   BILLION_SPAN,
+  BRACKET,
   botDrop,
+  botLook,
   BTN,
   CARD,
   CARDS,
@@ -27,16 +29,17 @@ import {
   EARTH,
   EARTH_SPAN,
   finishLine,
-  hangAt,
+  goesOnPast,
   hungRect,
   kindOf,
+  MARK_TEXT,
   markText,
   marksOf,
   pieceRects,
   pieceWords,
   tickOf,
   timeWords,
-  windowFor,
+  wholeIn,
   zoomLayout,
   ZoomRound,
   type Pt,
@@ -106,7 +109,7 @@ export class TimeZoom implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.round = new ZoomRound(dealForSession(ctx.level, ctx.rng));
+    this.round = new ZoomRound(dealForSession(ctx.level, ctx.rng), ctx.level);
     this.backdrop = new Backdrop(
       {
         sky: [0xcde7ff, 0xfff1de],
@@ -172,7 +175,7 @@ export class TimeZoom implements Game {
 
   start() {
     this.build();
-    void this.ctx.instruct('timezoom.instruct').then(() => {
+    void this.ctx.instruct(this.round.deep ? 'timezoom.instruct4' : 'timezoom.instruct').then(() => {
       if (this.alive) void this.sayCard(true);
     });
   }
@@ -232,7 +235,7 @@ export class TimeZoom implements Game {
     this.buildTray(l);
     const step = this.round.step;
     this.button.position.copyFrom(centre(l.button));
-    this.buttonText.text = step === 2 ? 'Hang it' : 'Zoom in';
+    this.buttonText.text = this.round.atHang ? 'Hang it' : 'Zoom in';
     this.button.visible = !this.round.done;
     this.backBtn.position.copyFrom(centre(l.back));
     this.backBtn.visible = step > 0 && !this.hungNow && !this.round.done;
@@ -256,7 +259,7 @@ export class TimeZoom implements Game {
     const a = this.anim;
     const ruler = a ? (a.from.old - a.from.young >= a.to.old - a.to.young ? a.from : a.to) : s;
     const tick = tickOf(ruler);
-    const marks = new Set(marksOf(ruler));
+    const marks = new Set(marksOf(ruler, this.round.level));
     const inside = (t: number) => t <= s.old + 1e-6 && t >= s.young - 1e-6;
     // The lit piece, a warm band under the line.
     if (!a && !this.round.done && this.round.lit !== null) {
@@ -275,7 +278,7 @@ export class TimeZoom implements Game {
     }
     g.stroke({ width: 3, color: wood.line });
     // The piece borders, small notches, at the zoom views.
-    if (!a && !this.round.done && this.round.step < 2)
+    if (!a && !this.round.done && this.round.zooming)
       for (const p of this.round.pieces) {
         const q = along(l, s, p.young);
         const u = this.across(q, -30),
@@ -283,23 +286,39 @@ export class TimeZoom implements Game {
         g.moveTo(u.x, u.y).lineTo(v.x, v.y);
       }
     g.stroke({ width: 5, color: wood.line, cap: 'round' });
-    // The hung card's range.
+    // The hung card's range, cut to the view; a range that goes on past an edge ends there in an arrow (level 4).
     if (this.hungNow && !a) {
       const c = this.round.card;
       const paint = cardPaint(c);
-      const p = this.across(along(l, s, c.from), 14),
-        q = this.across(along(l, s, c.to), 14);
+      const p = this.across(along(l, s, Math.min(c.from, s.old)), 14),
+        q = this.across(along(l, s, Math.max(c.to, s.young)), 14);
       g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 10, color: paint.fill, cap: 'round' });
+      const edge = goesOnPast(c, s);
+      if (edge !== null) this.arrow(g, l, edge === s.old ? p : q, edge === s.old ? -1 : 1, paint.fill);
     }
-    // The glowing answer: the right piece, or the card's window at the close view.
+    // The glowing answer: the right piece (both, for a crossing card at level 4's look), the card's window at the
+    // hang view, or Back out in a deep piece that holds none of it.
     if (!a && this.round.glowing && !this.hungNow && !this.round.done) {
-      if (this.round.step < 2)
-        this.band(glow, l, this.round.pieces[this.round.right], 64, swatch.orange.light);
+      const r = this.round;
+      if (r.zooming) for (const i of r.answers) this.band(glow, l, r.pieces[i], 64, swatch.orange.light);
+      else if (r.window) this.band(glow, l, r.window, 64, swatch.orange.light);
       else {
-        const w = windowFor(this.round.zc);
-        this.band(glow, l, { old: w.old, young: w.young }, 64, swatch.orange.light);
+        const b = l.back;
+        glow
+          .roundRect(b.x - 14, b.y - 14, b.w + 28, b.h + 28, 30)
+          .fill({ color: swatch.orange.light, alpha: 0.9 });
       }
     }
+  }
+
+  /** An arrowhead at `p` pointing along the line, towards now (`dir` 1) or long ago (-1). Not a target. */
+  private arrow(g: Graphics, l: ZoomLayout, p: Pt, dir: number, color: number) {
+    const k = 48 * dir;
+    const tip = l.wide ? { x: p.x + k, y: p.y } : { x: p.x, y: p.y + k };
+    const side = (d: number) => (l.wide ? { x: p.x, y: p.y + d } : { x: p.x + d, y: p.y });
+    const u = side(-28),
+      v = side(28);
+    g.poly([u.x, u.y, tip.x, tip.y, v.x, v.y]).fill(color).stroke({ width: 3, color: wood.line });
   }
 
   /** A band `width` across the line over the span `p`, clipped to the display. */
@@ -329,7 +348,7 @@ export class TimeZoom implements Game {
       g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 5, color: wood.line, cap: 'round' });
       const q = pointOn(a, b, s, o.old),
         r = pointOn(a, b, s, o.young);
-      const d = 12;
+      const d = BRACKET;
       const box = l.wide
         ? { x: q.x - 3, y: q.y - d, w: r.x - q.x + 6, h: 2 * d }
         : { x: q.x - d, y: q.y - 3, w: 2 * d, h: r.y - q.y + 6 };
@@ -347,17 +366,19 @@ export class TimeZoom implements Game {
   /** The numbered marks, beside the line. */
   private drawLabels(l: ZoomLayout) {
     const s = this.display;
-    for (const t of marksOf(s)) {
+    for (const t of marksOf(s, this.round.level)) {
       if (t > s.old || t < s.young) continue;
       const p = along(l, s, t);
       const { num, unit } = markText(t);
       const c = new Container();
-      const n = label(num, 40),
-        u = label(unit, 22);
-      n.y = -12;
-      u.y = 20;
+      const n = label(num, MARK_TEXT.num),
+        u = label(unit, MARK_TEXT.unit);
+      n.y = MARK_TEXT.numY;
+      u.y = MARK_TEXT.unitY;
       c.addChild(n, u);
-      c.position.copyFrom(l.wide ? { x: p.x, y: p.y - 58 } : { x: p.x - 80, y: p.y });
+      c.position.copyFrom(
+        l.wide ? { x: p.x, y: p.y - MARK_TEXT.off.wide } : { x: p.x - MARK_TEXT.off.up, y: p.y },
+      );
       this.labels.addChild(c);
     }
   }
@@ -410,7 +431,7 @@ export class TimeZoom implements Game {
    */
   private drawDots(l: ZoomLayout) {
     const s = this.display;
-    if (kindOf(s) !== 'earth' && !this.round.done) return;
+    if (kindOf(s) === 'deep' || (kindOf(s) !== 'earth' && !this.round.done)) return;
     const cards = this.dots.map((i) => CARDS[i].card);
     dotChips(l, s, cards).forEach(({ dot: p, at }, k) => {
       const c = cards[k];
@@ -426,8 +447,8 @@ export class TimeZoom implements Game {
 
   /** The pieces to tap at the zoom views. */
   private buildPieces(l: ZoomLayout) {
-    if (this.round.step >= 2 || this.round.done) return;
-    pieceRects(l, this.display).forEach((r, i) => {
+    if (!this.round.zooming || this.round.done) return;
+    pieceRects(l, this.display, this.round.level).forEach((r, i) => {
       const node = new Container();
       node.hitArea = new Rectangle(r.x, r.y, r.w, r.h);
       onTap(node, () => this.lightPiece(i));
@@ -442,12 +463,12 @@ export class TimeZoom implements Game {
     const node = new Container();
     node.addChild(dinoCard(this.round.card, CARD));
     node.hitArea = new Rectangle(-CARD / 2 - 6, -CARD / 2 - 6, CARD + 12, CARD + 12);
-    const { placed, step } = this.round;
+    const { placed, atHang } = this.round;
     const home = centre(l.tray);
     node.position.copyFrom(
       this.hungNow
-        ? centre(hungRect(l, this.display, hangAt(this.round.card)))
-        : step === 2 && placed !== null
+        ? centre(hungRect(l, this.display, this.round.hangPoint))
+        : atHang && placed !== null
           ? centre(hungRect(l, this.display, placed))
           : home,
     );
@@ -487,11 +508,11 @@ export class TimeZoom implements Game {
   private dropped(x: number, y: number): boolean {
     const l = this.layoutNow;
     if (!l || this.busy || this.anim) return this.settle(false);
-    if (this.handle?.tapped || this.round.step < 2) {
+    if (this.handle?.tapped || !this.round.atHang) {
       if (this.handle?.tapped) void this.sayCard();
       // A tap on a card already on the line names it and leaves it there, so
       // the screen keeps matching round.placed (Hang it judges that spot).
-      const placed = this.round.step === 2 ? this.round.placed : null;
+      const placed = this.round.atHang ? this.round.placed : null;
       if (this.handle?.tapped && placed !== null) {
         this.trayNode?.position.copyFrom(centre(hungRect(l, this.display, placed)));
         return this.settle(true);
@@ -525,10 +546,10 @@ export class TimeZoom implements Game {
   private async press() {
     if (this.busy || this.anim || this.round.done) return;
     const r = this.round;
-    if (r.step < 2) {
+    if (r.zooming) {
       const res = r.zoom();
       if (res.kind === 'none') {
-        void this.ctx.say('timezoom.pickFirst');
+        void this.ctx.say(r.looking ? 'timezoom.pickLook' : 'timezoom.pickFirst');
         return;
       }
       if (res.kind === 'wrong') {
@@ -555,10 +576,19 @@ export class TimeZoom implements Game {
       this.busy = false;
       this.build();
       await this.sayView(res.to);
-      if (this.alive && r.step === 2) void this.ctx.say('timezoom.hang');
+      if (!this.alive) return;
+      if (r.looking) void this.ctx.say('timezoom.lookCloser');
+      else if (r.atHang && r.deep) void this.sayLook();
+      else if (r.atHang) void this.ctx.say('timezoom.hang');
       return;
     }
     const res = r.hang();
+    if (res.kind === 'away') {
+      // Looking in the wrong place costs nothing: the reason and which way to go, no boing.
+      sfx.tick();
+      await this.sayAway(res.how);
+      return;
+    }
     if (res.kind === 'empty') {
       void this.ctx.say('timezoom.dragFirst');
       return;
@@ -578,6 +608,27 @@ export class TimeZoom implements Game {
       return;
     }
     await this.hung();
+  }
+
+  /** Level 4, on opening a deep piece: the card's time goes on past an edge, or the piece holds none of it. */
+  private async sayLook() {
+    const r = this.round;
+    if (r.empty) return this.sayAway(r.away());
+    const edge = goesOnPast(r.card, r.span);
+    if (edge !== null) await this.ctx.say('timezoom.goesOn', { name: r.card.name, edge: timeWords(edge) });
+    if (this.alive) void this.ctx.say('timezoom.hang');
+  }
+
+  /** The built zoom reason from the deep piece's ends and the card's dates, then "Back out and look again." */
+  private async sayAway(how: 'much' | 'bit' | 'young') {
+    const c = this.round.card;
+    await this.ctx.say(how === 'young' ? 'timezoom.younger' : 'timezoom.older', {
+      name: c.name,
+      dates: c.dates,
+      piece: pieceWords(this.round.span),
+      how: { much: 'much longer ago', bit: 'a bit too long ago', young: '' }[how],
+    });
+    if (this.alive) await this.ctx.say('timezoom.lookAgain');
   }
 
   private sayView(s: Span) {
@@ -606,7 +657,7 @@ export class TimeZoom implements Game {
     this.handle?.destroy();
     this.handle = null;
     const c = this.round.card;
-    const to = centre(hungRect(l, this.display, hangAt(c)));
+    const to = centre(hungRect(l, this.display, this.round.hangPoint));
     await this.ctx.tw.to(this.trayNode, { x: to.x, y: to.y }, { duration: 0.4, ease: ease.outQuad });
     if (!this.alive) return;
     this.drawLine();
@@ -615,6 +666,16 @@ export class TimeZoom implements Game {
     this.ctx.particles.burst(to.x, to.y, { colors: [cardPaint(c).fill, swatch.yellow.fill], count: 18 });
     await this.ctx.say('timezoom.hung', { name: c.name, dates: c.dates });
     if (!this.alive) return;
+    // Level 4: how much of the deep line the card's time takes, before the views zoom out one at a time.
+    const deep = this.round.deep;
+    if (deep) {
+      const span = this.round.span;
+      await this.ctx.say(wholeIn(c, span) ? 'timezoom.finish4' : 'timezoom.finish4long', {
+        name: c.name,
+        n: String(c.from - c.to),
+      });
+      if (!this.alive) return;
+    }
     this.hungNow = false;
     this.dots.push(this.round.cards[this.round.at]);
     this.destroyTray();
@@ -622,11 +683,22 @@ export class TimeZoom implements Game {
     const more = this.round.next();
     // Level 3's finish stops at the last billion first, where its three dots stand far apart, Earth's line above it.
     const stop = !more && this.round.cards.length === 3;
-    this.round.spans = stop ? [EARTH_SPAN, BILLION_SPAN] : [EARTH_SPAN];
     void this.sweep(false);
-    await this.zoomTo(stop ? BILLION_SPAN : EARTH_SPAN, 1.2);
-    if (!this.alive) return;
-    this.build();
+    if (deep && !more) {
+      // One view at a time, the overview lines going with them, until the card is a dot on Earth's line.
+      const spans = [...this.round.spans];
+      for (let k = spans.length - 1; k > 0; k--) {
+        this.round.spans = spans.slice(0, k);
+        await this.zoomTo(spans[k - 1], 0.7);
+        if (!this.alive) return;
+        this.build();
+      }
+    } else {
+      this.round.spans = stop ? [EARTH_SPAN, BILLION_SPAN] : [EARTH_SPAN];
+      await this.zoomTo(stop ? BILLION_SPAN : EARTH_SPAN, 1.2);
+      if (!this.alive) return;
+      this.build();
+    }
     if (more) {
       this.busy = false;
       await this.ctx.say('timezoom.next');
@@ -677,28 +749,36 @@ export class TimeZoom implements Game {
 
   askForHint() {
     if (this.busy || this.anim || this.hungNow) return;
-    if (!this.round.askHint()) return;
+    const r = this.round;
+    if (!r.askHint()) return;
     this.drawLine();
-    void this.ctx.say(this.round.step < 2 ? 'timezoom.glowPiece' : 'timezoom.glowLine');
+    void this.ctx.say(
+      r.zooming ? 'timezoom.glowPiece' : r.empty ? 'timezoom.lookAgain' : 'timezoom.glowLine',
+    );
   }
 
-  /** The ghost finger: the right piece, Zoom in, again, then the card to its hang point and Hang it. */
+  /**
+   * The ghost finger: the right piece, Zoom in, again, then the card to its hang point and Hang it. At level 4 it opens
+   * the piece holding the middle of the card's deep window before the hang.
+   */
   autotouch(): TouchIntent | null {
     const l = this.layoutNow;
     if (!l || this.busy || this.anim || this.round.done || this.hungNow) return null;
     const r = this.round;
-    if (r.step < 2) {
-      if (r.lit !== r.right) {
-        const rect = pieceRects(l, this.display)[r.right];
+    if (r.zooming) {
+      const want = r.looking ? botLook(r.card, r.span) : r.right;
+      if (r.lit !== want) {
+        const rect = pieceRects(l, this.display, r.level)[want];
         const c = centre(pieceCore(rect, l));
-        return { tap: { on: this.pieceNodes[r.right], x: c.x, y: c.y }, pause: 0.5 };
+        return { tap: { on: this.pieceNodes[want], x: c.x, y: c.y }, pause: 0.5 };
       }
       return { tap: { on: this.button }, pause: 1.4 };
     }
-    const w = windowFor(r.zc);
+    const w = r.window;
+    if (!w) return { tap: { on: this.backBtn }, pause: 1 };
     if (r.placed === null || r.placed > w.old || r.placed < w.young) {
       if (!this.trayNode) return null;
-      const to = botDrop(l, r.zc, this.display);
+      const to = botDrop(l, r.zc, this.display, r.hangPoint);
       return { drag: { on: this.trayNode }, to: { on: this.ctx.stage, x: to.x, y: to.y }, pause: 0.5 };
     }
     return { tap: { on: this.button }, pause: 1.6 };
