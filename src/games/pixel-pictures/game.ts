@@ -53,6 +53,7 @@ const MISS_LINE: Record<PixelPlan['mode'], LineId> = {
   bitsRow: 'pixel.bits.differ.fill',
   bitsPicture: 'pixel.bits.differ.fill',
   bitsKeys: 'pixel.keys.differ.one',
+  bitsWeights: 'pixel.bits.differ.fill',
   mosaic: 'pixel.mosaic.more',
 };
 

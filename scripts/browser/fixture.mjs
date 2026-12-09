@@ -81,6 +81,8 @@ export async function createFixture(browser, suite) {
     (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
+    // Pixel Pictures level 15 (Bead cups) is played on a touch phone.
+    (suite === 'woods' && process.env.WOODS_ONLY === 'beads') ||
     // Roll Table's level 3 is played upright on a touch phone.
     suite === 'rolltable' ||
     // Observatory Files plays upright on a touch phone.
