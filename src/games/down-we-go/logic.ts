@@ -22,6 +22,8 @@ export interface Dive {
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 5, order: [1, 2, 5] },
   school: { min: 2, max: 7, order: [2, 5, 3, 7, 4, 6] },
+  // Level 8 (Fewest dips, `dips.ts`): a grown-up warms up on level 2's measuring, then counts the dips.
+  grownup: { min: 2, max: 8, order: [2, 8] },
 };
 
 export const LEVEL_NAMES: Record<number, string> = {
@@ -32,6 +34,7 @@ export const LEVEL_NAMES: Record<number, string> = {
   5: 'Who glows: hood the lantern where daylight is gone and find the friends who make their own light',
   6: 'Sixteen petals: choose the dial that fits a covered knot, half each knot in clear water and a quarter in cloudy water',
   7: 'Colours fade too: measure which colours of daylight reach each knot, then hang each fish as deep as its colour still shows',
+  8: 'Fewest dips: find the deepest ledge the seaweed can grow on a nine-knot rope, opening as few dials as you can',
 };
 export const describeLevel = (level: number): string => LEVEL_NAMES[level] ?? LEVEL_NAMES[1];
 

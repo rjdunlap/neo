@@ -37,6 +37,16 @@ export const HOW_TO: GameHowTo = {
       from: 7,
       to: 7,
     },
+    {
+      text: 'Tap a knot to open its dial. Light only fades going down, so one dial tells you about every knot above or below it.',
+      from: 8,
+      to: 8,
+    },
+    {
+      text: 'Plant on the deepest ledge with enough light, once the dial below it is too dark.',
+      from: 8,
+      to: 8,
+    },
   ],
   finish: [
     { text: 'The round ends when the third seaweed is growing.', from: 1, to: 2 },
@@ -45,6 +55,7 @@ export const HOW_TO: GameHowTo = {
     { text: "The round ends when the third dive's glowing friends have swum up.", from: 5, to: 5 },
     { text: 'The round ends when the fourth dial is uncovered.', from: 6, to: 6 },
     { text: 'The round ends when the third fish is hung.', from: 7, to: 7 },
+    { text: 'The round ends when the third sprout roots.', from: 8, to: 8 },
   ],
   note: [
     {
@@ -71,6 +82,11 @@ export const HOW_TO: GameHowTo = {
       text: 'About 6 and up. Hanging a fish where she has not measured is a free try. In the real sea red light goes first and blue reaches deepest; the knots, how many colours each one takes and the middle colours’ order are pretend.',
       from: 7,
       to: 7,
+    },
+    {
+      text: 'Grown-ups. Every dial you open is a dip; passing a knot is free. The cove answers as unhelpfully as the open dials allow, so only halving what is still unknown is sure to reach the fewest. The dials follow no fading rule here; the petals only say enough or not.',
+      from: 8,
+      to: 8,
     },
     {
       text: 'Moving the lantern is free, and so is planting where she has not measured. A lit ledge that is not the deepest is not a miss. Petals are pretend numbers: in the real sea, seaweed lives in the lit water near the top.',

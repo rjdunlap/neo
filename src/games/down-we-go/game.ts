@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { fishArt, turtleArt } from '../../art/animals';
 import { sfx } from '../../audio/sfx';
@@ -33,7 +33,9 @@ import {
   type GlowDive,
 } from './glow';
 import { colourHint, colourRound, fishOf, type Colour, type ColourDive, type Middle } from './colour';
+import { bounds, dip, dipsRound, freshCopy, halvingKnot, isLit, parOf, proven, type DipDive } from './dips';
 import { downLayout, type DownLayout } from './layout';
+import { label } from '../../ui/text';
 import {
   PETALS,
   aboveKnot,
@@ -67,6 +69,8 @@ let colourGuessed = false;
 let colourBlueSaid = false;
 let colourShareSaid = false;
 let lastMiddle: Middle | null = null;
+/** Level 8, once a session: the logbook line on the first dive that opens with one. */
+let logbookSaid = false;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function water(t: number, cloudy = false): number {
@@ -133,6 +137,13 @@ class DownWeGo implements Game {
   private hood: Container | null = null;
   private shade = new Graphics();
   private friendNodes: Container[] = [];
+  // Level 8, Fewest dips (dips.ts): the round's three dives, the one in play, and its tally line.
+  private dipDives: DipDive[] = [];
+  private dd!: DipDive;
+  private ended = false;
+  private halveSaid = false;
+  private bracket = false;
+  private tally: Text | null = null;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -141,6 +152,7 @@ class DownWeGo implements Game {
       lastMiddle = pair.middle;
       this.dives = fishOf(pair);
     } else this.dives = ctx.level >= 4 ? [] : roundFor(ctx.level, ctx.rng, !!ctx.demo);
+    if (ctx.level === 8) this.dipDives = dipsRound(ctx.rng);
     if (ctx.level === 4) this.qs = questionsFor(ctx.rng);
     if (ctx.level === 6) this.qs = sixteenQuestions(ctx.rng);
     if (ctx.level === 5) this.glowDives = glowRound(ctx.band === 'prek' ? 'prek' : 'school', ctx.rng);
@@ -151,9 +163,13 @@ class DownWeGo implements Game {
     return this.ctx.level === 4 || this.ctx.level === 6;
   }
 
-  /** Levels 1–3 and 7 measure and place on the ledges. */
+  /** Levels 1–3, 7 and 8 measure and place on the ledges. */
   private usesLedges(): boolean {
-    return this.ctx.level < 4 || this.ctx.level === 7;
+    return this.ctx.level < 4 || this.ctx.level === 7 || this.ctx.level === 8;
+  }
+
+  private get dips(): boolean {
+    return this.ctx.level === 8;
   }
 
   private isFreeQuestion(): boolean {
@@ -172,6 +188,7 @@ class DownWeGo implements Game {
     if (this.isDialMode()) return this.beginQuestion();
     if (this.ctx.level === 5) return this.beginGlow();
     if (this.ctx.level === 7) return this.beginFish();
+    if (this.dips) return this.beginDips();
     this.d = this.dives[this.idx];
     this.predicting = this.ctx.level === 3 && this.idx === 1 && !this.predicted;
     this.measured = this.d.light.map((_, k) => k === 0);
@@ -221,6 +238,42 @@ class DownWeGo implements Game {
           return this.ctx.say('down.colour.fish', { colour });
       });
     else void this.ctx.say('down.colour.fish', { colour });
+  }
+
+  /** Level 8: a dive on the nine-knot rope, with the top, the floor and any logbook dial already open. */
+  private beginDips() {
+    this.dd = this.dipDives[this.idx];
+    this.syncDips();
+    this.at = 0;
+    this.wrongs = 0;
+    this.glowKnot = null;
+    this.glowed = false;
+    this.bracket = false;
+    this.ended = false;
+    this.sprout = null;
+    this.sproutAt = -1;
+    this.ride = false;
+    this.busy = false;
+    this.build();
+    if (this.idx === 0) void this.ctx.instruct('downdips.instruct');
+    else if (this.dd.logbook !== null && !logbookSaid) {
+      logbookSaid = true;
+      void this.ctx.say('downdips.logbook');
+    }
+  }
+
+  /** The shared dive state the drawing reads (`d.light`, `measured`) follows the dive's open readings. */
+  private syncDips() {
+    const r = this.dd.readings;
+    this.d = { light: r.map((v) => v ?? 0), need: this.dd.need, water: 'clear' };
+    this.measured = r.map((v) => v !== null);
+  }
+
+  private tallyText(): string {
+    const par = parOf(this.dd);
+    const base = `Dips ${this.dd.dips} · fewest sure ${par}`;
+    if (!this.ended) return base;
+    return `${base} · ${this.dd.dips <= par ? 'on par' : 'over par'}`;
   }
 
   /** Level 5: a dive with friends. Pre-K rides the lantern past every knot first, as level 1; school opens dials only where it goes. */
@@ -286,7 +339,7 @@ class DownWeGo implements Game {
     this.drag?.destroy();
     this.drag = null;
     this.root.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const L = (this.L = downLayout(this.view, this.d.light.length)!);
+    const L = (this.L = downLayout(this.view, this.d.light.length, { grownup: this.dips })!);
     const v = this.view;
     const n = this.d.light.length;
     const cloudy = this.d.water === 'cloudy';
@@ -354,6 +407,7 @@ class DownWeGo implements Game {
       card.addChild(cs, cd);
     }
     card.position.set(L.needCard.x, L.needCard.y);
+    card.scale.set(L.needScale);
     card.eventMode = 'none';
     if (this.usesLedges()) this.root.addChild(card);
     else card.destroy({ children: true });
@@ -400,7 +454,14 @@ class DownWeGo implements Game {
       c.position.set(p.x, p.y);
       c.addChild(new Graphics().rect(-60, -L.band / 2, 120, L.band).fill({ color: 0xffffff, alpha: 0.001 }));
       c.hitArea = new Rectangle(-60, -L.band / 2, 120, L.band);
-      onTap(c, () => void this.moveTo(k), { cooldown: 200 });
+      onTap(
+        c,
+        () => {
+          if (this.dips && this.busy) return;
+          void this.moveTo(k);
+        },
+        { cooldown: 200 },
+      );
       this.root.addChild(c);
       return c;
     });
@@ -416,6 +477,7 @@ class DownWeGo implements Game {
     cap.visible = false;
     this.lantern.addChild(cap);
     this.lantern.position.set(L.ropeX, L.knots[this.at].y);
+    this.lantern.scale.set(L.lantern / 110);
     this.glow = new Graphics();
     this.root.addChild(this.glow, this.lantern);
     if (!this.isDialMode())
@@ -425,9 +487,11 @@ class DownWeGo implements Game {
         onMove: (_x, y) => {
           this.lantern.x = L.ropeX;
           this.lantern.y = Math.max(L.knots[0].y, Math.min(L.knots[n - 1].y, y));
-          this.reach(this.nearest(this.lantern.y), false);
+          // Level 8 opens a dial only where the lantern comes to rest.
+          if (!this.dips) this.reach(this.nearest(this.lantern.y), false);
         },
         onDrop: (_x, y) => {
+          if (this.dips && this.busy) return false;
           void this.moveTo(this.nearest(y));
           return true;
         },
@@ -442,6 +506,38 @@ class DownWeGo implements Game {
     this.drawLedges();
     this.buildExtras();
     if (lvl5) this.buildGlow();
+    if (this.dips) this.buildDips();
+  }
+
+  private drawTally() {
+    const t = this.tally;
+    if (!t || t.destroyed) return;
+    t.scale.set(1);
+    t.text = this.tallyText();
+    if (t.width > this.L.tallyBox.w) t.scale.set(this.L.tallyBox.w / t.width);
+  }
+
+  /** Level 8's tally line and the logbook's flag left of its dial. */
+  private buildDips() {
+    const L = this.L;
+    const t = (this.tally = label('', 36));
+    t.position.set(L.tally.x, L.tally.y);
+    t.eventMode = 'none';
+    this.root.addChild(t);
+    this.drawTally();
+    const k = this.dd.logbook;
+    if (k === null) return;
+    const p = L.dials[k];
+    const x = p.x - L.dialR - 14;
+    const flag = new Graphics()
+      .moveTo(x, p.y + 18)
+      .lineTo(x, p.y - 20)
+      .stroke({ width: 4, color: 0x5a4632 })
+      .poly([x, p.y - 20, x - 22, p.y - 12, x, p.y - 4])
+      .fill(swatch.red.fill)
+      .stroke({ width: 2, color: swatch.red.line });
+    flag.eventMode = 'none';
+    this.root.addChild(flag);
   }
 
   /** Level 5's hood and friends; their looks are redrawn by `drawFriends`, so hooding never rebuilds the lantern's drag. */
@@ -628,6 +724,7 @@ class DownWeGo implements Game {
     const s = sproutArt(droop);
     const p = this.L.ledges[k];
     s.position.set(p.x, p.y - this.L.ledge.h / 2 + 30);
+    s.scale.set(Math.min(1, this.L.ledge.h / 110));
     s.eventMode = 'none';
     this.root.addChild(s);
     return s;
@@ -647,6 +744,7 @@ class DownWeGo implements Game {
 
   /** The lantern reaches a knot: its dial opens and stays open for the rest of the dive. */
   private reach(k: number, tone = true) {
+    if (this.dips) return this.dipAt(k);
     if (this.measured[k]) return;
     this.measured[k] = true;
     if (tone) sfx.pop(9 - k);
@@ -667,6 +765,17 @@ class DownWeGo implements Game {
       this.markSeen();
       this.drawFriends();
     }
+  }
+
+  /** Level 8: the lantern rests at knot `k`; a shut dial opens (one dip) and the careful cove answers. */
+  private dipAt(k: number) {
+    if (this.ended || this.at !== k || !dip(this.dd, k, this.ctx.rng)) return;
+    sfx.pop(9 - k);
+    this.syncDips();
+    this.glowKnot = null;
+    this.bracket = false;
+    this.drawDials();
+    this.drawTally();
   }
 
   /** With the lantern hooded, every dark knot whose dial is open is seen: its friends' glow (or none) is evidence from now on. */
@@ -818,6 +927,7 @@ class DownWeGo implements Game {
   }
 
   private async onLedge(k: number) {
+    if (this.dips) return this.onDipLedge(k);
     if (this.busy || this.finished) return;
     if (this.ride) {
       sfx.boing();
@@ -863,6 +973,82 @@ class DownWeGo implements Game {
       this.glowKnot = hintKnot(d);
     }
     this.busy = false;
+  }
+
+  /**
+   * Level 8: plant on a ledge. An unknown ledge is dipped first; a lit ledge with the knot below unknown dips that knot too.
+   * The dive ends when the ledge below is dark, which proves this one; only a plant on an open too-dark dial is a miss.
+   */
+  private async onDipLedge(k: number) {
+    if (this.busy || this.finished || this.ended) return;
+    const dd = this.dd;
+    const was = dd.readings[k] !== null;
+    this.busy = true;
+    if (!was) await this.moveTo(k);
+    if (!this.ctx.alive) return;
+    if (!isLit(dd, k)) {
+      const s = this.plant(k, true);
+      this.sprout = null;
+      this.sproutAt = -1;
+      sfx.boing();
+      if (was) {
+        this.misses++;
+        this.wrongs++;
+      }
+      void this.ctx.tw
+        .to(s, { x: this.L.boat.x, y: this.L.boat.y, alpha: 0 }, { duration: 0.8, ease: ease.inOutSine })
+        .then(() => s.destroy());
+      await this.ctx.say(was ? 'down.wrong' : 'down.unmeasured', { n: dd.readings[k] ?? 0, need: dd.need });
+      if (!this.ctx.alive) return;
+      if (this.wrongs >= 2 && !this.glowed) {
+        this.glowed = true;
+        this.hints++;
+        this.glowDips();
+      }
+      this.busy = false;
+      return;
+    }
+    const s = this.plant(k, false);
+    const b = s.scale.x;
+    sfx.tada();
+    void this.ctx.tw
+      .to(s.scale, { x: b * 1.2, y: b * 1.2 }, { duration: 0.15, ease: ease.outBack })
+      .then(() => {
+        if (this.ctx.alive && !s.destroyed) void this.ctx.tw.to(s.scale, { x: b, y: b }, { duration: 0.2 });
+      });
+    if (dd.readings[k + 1] === null) {
+      await this.ctx.tw.wait(0.3);
+      if (!this.ctx.alive) return;
+      await this.moveTo(k + 1);
+      if (!this.ctx.alive) return;
+    }
+    if (proven(dd) && bounds(dd).lo === k) return this.endDip();
+    await this.ctx.say('down.deeper');
+    if (this.ctx.alive) this.busy = false;
+  }
+
+  /** The ledge is proven and the sprout roots: the tally keeps its soft word, and the pet says the count. */
+  private async endDip() {
+    this.ended = true;
+    this.glowKnot = null;
+    this.bracket = false;
+    this.drawTally();
+    const par = parOf(this.dd);
+    await this.ctx.say('down.dips.end', { dips: this.dd.dips, par });
+    if (!this.ctx.alive) return;
+    if (this.dd.dips > par && !this.halveSaid) {
+      this.halveSaid = true;
+      await this.ctx.say('downdips.halve');
+      if (!this.ctx.alive) return;
+    }
+    void this.nextDive();
+  }
+
+  /** Level 8's hint: a bracket beside the unknown knots and a glow on their middle (or on the proven ledge). No dip. */
+  private glowDips() {
+    const { lo, hi } = bounds(this.dd);
+    this.bracket = lo < hi;
+    this.glowKnot = lo < hi ? halvingKnot(lo, hi) : lo;
   }
 
   /**
@@ -1051,12 +1237,19 @@ class DownWeGo implements Game {
     await this.ctx.tw.wait(0.5);
     if (!this.ctx.alive) return;
     this.idx++;
-    const dives = this.ctx.level === 5 ? this.glowDives.length : this.dives.length;
+    const dives =
+      this.ctx.level === 5 ? this.glowDives.length : this.dips ? this.dipDives.length : this.dives.length;
     if (this.idx < dives) return void this.begin();
     this.finished = true;
     await this.ctx.tw.to(this.lantern, { y: this.L.knots[0].y }, { duration: 0.7 });
     if (!this.ctx.alive) return;
-    if (this.ctx.level === 7) {
+    if (this.dips) {
+      if (!limitsSaid) {
+        limitsSaid = true;
+        await this.ctx.say('down.limits');
+        if (!this.ctx.alive) return;
+      }
+    } else if (this.ctx.level === 7) {
       if (!colourShareSaid) {
         colourShareSaid = true;
         await this.ctx.say('downcolour.share');
@@ -1105,6 +1298,13 @@ class DownWeGo implements Game {
       void this.ctx.say('down.hint.5');
       return;
     }
+    if (this.dips) {
+      if (this.ended) return;
+      this.hints++;
+      this.glowDips();
+      void this.ctx.say('downdips.hint');
+      return;
+    }
     if (this.ctx.level === 7) {
       const d = this.d as ColourDive;
       const h = colourHint(d);
@@ -1128,6 +1328,8 @@ class DownWeGo implements Game {
     if (this.finished) return;
     // Level 7's fish share one rope, so starting again starts the round's first fish with every dial shut.
     if (this.ctx.level === 7) this.idx = 0;
+    // Level 8: the same dive from its start (the logbook dial keeps its reading), the tally back to 0.
+    if (this.dips) this.dipDives[this.idx] = freshCopy(this.dipDives[this.idx]);
     this.begin();
   }
 
@@ -1160,9 +1362,28 @@ class DownWeGo implements Game {
         });
       }
     }
-    if (this.glowKnot !== null && !this.finished && this.usesLedges()) {
+    if (this.dips && this.bracket && this.glowKnot !== null && !this.ended) {
+      // The unknown knots' bracket down the rope, and a ring on the middle knot.
+      const { lo, hi } = bounds(this.dd);
+      const L = this.L;
+      const x = L.ropeX + 46;
+      const top = L.knots[lo + 1].y - L.band / 2 + 6;
+      const bot = L.knots[hi].y + L.band / 2 - 6;
+      g.moveTo(x - 10, top)
+        .lineTo(x, top)
+        .lineTo(x, bot)
+        .lineTo(x - 10, bot)
+        .stroke({
+          width: 5,
+          color: swatch.yellow.line,
+        });
+      const p = L.knots[this.glowKnot];
+      const r = Math.min(40, L.band / 2 - 2);
+      g.circle(p.x, p.y, r).stroke({ width: 6 + Math.sin(this.t * 5) * 2, color: swatch.yellow.line });
+    } else if (this.glowKnot !== null && !this.finished && this.usesLedges()) {
       const p = this.L.ledges[this.glowKnot];
-      g.roundRect(p.x - 95, p.y - 60, 190, 120, 24).stroke({
+      const { w, h } = this.L.ledge;
+      g.roundRect(p.x - w / 2 - 10, p.y - h / 2 - 5, w + 20, h + 10, 24).stroke({
         width: 7 + Math.sin(this.t * 5) * 2,
         color: swatch.yellow.line,
       });
@@ -1196,6 +1417,12 @@ class DownWeGo implements Game {
       return { tap: { on: this.cards[q.options.indexOf(target)] }, pause: 0.8 };
     }
     if (this.ctx.level === 5) return this.glowMove();
+    if (this.dips) {
+      if (this.ended) return null;
+      const { lo, hi } = bounds(this.dd);
+      if (lo === hi) return { tap: { on: this.ledges[lo] }, pause: 0.8 };
+      return { tap: { on: this.knotHits[halvingKnot(lo, hi)] }, pause: 0.6 };
+    }
     const d = this.d;
     for (let k = 0; k < d.light.length; k++) {
       if (!this.measured[k]) return { tap: { on: this.knotHits[k] }, pause: 0.5 };

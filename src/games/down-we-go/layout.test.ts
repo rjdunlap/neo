@@ -75,6 +75,48 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
     for (const d of L.dials) expect(d.x - L.dialR).toBeGreaterThanOrEqual(0);
   });
 
+  it('fits level 8: nine knots at the grown-up 64-unit floor, the tally and the scaled need card clear of everything', () => {
+    const L = downLayout(v, 9, { grownup: true })!;
+    expect(L).not.toBeNull();
+    expect(L.band).toBeGreaterThanOrEqual(64);
+    const t: Target[] = [
+      ...L.ledges.map((p, k) => ({ what: `ledge ${k}`, x: p.x, y: p.y, w: L.ledge.w, h: L.ledge.h })),
+      ...L.knots.map((p, k) => ({ what: `knot ${k}`, x: p.x, y: p.y, w: 120, h: L.band })),
+    ];
+    expect(uprightProblems(v, t, 64)).toEqual([]);
+    expect(L.lantern).toBeLessThanOrEqual(L.band);
+    const box = (x: number, y: number, w: number, h: number) => ({
+      x0: x - w / 2,
+      y0: y - h / 2,
+      x1: x + w / 2,
+      y1: y + h / 2,
+    });
+    const tally = box(L.tally.x, L.tally.y, L.tallyBox.w, L.tallyBox.h);
+    const card = box(L.needCard.x, L.needCard.y, 220 * L.needScale, 112 * L.needScale);
+    const boat = { x0: L.boat.x - 80, y0: L.boat.y - 72, x1: L.boat.x + 80, y1: L.boat.y + 34 };
+    const chrome = [
+      { x0: 0, y0: 0, x1: 115, y1: 210 },
+      { x0: 0, y0: v.h - 170, x1: 150, y1: v.h },
+      boat,
+      ...t.map((x) => box(x.x, x.y, x.w, x.h)),
+    ];
+    const hit = (a: typeof tally, b: typeof tally) =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    for (const b of [tally, card]) {
+      expect(b.x0).toBeGreaterThanOrEqual(0);
+      expect(b.x1).toBeLessThanOrEqual(v.w);
+      expect(b.y0).toBeGreaterThanOrEqual(0);
+      for (const c of chrome) expect(hit(b, c)).toBe(false);
+    }
+    expect(hit(tally, card)).toBe(false);
+    expect(L.tallyBox.w).toBeGreaterThanOrEqual(280);
+    for (const d of L.dials) {
+      expect(d.x - L.dialR).toBeGreaterThanOrEqual(0);
+      expect(d.y - L.dialR).toBeGreaterThanOrEqual(d.y - L.band / 2);
+      expect(d.y + L.dialR).toBeLessThanOrEqual(d.y + L.band / 2);
+    }
+  });
+
   it.each([4, 5])(
     'fits level 5 with %i knots: the hood and every friend slot clear of each other, the knots and the chrome',
     (n) => {
@@ -95,6 +137,9 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
   );
 });
 
-it('returns null rather than squeeze a band under 112 units', () => {
+it('returns null rather than squeeze a band under 112 units, or a grown-up band under 64', () => {
   expect(downLayout({ w: 1024, h: 500 }, 5)).toBeNull();
+  expect(downLayout({ w: 1024, h: 700 }, 9)).toBeNull();
+  expect(downLayout({ w: 1024, h: 700 }, 9, { grownup: true })).toBeNull();
+  expect(downLayout({ w: 1024, h: 768 }, 9, { grownup: true })!.band).toBe(68);
 });
