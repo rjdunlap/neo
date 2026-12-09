@@ -1,6 +1,6 @@
 # Drop's Journey, level 7: Rain on the leaves (definition)
 
-**Defined 2026-12-09.** School level 7, *Rain on the leaves*, from [Through a tree](drops-journey-6.md#open-decisions)' second open decision (rain caught by leaves, as a later rung with its own source check). Level 7 is the next free level ID; levels 1–6 are unchanged. Not built yet; the [game page](../games/drops-journey.md) records what ships.
+**Defined 2026-12-09. Building on branch `claude/nightly-drops-journey-rain-leaves` (levels scheduled task).** School level 7, *Rain on the leaves*, from [Through a tree](drops-journey-6.md#open-decisions)' second open decision (rain caught by leaves, as a later rung with its own source check). Level 7 is the next free level ID; levels 1–6 are unchanged. Not built yet; the [game page](../games/drops-journey.md) records what ships.
 
 ## Why this rung
 
