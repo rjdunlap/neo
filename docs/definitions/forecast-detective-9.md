@@ -38,12 +38,12 @@ Computed over all 11,664 worlds before writing this (a scratch enumeration, not 
 | | Worlds |
 | --- | --- |
 | Some set of five or fewer flaps decides | none |
-| Some six decides | 864: tonight's near sky not rain, tomorrow night's far sky sun, the third night's outer sky sun (648 of them with a turn) |
+| Some six decides (always including the route's first six: the three vanes and the three postcards they name) | 864: tonight's near sky not rain, tomorrow night's far sky sun, the third night's outer sky sun (648 of them with a turn) |
 | The route (three vanes + the three postcards they name + thermometer) decides | all 11,664 |
 | Number of deciding sevens per world: 1, 2, 4, 7, 8, 12, 20 | 1,280; 4,224; 4,384; 384; 1,168; 192; 32 |
 | Number of deciding sixes in the 864 six-flap worlds: 1, 2, 4, 8 | 256; 384; 192; 32 |
 
-So **every world, and therefore every seeded case, is decidable within seven**, by the route. The other deciding sets swap a vane for a second postcard: when both near skies match, tonight's vane is not needed, and likewise for the far and outer pairs. That is honest deduction, and the Check accepts it. A six-flap world is not always decided by the route's first six alone; any deciding six is accepted.
+So **every world, and therefore every seeded case, is decidable within seven**, by the route. The other deciding sets swap a vane for a second postcard: when both near skies match, tonight's vane is not needed, and likewise for the far and outer pairs. That is honest deduction, and the Check accepts it. The route's first six (the three vanes and the three postcards they name) decide every one of the 864 six-flap worlds; other sixes can too, by dropping a vane whose two postcards match, and any deciding six is accepted.
 
 The same 22 day triples occur as at level 7. The 42 that never occur have a sunny day after or third day (the lake rule) or rain on one day and snow on another (one thermometer). Each day reads its own vane and island, so a triple whose cards are each possible is ruled out jointly **only** by the thermometer.
 
@@ -133,7 +133,7 @@ As at levels 7–8, with a budget of seven:
 
 ## Rule tests (`lake9.test.ts`)
 
-1. `TURN3_WORLDS` has 11,664 worlds; no set of five or fewer flaps decides any; the 864 six-flap worlds are exactly those named above; the route decides every world; the deciding-seven and deciding-six counts are as tabled.
+1. `TURN3_WORLDS` has 11,664 worlds; no set of five or fewer flaps decides any; the 864 six-flap worlds are exactly those named above, and the route's first six decide each; the route decides every world; the deciding-seven and deciding-six counts are as tabled.
 2. `forecastTurn3` equals `forecast3` whenever all three winds match; the same 22 triples occur; the day after and the third day are never sunny; no world rains one day and snows another.
 3. Levels 6–8 unchanged: their forecasts, clues and Checks give the same results as before (the existing `lake.test.ts`, `lake3.test.ts` and `lake8.test.ts` pass untouched).
 4. The authored table row for row (including the level 7 route left undecided, the dead end after both later vanes, and level 8's habit), and the six-flap fixture.
@@ -141,7 +141,7 @@ As at levels 7–8, with a budget of seven:
 6. Hints: from every state with up to six flaps open on a sample of worlds (the full 9.9 million states took eight seconds in plain JavaScript; the vitest run may sample), `turn3Clue` decides within seven, never opens an eighth flap, returns null once decided, and restarts close only off-route postcards.
 7. Accounting: a dead end and a ruled-out Check are one miss each; an empty-row Check, a repeated Check and a seventh flap after a deciding six count nothing.
 8. Seeded rounds: the first is the authored case; over 300 seeds no three rounds in a row lack a six-flap world and no two in a row lack a third-night turn.
-9. Layout at level 9 (`upright.test.ts`), on every upright view and sideways at 1024 × 768 and 1366 × 768: ten flaps, the rule card, twelve cards and Check, every target at least 90, inside, apart, clear of Home and the guide, Check at the upright floor; levels 6–8's layouts unchanged.
+9. Layout at level 9 (`upright.test.ts`), on every upright view and sideways at 1024 × 768 and 1366 × 768: ten flaps, the rule card, twelve cards and Check, every target at least 90, inside, apart, clear of Home and the guide, Check at the upright floor, and the scene at least 160 (168 sideways at 768 high, 180 or more upright; level 7's sideways floor of 180 does not apply to level 9); levels 6–8's layouts unchanged.
 
 ## Ghost finger and how-to card
 
