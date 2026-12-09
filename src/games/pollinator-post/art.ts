@@ -123,3 +123,28 @@ export function icon(kind: FlowerKind, sticker = false) {
   picture.addChild(g, bee);
   return picture;
 }
+
+/** Level 5's thought cloud: three puffs and three rising dots toward the bee (about 48 units, decorative). */
+export function thought(g: Graphics, x: number, y: number, line: number) {
+  for (const [dx, dy, r] of [
+    [16, 30, 3.5],
+    [10, 22, 5],
+  ] as const)
+    g.circle(x + dx, y + dy, r)
+      .fill(swatch.white.fill)
+      .stroke({ color: line, width: 2 });
+  for (const [dx, dy, r] of [
+    [-8, 4, 12],
+    [6, -4, 14],
+    [-6, -10, 11],
+  ] as const)
+    g.circle(x + dx, y + dy, r)
+      .fill(swatch.white.fill)
+      .stroke({ color: line, width: 2.5 });
+  for (const [dx, dy, r] of [
+    [-8, 4, 10],
+    [6, -4, 12],
+    [-6, -10, 9],
+  ] as const)
+    g.circle(x + dx, y + dy, r).fill(swatch.white.fill);
+}

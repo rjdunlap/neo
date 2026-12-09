@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–4 |
+| school | 2–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,12 +18,13 @@
 | 2 | Which flower can it help? |
 | 3 | Two bees, two plans |
 | 4 | None here |
+| 5 | Guess first |
 
 <!-- end generated -->
 
 **Starts as:** Tap two flowers and watch a bee carry pollen between them.
 
-**Grows into:** Match the bee's pollen with a picture key, watch two bees fly different plans and compare the flowers they helped, then decide at three patches whether any flower fits or the bee should fly on.
+**Grows into:** Match the bee's pollen with a picture key, watch two bees fly different plans and compare the flowers they helped, then decide at three patches whether any flower fits or the bee should fly on, and finally guess which bee will help more before watching the two plans.
 
 ## Design notes
 
@@ -33,4 +34,5 @@
 - Two misses light the answer and count one hint. Pause's Show a hint points to a flower or the hive in level 1, shows the matching key row and partner in level 2, or plays the next unplayed trail in level 3. Once both trails are recorded, it replays and counts both before lighting the answer. Start again resets the same deal and keeps the round's counts.
 - A sun and moon mark the passage of time before helped flowers show seed pods. Tap to skip or watch through to the same sticker finish. The reward seed chooses the sticker's flower motif. The patch stays in the round.
 - **None here** (level 4) brings the bee in from next door with one kind's pollen; a small tag by its perch shows the flower it came from. Each of three patches holds three flowers of three different kinds, and a fourth kind, heart, appears only here so that one or two patches can hold no flower of the bee's kind. She taps the matching flower, or the leaf arrow to fly on. A different-kind flower counts one miss per patch, still gives a sip, and its pollen can never help anything in that patch; fly on beside a partner counts one miss per patch and the bee stays. The four-entry key, the tag and Start again (the same three patches, counts kept) are free. A hint shows the key row and then the partner or the leaf arrow. Three paper leaves under the key fill in as the patches are done, and the later picture shows the round's helped flowers. On a short upright phone the perch, tag and leaf arrow sit higher, clear of the caption bubble. [Definition](../definitions/pollinator-post.md#level-4-none-here-school-defined-2026-12-08)
+- **Guess first** (level 5, school top) deals level 3's board and plans exactly, then asks her to tap the bee she thinks will help more before either flies. The trails stay dimmed until she guesses, and a trail tap before then only brings the reminder. The guess can move freely until the first run starts; a small thought cloud then stays on the guessed bee's corner. The guess, moving it, early trail taps and Show a hint during the guess step (both badges glow) are all free. After that the runs, misses and hints are level 3's. After the right choice Pip says whether the pollen marks agreed with her guess, warmly either way. The five new lines play on device speech until a voice pass renders them. [Definition](../definitions/pollinator-post-5.md)
 - The flower shapes stand for kinds in a toy patch. Some plants use their own pollen, wind or other visitors. Real pollen transfer can help a flower make seeds. [Definition](../definitions/pollinator-post.md) · [Source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)

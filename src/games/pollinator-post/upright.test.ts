@@ -12,14 +12,15 @@ const views = {
 };
 
 describe.each(Object.entries(views))('Pollinator Post on %s', (_, view) => {
-  it.each([1, 2, 3, 4])('keeps every level %i target large, clear and inside the play area', (level) => {
+  it.each([1, 2, 3, 4, 5])('keeps every level %i target large, clear and inside the play area', (level) => {
     const L = patchLayout(view, level);
     const patch = level === 4 ? L.flowers.slice(1) : L.flowers;
     const targets = patch.map((p, id) => square(`flower ${id}`, p, L.flowerRadius * 2));
     if (level === 1) targets.push(square('hive', L.hive, HIVE));
     if (level === 2 || level === 4) targets.push({ what: 'pollen key', ...L.key, ...KEY });
     if (level === 4) targets.push(square('fly on', L.hive, HIVE), square('came from', L.tag, TAG));
-    if (level === 3) {
+    // Level 5 plays on level 3's board; its guess badges are the choose buttons' squares.
+    if (level === 3 || level === 5) {
       L.cards.forEach((card, i) => {
         targets.push({
           what: `replay ${i}`,
@@ -56,6 +57,7 @@ it('keeps the comparison cards above the caption bubble on a short portrait phon
   const layout = patchLayout(place.game, 3);
   expect(place.mode).toBe('bubble');
   for (const card of layout.cards) expect(card.y + layout.cardHeight / 2).toBeLessThan(place.band!.y);
+  expect(patchLayout(place.game, 5)).toEqual(layout);
 });
 
 it("keeps level 4's fly on button and came-from tag clear of the caption bubble on a short portrait phone", () => {

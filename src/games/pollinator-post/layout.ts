@@ -7,7 +7,9 @@ export const CHOOSE = 120;
 /** Level 4's *came from* tag, beside the perch. */
 export const TAG = 110;
 
-export function patchLayout(view: View, level: number) {
+export function patchLayout(view: View, shown: number) {
+  // Level 5 (Guess first) plays on level 3's board.
+  const level = shown === 5 ? 3 : shown;
   const { x, y, w, h } = safeArea(view);
   const upright = Boolean(view.upright);
   const center = x + w / 2;

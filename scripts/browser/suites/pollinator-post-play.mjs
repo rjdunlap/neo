@@ -150,6 +150,45 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await tap('skip');
     await result(4, ...counts);
     log('Pollinator Post 4: wrong flower, fly on beside a partner, fly on with none here, fourth sticker');
+
+    // Level 5, Guess first: a free guess-step hint, a trail tap that waits for the guess, a guess on the hopping bee,
+    // both runs, one wrong choice, then the right one.
+    await launch(id, 5);
+    await idle();
+    assert.equal(await page.evaluate(() => neo.scene.game.round.awaitingGuess), true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    await page.waitForFunction(() => neo.scene.game.guessHint && !neo.scene.game.busy);
+    assert.deepEqual((await state()).count, [0, 0], 'the guess-step hint is free');
+    await tap('runs', 0);
+    await idle();
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.round.activePlan),
+      undefined,
+      'trails wait for a guess',
+    );
+    const hopping = 1 - (await state()).winningPlan;
+    await tap('choices', 1 - hopping);
+    await tap('choices', hopping);
+    assert.equal(await page.evaluate(() => neo.scene.game.round.guessed), hopping, 'the guess can move');
+    await screenshot('pollinator-post-guess-first-portrait');
+    await tap('runs', 0);
+    await idle();
+    await tap('runs', 1);
+    await idle();
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.round.guessed),
+      hopping,
+      'the guess is fixed after a run',
+    );
+    await tap('choices', hopping);
+    await idle();
+    assert.deepEqual((await state()).count, [1, 0], 'choosing the bee with fewer marks is one miss');
+    await tap('choices', 1 - hopping);
+    await page.waitForFunction(() => neo.scene.game.skip.visible);
+    await tap('skip');
+    await result(5, 1, 0);
+    log('Pollinator Post 5: free guess-step hint, guess moved then fixed, one miss, fifth sticker');
   }
 
   return { pollinatorPostPlay };
