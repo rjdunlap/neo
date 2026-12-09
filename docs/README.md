@@ -136,6 +136,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Two Viewpoints](definitions/two-viewpoints.md) | Social-emotional slice 3, Story Steps level 14: Bunny and Bear hear unexpected picnic music, state differing wishes, and she enacts a Story Theater ending that keeps both; school only |
 | [Neighbor Visits](definitions/neighbor-visits.md) | Social-emotional follow-up 5, Story Steps level 18: a visiting neighbor shares a wish, and she acts out joining, offering another cozy porch activity, or a kind rain check with a chosen farewell; school only, no misses |
 | [Word Code](definitions/word-code.md) | Puzzle-pages PP9, levels 1–3: guess the hidden word by letter marks, picture words at school and five letters at grown-up |
+| [Word Code level 5](definitions/word-code-pre-k.md) | Pre-K opening: three pictures, one hidden, every tray letter said aloud, only a ruled-out letter counts as a miss |
 | [Domino Pond](definitions/domino-pond.md) | Puzzle-pages PP2, levels 1–3, from dot matching to exact totals and comparisons |
 | [Tide Tables](definitions/tide-tables.md) | Assign three jobs to a fictional harbor day using tide heights and job order, with multiple working schedules; grown-up, Lantern Lake |
 | [Hat Band 5](definitions/hat-band-5.md) | Level 5, song form: four parts, the drum alone first, the tune alone third, part four plays her part two again; grown-up |
