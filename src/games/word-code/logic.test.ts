@@ -6,6 +6,8 @@ import {
   bestMarks,
   candidateTries,
   consistent,
+  countedIgnored,
+  describeLevel,
   goodSet,
   hintFor,
   ignoredMarks,
@@ -16,6 +18,7 @@ import {
   score,
   solverTries,
   SOLVER_BOUND,
+  tellingSet,
   trayOf,
   visibleTries,
   type Mark,
@@ -216,5 +219,101 @@ describe('Word Code level 4, six letters', () => {
   });
   it('the reference solver reaches every six-letter answer within the bound', () => {
     expect(ANSWERS6.filter((a) => solverTries(a, ANSWERS6) > SOLVER_BOUND)).toEqual([]);
+  });
+});
+
+describe('Word Code level 5, Three pictures (pre-K)', () => {
+  const triples: string[][] = [];
+  for (let a = 0; a < POOL3.length; a++)
+    for (let b = a + 1; b < POOL3.length; b++)
+      for (let c = b + 1; c < POOL3.length; c++) triples.push([POOL3[a], POOL3[b], POOL3[c]]);
+  const leavesOne = (words: string[], hidden: string, w: string) =>
+    words.filter((c) => consistent(c, tried(hidden, w))).length === 1;
+
+  it('every seed draws three distinct level-1 pictures, one hidden, a small tray, and a telling wrong try', () => {
+    const plan = planFor(5);
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = schoolSet(plan, new Rng(seed));
+      expect(new Set(s.words).size).toBe(3);
+      s.words.forEach((w) => expect(POOL3).toContain(w));
+      expect(s.words).toContain(s.hidden);
+      expect(s.tray).toEqual(trayOf(s.words));
+      expect(s.tray.length).toBeLessThanOrEqual(9);
+      expect(candidateTries(s.words, s.hidden)).toBeLessThanOrEqual(3);
+      expect(s.words.some((w) => w !== s.hidden && leavesOne(s.words, s.hidden, w))).toBe(true);
+    }
+  });
+
+  it('of the 120 three-picture sets, exactly 91 are telling, and none without a shared letter', () => {
+    expect(triples).toHaveLength(120);
+    const telling = triples.filter((w) => tellingSet(w));
+    expect(telling).toHaveLength(91);
+    const sharesLetter = (w: string[]) =>
+      w.some((x, i) => w.some((y, j) => i < j && x.split('').some((l) => y.includes(l))));
+    telling.forEach((w) => expect(sharesLetter(w), w.join()).toBe(true));
+    // Every telling set also keeps the tray and tries bounds for each hidden word.
+    telling.forEach((w) => w.forEach((h) => expect(goodSet(w, h)).toBe(true)));
+  });
+
+  it('the fixed fallback, CAT, DOG and PIG with CAT hidden, is good and telling', () => {
+    expect(goodSet(['CAT', 'DOG', 'PIG'], 'CAT')).toBe(true);
+    expect(tellingSet(['CAT', 'DOG', 'PIG'])).toBe(true);
+    expect(leavesOne(['CAT', 'DOG', 'PIG'], 'CAT', 'DOG')).toBe(true);
+  });
+
+  it('has its own plan and name, and levels 1 and 2 still draw four pictures', () => {
+    expect(PLANS[5]).toMatchObject({ picture: true, letters: 3, pool: POOL3, candidates: 3, spoken: true });
+    expect(planFor(5)).toBe(PLANS[5]);
+    expect(describeLevel(5)).toBe(PLANS[5].name);
+    expect(schoolSet(planFor(1), new Rng(7)).words).toHaveLength(4);
+    expect(schoolSet(planFor(2), new Rng(7)).words).toHaveLength(4);
+  });
+
+  it('pre-K plays level 5 alone; school still starts at 1; a saved 5 lands on the easiest level elsewhere', async () => {
+    const { game: mod } = await import('./index');
+    const { firstLevel, landing, levelsInOrder, stepLevel } = await import('../../progress/difficulty');
+    const prek = mod.levels('prek');
+    expect(levelsInOrder(prek)).toEqual([5]);
+    expect(stepLevel(5, 1, prek)).toBe(5);
+    expect(stepLevel(5, -1, prek)).toBe(5);
+    expect(firstLevel(prek, mod.entryLevels)).toBe(5);
+    const school = mod.levels('school');
+    expect(levelsInOrder(school)).toEqual([1, 2]);
+    expect(firstLevel(school, mod.entryLevels)).toBe(1);
+    expect(mod.entryLevels).toEqual([5]);
+    expect(landing(5, school, mod.entryLevels)).toBe(1);
+    expect(landing(5, mod.levels('grownup'), mod.entryLevels)).toBe(3);
+    expect(mod.bands).toEqual(['prek', 'school', 'grownup']);
+  });
+
+  it('counts only a ruled-out letter used again as a miss; spot and check slips are free', () => {
+    const little = planFor(5);
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = new Rng(seed);
+      const s = schoolSet(little, rng);
+      const history = tried(
+        s.hidden,
+        ...rng
+          .shuffle([...s.words])
+          .filter((w) => w !== s.hidden)
+          .slice(0, 1),
+      );
+      for (const guess of s.words) {
+        const all = ignoredMarks(history, guess);
+        const counted = countedIgnored(little, all);
+        expect(counted).toEqual(all.filter((x) => x.kind === 'absent'));
+        expect(countedIgnored(planFor(1), all)).toEqual(all);
+      }
+    }
+    // A try whose only slip is a dot spot reused counts nothing at level 5, and one at level 1.
+    const spotOnly = ignoredMarks(tried('CAT', 'ACE'), 'AXX');
+    expect(spotOnly.map((x) => x.kind)).toEqual(['spot']);
+    expect(countedIgnored(little, spotOnly)).toEqual([]);
+    expect(countedIgnored(planFor(1), spotOnly)).toHaveLength(1);
+    // A crossed-out letter used again counts at level 5.
+    expect(countedIgnored(little, ignoredMarks(tried('CAT', 'DOG'), 'DIG')).map((x) => x.letter)).toEqual([
+      'D',
+      'G',
+    ]);
   });
 });
