@@ -46,6 +46,69 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       kit.store.data.settings.howToCards = false;
     });
 
+    // Level 4 (Either badge): the sign asks for either badge, or both. AND leaves exactly the two one-badge friends at a shut
+    // door (one miss); Help runs a one-badge friend, then installs OR; Check passes. SORTING_LEVELS=4 runs only this, on a phone.
+    const levelFour = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('sorting-machine', 4);
+      await settle();
+      const quad = await fixtures();
+      assert.equal(quad.length, 4, 'four fixtures at level 4');
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.brief.target.op,
+          neo.scene.game.graph.op,
+          neo.scene.game.choices,
+        ]),
+        ['OR', null, ['AND', 'OR']],
+        'level 4 asks for or and opens with an empty gate slot offering and / or',
+      );
+      await screenshot('sorting-machine-4-start-phone');
+      await tapOn('neo.scene.game.slotNode');
+      await page.waitForTimeout(300);
+      await tapOn('neo.scene.game.pickNodes[0]');
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => neo.scene.game.graph.op), 'AND', 'the and gate is in the slot');
+      const both = quad.findIndex(([p, q]) => p === 1 && q === 1);
+      await card(both);
+      await send();
+      assert.equal((await state()).results[both], true, 'with and, the both-badges friend still gets in');
+      assert.deepEqual(await tally(), [0, 0], 'Sends never count');
+      await tapOn('neo.scene.game.checkButton');
+      await settle();
+      const s4 = await state();
+      assert.deepEqual(await tally(), [1, 0], 'a complete wrong gate: one miss');
+      assert.equal(s4.failing.length, 2, 'and fails on exactly two friends');
+      assert.ok(
+        s4.failing.every((i) => quad[i][0] !== quad[i][1]),
+        'the failing friends are the one-badge ones',
+      );
+      await screenshot('sorting-machine-4-and-fails-phone');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.deepEqual(await tally(), [1, 1], 'Help runs a telling friend: one hint');
+      assert.ok(
+        await page.evaluate(() => {
+          const g = neo.scene.game;
+          const f = g.brief.fixtures[g.selected];
+          return f.p !== f.q;
+        }),
+        'the friend Help runs wears one badge',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [1, 2], 'Help installs the gate: one more hint');
+      assert.equal(await page.evaluate(() => neo.scene.game.graph.op), 'OR', 'the installed gate is or');
+      await tapOn('neo.scene.game.checkButton');
+      await finished('sorting-machine');
+      assert.deepEqual(await score(), [1, 2]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Sorting Machine 4 (phone): and sent and failed on the two one-badge friends, Help twice (or installed), passed',
+      );
+    };
+    if (process.env.SORTING_LEVELS === '4') return levelFour();
+
     // Level 1: the door answers the fixed sensor; Done waits for both friends; nothing counts.
     await launch('sorting-machine', 1);
     await settle();
