@@ -459,3 +459,181 @@ export function makeTurnCase(rng: Rng, authored: boolean, h: History): { c: Turn
     },
   };
 }
+
+// ---- level 9: three days of turning wind ----
+
+/** Level 7's world plus tomorrow night's wind (`turn`) and the third night's (`third`); `wind` stays tonight's. */
+export interface Turn3World extends Lake3World {
+  turn: LakeSide;
+  third: LakeSide;
+}
+/** Postcards in map order on the top row; the three vanes and the thermometer below. */
+export const TURN3_CLUES = ['wind', 'turn', 'third', ...LAKE3_ISLANDS, 'temp'] as const;
+export type Turn3Clue = (typeof TURN3_CLUES)[number];
+export const TURN3_BUDGET = 7;
+
+/**
+ * East, then west, then east again (it turns twice): Bell Isle's cloud, Pine Isle's sun one step wetter, then Gull
+ * Isle's cloud as rain, frozen to snow.
+ */
+export const TURN3_AUTHORED: Turn3World = {
+  wind: 'east',
+  turn: 'west',
+  third: 'east',
+  outerWest: 'sun',
+  farWest: 'sun',
+  nearWest: 'rain',
+  nearEast: 'cloud',
+  farEast: 'rain',
+  outerEast: 'cloud',
+  temp: 'freezing',
+};
+
+const SIDES = ['west', 'east'] as const;
+export const TURN3_WORLDS: readonly Turn3World[] = LAKE3_WORLDS.flatMap((w) =>
+  SIDES.flatMap((turn) => SIDES.map((third) => ({ ...w, turn, third }))),
+);
+
+const outerOf = (side: LakeSide): Lake3Island => (side === 'west' ? 'outerWest' : 'outerEast');
+
+/** The island each day reads: tonight's near island, tomorrow night's far island, the third night's outer island. */
+export function turn3Islands(
+  w: Pick<Turn3World, 'wind' | 'turn' | 'third'>,
+): readonly [Lake3Island, Lake3Island, Lake3Island] {
+  return [nearOf(w.wind), farOf(w.turn), outerOf(w.third)];
+}
+
+export function forecastTurn3(w: Turn3World): WeatherTriple {
+  const [near, far, outer] = turn3Islands(w);
+  return [weatherOf(w[near], w.temp), weatherOf(wetter(w[far]), w.temp), weatherOf(wetter(w[outer]), w.temp)];
+}
+
+const TEMPS = ['freezing', 'warm'] as const;
+const either = <T>(open: readonly Turn3Clue[], k: Turn3Clue, value: T, all: readonly T[]): readonly T[] =>
+  open.includes(k) ? [value] : all;
+
+/**
+ * The day triples over the worlds that agree with the open flaps. Only the three winds, the three islands they name
+ * and the thermometer shape a forecast, so this walks those (at most 432 combinations) rather than all 11,664 worlds.
+ */
+export function possibleTurn3(c: Turn3World, open: readonly Turn3Clue[]): Set<TripleKey> {
+  const triples = new Set<TripleKey>();
+  for (const wind of either(open, 'wind', c.wind, SIDES)) {
+    for (const turn of either(open, 'turn', c.turn, SIDES)) {
+      for (const third of either(open, 'third', c.third, SIDES)) {
+        const [near, far, outer] = turn3Islands({ wind, turn, third });
+        for (const temp of either(open, 'temp', c.temp, TEMPS)) {
+          for (const a of either(open, near, c[near], SKIES)) {
+            for (const b of either(open, far, c[far], SKIES)) {
+              for (const d of either(open, outer, c[outer], SKIES)) {
+                triples.add(
+                  tripleKey([weatherOf(a, temp), weatherOf(wetter(b), temp), weatherOf(wetter(d), temp)]),
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return triples;
+}
+
+/** The three vanes, the three postcards they name, the thermometer, then the other three postcards in map order. */
+export function turn3Order(c: Pick<Turn3World, 'wind' | 'turn' | 'third'>): Turn3Clue[] {
+  const named = turn3Islands(c);
+  const rest = LAKE3_ISLANDS.filter((k) => !named.includes(k));
+  return ['wind', 'turn', 'third', ...named, 'temp', ...rest];
+}
+
+const turn3SevenSets = subsets(TURN3_BUDGET, TURN3_CLUES);
+const turn3Sevens = new Map<string, Turn3Clue[][]>();
+/** Every seven-flap set that decides all three days in this world. */
+export function decidingTurn3Sevens(c: Turn3World): Turn3Clue[][] {
+  const id = TURN3_CLUES.map((k) => c[k]).join();
+  let sets = turn3Sevens.get(id);
+  if (!sets) {
+    sets = turn3SevenSets.filter((flaps) => possibleTurn3(c, flaps).size === 1);
+    turn3Sevens.set(id, sets);
+  }
+  return sets;
+}
+
+export function turn3Clue(c: Turn3World, open: readonly Turn3Clue[]) {
+  return budgetStep(
+    turn3Order(c),
+    () => decidingTurn3Sevens(c),
+    () => possibleTurn3(c, open).size === 1,
+    open,
+    TURN3_BUDGET,
+  );
+}
+
+/** `shared` here is only ever the one thermometer: rainy one day and snowy another. */
+export type Turn3Reason =
+  { kind: 'clue'; day: Day3; by: Turn3Clue } | { kind: 'lake'; day: 1 | 2 } | { kind: 'shared' };
+export type Turn3Verdict =
+  { kind: 'right' } | { kind: 'not-yet'; settled: Day3[] } | { kind: 'ruled-out'; reason: Turn3Reason };
+
+function exclusionTurn3(
+  c: Turn3World,
+  open: readonly Turn3Clue[],
+  triple: WeatherTriple,
+  left: ReadonlySet<TripleKey>,
+): Turn3Reason {
+  const day = DAYS3.find((d) => !dayOf3(left, d).has(triple[d]));
+  if (day === undefined) return { kind: 'shared' };
+  if (day > 0 && triple[day] === 'sunny') return { kind: 'lake', day: day as 1 | 2 };
+  const seen: Turn3Clue[] = [];
+  for (const by of turn3Order(c)) {
+    if (!open.includes(by)) continue;
+    seen.push(by);
+    if (!dayOf3(possibleTurn3(c, seen), day).has(triple[day])) return { kind: 'clue', day, by };
+  }
+  throw new Error('An excluded weather must be ruled out by a flap or the lake rule');
+}
+
+export function ruledOutTurn3(
+  c: Turn3World,
+  open: readonly Turn3Clue[],
+  triple: WeatherTriple,
+): Turn3Reason | null {
+  const left = possibleTurn3(c, open);
+  return left.has(tripleKey(triple)) ? null : exclusionTurn3(c, open, triple, left);
+}
+
+export function checkTurn3(c: Turn3World, open: readonly Turn3Clue[], triple: WeatherTriple): Turn3Verdict {
+  const left = possibleTurn3(c, open);
+  if (!left.has(tripleKey(triple)))
+    return { kind: 'ruled-out', reason: exclusionTurn3(c, open, triple, left) };
+  if (left.size === 1) return { kind: 'right' };
+  return { kind: 'not-yet', settled: DAYS3.filter((d) => dayOf3(left, d).size === 1) };
+}
+
+/** Six flaps (the three vanes and the postcards they name) decide when no day can bring rain. */
+export function hasTurn3SixFlaps(c: Turn3World): boolean {
+  const [near, far, outer] = turn3Islands(c);
+  return c[near] !== 'rain' && c[far] === 'sun' && c[outer] === 'sun';
+}
+/** At level 9 a turn means the third night's wind differs from tomorrow night's. */
+export const thirdTurned = (c: Turn3World): boolean => c.third !== c.turn;
+
+const turn3SixWorlds = TURN3_WORLDS.filter(hasTurn3SixFlaps);
+const thirdTurnedWorlds = TURN3_WORLDS.filter(thirdTurned);
+const thirdTurnedSixWorlds = turn3SixWorlds.filter(thirdTurned);
+
+/** A six-flap world at least one round in three, and a third-night turn at least one round in two. */
+export function makeTurn3Case(rng: Rng, authored: boolean, h: History): { c: Turn3World; next: History } {
+  const six = h.sinceMatch >= 2;
+  const turn = h.sinceTurn >= 1;
+  const pool = six ? (turn ? thirdTurnedSixWorlds : turn3SixWorlds) : turn ? thirdTurnedWorlds : TURN3_WORLDS;
+  const c = { ...(authored ? TURN3_AUTHORED : rng.pick(pool)) };
+  return {
+    c,
+    next: {
+      ...h,
+      sinceMatch: hasTurn3SixFlaps(c) ? 0 : h.sinceMatch + 1,
+      sinceTurn: thirdTurned(c) ? 0 : h.sinceTurn + 1,
+    },
+  };
+}

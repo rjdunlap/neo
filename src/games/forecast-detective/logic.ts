@@ -163,7 +163,7 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 type HarbourLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface Plan {
-  level: HarbourLevel | 6 | 7 | 8;
+  level: HarbourLevel | 6 | 7 | 8 | 9;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
@@ -181,8 +181,12 @@ export const PLANS: readonly Plan[] = [
     name: 'A third day at Lantern Lake: three days, the same three rules, and your friend sends five flaps',
   },
   { level: 8, name: 'The wind turns overnight: two days, two wind vanes, and your friend sends five flaps' },
+  {
+    level: 9,
+    name: 'Three days of turning wind: three days, three wind vanes, and your friend sends seven flaps',
+  },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 8 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 9 } };
 export function planFor(level: number): Plan {
   return PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 }
@@ -208,6 +212,7 @@ export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w
 /** How many flaps the friend can send at the budgeted levels. */
 export function budgetFor(level: number): number {
   const lv = planFor(level).level;
+  if (lv === 9) return 7;
   if (lv >= 7) return 5;
   if (lv === 6) return 4;
   return lv >= 4 ? 3 : 2;
@@ -314,7 +319,7 @@ export interface History {
   lastCanTell: boolean | null;
   /** Levels 3–4: rounds since one with matching postcards (level 3's second pair, level 4's second three). Level 5 uses `sinceRain`. */
   sinceMatch: number;
-  /** Level 8: rounds since one where the wind turned overnight. */
+  /** Level 8: rounds since one where the wind turned overnight; level 9: since the third night's wind turned. */
   sinceTurn: number;
 }
 export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null, sinceMatch: 0, sinceTurn: 0 });
