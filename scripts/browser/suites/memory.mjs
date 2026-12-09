@@ -71,7 +71,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
           await kit.sleep(250);
         }
         if (g.hints !== 1 || g.hintAt !== partner) throw new Error('Two misses did not glow the friend');
-        if (!lines.includes('memfriend.wrong') || !lines.includes('memfriend.hint'))
+        if (!lines.includes('memory.friend-wrong') || !lines.includes('memory.friend-hint'))
           throw new Error(`Level 15 lines: ${lines.join(', ')}`);
         g.ctx.say = say;
       });
