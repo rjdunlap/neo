@@ -20,7 +20,10 @@ import { LEVELS, LEVEL_NAMES } from './logic';
 
 const starts = (): [string, DipDive][] => [
   ['dive 1', newDive(2, null, new Rng(1))],
-  ...(Object.entries(LOGBOOK).map(([n, s]) => [`logbook ${n}`, newDive(4, s, new Rng(2))]) as [string, DipDive][]),
+  ...(Object.entries(LOGBOOK).map(([n, s]) => [`logbook ${n}`, newDive(4, s, new Rng(2))]) as [
+    string,
+    DipDive,
+  ][]),
 ];
 
 const clone = (d: DipDive): DipDive => ({ ...d, readings: [...d.readings] });
@@ -72,7 +75,10 @@ describe('Down We Go level 8, Fewest dips', () => {
       for (const [, s] of starts()) {
         const d = freshCopy(s);
         while (!proven(d)) dip(d, rng.int(1, KNOTS - 2), rng);
-        const open = d.readings.map((r, k) => [k, r] as const).filter(([, r]) => r !== null) as [number, number][];
+        const open = d.readings.map((r, k) => [k, r] as const).filter(([, r]) => r !== null) as [
+          number,
+          number,
+        ][];
         for (let i = 1; i < open.length; i++) expect(open[i][1]).toBeLessThanOrEqual(open[i - 1][1]);
         const { lo } = bounds(d);
         for (const [k, r] of open) {

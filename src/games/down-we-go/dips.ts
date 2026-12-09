@@ -115,7 +115,10 @@ export const freshCopy = (d: DipDive): DipDive => ({
 /** A round: three dives, the first plain, then one start from A or C and one from B or D in a seeded order; needs 2 and 4 both. */
 export function dipsRound(rng: Rng): DipDive[] {
   const needs = rng.shuffle([2, 4, rng.pick([2, 4])]);
-  const starts = rng.shuffle([LOGBOOK[rng.pick(['A', 'C'] as const)], LOGBOOK[rng.pick(['B', 'D'] as const)]]);
+  const starts = rng.shuffle([
+    LOGBOOK[rng.pick(['A', 'C'] as const)],
+    LOGBOOK[rng.pick(['B', 'D'] as const)],
+  ]);
   return [newDive(needs[0], null, rng), newDive(needs[1], starts[0], rng), newDive(needs[2], starts[1], rng)];
 }
 

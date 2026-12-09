@@ -85,7 +85,12 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
     ];
     expect(uprightProblems(v, t, 64)).toEqual([]);
     expect(L.lantern).toBeLessThanOrEqual(L.band);
-    const box = (x: number, y: number, w: number, h: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
+    const box = (x: number, y: number, w: number, h: number) => ({
+      x0: x - w / 2,
+      y0: y - h / 2,
+      x1: x + w / 2,
+      y1: y + h / 2,
+    });
     const tally = box(L.tally.x, L.tally.y, L.tallyBox.w, L.tallyBox.h);
     const card = box(L.needCard.x, L.needCard.y, 220 * L.needScale, 112 * L.needScale);
     const boat = { x0: L.boat.x - 80, y0: L.boat.y - 72, x1: L.boat.x + 80, y1: L.boat.y + 34 };
@@ -95,7 +100,8 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
       boat,
       ...t.map((x) => box(x.x, x.y, x.w, x.h)),
     ];
-    const hit = (a: typeof tally, b: typeof tally) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    const hit = (a: typeof tally, b: typeof tally) =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     for (const b of [tally, card]) {
       expect(b.x0).toBeGreaterThanOrEqual(0);
       expect(b.x1).toBeLessThanOrEqual(v.w);

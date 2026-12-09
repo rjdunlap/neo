@@ -101,7 +101,9 @@ export function downLayout(
     tally: upright
       ? { x: Math.round((ropeX + 30 + v.w - 20) / 2), y: 160 }
       : { x: Math.round((ropeX + 80 + v.w - 180 - 88) / 2), y: 88 },
-    tallyBox: upright ? { w: v.w - 20 - (ropeX + 30), h: 52 } : { w: v.w - 180 - 88 - (ropeX + 80) - 16, h: 50 },
+    tallyBox: upright
+      ? { w: v.w - 20 - (ropeX + 30), h: 52 }
+      : { w: v.w - 180 - 88 - (ropeX + 80) - 16, h: 50 },
     needScale: grown ? 0.8 : 1,
   };
 }
