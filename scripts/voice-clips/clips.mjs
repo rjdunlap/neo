@@ -225,6 +225,8 @@ export const PREFIXES = [
   'wr8',
   'whoami',
   'wc',
+  'wclittle',
+  'wordsix',
   'wordsearch',
   'block-topple',
   'down',
