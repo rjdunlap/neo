@@ -8,9 +8,13 @@ import { checkIcon } from '../../ui/icons';
 import { label } from '../../ui/text';
 import type { PixelPictureCreation } from '../../content/creations';
 import type { Game, GameContext, TouchIntent } from '../types';
+import type { LineId } from '../../content/voice-script';
 import {
   BIT_COUNT,
+  beadsOf,
+  beadTable,
   bitCheck,
+  bitCountFor,
   bitRowsOf,
   bitsLayout,
   bitTouch,
@@ -19,6 +23,9 @@ import {
   LETTERS,
   makeBitRows,
   makeKeyRound,
+  makeWeightRound,
+  tableLine,
+  WEIGHTS,
   makePictures,
   pixelsOf,
   planFor,
@@ -74,14 +81,16 @@ export class BitsRound implements Game {
   demo: { token: number } | null = null;
   /** Level 14: her strip and the key pointer show the other key while the demonstration runs. */
   private other = false;
+  /** Level 15: the bead key is lit while the cards are read into the jar. */
+  beadKey = false;
   private demoToken = 0;
   /** Every row of the round in order (level 12: four for each picture, top row first). */
   readonly rows: BitRow[];
   /** Level 12: rows of the picture in hand that are finished and stay on the board. */
   kept = 0;
   /** What the four cards say, left to right. */
-  bits: boolean[] = Array(BIT_COUNT).fill(false);
-  /** How many squares of her strip the arrow has shown; `BIT_COUNT` once the strip says what the cards say. */
+  bits: boolean[];
+  /** How many squares of her strip the arrow has shown; `n` once the strip says what the cards say. */
   shown = 0;
   index = -1;
   misses = 0;
@@ -107,25 +116,58 @@ export class BitsRound implements Game {
   /** Failed checks on this row. */
   private fails = 0;
   private wobble: { card: number; t: number } | null = null;
-  private readonly pulse: number[] = Array(BIT_COUNT).fill(0);
+  private readonly pulse: number[];
   private clock = 0;
   /** Bumped by every flip and check, so a spoken hint does not follow a line she has already moved past. */
   private said = 0;
   private lastCreation: PixelPictureCreation | null = null;
 
+  /** Cards in a row: three on level 15, four otherwise. */
+  readonly n: number;
+  /** Level 15: whether a right row is then read with the bead key. */
+  readonly weights: boolean;
+  /** Level 15: the beads in the jar now (the game counts them; she is never asked). */
+  jarBeads = 0;
+  /** Level 15: the end run's table lines shown so far, or null before it starts. */
+  tableShown: number | null = null;
+  /** Level 15: whether `100` or `001` has had its bead run this round (the place line follows the second). */
+  private placeSeen = 0;
+  /** Level 15: each finished row's jar, by row index. */
+  private readonly jarOf: number[] = [];
+  private readonly cups: Container[] = [];
+  private readonly jar = new Graphics();
+  private readonly jarLabel = label('', 40, ink);
+  private readonly table = new Container();
+
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
+    this.n = bitCountFor(ctx.level);
+    this.weights = this.plan.mode === 'bitsWeights';
+    this.bits = Array(this.n).fill(false);
+    this.pulse = Array(this.n).fill(0);
     this.pictures = this.plan.mode === 'bitsPicture' ? makePictures(this.plan, ctx.rng) : [];
     this.keys = this.plan.mode === 'bitsKeys' ? makeKeyRound(ctx.rng) : null;
     this.rows = this.keys
       ? this.keys.rows
-      : this.pictures.length
-        ? this.pictures.flatMap(bitRowsOf)
-        : makeBitRows(ctx.rng, this.plan.pictures);
+      : this.weights
+        ? makeWeightRound(ctx.rng)
+        : this.pictures.length
+          ? this.pictures.flatMap(bitRowsOf)
+          : makeBitRows(ctx.rng, this.plan.pictures);
     this.layout = this.layoutFor(ctx.view);
     for (const g of [this.strips, this.aside, this.glow, this.flash]) g.eventMode = 'none';
     ctx.stage.addChild(this.strips, this.aside);
-    for (let i = 0; i < BIT_COUNT; i++) {
+    if (this.weights) {
+      for (let i = 0; i < this.n; i++) {
+        const cup = cupArt(WEIGHTS[i]);
+        cup.eventMode = 'none';
+        this.cups.push(cup);
+        ctx.stage.addChild(cup);
+      }
+      for (const g of [this.jar, this.jarLabel, this.table]) g.eventMode = 'none';
+      ctx.stage.addChild(this.jar, this.jarLabel, this.table);
+    }
+    for (let i = 0; i < this.n; i++) {
       const card = new Container();
       const face = new Graphics();
       const digit = label('0', 84, ink);
@@ -194,7 +236,7 @@ export class BitsRound implements Game {
 
   /** Whether her strip shows what the cards say now. */
   get decoded() {
-    return !this.run && this.shown === BIT_COUNT;
+    return !this.run && this.shown === this.n;
   }
 
   /** Level 14's lines carry her name, which keeps them on device speech (no rendered clip); older lines ignore it. */
@@ -220,6 +262,7 @@ export class BitsRound implements Game {
     });
     this.arrow.position.set(l.arrow.x, l.arrow.y);
     this.check.position.set(l.check.x, l.check.y);
+    this.cups.forEach((cup, i) => cup.position.set(l.cups![i].x, l.cups![i].y));
     this.buildAside();
     this.draw();
   }
@@ -235,7 +278,7 @@ export class BitsRound implements Game {
         this.pulse[i] = 1;
         sfx.pop(this.bits[i] ? 6 : 1);
         this.draw();
-        if (this.run.i >= BIT_COUNT) {
+        if (this.run.i >= this.n) {
           const judge = this.run.check;
           this.run = null;
           if (judge) this.judge();
@@ -289,7 +332,12 @@ export class BitsRound implements Game {
   private next() {
     this.index++;
     if (this.index >= this.rows.length) return void this.finale();
-    this.bits = Array(BIT_COUNT).fill(false);
+    this.bits = Array(this.n).fill(false);
+    this.jarBeads = 0;
+    for (const cup of this.cups) {
+      const inCup = cup.getChildByLabel('beads');
+      if (inCup) inCup.visible = true;
+    }
     this.shown = 0;
     this.run = null;
     this.fails = 0;
@@ -302,7 +350,13 @@ export class BitsRound implements Game {
     this.busy = false;
     if (this.index === 0)
       void this.ctx.instruct(
-        this.keys ? 'pixel.keys.row' : this.whole ? 'pixel.bits.picture' : 'pixel.bits.row',
+        this.keys
+          ? 'pixel.keys.row'
+          : this.weights
+            ? 'beadcups.row'
+            : this.whole
+              ? 'pixel.bits.picture'
+              : 'pixel.bits.row',
         this.vars,
       );
     else if (this.keys && this.rows[this.index].lit !== this.rows[this.index - 1].lit)
@@ -380,6 +434,7 @@ export class BitsRound implements Game {
     sfx.bell(3 + this.index * 2, 0.25);
     this.ctx.pet.cheer();
     if (this.keys) return void this.otherKey(row);
+    if (this.weights) return void this.beadRun(row);
     await this.shelve(row);
   }
 
@@ -400,13 +455,93 @@ export class BitsRound implements Game {
     this.buildAside();
     this.draw();
     void this.ctx.say('pixel.keys.same', this.vars);
-    await this.ctx.tw.wait(STEP * BIT_COUNT + 1.2);
+    await this.ctx.tw.wait(STEP * this.n + 1.2);
     if (this.demo?.token !== token) return;
     this.demo = null;
     this.busy = true;
     this.other = false;
     this.buildAside();
     await this.shelve(row, false);
+  }
+
+  /**
+   * Level 15: the right row stays, the pointer moves to the bead key and the cards are read left to right: a 1 card
+   * pulses and its cup tips its beads into the jar, a 0 card's cup shakes and nothing falls. The jar shows its numeral and
+   * the pet says the amount; after the second of 100 and 001 it says the place line. Nothing waits on her: a card flip
+   * ends the run at once and moves to the next row.
+   */
+  private async beadRun(row: BitRow) {
+    this.sparkle(row);
+    const token = ++this.demoToken;
+    this.demo = { token };
+    this.busy = false;
+    const live = () => this.demo?.token === token;
+    await this.ctx.tw.wait(0.6);
+    if (!live()) return;
+    this.beadKey = true;
+    this.buildAside();
+    for (let i = 0; i < this.n; i++) {
+      await this.ctx.tw.wait(0.35);
+      if (!live()) return;
+      this.pulse[i] = 1;
+      const cup = this.cups[i];
+      if (row.bits[i]) {
+        sfx.pop(6);
+        await this.ctx.tw.to(cup, { rotation: TIP }, { duration: 0.22 });
+        if (!live()) return;
+        this.jarBeads += WEIGHTS[i];
+        // The beads leave the cup for the jar.
+        const inCup = cup.getChildByLabel('beads');
+        if (inCup) inCup.visible = false;
+        this.drawJar();
+        const j = this.layout.jar!;
+        this.ctx.particles.burst(j.x, j.y - 20, {
+          kind: 'star',
+          colors: [0xffffff, swatch.yellow.light],
+          count: 6,
+          speed: [60, 140],
+          gravity: 0,
+          life: [0.3, 0.5],
+        });
+        sfx.bell(2 + i, 0.18);
+        await this.ctx.tw.to(cup, { rotation: 0 }, { duration: 0.22 });
+      } else {
+        // A zero does something too: its cup gives a little shake and nothing falls.
+        sfx.pop(1);
+        for (const a of [0.12, -0.12, 0.08, 0]) {
+          await this.ctx.tw.to(cup, { rotation: a }, { duration: 0.07 });
+          if (!live()) return;
+        }
+      }
+      if (!live()) return;
+    }
+    const beads = beadsOf(row.bits);
+    // Counted before speaking, so a flip during the jar line still counts this row toward the place line.
+    const place = beads === 4 || beads === 1 ? ++this.placeSeen : 0;
+    await this.ctx.say(`beadcups.jar.${beads}` as LineId);
+    if (!live()) return;
+    {
+      if (place === 2) {
+        await this.ctx.say('beadcups.place');
+        if (!live()) return;
+      }
+    }
+    await this.ctx.tw.wait(0.4);
+    if (!live()) return;
+    this.demo = null;
+    this.busy = true;
+    this.beadKey = false;
+    this.jarOf.push(beads);
+    this.buildAside();
+    await this.shelve(row, false);
+  }
+
+  /** Level 15: the cups stand upright again (a flip can cut a tip short). */
+  private settleCups() {
+    for (const cup of this.cups) {
+      this.ctx.tw.kill(cup);
+      cup.rotation = 0;
+    }
   }
 
   /** Level 14: a card flip during the other-key run ends it at once: the row goes to the shelf and the flip counts on the next row. */
@@ -416,6 +551,9 @@ export class BitsRound implements Game {
     this.demoToken++;
     this.run = null;
     this.other = false;
+    this.beadKey = false;
+    this.settleCups();
+    if (this.weights) this.jarOf.push(beadsOf(row.bits));
     this.finishedRows.push(row);
     this.next();
     if (!this.finished && !this.busy) {
@@ -504,6 +642,7 @@ export class BitsRound implements Game {
     this.finished = true;
     this.buildAside();
     this.draw();
+    if (this.weights) return void this.tableRun();
     sfx.tada();
     await this.ctx.say(
       this.keys ? 'pixel.keys.done' : this.whole ? 'pixel.done' : 'pixel.bits.done',
@@ -511,6 +650,89 @@ export class BitsRound implements Game {
     );
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints, creation: this.lastCreation ?? undefined });
+  }
+
+  /**
+   * Level 15's end run: the strips, cups and jar make way for a table of all eight patterns, 000 to 111 in counting
+   * order, each with its digits and a small jar of beads, one line after another; her three rows are outlined in their
+   * colors. A table to look at, not a test: nothing waits on her.
+   */
+  private async tableRun() {
+    this.tableShown = 0;
+    for (const cup of this.cups) cup.visible = false;
+    this.draw();
+    for (let k = 1; k <= 8; k++) {
+      await this.ctx.tw.wait(k === 1 ? 0.3 : 0.45);
+      this.tableShown = k;
+      sfx.pop(1 + k);
+      this.draw();
+      if (k === 1) await this.ctx.say('beadcups.none');
+    }
+    this.ctx.pet.cheer();
+    sfx.tada();
+    await this.ctx.say('beadcups.table');
+    await this.ctx.tw.wait(0.5);
+    this.ctx.finish({ misses: this.misses, hints: this.hints });
+  }
+
+  /** Level 15: the end run's table, its first `tableShown` lines. */
+  private drawTable() {
+    this.table.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const box = this.layout.table!;
+    const g = new Graphics()
+      .roundRect(box.x - box.w / 2, box.y - box.h / 2, box.w, box.h, 20)
+      .fill(cream)
+      .stroke({ width: 6, color: wood.line });
+    this.table.addChild(g);
+    const mine = new Map(this.rows.map((r) => [r.bits.map(Number).join(''), r.color]));
+    beadTable()
+      .slice(0, this.tableShown ?? 0)
+      .forEach((line, k) => {
+        const at = tableLine(box, k);
+        const s = at.square;
+        const digits = line.bits.map(Number).join('');
+        const color = mine.get(digits);
+        const sw = swatch[colorOf(color ?? 'b')];
+        const left = at.x - at.w / 2 + 10;
+        if (color)
+          g.roundRect(at.x - at.w / 2 + 4, at.y - at.h / 2 + 3, at.w - 8, at.h - 6, 12).stroke({
+            width: 5,
+            color: sw.line,
+          });
+        line.bits.forEach((b, i) => {
+          g.roundRect(left + i * (s + 4), at.y - s / 2, s, s, 6)
+            .fill(b ? sw.fill : EMPTY)
+            .stroke({ width: 2, color: b ? sw.line : LINE });
+        });
+        // Squares, then the digits, then the jar and its numeral, each placed after the one before.
+        const dx = left + 3 * (s + 4) + 24;
+        const d = label(digits, Math.min(26, s * 0.75), ink);
+        d.position.set(dx, at.y);
+        this.table.addChild(d);
+        const jar = new Graphics();
+        const jw = Math.min(46, at.h * 0.85);
+        drawJarShape(jar, 0, 0, jw, jw * 1.1, line.beads, jw / 11);
+        const jx = dx + 28 + jw / 2;
+        jar.position.set(jx, at.y);
+        const n = label(String(line.beads), Math.min(26, s * 0.75), ink);
+        n.position.set(jx + jw / 2 + 12, at.y);
+        this.table.addChild(jar, n);
+      });
+  }
+
+  /** Level 15: the jar beside her strip, with its beads and (once any fell) its numeral. */
+  private drawJar() {
+    const j = this.layout.jar;
+    const g = this.jar.clear();
+    if (!j || this.tableShown !== null) {
+      this.jarLabel.visible = false;
+      return;
+    }
+    drawJarShape(g, j.x, j.y - 18, j.w, j.h - 36, this.jarBeads, 13);
+    this.jarLabel.visible = true;
+    this.jarLabel.text = String(this.jarBeads);
+    this.jarLabel.alpha = this.jarBeads ? 1 : 0.35;
+    this.jarLabel.position.set(j.x, j.y + j.h / 2 - 16);
   }
 
   /** Level 12: square (`col`, `row`) of the preview board, by its center. */
@@ -559,7 +781,7 @@ export class BitsRound implements Game {
     const g = new Graphics();
     const letters = decodeWith(row.bits, this.keyOf(row));
     row.bits.forEach((_, i) => {
-      const x = (i - (BIT_COUNT - 1) / 2) * pitch;
+      const x = (i - (row.bits.length - 1) / 2) * pitch;
       const c = letters[i];
       const sw = c === '.' ? null : swatch[colorOf(c)];
       g.roundRect(x - cell / 2, -cell / 2, cell, cell, cell * 0.13)
@@ -582,6 +804,7 @@ export class BitsRound implements Game {
     const k = panel(key);
     this.aside.addChild(k);
     if (this.keys) this.drawKeys(key);
+    else if (this.weights) this.drawWeightKeys(key);
     else
       [true, false].forEach((one, n) => {
         const y = key.y + (n ? 1 : -1) * Math.min(42, key.h / 4);
@@ -611,8 +834,18 @@ export class BitsRound implements Game {
       const strip = this.miniStrip(row, SHELF_PITCH, SHELF_CELL);
       strip.position.set(slot.x, slot.y);
       const digits = label(row.bits.map((b) => (b ? '1' : '0')).join(''), 28, ink);
-      digits.position.set(shelf.x + 86, slot.y);
+      digits.position.set(shelf.x + (this.weights ? 52 : 86), slot.y);
       this.aside.addChild(strip, digits);
+      // Level 15: the row's jar, as a little bead and its numeral.
+      if (this.weights && this.jarOf[n] !== undefined) {
+        const bead = new Graphics()
+          .circle(shelf.x + 96, slot.y, 7)
+          .fill(BEAD)
+          .stroke({ width: 2, color: BEAD_LINE });
+        const count = label(String(this.jarOf[n]), 28, ink);
+        count.position.set(shelf.x + 114, slot.y);
+        this.aside.addChild(bead, count);
+      }
     });
   }
 
@@ -662,6 +895,67 @@ export class BitsRound implements Game {
         g.roundRect(sx, half.y - s / 2, s, s, 6)
           .fill(sw ? sw.fill : EMPTY)
           .stroke({ width: 2, color: sw ? sw.line : LINE });
+        const digit = label(one ? '1' : '0', s * 0.7, ink);
+        digit.position.set(gx - 50 + cw / 2, half.y);
+        c.addChild(digit);
+      });
+      this.aside.addChild(c);
+    });
+  }
+
+  /**
+   * Level 15: two keys, one above the other: the fill key (1 a square in the row's color, 0 an empty square), lit while
+   * she writes, and the bead key (1 a cup tipping its beads, 0 nothing), lit while the cards are read into the jar.
+   */
+  private drawWeightKeys(box: BitBox) {
+    const halves = keyHalves(box);
+    const s = halves.square;
+    const sw = swatch[colorOf(this.color)];
+    (['A', 'B'] as const).forEach((name) => {
+      const half = halves[name];
+      const on = this.beadKey ? name === 'B' : name === 'A';
+      const g = new Graphics();
+      const c = new Container();
+      c.addChild(g);
+      c.alpha = on ? 1 : 0.55;
+      g.roundRect(half.x - half.w / 2 + 8, half.y - half.h / 2 + 5, half.w - 16, half.h - 10, 14).stroke({
+        width: on ? 6 : 2,
+        color: on ? ink : LINE,
+      });
+      if (on)
+        g.moveTo(half.x - half.w / 2 + 18, half.y - 14)
+          .lineTo(half.x - half.w / 2 + 38, half.y)
+          .lineTo(half.x - half.w / 2 + 18, half.y + 14)
+          .closePath()
+          .fill(ink);
+      [true, false].forEach((one, n) => {
+        const gx = half.x - 36 + n * 106;
+        const cw = s * 0.8;
+        g.roundRect(gx - 50, half.y - s / 2, cw, s, 6)
+          .fill(one ? 0xffffff : EMPTY)
+          .stroke({ width: 2, color: 0xb9bcc8 });
+        g.moveTo(gx - 50 + cw + 4, half.y)
+          .lineTo(gx - 50 + cw + 20, half.y)
+          .moveTo(gx - 50 + cw + 13, half.y - 7)
+          .lineTo(gx - 50 + cw + 20, half.y)
+          .lineTo(gx - 50 + cw + 13, half.y + 7)
+          .stroke({ width: 4, color: ink, cap: 'round', join: 'round' });
+        const sx = gx - 50 + cw + 24;
+        if (name === 'A')
+          g.roundRect(sx, half.y - s / 2, s, s, 6)
+            .fill(one ? sw.fill : EMPTY)
+            .stroke({ width: 2, color: one ? sw.line : LINE });
+        else if (one)
+          // Beads pouring: three beads in a little heap.
+          for (const [dx, dy] of [
+            [0.3, 0.7],
+            [0.7, 0.7],
+            [0.5, 0.35],
+          ])
+            g.circle(sx + dx * s, half.y - s / 2 + dy * s, s * 0.2)
+              .fill(BEAD)
+              .stroke({ width: 2, color: BEAD_LINE });
+        else g.circle(sx + s / 2, half.y, s * 0.36).stroke({ width: 3, color: LINE });
         const digit = label(one ? '1' : '0', s * 0.7, ink);
         digit.position.set(gx - 50 + cw / 2, half.y);
         c.addChild(digit);
@@ -748,14 +1042,16 @@ export class BitsRound implements Game {
   private draw() {
     const g = this.strips.clear();
     if (this.whole) this.drawBoard(g);
+    else if (this.tableShown !== null) this.drawTable();
     else this.drawStrips(g);
+    if (this.weights) this.drawJar();
     this.drawCards();
   }
 
   /** Level 11: the row to make and her own row. */
   private drawStrips(g: Graphics) {
     const l = this.layout;
-    const half = (BIT_COUNT * l.pitch - (l.pitch - l.cell)) / 2 + 12;
+    const half = (this.n * l.pitch - (l.pitch - l.cell)) / 2 + 12;
     const want = decodeWith(this.target, this.keyOf(this.row));
     const mine = decodeWith(this.bits, this.stripKey);
     const look = (c: string) => (c === '.' ? null : swatch[colorOf(c)]);
@@ -763,7 +1059,7 @@ export class BitsRound implements Game {
       g.roundRect(strip.x - half, strip.y - l.cell / 2 - 12, half * 2, l.cell + 24, 20)
         .fill(cream)
         .stroke({ width: 6, color: wood.line });
-    for (let i = 0; i < BIT_COUNT; i++) {
+    for (let i = 0; i < this.n; i++) {
       const r = this.squareAt(l.ref, i);
       const ws = this.finished ? null : look(want[i]);
       g.roundRect(r.x - r.w / 2 + 4, r.y - r.h / 2 + 4, r.w - 8, r.h - 8, 12)
@@ -813,3 +1109,86 @@ export class BitsRound implements Game {
 
 const SHELF_CELL = 34;
 const SHELF_PITCH = 40;
+
+/** Level 15's beads: a warm wooden bead with a darker crayon outline. */
+const BEAD = 0xe8a24a;
+const BEAD_LINE = 0x9a5a1c;
+/** How far a cup tips toward the jar. */
+const TIP = 0.75;
+const CUP_PAPER = 0xfdf6e3;
+const CUP_LINE = 0xb08a5a;
+
+/**
+ * Level 15: a paper cup holding `beads` beads (4 as a square of four, 2 side by side, 1 alone) with its numeral on the
+ * cup. Drawn, never touched; it tips about its center.
+ */
+function cupArt(beads: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  // Cup body: a trapezoid, wider at the top, crayon-outlined in a darker shade.
+  g.poly([-36, -18, 36, -18, 27, 38, -27, 38])
+    .fill(CUP_PAPER)
+    .stroke({ width: 4, color: CUP_LINE, join: 'round' });
+  g.roundRect(-39, -24, 78, 10, 5).fill(0xf3e3c3).stroke({ width: 3, color: CUP_LINE });
+  const r = 8;
+  const spots: [number, number][] =
+    beads === 4
+      ? [
+          [-9, -33],
+          [9, -33],
+          [-9, -21],
+          [9, -21],
+        ]
+      : beads === 2
+        ? [
+            [-9, -27],
+            [9, -27],
+          ]
+        : [[0, -27]];
+  const inCup = new Graphics();
+  inCup.label = 'beads';
+  for (const [x, y] of spots) inCup.circle(x, y, r).fill(BEAD).stroke({ width: 2.5, color: BEAD_LINE });
+  // The rim in front of the beads.
+  const rim = new Graphics()
+    .roundRect(-39, -24, 78, 10, 5)
+    .fill(0xf3e3c3)
+    .stroke({ width: 3, color: CUP_LINE });
+  const n = label(String(beads), 34, ink);
+  n.position.set(0, 12);
+  c.addChild(g, inCup, rim, n);
+  return c;
+}
+
+/**
+ * A glass jar centered at (`x`, `y`), `w` by `h`, holding `beads` beads (up to 7) in the fixed arrangement: a square of
+ * four, then two, then one, from the bottom left. Bead radius `r`.
+ */
+function drawJarShape(g: Graphics, x: number, y: number, w: number, h: number, beads: number, r: number) {
+  const left = x - w / 2;
+  const top = y - h / 2;
+  g.roundRect(left + w * 0.18, top, w * 0.64, h * 0.12, 4)
+    .fill(0xdfe8ee)
+    .stroke({ width: 3, color: 0x8aa2b0 });
+  g.roundRect(left, top + h * 0.1, w, h * 0.9, w * 0.18)
+    .fill({ color: 0xeef6fa, alpha: 0.9 })
+    .stroke({ width: 4, color: 0x8aa2b0 });
+  const d = r * 2 + 2;
+  const floor = top + h - r - 6;
+  // 4 as a square of four at the left, 2 stacked in the middle, 1 at the right.
+  const spots: [number, number][] = [];
+  let rest = beads;
+  if (rest >= 4) {
+    spots.push([-d, 0], [-d * 2, 0], [-d, -d], [-d * 2, -d]);
+    rest -= 4;
+  }
+  if (rest >= 2) {
+    spots.push([0, 0], [0, -d]);
+    rest -= 2;
+  }
+  if (rest >= 1) spots.push([d, 0]);
+  const cx = x + d / 2;
+  for (const [dx, dy] of spots)
+    g.circle(cx + dx, floor + dy, r)
+      .fill(BEAD)
+      .stroke({ width: 2, color: BEAD_LINE });
+}

@@ -220,6 +220,7 @@ import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 import { planRound as stackPlan, stackLayout } from './word-stack/logic';
 import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
 import { routeLayout as packRouteLayout } from './pack-unpack/logic';
+import { boardLayout as charadesBoardLayout } from './animal-charades/layout';
 import { safariLayout } from './sample-safari/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
@@ -311,6 +312,15 @@ const MEASURE: Record<string, () => Size[]> = {
         ...l.tiles.map((b): Size => ['letter tile', side(b)]),
       ];
     }),
+  'animal-charades': () => {
+    // Level 4, Family charades: the eighteen board cards, the hand of three, and the round buttons along the bottom.
+    const l = charadesBoardLayout(v);
+    return [
+      ...l.cards.map((): Size => ['board card', l.card]),
+      ...l.hands.map((): Size => ['hand card', l.hand]),
+      ...l.buttons.map((): Size => ['button', l.radius * 2]),
+    ];
+  },
   'pack-unpack': () => {
     // Level 4: the six stop tiles (each tile is the tap target) and Go.
     const l = packRouteLayout(v)!;
@@ -1018,6 +1028,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
+  'animal-charades': { px: 54, what: 'board card' },
   'orbit-garden': { px: 44.7, what: 'slider handle' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },

@@ -101,7 +101,7 @@ Not run in this definition: everything but `node scripts/check-links.mjs` and `g
 ## Later rungs (not defined here)
 
 - **Two keys:** **built 2026-12-07** as level 14, defined in [its own definition](pixel-pictures-two-keys.md): the same four cards read through two shown keys, filled/empty and two colours, so the same digits make different rows.
-- **Weights 4, 2, 1:** **defined 2026-12-09** as level 15, [Bead cups](pixel-pictures-weights.md): three cards with cups of 4, 2 and 1 beads; she only ever writes rows of squares, and the same cards are then read as a jar of beads, so the study's caution (representation, not a sum puzzle) is kept by never asking for a number.
+- **Weights 4, 2, 1:** **built 2026-12-09** as level 15, [Bead cups](pixel-pictures-weights.md): three cards with cups of 4, 2 and 1 beads; she only ever writes rows of squares, and the same cards are then read as a jar of beads, so the study's caution (representation, not a sum puzzle) is kept by never asking for a number.
 
 ## Open decisions
 

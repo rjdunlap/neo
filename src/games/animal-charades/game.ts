@@ -23,11 +23,13 @@ import {
   swapIcon,
   tickIcon,
 } from './art';
+import { BoardRound } from './board';
 import { charadesLayout } from './layout';
 import {
   ACTION_PHRASE,
   DOES,
   DOING,
+  FAMILY_LEVEL,
   MOTION_OF,
   PHRASE,
   actedCard,
@@ -639,5 +641,6 @@ class Round implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new Round(ctx);
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); level 4's board is `board.ts`. */
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level >= FAMILY_LEVEL ? new BoardRound(ctx) : new Round(ctx);
