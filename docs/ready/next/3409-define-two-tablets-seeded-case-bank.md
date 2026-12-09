@@ -1,1 +1,0 @@
-**Define `two-tablets` seeded case bank** (docs only; from [Two Tablets level 4](../../definitions/two-tablets-4.md)'s *More cases*): cases drawn from a pool of proven cases, as Observatory Files level 6 does, each case with its own proof that one reading order decides it. Tier: links and `git diff --check`.
