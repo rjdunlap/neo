@@ -11,6 +11,11 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'With the pet: watch how its shape moves, then what it does (eats, sleeps or plays). Tap the card showing both. The arrow replays it.',
       from: 2,
+      to: 2,
+    },
+    {
+      text: 'With the pet: watch how its shape moves, then what it does. Four cards: three animals do the same thing, so watch how it moves to find the one doing both. The arrow replays it.',
+      from: 3,
     },
     'With a friend: press the eye to peek, then your friend acts it out. Tap a card, then press the tick.',
     'Press Swap to act for the pet. Press the tick for yes or the arrow for not yet.',

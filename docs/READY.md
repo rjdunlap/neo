@@ -108,6 +108,8 @@ Refilled 2026-12-08 after Define `silly-scene` level 4 *Fix it*: queued its buil
 
 Refilled 2026-12-09 (early) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps) and the open pull requests: Define `toy-drawer` level 7 a second L, `two-tablets` seeded case bank, `workshop-detective` scoped claim, `size-parade` mixed line from both dinosaur packs and `time-zoom` free third zoom (`3399`–`3439`). Outcrop Detective's faults and erosion stay out (they wait on the study's model reviewer), and so does Substance Mystery (its Lantern Lake placement is an open decision).
 
+Refilled 2026-12-09 after `animal-charades` level 3 *Four cards* left three unclaimed lines: Define `animal-charades` grown-up family mode and Define `picture-bytes` weights 4, 2, 1 (`3539`–`3549`), from the definitions' later levels, checked against `LEVELS` on `origin/main` and the open pull requests.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

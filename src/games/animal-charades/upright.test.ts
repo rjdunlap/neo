@@ -4,15 +4,15 @@ import { square, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
 import { charadesLayout } from './layout';
 
 /**
- * Animal Charades upright (docs/definitions/phone-portrait.md): the two seat buttons, the three cards and the three button
+ * Animal Charades upright (docs/definitions/phone-portrait.md): the two seat buttons, the three or four cards and the three button
  * slots along the bottom are at least 100 units, apart, inside the view and clear of Home, help and the guide, and the cards
  * sit under the stage, on the phone views and a short one.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 
 describe.each(Object.entries(views))('Animal Charades upright on %s', (_, v) => {
-  it('lays the seats, the cards and the buttons apart and clear of the corners', () => {
-    const l = charadesLayout(v);
+  it.each([3, 4])('lays the seats, %i cards and the buttons apart and clear of the corners', (n) => {
+    const l = charadesLayout(v, n);
     expect(l.upright).toBe(true);
     expect(
       uprightProblems(

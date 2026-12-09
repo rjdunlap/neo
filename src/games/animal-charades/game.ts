@@ -31,6 +31,7 @@ import {
   MOTION_OF,
   PHRASE,
   actedCard,
+  botCard,
   dealRound,
   guess,
   hintAction,
@@ -98,11 +99,11 @@ class Round implements Game {
   private layout: ReturnType<typeof charadesLayout>;
 
   constructor(private readonly ctx: GameContext) {
-    this.level = ctx.level >= 2 ? 2 : 1;
+    this.level = Math.min(3, Math.max(1, Math.trunc(ctx.level)));
     this.deal = dealRound(ctx.rng, this.level);
     this.seed = ctx.rng.int(0, 999);
     this.state = startState(this.deal);
-    this.layout = charadesLayout(ctx.view);
+    this.layout = charadesLayout(ctx.view, this.deal.animals.length);
     const bg = new Graphics();
     bg.eventMode = 'none';
     this.root.addChild(bg);
@@ -205,16 +206,16 @@ class Round implements Game {
   private animalName(i: number) {
     return this.deal.animals[i];
   }
-  /** Level 2: what card `i`'s animal is doing (undefined at level 1). */
+  /** Levels 2–3: what card `i`'s animal is doing (undefined at level 1). */
   private actionOf(i: number) {
     return this.deal.actions?.[i];
   }
-  /** The pet's performance of the target: its motion, then at level 2 its action. */
+  /** The pet's performance of the target: its motion, then at levels 2–3 its action. */
   private performTarget(node: Container = this.actor) {
     const t = this.deal.target;
     return this.perform(MOTION_OF[this.animalName(t)], node, this.actionOf(t));
   }
-  /** The slots for a card's lines: `{a}`, `{does}` and at level 2 `{doing}`. */
+  /** The slots for a card's lines: `{a}`, `{does}` and at levels 2–3 `{doing}`. */
   private slots(i: number) {
     const a = this.animalName(i);
     const act = this.actionOf(i);
@@ -256,7 +257,7 @@ class Round implements Game {
   }
 
   /**
-   * Plays one motion on `node` with its phrase, then at level 2 the action with its phrase, resolving when it ends. On the
+   * Plays one motion on `node` with its phrase, then at levels 2–3 the action with its phrase, resolving when it ends. On the
    * stage the action also shows its prop (leaf or ball) and closes the shape's eyes; a card already shows its action.
    */
   private perform(motion: MotionId, node: Container, action?: ActionId): Promise<void> {
@@ -488,7 +489,7 @@ class Round implements Game {
 
   private async petAsk() {
     this.busy = true;
-    const i = petOrder(this.seed)[this.petIndex];
+    const i = petOrder(this.seed, this.deal.animals.length)[this.petIndex];
     this.guessArt.removeChildren().forEach((c) => c.destroy());
     this.guessArt.addChild(cardArt(this.animalName(i), 220, this.actionOf(i)));
     this.stage.visible = true;
@@ -508,7 +509,7 @@ class Round implements Game {
   private async notYet() {
     if (this.busy || this.screen !== 'petguess') return;
     this.petIndex++;
-    if (this.petIndex < 3) {
+    if (this.petIndex < this.deal.animals.length) {
       await this.petAsk();
       return;
     }
@@ -603,7 +604,7 @@ class Round implements Game {
   }
 
   resize(v: View) {
-    this.layout = charadesLayout(v);
+    this.layout = charadesLayout(v, this.deal.animals.length);
     const bg = this.root.getChildAt(0) as Graphics;
     bg.clear().rect(0, 0, v.w, v.h).fill(swatch.green.light);
     this.refresh();
@@ -624,11 +625,7 @@ class Round implements Game {
         return { tap: { on: this.seatButtons[0] } };
       case 'guess': {
         if (this.two) return null;
-        // At level 2 the first wrong tap is the same animal doing something else, so the demo shows the action clue.
-        const untried = [0, 1, 2].filter((i) => i !== this.deal.target && !this.state.tried.includes(i));
-        const wrong = untried.find((i) => wrongKind(this.deal, i) !== 'who') ?? untried[0];
-        const i = this.state.tried.length === 0 && wrong !== undefined ? wrong : this.deal.target;
-        return { tap: { on: this.cards[i].root } };
+        return { tap: { on: this.cards[botCard(this.deal, this.state.tried)].root } };
       }
       case 'reveal':
         return { tap: { on: this.finishBtn } };

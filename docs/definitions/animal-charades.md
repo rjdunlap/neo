@@ -36,7 +36,7 @@ All integers and fixed tables; nothing is random except which round is dealt.
 | --- | --- | --- |
 | 1 | *Who is moving?: watch how it moves and name the animal* | Three animals, one motion; the pet or a second person acts, she points; then, once, she acts for the pet |
 
-`preschool` and `prek` (about 3–5, with a grown-up as the second person): `bands: ['preschool', 'prek']`, level 1 only, both bands starting at 1. Later levels are separate definitions and none is built or reserved beyond the next free stable IDs: an animal with an action (the study's later "animal plus action"; level 2, [defined 2026-12-08](animal-charades-action.md)), a four-animal round (level 3, *Four cards*, [defined 2026-12-09](animal-charades-four.md)), and a grown-up family mode where a person acts from several cards. The toddler and lap bands are **not** included.
+`preschool` and `prek` (about 3–5, with a grown-up as the second person): `bands: ['preschool', 'prek']`, level 1 only, both bands starting at 1. Later levels are separate definitions and none is built or reserved beyond the next free stable IDs: an animal with an action (the study's later "animal plus action"; level 2, [defined 2026-12-08](animal-charades-action.md)), a four-animal round (level 3, *Four cards*, [defined and built 2026-12-09](animal-charades-four.md)), and a grown-up family mode where a person acts from several cards. The toddler and lap bands are **not** included.
 
 ### First round
 
