@@ -4,12 +4,19 @@ import type { GameHowTo } from '../types';
 export const HOW_TO: GameHowTo = {
   goal: 'Turn over cards to find matching pairs.',
   steps: [
-    'Tap a card to flip it and hear its name, then tap a second card.',
+    { from: 1, to: 14, text: 'Tap a card to flip it and hear its name, then tap a second card.' },
+    { from: 15, to: 15, text: 'Tap a picture to hear its name, then tap the one just like it.' },
     'Tap your first open card again to hear its name without choosing another card.',
-    'Matching cards stay up; others flip back so you can remember them.',
+    { from: 1, to: 14, text: 'Matching cards stay up; others flip back so you can remember them.' },
+    { from: 15, to: 15, text: 'Pairs stay together; a picture that does not match just goes back down.' },
     {
       from: 1,
       to: 5,
+      text: 'Find identical pictures: shapes, island friends, fruit and other familiar things, or vehicles.',
+    },
+    {
+      from: 15,
+      to: 15,
       text: 'Find identical pictures: shapes, island friends, fruit and other familiar things, or vehicles.',
     },
     { from: 6, to: 7, text: 'A number matches the card with that many dots.' },
@@ -35,6 +42,7 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     { from: 1, to: 1, text: 'Find both picture pairs to finish.' },
+    { from: 15, to: 15, text: 'Find both picture friends to finish.' },
     { from: 2, to: 11, text: 'The round ends when every pair is found.' },
     { from: 12, to: 12, text: 'Find all three analog and digital clock pairs to finish.' },
     { from: 13, to: 13, text: 'Find all three groups-and-number pairs to finish.' },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, log, scene, screenshot, launch, finished }) {
   async function memory() {
     const levels =
-      process.env.MEMORY_LEVELS?.split(',').map(Number) ?? Array.from({ length: 14 }, (_, i) => i + 1);
+      process.env.MEMORY_LEVELS?.split(',').map(Number) ?? Array.from({ length: 15 }, (_, i) => i + 1);
     // The toddler window: the hidden four-card round (level 1), played from the toddler band, on a narrow upright phone.
     if (levels.includes(1)) {
       const original = page.viewportSize();
@@ -38,7 +38,63 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       await page.setViewportSize(original);
       log('Memory Match toddler round: four cards, upright fit and reward passed');
     }
-    for (const level of levels) {
+    // Level 15, Picture friends: the toddler entry, every card face up; two misses glow the friend, nothing flips.
+    if (levels.includes(15)) {
+      const original = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('memory-match', 15, 'Mia', 'toddler');
+      await page.waitForTimeout(250);
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        if (g.ctx.level !== 15 || g.cards.length !== 4) throw new Error('Level 15 is not four cards');
+        if (g.views.some((v) => !v.front.visible || v.back.visible))
+          throw new Error('Level 15 card dealt face down');
+        if (g.seen.size !== 4) throw new Error('Level 15 cards not all seen');
+        const lines = [];
+        const say = g.ctx.say.bind(g.ctx);
+        g.ctx.say = (id, vars) => {
+          lines.push(id);
+          return say(id, vars);
+        };
+        const partner = g.cards.findIndex((c, i) => i !== 0 && c.pair === g.cards[0].pair);
+        const wrong = g.cards.findIndex((c) => c.pair !== g.cards[0].pair);
+        for (let miss = 1; miss <= 2; miss++) {
+          kit.tapOn(g.views[0].node);
+          await kit.sleep(200);
+          if (g.first !== 0 || !(g.views[0].node.scale.x > g.views[1].node.scale.x))
+            throw new Error('First card not lifted');
+          kit.tapOn(g.views[wrong].node);
+          if (!(await kit.until(() => !g.locked))) throw new Error('Level 15 miss stayed locked');
+          if (g.misses !== miss) throw new Error(`Level 15 miss ${miss} counted ${g.misses}`);
+          if (g.views.some((v) => !v.front.visible)) throw new Error('Level 15 miss flipped a card');
+          if (g.first !== null) throw new Error('Level 15 miss kept the selection');
+          await kit.sleep(250);
+        }
+        if (g.hints !== 1 || g.hintAt !== partner) throw new Error('Two misses did not glow the friend');
+        if (!lines.includes('memfriend.wrong') || !lines.includes('memfriend.hint'))
+          throw new Error(`Level 15 lines: ${lines.join(', ')}`);
+        g.ctx.say = say;
+      });
+      await screenshot('memory-picture-friends-hint');
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        for (let pair = 0; pair < 2; pair++) {
+          const ids = g.cards.map((c, i) => (c.pair === pair ? i : -1)).filter((i) => i >= 0);
+          kit.tapOn(g.views[ids[0]].node);
+          await kit.sleep(250);
+          kit.tapOn(g.views[ids[1]].node);
+          if (!(await kit.until(() => !g.locked))) throw new Error('Level 15 pair stayed locked');
+          await kit.sleep(250);
+        }
+        if (g.hintAt !== null) throw new Error('A match did not clear the glow');
+      });
+      await finished('memory-match');
+      await page.setViewportSize(original);
+      log(
+        'Memory Match level 15 Picture friends: face up, two misses glow the friend, both pairs, sticker passed',
+      );
+    }
+    for (const level of levels.filter((l) => l !== 15)) {
       const original = page.viewportSize();
       if (level === 10) await page.setViewportSize({ width: 390, height: 844 });
       await launch('memory-match', level);

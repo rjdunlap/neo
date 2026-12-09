@@ -136,7 +136,7 @@ The face-up variants below require a separate mode definition. This opening reus
 
 | Sketch | First round and decision | Mistakes/help | Future rule proof and cost |
 | --- | --- | --- | --- |
-| Picture friends, toddler (**defined 2026-12-03 as [level 15](../definitions/memory-match-picture-friends.md)**, toddler entry) | Two face-up pairs; tap one picture then its identical friend | A visible nonmatch names both and permits retry; two misses glow its friend; both pairs end the round | Exactly one partner, no hiding or timed flips; same card views and bot, plus a visible-mode flag |
+| Picture friends, toddler (**built as [level 15](../definitions/memory-match-picture-friends.md)**, toddler entry) | Two face-up pairs; tap one picture then its identical friend | A visible nonmatch names both and permits retry; two misses glow its friend; both pairs end the round | Exactly one partner, no hiding or timed flips; same card views and bot, plus a visible-mode flag |
 | Find its friend, toddler | One model already up, two candidate cards up; tap its match; two model requests | A nonmatch gets a gentle explanation and two-miss glow | Distinct candidates and unique answer; request flow differs from the hidden board |
 | Peek and pat, lap co-play | One large back; any tap reveals a friend, names it, and invites another tap; three reveals finish | No wrong action, misses or hints | Every accepted tap progresses; seeded friend variety; no pending callback after leaving; this is cause and effect rather than memory |
 

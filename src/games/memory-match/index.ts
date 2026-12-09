@@ -4,7 +4,7 @@ import { shapePath } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
 import { tile } from '../shared';
 import type { GameModule } from '../types';
-import { LEVELS, planFor } from './logic';
+import { FACE_UP_LEVEL, LEVELS, planFor } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
 import { placePicture } from '../../art/place-objects';
@@ -32,6 +32,7 @@ export const memoryMatch: GameModule = {
   bands: ['toddler', 'preschool', 'prek', 'school'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
+  entryLevels: [FACE_UP_LEVEL],
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,
   offScreen: 'Hide two pairs of familiar objects under cups and take turns finding their partners.',
