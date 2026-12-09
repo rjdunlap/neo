@@ -4,7 +4,8 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
   /**
    * Animal Charades levels 1, 2 and 3, in portrait, with the pet: the pet acts a motion; she taps a wrong card (one miss, the
    * card dims), then the right card, which slides forward; Swap: she acts for the pet, the pet guesses, Not yet then Yes!;
-   * finish with one miss and no hints. `CHARADES_LEVELS=3` plays only the levels listed.
+   * finish with one miss and no hints. Level 4 (Family charades) plays the family seat and then the solo seat's Swap.
+   * `CHARADES_LEVELS=3` plays only the levels listed (level 4 only when listed).
    */
   async function animalCharadesPlay() {
     const waitScreen = (name) =>
@@ -16,10 +17,11 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
-    const levels = (process.env.CHARADES_LEVELS ?? '1,2,3').split(',').map(Number);
+    const levels = (process.env.CHARADES_LEVELS ?? '1,2,3,4').split(',').map(Number);
     if (levels.includes(1)) await level1();
     if (levels.includes(2)) await level2();
     if (levels.includes(3)) await level3();
+    if (levels.includes(4)) await level4();
 
     async function level1() {
       await launch('animal-charades', 1);
@@ -157,6 +159,105 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
       );
       await page.setViewportSize({ width: 1024, height: 768 });
       log('Animal Charades 3: same-action wrong card, right card, Swap, Not yet, Yes!, finish passed');
+    }
+    // Level 4, Family charades: Two of us, Peek, a hand card, Peek closes; a same-animal card and a card matching neither
+    // (two misses, the animal's column glows), the right card, Finish. Then alone: the right card at once, Swap, a hand
+    // card, Ready, Not yet, Yes!, Finish.
+    async function level4() {
+      await launch('animal-charades', 4);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(800);
+      await tap('g.seatButtons[1]');
+      await waitScreen('guess');
+      const before = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          target: g.deal.target,
+          size: g.layout.card,
+          visible: g.cards.filter((c) => c.root.visible).length,
+        };
+      });
+      assert.equal(before.target, -1, 'no target before the actor picks');
+      assert.equal(before.visible, 18, 'the board shows all eighteen cards');
+      assert.ok(before.size >= 100, `board cards are at least 100 units (${before.size})`);
+      await tap('g.peekBtn');
+      await page.waitForFunction(() => neo.scene.game.handRoot.visible);
+      await tap('g.handNodes[0].root');
+      await page.waitForFunction(() => neo.scene.game.handPick === 0);
+      // Peek's button ignores a second press too soon after the first.
+      await page.waitForTimeout(400);
+      await tap('g.peekBtn');
+      await page.waitForFunction(() => neo.scene.game.deal.target >= 0 && !neo.scene.game.handRoot.visible);
+      const t = await page.evaluate(() => neo.scene.game.deal.target);
+      assert.equal(t, await page.evaluate(() => neo.scene.game.hand[0]), 'the hand card becomes the target');
+      await screenshot('animal-charades-4-board-portrait');
+      const col = t % 6;
+      const sameAnimal = col + 6 * ((Math.floor(t / 6) + 1) % 3);
+      const neither = ((col + 1) % 6) + 6 * ((Math.floor(t / 6) + 1) % 3);
+      for (const [i, n] of [
+        [sameAnimal, 1],
+        [neither, 2],
+      ]) {
+        await tap(`g.cards[${i}].root`);
+        await tap('g.thisBtn');
+        await page.waitForFunction((m) => neo.scene.game.state.misses === m && !neo.scene.game.busy, n, {
+          timeout: 25000,
+        });
+      }
+      const glows = await page.evaluate(() =>
+        neo.scene.game.cards.flatMap((c, i) => (c.glow.visible ? [i] : [])),
+      );
+      assert.ok(
+        glows.includes(t) && glows.every((i) => i % 6 === col),
+        `the target's column glows (${glows})`,
+      );
+      await tap(`g.cards[${t}].root`);
+      await tap('g.thisBtn');
+      await waitScreen('reveal');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.swapBtn.visible),
+        false,
+        'no Swap in the family seat',
+      );
+      await tap('g.finishBtn');
+      await finished('animal-charades');
+      const family = await page.evaluate(() => {
+        const r = kit.store.stats('animal-charades').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      });
+      assert.deepEqual(
+        family,
+        [4, 2, 1],
+        'family: two wrong cards are two misses and the column glow one hint',
+      );
+
+      await launch('animal-charades', 4);
+      await page.waitForTimeout(800);
+      await tap('g.seatButtons[0]');
+      await waitScreen('guess');
+      await tap('g.cards[g.deal.target].root');
+      await waitScreen('reveal');
+      await tap('g.swapBtn');
+      await waitScreen('show');
+      await tap('g.handNodes[1].root');
+      await page.waitForFunction(() => neo.scene.game.readyBtn.visible);
+      await tap('g.readyBtn');
+      await waitScreen('petguess');
+      await tap('g.notYetBtn');
+      await waitScreen('petguess');
+      await tap('g.yesBtn');
+      await waitScreen('reveal');
+      await tap('g.finishBtn');
+      await finished('animal-charades');
+      const solo = await page.evaluate(() => {
+        const r = kit.store.stats('animal-charades').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      });
+      assert.deepEqual(solo, [4, 0, 0], 'alone: the right card at once, and the Swap turn never counts');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Animal Charades 4: family seat (Peek, hand, two misses, column glow, reveal) and solo Swap passed',
+      );
     }
   }
   return { animalCharadesPlay };

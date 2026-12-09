@@ -13,7 +13,7 @@ export const game: GameModule = {
   region: 'barnyard',
   challenge: 'noticing',
   skills: ['animal words', 'movement words', 'watching'],
-  bands: ['preschool', 'prek'],
+  bands: ['preschool', 'prek', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel,
