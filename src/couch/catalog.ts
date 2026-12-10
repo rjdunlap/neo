@@ -197,6 +197,38 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
     demoLevel: 19,
     level: (stop) => [19, 19, 20, 20, 21, 22][stop] ?? 22,
   },
+  crossword: {
+    goal: 'couch.how.crossword',
+    tagline: 'Share one little crossword: one reads a clue, the other spells it on the letter wheel.',
+    controls: [
+      {
+        parts: STICK,
+        text: 'Move around the grid. In the wheel, left and right turn one letter; up and down jump to a vowel.',
+        keys: 'Arrow keys',
+      },
+      {
+        parts: ['bottom'],
+        text: 'Open the letter wheel on a square. In the wheel, write the letter and move along the word.',
+        keys: 'Enter, or type the letter',
+      },
+      {
+        parts: ['top'],
+        text: 'Switch between Across and Down. In the wheel, close it.',
+        keys: 'Arrows choose the direction',
+      },
+      { parts: ['left'], text: 'Clear a square and step back.', keys: 'Backspace' },
+      { parts: ['start'], text: 'Pause menu: reveal a letter.', keys: 'Esc' },
+    ],
+    hint: 'Reveal a letter',
+    // A team stop: both share the grid and the result.
+    play: 'together',
+    faceoff: 'team',
+    band: 'grownup',
+    // Trips play the 5 by 5 minis: level 5's longer criss-cross is too long through a wheel for one stop of six.
+    demoLevel: 6,
+    level: () => 6,
+    lines: { 'cw.five': 'cw.five.couch', 'cw.six': 'cw.six.couch' },
+  },
   'light-lab': {
     goal: 'couch.how.light-lab',
     tagline: 'Turn the mirrors to carry the sunbeam to every flower.',

@@ -16,6 +16,10 @@ export const VOICE = {
   'cw.six': [
     'A little crossword: every letter is in two words. Tap a square and type the answer to its clue.',
   ],
+  'cw.five.couch': ['Move to a square and write the answer to its clue.'],
+  'cw.six.couch': [
+    'A little crossword: every letter is in two words. Move to a square and write the answer to its clue.',
+  ],
   'cw.clue': ['{clue}'],
   'cw.seven': ['Tap a square to hear its clue, then fill in the word.'],
   'cw.wrong.7': ['That spells {spelled}. Listen again: {clue}'],

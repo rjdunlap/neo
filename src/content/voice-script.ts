@@ -307,6 +307,7 @@ export const SHARED = {
   'couch.how.ferry-jam': ['Slide the boats aside so the red ferry reaches the dock. Move between boats with the stick, press the bottom button to pick one up, slide it along its lane, and press again to set it down.'],
   'couch.how.pond-typing': ['A bubble waits on the pond. Press the key it shows, and it pops.'],
   'couch.how.word-search': ['Find the hidden words. Move to a word\'s first letter and press the bottom button, move to its last letter, and press again.'],
+  'couch.how.crossword': ['Move to a square and press the bottom button to open the letter wheel. Turn it to a letter and press again to write it. On a keyboard, just type. The grid checks itself when every square is full.'],
   'couch.how.pond-conga': ['Steer the ducklings to each bit of duck food in turn with the stick: peas, sweetcorn or oats. If they bump something, the whole line turns about. Gobble every bite in the fewest steps!'],
   'couch.how.island-bridges': ['Give each island as many planks as its number, with no crossing. Press the bottom button on an island, then push toward a neighbor.'],
   'couch.how.sink-float': ['Will it float, or will it sink? Choose with left and right, press the bottom button, and watch the water to find out!'],
