@@ -19,7 +19,7 @@
 
 **Starts as:** Four lettered jars of red and yellow (or red and white) paint and a sample recipe: pour whole jars into the vat until its totals keep the sample's proportions at a bigger size, then tap Check.
 
-**Grows into:** Six jars of three paints and a vat that holds only so many drops (level 2), where a matching pair can still overflow and another set has to fit. Further rungs would come from the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order).
+**Grows into:** Six jars of three paints and a vat that holds only so many drops (level 2), where a matching pair can still overflow and another set has to fit. Level 3, *Fill the order*, is [defined](../definitions/mixing-room-3.md) (not built): the vat takes an order for exactly 12 drops, so the sample has to be made three times as big. Further rungs would come from the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order).
 
 ## Design notes
 
