@@ -186,7 +186,7 @@ describe('Common Ground level 6, Will it all fit?', () => {
   });
 
   it('sits at the top of school after level 5 and of grown-up', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 6, order: [1, 2, 3, 5, 6] });
+    expect(LEVELS.school).toEqual({ min: 1, max: 7, order: [1, 2, 7, 3, 5, 6] });
     expect(LEVELS.grownup).toEqual({ min: 3, max: 6 });
     expect(stepLevel(5, 1, LEVELS.school!)).toBe(6);
     expect(stepLevel(6, -1, LEVELS.school!)).toBe(5);

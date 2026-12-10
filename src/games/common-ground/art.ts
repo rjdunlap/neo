@@ -263,7 +263,43 @@ export function changedRequestArt(previewed: Side, w: number, h: number, tint: n
   return root;
 }
 
-/** A dashed rounded outline `size` units square, centred on (0, 0): the ghost of the basket's old place. Drawing only. */
+/**
+ * Level 7's changed cushion bubble, `w` × `h` centred on (0, 0): the cushion, the old fixture crossed out in a soft colour,
+ * then an arrow to the new fixture.
+ */
+export function changedFixtureArt(from: Fixture, to: Fixture, w: number, h: number, tint: number): Container {
+  const root = new Container();
+  root.addChild(
+    new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, 30)
+      .fill(cream)
+      .stroke({ width: 5, color: swatch.teal.line }),
+  );
+  const s = h * 0.5;
+  const fixture = (f: Fixture, k: number) =>
+    fixtureArt(f, f === 'window' ? s * 1.1 * k : s * 0.8 * k, f === 'window' ? s * 0.8 * k : s * 1.1 * k);
+  const cushion = cushionArt(s, tint);
+  cushion.x = -w * 0.32;
+  const old = fixture(from, 0.75);
+  old.alpha = 0.45;
+  old.x = -w * 0.1;
+  const r = s * 0.32;
+  const cross = new Graphics()
+    .moveTo(-r, -r)
+    .lineTo(r, r)
+    .moveTo(r, -r)
+    .lineTo(-r, r)
+    .stroke({ width: 8, color: swatch.red.line, cap: 'round' });
+  cross.x = old.x;
+  const a = arrow(w * 0.14);
+  a.x = w * 0.12;
+  const now = fixture(to, 1);
+  now.x = w * 0.33;
+  root.addChild(cushion, old, cross, a, now);
+  return root;
+}
+
+/** A dashed rounded outline `size` units square, centred on (0, 0): the ghost of the moved piece's old place. Drawing only. */
 export function ghostArt(size: number): Graphics {
   const g = new Graphics();
   const h = size / 2,
