@@ -1,0 +1,5 @@
+# 2026-12-10 — Mystery Grid level 10, Before and after (PR #3090)
+
+**Changed:** Logic Grid (Mystery Grid) level 10 (school, the top of `{3,10}`): one 4 × 4 block of four friends by four times of day in order, *not* and plain order clues said as "before" or "after" (at least two order clues), a before/after arc card (earlier friend left, the named-first friend ringed), `lgten.*` lines on device speech; level 6's layout kept at y150 (on 390 × 844 the "?" ends at x≈51 css px and the grid's corner card starts at x≈62, so Home and "?" are clear).
+**Ran:** `npm run typecheck` (clean); `npx vitest run src/games/logic-grid` (passes, the new level 10 block over 30 seeds); `BROWSER_SUITE=logicgrid LOGICGRID_FROM=10 LOGICGRID_PHONE=1` (passed: one order-clue miss, one Help, fits 390×844 and 1024×768 with 100 units clear of the pet, through to the sticker); `BROWSER_SUITE=fingerdemo FINGER_ONLY=logic-grid FINGER_LEVELS=10 FINGER_BAND=school` (passed, 30.9 s); phone screenshot `docs/screenshots/logic-grid-10/level-10-start-phone.png`.
+**Not run:** a real phone, device speech, a child reading the arc.

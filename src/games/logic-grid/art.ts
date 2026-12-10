@@ -4,7 +4,7 @@ import { ink, swatch } from '../../art/palette';
 import { blanketArt, bushArt, treeArt } from '../../art/picnic';
 import { prop } from '../../art/props';
 import { drawFarBarn } from '../../art/scenery';
-import { HATS, isTime, TIMES, type Item, type Place, type Thing } from './logic';
+import { HATS, isTime, TIMES, type Item, type Spot, type Thing } from './logic';
 import { pieArt } from './common';
 
 /** A grid square's side, and a plain card's default size. */
@@ -28,9 +28,12 @@ export function pondArt(): Graphics {
   return g;
 }
 
-export function placeArt(p: Place): Container {
+/** A column's picture: a place, or (level 10) a time of day as level 8 draws it, by TIMES' own index. */
+export function placeArt(p: Spot): Container {
   const c = new Container();
-  if (p === 'pond') {
+  if (isTime(p)) {
+    c.addChild(timeArt(TIMES.indexOf(p)));
+  } else if (p === 'pond') {
     const g = pondArt();
     g.position.set(0, 26);
     c.addChild(g);

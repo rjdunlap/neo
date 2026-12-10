@@ -42,6 +42,11 @@ export const HOW_TO: GameHowTo = {
       to: 9,
       text: '*Right after each other*: one time apart, either way round. *Between*: after one friend and before the other, so never first or last.',
     },
+    {
+      from: 10,
+      to: 10,
+      text: 'Before and after: four friends, four times of day; the sun moves left to right. A friend who came before another cannot be last.',
+    },
     'When all are placed, the missing thing appears by its place or thing: tap who has it. Help (?) points at the next clue to use; again marks it.',
   ],
   finish: [
