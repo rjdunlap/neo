@@ -367,7 +367,7 @@ class KeyItOut implements Game {
     this.trail = [];
     this.taken.clear();
     this.draw();
-    void this.ctx.say(line(which.length === 2 ? 'keypair.stamped' : 'key.stamped'));
+    void this.ctx.say(line(which.length === 2 ? 'key.stamped-pair' : 'key.stamped'));
   }
 
   /** A full page that does not hold: a boing and what on the page rules a name out. One miss per distinct page. */
