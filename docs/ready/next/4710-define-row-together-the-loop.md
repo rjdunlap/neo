@@ -1,0 +1,1 @@
+**Define `row-together` *The loop*** (docs only; school; from [Row Together level 6](../../definitions/row-together-6.md)'s later proposals): a fork round where one channel loops around the island back into the river so the raft meets the split again; levels 1–6 unchanged.
