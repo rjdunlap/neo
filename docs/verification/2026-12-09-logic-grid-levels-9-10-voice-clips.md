@@ -1,0 +1,5 @@
+# 2026-12-09 — Logic Grid levels 9–10 voice clips (PR #3099)
+
+**Changed:** Mystery Grid's level 9 (`lgnine.*`) and level 10 (`lgten.*`) lines moved onto the rendered `lg` prefix: `lg.nine` and `lg.ten` (the two intros), `lg.case.next`, `lg.case.between`, `lg.case.after`, `lg.event.kite.time` and `lg.reveal.kite.time`; level 10's before and *not* clues now reuse level 8's identical `lg.case.before` and `lg.case.camenot` instead of duplicates. The local Kokoro script rendered exactly two clips (the two intros, about 9 s each), none removed; `src/content/voice-clips.json` gained two entries. The slotted lines stay on device speech, as every slotted line does.
+**Ran:** typecheck, format check, eslint on `src/games/logic-grid` (repository-wide lint ran out of memory locally; CI runs it), content barrels (current), `npm run game-docs`, vitest on `src/games/logic-grid`, `src/content` and `scripts/voice-clips`, links, `git diff --check`.
+**Not run:** full `npm test` and build (CI), browser suites (id rename and clips only; `logicgrid` passed on the unchanged game the same day), offline. The clips were not listened to on a device.

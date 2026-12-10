@@ -124,6 +124,12 @@ Refilled 2026-12-09 after Define `forecast-detective` level 9: queued its build,
 
 Refilled 2026-12-09 after Define `workshop-detective` level 5: queued its build, `workshop-detective` level 5 *Two levers together*, plus three unclaimed study-backed `Define` lines (`logic-grid` upper-school 4 × 4 ordering rung, `sorting-machine` level 6 *Hat, without whiskers*, `crossword` couch levels 5–6), each checked against `LEVELS` / `src/couch/`, open PRs, worktrees and recent commits (>24 h).
 
+From the [Draw a Ramp dive](deep-dives/draw-a-ramp.md#build-slices-in-order) (2026-12-09); its slice 1, more layouts, went to Next ten. One per session, in order:
+
+- **`draw-a-ramp` level 4, *Two marbles*** (school; after the more-layouts line lands): two shelves and two colour-ringed balloons, crossed if the grid search finds a reference that passes ±15 (else the dive's fallback layout), and one set of up to three ramps that must carry both marbles, rolled one after the other. Tier: typecheck and rule tests, one scripted upright play of level 4 with a run where one marble misses and one hint, `fingerdemo` at 4, build.
+- **`draw-a-ramp` level 5, *Up and over*** (school; after level 4): a pit across the floor and a balloon on a post below the start, so the ramp dives and climbs; the marble never rises above its start (rule-test sweep). Tier: typecheck and rule tests, one browser play of level 5, `fingerdemo` at 5.
+- **`draw-a-ramp` level 6, *Tip the slide*** (toddler entry, first for preschool by `order`; after level 5): tip a pinned plank by its 120-unit handle, then Go, with no drawing. Tier: typecheck, unit tests (registry, lands at toddler, entry levels), one scripted upright toddler play with a missed run, one portrait screenshot, `fingerdemo` at 6, build.
+
 Refilled 2026-12-10 (early) when every Next ten line was claimed or its game had a commit within 24 hours: three unclaimed `Define` lines (`4510`–`4530`: `trackway-tales` level 4 *A turn*, `fossil-dig` level 3 *A place, not just a picture*, `mixing-room` level 3), from the definitions' and studies' later cases, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps), the remote branches and the open pull requests.
 
 ### Project review (2026-11-28)

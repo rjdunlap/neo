@@ -15,7 +15,7 @@ The same three 5 × 5 blocks in an L (friend × place, friend × time, time × p
 | `next` | "Dog and Duck came one right after the other." | Their times are one apart, either way round | Nothing by itself (five times) |
 | `between` | "Dog came between Bear and Pig." | Dog came after one of them and before the other, either way round | Dog at dawn and at evening |
 
-The pet opens with `lgnine.intro`: "Some clues say who came right after each other, or between two friends. Mark the grid until one answer is left, then name who has the basket."
+The pet opens with `lg.nine` (first `lgnine.intro`): "Some clues say who came right after each other, or between two friends. Mark the grid until one answer is left, then name who has the basket."
 
 ## Rules
 
@@ -26,7 +26,7 @@ The pet opens with `lgnine.intro`: "Some clues say who came right after each oth
 
 ## Words
 
-New lines sit under their own prefix `lgnine.` (device speech until clips are rendered): `lgnine.intro`, `lgnine.next`, `lgnine.between`. The how-to card adds a level 9 step.
+New lines first sat under their own prefix `lgnine.`; the 2026-12-09 voice pass moved them to `lg.nine` (a rendered clip), `lg.case.next` and `lg.case.between` (slotted, so device speech). The how-to card adds a level 9 step.
 
 ## Checks
 

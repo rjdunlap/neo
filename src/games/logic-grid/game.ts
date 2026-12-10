@@ -205,8 +205,8 @@ class MysteryGrid implements Game {
         'lg.six',
         'lg.seven',
         'lg.eight',
-        'lgnine.intro',
-        'lgten.intro',
+        'lg.nine',
+        'lg.ten',
       ] as const
     )[this.plan.level - 1];
   }
@@ -218,7 +218,7 @@ class MysteryGrid implements Game {
 
   /** The event clue: by its place, or (level 5) tied to its item (level 7: a bit of a snack on the basket). */
   private sayEvent(b: Board) {
-    if (b.timeCols) return this.ctx.say('lgten.event', { when: WHEN[b.places[b.event] as Time] });
+    if (b.timeCols) return this.ctx.say('lg.event.kite.time', { when: WHEN[b.places[b.event] as Time] });
     if (b.eventItem && b.times)
       return this.ctx.say('lg.event.basket.time', { when: WHEN[b.items![b.event] as Time] });
     if (b.eventItem)
@@ -246,11 +246,14 @@ class MysteryGrid implements Game {
     // Level 10 says its clues the same way when read and when reminded.
     if (b.timeCols && c.kind === 'order')
       return [
-        c.said === 'after' ? 'lgten.after' : 'lgten.before',
+        c.said === 'after' ? 'lg.case.after' : 'lg.case.before',
         { friend: nameOf(b.friends[c.friend]), later: nameOf(b.friends[c.later]) },
       ];
     if (b.timeCols && c.kind === 'not')
-      return ['lgten.not', { friend: nameOf(b.friends[c.friend]), when: WHEN[b.places[c.place] as Time] }];
+      return [
+        'lg.case.camenot',
+        { friend: nameOf(b.friends[c.friend]), when: WHEN[b.places[c.place] as Time] },
+      ];
     if (b.case || c.kind === 'order' || c.kind === 'pair' || c.kind === 'next' || c.kind === 'between')
       return caseLine(c, b);
     if (c.kind === 'apart') return [`lg.${id}.apart`, { place: b.places[c.place], item: b.items![c.item] }];
@@ -1059,7 +1062,7 @@ class MysteryGrid implements Game {
       },
     );
     if (b.timeCols)
-      await this.ctx.say('lgten.reveal', {
+      await this.ctx.say('lg.reveal.kite.time', {
         friend: nameOf(b.friends[who]),
         when: WHEN[b.places[b.solution[who]] as Time],
       });

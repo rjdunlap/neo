@@ -98,8 +98,9 @@ export function timeLine(
       { friend: name(c.friend), later: name(c.later) },
     ];
   }
-  if (c.kind === 'next') return ['lgnine.next', { friend: name(c.friend), other: name(c.other) }];
-  if (c.kind === 'between') return ['lgnine.between', { friend: name(c.friend), a: name(c.a), b: name(c.b) }];
+  if (c.kind === 'next') return ['lg.case.next', { friend: name(c.friend), other: name(c.other) }];
+  if (c.kind === 'between')
+    return ['lg.case.between', { friend: name(c.friend), a: name(c.a), b: name(c.b) }];
   if (c.kind === 'pair')
     return [
       'lg.case.pair',
