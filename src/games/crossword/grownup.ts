@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
+import { HeldDirection, idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
 import { safeArea, type View } from '../../engine/view';
 import { isParentPanelOpen } from '../../parent/panel';
@@ -26,8 +27,11 @@ import {
   wrongKeys,
   type Cursor,
   type GrownPuzzle,
+  type SquareMove,
 } from './grown';
+import { couchPlan, couchStep, type CouchAction, type CouchEvent, type CouchState } from './couch';
 import { lettersOf, planFor, squaresOf, type Plan } from './logic';
+import { ALPHABET, VOWELS } from './wheel';
 import { PHONE_CONTROL, TARGET, clueBarLayout, phoneCrosswordLayout } from './upright';
 
 /** Desktop keys stay in a compact block beside the grid. */
@@ -35,11 +39,21 @@ const SQ = TARGET;
 const KEY = TARGET;
 const KEY_PITCH = 72;
 const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '⌫', '?'];
+/** The couch letter wheel (docs/definitions/crossword-couch.md#screen): 64-unit discs on a ring of this radius. */
+const WHEEL_R = 273;
+const DISC = 32;
+const STRIP = 48;
+/** The sampler's direction numbers (right, down, left, up) as square moves. */
+const MOVES: readonly SquareMove[] = ['right', 'down', 'left', 'up'];
 
 /**
  * Crossword levels 5–6 for grown-ups: tap a square to select it in the current direction (again to switch), type on the
  * A–Z keys or a hardware keyboard, and the grid is checked when every square is full. A wrong check is one miss and circles
  * the wrong squares, which stay editable; Help reveals one letter of the selected word for one hint.
+ *
+ * On the couch (`ctx.couch`, or the first `control()` call in the "watch me" demo) there are no on-screen keys, speaker or clue
+ * arrows: a shared cursor moves over the letter squares, the bottom button opens a letter wheel, and a laptop just types.
+ * The rules are the pure reducer in `couch.ts`.
  */
 export class GrownCrossword implements Game {
   readonly plan: Plan;
@@ -54,6 +68,26 @@ export class GrownCrossword implements Game {
   /** The last wrong check's squares and the letters they held. */
   circled = new Map<string, string>();
   cursor: Cursor;
+  /** The couch letter wheel's letter while it is open, else null. */
+  wheel: string | null = null;
+  /** The last letter written this round, where an empty square's wheel opens. */
+  private lastWritten?: string;
+  /** The couch layout is on: no keys, speaker or clue arrows; a focus ring and the wheel. */
+  private couchOn: boolean;
+  private readonly held = new HeldDirection();
+  private readonly focus = new Graphics();
+  private readonly wheelLayer = new Container();
+  private readonly wheelBg = new Graphics();
+  private readonly wheelDiscs: Text[] = [];
+  private readonly wheelBig: Text;
+  private readonly wheelClue: Text;
+  private readonly wheelStrip = new Graphics();
+  private readonly stripLetters: Text[] = [];
+  /** The word whose clue was last read aloud on the couch. */
+  private spokenWord = -1;
+  private botWait = 0;
+  /** The square the demo bot fills wrongly once, to show a circled check and its fix. */
+  private planted?: string;
 
   private readonly backdrop: Backdrop;
   private readonly board = new Container();
@@ -117,15 +151,34 @@ export class GrownCrossword implements Game {
     this.buildGrid();
     this.buildKeys();
     this.marks.eventMode = 'none';
-    this.board.addChild(this.marks);
-    ctx.stage.addChild(this.backdrop, this.title, this.clueBar, this.board, this.keys);
+    this.focus.eventMode = 'none';
+    this.board.addChild(this.marks, this.focus);
+    this.wheelBig = label('', 96, ink);
+    this.wheelClue = new Text({
+      text: '',
+      style: {
+        fontFamily: FONT,
+        fontSize: 26,
+        fill: ink,
+        fontWeight: '500',
+        wordWrap: true,
+        align: 'center',
+        lineHeight: 30,
+      },
+    });
+    this.wheelClue.anchor.set(0.5, 0.5);
+    this.buildWheel();
+    this.couchOn = false;
+    ctx.stage.addChild(this.backdrop, this.title, this.clueBar, this.board, this.keys, this.wheelLayer);
+    if (ctx.couch) this.useController();
   }
 
   start() {
     this.resize(this.view);
     this.draw();
     // The how-to card's demonstration copy never takes the grown-up's keys.
-    if (!this.ctx.demo) this.ctx.listen(window, 'keydown', this.onKey);
+    // On the couch the letters arrive through `control()`, so no key is read twice.
+    if (!this.ctx.demo && !this.ctx.couch) this.ctx.listen(window, 'keydown', this.onKey);
     this.board.alpha = 0;
     void this.ctx.tw.to(this.board, { alpha: 1 }, { duration: 0.35 }).then(() => (this.busy = false));
     void this.intro();
@@ -133,7 +186,9 @@ export class GrownCrossword implements Game {
 
   private async intro() {
     if (this.plan.grown === 'free') await this.ctx.say('cw.theme', { theme: this.puzzle.title });
-    void this.ctx.instruct(this.plan.grown === 'mini' ? 'cw.six' : 'cw.five');
+    await this.ctx.instruct(this.plan.grown === 'mini' ? 'cw.six' : 'cw.five');
+    // With no speaker to tap on a couch, the first clue is read once the instruction is done.
+    if (this.couchOn && this.spokenWord < 0) this.speakWord();
   }
 
   update() {
@@ -249,6 +304,8 @@ export class GrownCrossword implements Game {
     const gw = p.w * SQ,
       gh = p.h * SQ;
     const safe = safeArea(v);
+    this.layoutWheel(v);
+    if (this.couchOn) return this.resizeCouch(v);
     const phone = v.upright ? phoneCrosswordLayout(v, p.w, p.h) : null;
     this.board.scale.set(phone ? phone.tile / SQ : 1);
     this.keys.scale.set(phone ? phone.keySize / KEY : 1);
@@ -288,6 +345,29 @@ export class GrownCrossword implements Game {
       );
       this.title.position.set((left + right) / 2, top - 26);
     }
+  }
+
+  /** The couch layout: the grid as large as fits under the clue bar, clear of the pet's corner (x0–160). */
+  private resizeCouch(v: View) {
+    const p = this.puzzle;
+    const safe = safeArea(v);
+    const top = this.upright ? 170 : safe.y + 100;
+    const left = this.upright ? 24 : safe.x + 176;
+    const right = v.w - 24;
+    this.board.scale.set(1);
+    this.keys.scale.set(1);
+    this.layoutBar(left, top, right - left);
+    this.clueText.style.wordWrapWidth = right - left - 36;
+    // The controller reminder covers the bottom of the screen for the first ten seconds, so the grid stays above it.
+    const y0 = top + 100,
+      y1 = v.h - 130;
+    const tile = Math.max(SQ, Math.min(130, (right - left) / p.w, (y1 - y0) / p.h));
+    this.board.scale.set(tile / SQ);
+    this.board.position.set(
+      left + Math.max(0, (right - left - p.w * tile) / 2),
+      y0 + Math.max(0, (y1 - y0 - p.h * tile) / 2),
+    );
+    this.title.position.set((left + right) / 2, top - 26);
   }
 
   private layoutBar(x: number, y: number, w: number, h = 84, controlSize = KEY) {
@@ -347,6 +427,103 @@ export class GrownCrossword implements Game {
       });
     }
     this.clueText.text = word >= 0 ? `${clueName(p, word)}:  ${p.clues[word]}` : '';
+    // The couch focus ring around the selected square while the grid has focus.
+    this.focus.clear();
+    if (this.couchOn && !this.finished && this.wheel === null) {
+      const [r, c] = this.cursor.key.split(',').map(Number);
+      this.focus
+        .roundRect(c * SQ - 7, r * SQ - 7, SQ + 14, SQ + 14, 12)
+        .stroke({ width: 7, color: swatch.teal.line });
+    }
+    this.drawWheel();
+  }
+
+  // The couch letter wheel ----------------------------------------------------------------------
+
+  private buildWheel() {
+    this.wheelLayer.eventMode = 'none';
+    this.wheelLayer.visible = false;
+    this.wheelLayer.addChild(this.wheelBg, this.wheelStrip, this.wheelBig, this.wheelClue);
+    for (const l of ALPHABET) {
+      const t = label(l.toUpperCase(), 34, ink);
+      this.wheelDiscs.push(t);
+      this.wheelLayer.addChild(t);
+    }
+    for (let i = 0; i < 8; i++) {
+      const t = label('', 28, ink);
+      this.stripLetters.push(t);
+      this.wheelLayer.addChild(t);
+    }
+  }
+
+  /** Centred about y450 on the usual area and y560 upright, shrunk only on an area too small for it. */
+  private wheelCentre(v: View) {
+    const scale = Math.min(1, (v.w - 32) / (2 * (WHEEL_R + DISC)), (v.h - 32) / (2 * (WHEEL_R + DISC)));
+    const reach = (WHEEL_R + DISC) * scale;
+    const want = this.upright ? 560 : 450;
+    return { x: v.w / 2, y: Math.max(reach + 16, Math.min(v.h - reach - 16, want)), scale };
+  }
+
+  private layoutWheel(v: View) {
+    const c = this.wheelCentre(v);
+    this.wheelLayer.position.set(c.x, c.y);
+    this.wheelLayer.scale.set(c.scale);
+    ALPHABET.split('').forEach((_, i) => {
+      const a = (i / 26) * Math.PI * 2;
+      this.wheelDiscs[i].position.set(Math.sin(a) * WHEEL_R, -Math.cos(a) * WHEEL_R + 2);
+    });
+    this.wheelBig.position.set(0, -150);
+    this.wheelClue.position.set(0, -20);
+    this.wheelClue.style.wordWrapWidth = 400;
+  }
+
+  private drawWheel() {
+    const open = this.couchOn && this.wheel !== null && !this.finished;
+    this.wheelLayer.visible = open;
+    if (!open) return;
+    const v = this.view;
+    const c = this.wheelCentre(v);
+    const g = this.wheelBg.clear();
+    // A dimmed grid behind the wheel, then the ring's discs: vowels in a second colour as landmarks.
+    g.rect(-c.x / c.scale, -c.y / c.scale, v.w / c.scale, v.h / c.scale).fill({ color: ink, alpha: 0.35 });
+    g.circle(0, 0, WHEEL_R + DISC + 18)
+      .fill({ color: cream, alpha: 0.97 })
+      .stroke({ width: 5, color: swatch.purple.line });
+    ALPHABET.split('').forEach((l, i) => {
+      const { x, y } = this.wheelDiscs[i].position;
+      const fill = l === this.wheel ? swatch.teal.light : VOWELS.includes(l) ? swatch.yellow.fill : 0xffffff;
+      g.circle(x, y - 2, DISC)
+        .fill(fill)
+        .stroke({ width: 3, color: swatch.purple.line });
+    });
+    // The chosen letter's ring is its own stroke, so the drawn style keeps its colour.
+    const chosen = this.wheelDiscs[ALPHABET.indexOf(this.wheel!)].position;
+    g.circle(chosen.x, chosen.y - 2, DISC + 7).stroke({ width: 8, color: swatch.teal.line });
+    this.wheelBig.text = this.wheel!.toUpperCase();
+    const p = this.puzzle;
+    const word = activeWord(p, this.cursor);
+    this.wheelClue.text = word >= 0 ? `${clueName(p, word)}:  ${p.clues[word]}` : '';
+    // The active word's squares, with the crossing letters already in them and the square being written outlined.
+    const sq = word >= 0 ? squaresOf(p.words[word]) : [];
+    const s = this.wheelStrip.clear();
+    const x0 = -(sq.length * STRIP) / 2;
+    this.stripLetters.forEach((t, i) => {
+      const q = sq[i];
+      t.visible = !!q;
+      if (!q) return;
+      const x = x0 + i * STRIP;
+      s.rect(x, 100, STRIP, STRIP)
+        .fill(q.key === this.cursor.key ? 0xfff0a0 : 0xffffff)
+        .stroke({
+          width: 2,
+          color: swatch.purple.line,
+        });
+      t.text = (this.fills.get(q.key) ?? '').toUpperCase();
+      t.style.fill = this.revealed.has(q.key) ? swatch.blue.line : ink;
+      t.position.set(x + STRIP / 2, 100 + STRIP / 2 + 2);
+    });
+    const at = sq.findIndex((q) => q.key === this.cursor.key);
+    if (at >= 0) s.rect(x0 + at * STRIP, 100, STRIP, STRIP).stroke({ width: 6, color: swatch.teal.line });
   }
 
   // Playing ------------------------------------------------------------------------------
@@ -451,6 +628,106 @@ export class GrownCrossword implements Game {
     this.ctx.pet.cheer();
     await this.ctx.say('cw.solved');
     this.ctx.finish({ misses: this.misses, hints: this.hints });
+  }
+
+  // Couch play ------------------------------------------------------------------------------
+
+  /** The couch layout: no pointer, so no keys, speaker or clue arrows; the grid takes their space. */
+  private useController() {
+    if (this.couchOn) return;
+    this.couchOn = true;
+    this.keys.visible = false;
+    this.speaker.visible = false;
+    this.previousClue.visible = false;
+    this.nextClue.visible = false;
+    this.resize(this.view);
+    this.draw();
+  }
+
+  private couchState(): CouchState {
+    return {
+      cursor: this.cursor,
+      fills: this.fills,
+      revealed: this.revealed,
+      circled: this.circled,
+      wheel: this.wheel,
+      last: this.lastWritten,
+      misses: this.misses,
+      hints: this.hints,
+      solved: this.finished,
+    };
+  }
+
+  /** One couch action through the shared rules, then its sound, speech and drawing. */
+  private act(a: CouchAction) {
+    const { state, event } = couchStep(this.puzzle, this.couchState(), a);
+    this.cursor = state.cursor;
+    this.fills = new Map(state.fills);
+    this.circled = new Map(state.circled);
+    this.wheel = state.wheel;
+    this.lastWritten = state.last;
+    this.misses = state.misses;
+    this.react(event);
+  }
+
+  private react(event: CouchEvent) {
+    if (event === 'solved') return void this.solve();
+    if (event === 'tick' || event === 'move' || event === 'turn') sfx.tick();
+    else if (event === 'erase') sfx.pop(3);
+    else sfx.pop(5);
+    if (event === 'circled') {
+      sfx.boing();
+      void this.ctx.say('cw.circled');
+    }
+    this.draw();
+    if (event !== 'circled' && activeWord(this.puzzle, this.cursor) !== this.spokenWord) this.speakWord();
+  }
+
+  /** On the couch the clue is read whenever the active word changes. */
+  private speakWord() {
+    this.spokenWord = activeWord(this.puzzle, this.cursor);
+    this.readClue();
+  }
+
+  control(input: CouchControls, dt: number) {
+    if (!this.couchOn) this.useController();
+    if (this.busy || this.finished) return;
+    for (const l of input.typed ?? []) if (!this.finished) this.act({ type: 'letter', letter: l });
+    for (const dir of this.held.poll(input, dt))
+      if (!this.finished) this.act({ type: 'move', move: MOVES[dir] });
+    if (this.finished) return;
+    if (input.players.some((p) => p.action)) this.act({ type: 'bottom' });
+    else if (input.players.some((p) => p.top)) this.act({ type: 'top' });
+    else if (input.players.some((p) => p.undo)) this.act({ type: 'erase' });
+  }
+
+  /** The couch pause menu's "Reveal a letter": the island's Help, with the wheel closed. */
+  askForHint() {
+    if (this.busy || this.finished) return;
+    this.wheel = null;
+    this.useHelp();
+    this.spokenWord = activeWord(this.puzzle, this.cursor);
+  }
+
+  /** The "watch me" bot: the couch plan's next press, one frame each, about 0.25 s apart, with one planted wrong letter. */
+  autoplay(dt: number): CouchControls {
+    const out = idle();
+    this.botWait -= dt;
+    if (this.busy || this.finished || this.botWait > 0) return out;
+    if (this.planted === undefined) {
+      const keys = [...this.letters.keys()];
+      this.planted = keys[Math.floor(keys.length / 2)];
+    }
+    const a = couchPlan(this.puzzle, this.couchState(), this.planted);
+    if (!a) return out;
+    const p = out.players[0];
+    p.active = true;
+    if (a.type === 'move') p.direction = MOVES.indexOf(a.move);
+    else if (a.type === 'bottom') p.action = true;
+    else if (a.type === 'top') p.top = true;
+    else if (a.type === 'erase') p.undo = true;
+    this.botWait = a.type === 'move' && this.wheel !== null ? 0.18 : 0.25;
+    return out;
   }
 
   // Ghost finger ---------------------------------------------------------------------------

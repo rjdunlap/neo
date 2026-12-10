@@ -33,6 +33,7 @@ export const COUCH_IDS = [
   'garden-rows',
   'pond-typing',
   'jelly-drums',
+  'crossword',
 ] as const;
 export type CouchId = (typeof COUCH_IDS)[number];
 export const STOPS = 6;
@@ -144,6 +145,7 @@ export const UNLOCK_TIERS: readonly (readonly CouchId[])[] = [
   ['garden-rows'],
   ['pond-typing'],
   ['jelly-drums'],
+  ['crossword'],
 ];
 const completed = (trips: number) => (Number.isFinite(trips) ? Math.max(0, Math.floor(trips)) : 0);
 export const unlockedIds = (trips: number, tiers = UNLOCK_TIERS): CouchId[] =>

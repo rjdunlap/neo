@@ -17,7 +17,7 @@ export interface PlayerControls {
 /** `controllers` counts the standard-mapped pads connected right now, so a screen can tell a controller from a keyboard. */
 /**
  * `typed`: the characters pressed since the last frame, in order, from `KeyboardEvent.key` (so the letter meant on any layout).
- * Only a typing game (`CouchInput.typing`) ever sees any; for every other game, and on the island, it stays empty.
+ * Only a typing game (`CouchInput.typing`) or a letters game (`CouchInput.letters`: A–Z only) ever sees any; for every other game, and on the island, it stays empty.
  */
 export interface CouchControls {
   players: [PlayerControls, PlayerControls];
@@ -181,8 +181,19 @@ export class CouchInput {
    * W and S are letters then, not the second player's paddles. A held key repeats nothing.
    */
   typing: () => boolean = () => false;
+  /**
+   * The game in play takes letters but is not a typing game (`GameModule.couchLetters`, the crossword): a single A–Z key
+   * arrives in `typed` and nowhere else, so W and S are letters then. Every other key keeps its usual press.
+   */
+  letters: () => boolean = () => false;
   private readonly down = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || !this.listening()) return;
+    if (!this.typing() && this.letters() && /^[a-zA-Z]$/.test(e.key)) {
+      e.preventDefault();
+      if (!e.repeat && this.typedKeys.length < 32) this.typedKeys.push(e.key);
+      this.unlock();
+      return;
+    }
     if (
       this.typing() &&
       (e.key.length === 1 || ['Shift', 'Backspace', 'ArrowLeft', 'ArrowRight'].includes(e.key))
@@ -244,7 +255,7 @@ export class CouchInput {
     const typed = this.typedKeys;
     this.typedKeys = [];
     this.pads = this.padSampler.sample(pads, NO_KEYS);
-    return { ...this.sampler.sample(pads, this.keys), typed: this.typing() ? typed : [] };
+    return { ...this.sampler.sample(pads, this.keys), typed: this.typing() || this.letters() ? typed : [] };
   }
   destroy() {
     window.removeEventListener('keydown', this.down);

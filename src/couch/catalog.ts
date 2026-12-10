@@ -197,6 +197,34 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
     demoLevel: 19,
     level: (stop) => [19, 19, 20, 20, 21, 22][stop] ?? 22,
   },
+  crossword: {
+    goal: 'cwc.how',
+    tagline: 'Share one little crossword: one reads a clue, the other spells it on the letter wheel.',
+    controls: [
+      { parts: STICK, text: 'Move around the grid, or turn the letter wheel.', keys: 'Arrow keys' },
+      {
+        parts: ['bottom'],
+        text: 'Open the wheel; in it, write the letter.',
+        keys: 'Enter, or type the letter',
+      },
+      {
+        parts: ['top'],
+        text: 'Switch Across and Down, or close the wheel.',
+        keys: 'Not needed: the arrows choose',
+      },
+      { parts: ['left'], text: 'Clear a square and step back.', keys: 'Backspace' },
+      { parts: ['start'], text: 'Pause menu: reveal a letter.', keys: 'Esc' },
+    ],
+    hint: 'Reveal a letter',
+    // A team stop: both share the grid and the result.
+    play: 'together',
+    faceoff: 'team',
+    band: 'grownup',
+    // Trips play the 5 by 5 minis: level 5's longer criss-cross is too long through a wheel for one stop of six.
+    demoLevel: 6,
+    level: () => 6,
+    lines: { 'cw.five': 'cwc.five', 'cw.six': 'cwc.six' },
+  },
   'light-lab': {
     goal: 'couch.how.light-lab',
     tagline: 'Turn the mirrors to carry the sunbeam to every flower.',
