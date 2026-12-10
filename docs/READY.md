@@ -124,6 +124,12 @@ Refilled 2026-12-09 after Define `forecast-detective` level 9: queued its build,
 
 Refilled 2026-12-09 after Define `workshop-detective` level 5: queued its build, `workshop-detective` level 5 *Two levers together*, plus three unclaimed study-backed `Define` lines (`logic-grid` upper-school 4 × 4 ordering rung, `sorting-machine` level 6 *Hat, without whiskers*, `crossword` couch levels 5–6), each checked against `LEVELS` / `src/couch/`, open PRs, worktrees and recent commits (>24 h).
 
+From the [Draw a Ramp dive](deep-dives/draw-a-ramp.md#build-slices-in-order) (2026-12-09); its slice 1, more layouts, went to Next ten. One per session, in order:
+
+- **`draw-a-ramp` level 4, *Two marbles*** (school; after the more-layouts line lands): two shelves and two colour-ringed balloons, crossed, and one set of up to three ramps that must carry both marbles, rolled one after the other. Tier: typecheck and rule tests, one scripted upright play of level 4 with a run where one marble misses and one hint, `fingerdemo` at 4, build.
+- **`draw-a-ramp` level 5, *Up and over*** (school; after level 4): a pit across the floor and a balloon on a post below the start, so the ramp dives and climbs; the marble never rises above its start (rule-test sweep). Tier: typecheck and rule tests, one browser play of level 5, `fingerdemo` at 5.
+- **`draw-a-ramp` level 6, *Tip the slide*** (toddler entry, first for preschool by `order`; after level 5): tip a pinned plank by its 120-unit handle, then Go, with no drawing. Tier: typecheck, unit tests (registry, lands at toddler, entry levels), one scripted upright toddler play with a missed run, one portrait screenshot, `fingerdemo` at 6, build.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
