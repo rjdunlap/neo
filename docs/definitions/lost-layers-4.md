@@ -1,6 +1,8 @@
 # Lost Layers, level 4: a thick plain piece (definition)
 
-**Status:** defined 2026-12-10 (docs only). Build claimed 2026-12-10: branch `claude/nightly-lost-layers-4-thick`. Adds level 4 after [levels 1–2](lost-layers.md) and [level 3](lost-layers-3.md), from the base definition's later cases ("a plain piece that is thick", appended above 3). School and grown-up bands run 1–4 (`LEVELS = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } }`). Levels 1–3 keep their cases, rules, looks, cliffs and lines untouched. The cliffs and creatures stay invented for the island, so no content reviewer is needed (the 2026-10-23 decision gates only real places, creatures or ages).
+**Built:** level 4 (PR #3121); no later level is defined, so to extend it read “What changes”.
+
+**Status:** defined 2026-12-10 (docs only). Built 2026-12-10 (PR #3121). Adds level 4 after [levels 1–2](lost-layers.md) and [level 3](lost-layers-3.md), from the base definition's later cases ("a plain piece that is thick", appended above 3). School and grown-up bands run 1–4 (`LEVELS = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } }`). Levels 1–3 keep their cases, rules, looks, cliffs and lines untouched. The cliffs and creatures stay invented for the island, so no content reviewer is needed (the 2026-10-23 decision gates only real places, creatures or ages).
 
 `describeLevel(4)`: `"A thick plain piece: a two-row mud piece leaves two fits, and sometimes both tell the same story"`.
 

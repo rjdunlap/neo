@@ -16,6 +16,7 @@ import {
   ROW_H,
   shellButtons,
   ROWS,
+  rowCount,
   SLOT_H,
   SLOT_W,
 } from './logic';
@@ -26,7 +27,7 @@ import {
  * pieces a finger carries), It fits and Can't tell, the two story cards, and on level 2 the three look cards and the slot.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
-const levels = [1, 2, 3];
+const levels = [1, 2, 3, 4];
 
 const box = (what: string, p: { x: number; y: number }, w: number, h: number): Target => ({
   what,
@@ -37,15 +38,16 @@ const box = (what: string, p: { x: number; y: number }, w: number, h: number): T
 
 function targets(v: View, level: number): Target[] {
   const L = layersLayout(v, level);
-  const top = L.bottom - ROWS * ROW_H;
+  const n = rowCount(level);
+  const top = L.bottom - n * ROW_H;
   const out: Target[] = [
-    box('gull column', { x: L.gullX + COL_W / 2, y: top + (ROWS * ROW_H) / 2 }, COL_W, ROWS * ROW_H),
-    box('cove column', { x: L.coveX + COL_W / 2, y: top + (ROWS * ROW_H) / 2 }, COL_W, ROWS * ROW_H),
-    box(level >= 2 ? 'Look' : 'It fits', L.action, BTN_W, BTN_H),
+    box('gull column', { x: L.gullX + COL_W / 2, y: top + (n * ROW_H) / 2 }, COL_W, n * ROW_H),
+    box('cove column', { x: L.coveX + COL_W / 2, y: top + (n * ROW_H) / 2 }, COL_W, n * ROW_H),
+    box(level === 2 || level === 3 ? 'Look' : 'It fits', L.action, BTN_W, BTN_H),
     box("can't tell", L.cantTell, BTN_W, BTN_H),
     ...L.cards.map((c, i) => box(`story card ${i + 1}`, c, CARD_W, CARD_H)),
   ];
-  if (level >= 2) {
+  if (level === 2 || level === 3) {
     out.push(box('slot', L.slot, SLOT_W, SLOT_H));
     L.looks.forEach((p, i) => out.push(box(`look ${i + 1}`, p, LOOK_W, LOOK_H)));
   }
