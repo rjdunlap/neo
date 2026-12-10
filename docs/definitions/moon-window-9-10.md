@@ -88,7 +88,7 @@ The building session verifies the exact wording against those pages and keeps th
 
 ## Words (`voice.ts`)
 
-New prefixes `moonwindow9.` and `moonwindow10.`. **Keep both prefixes out of `PREFIXES` in `scripts/voice-clips/clips.mjs`** so device speech carries them and CI needs no new rendered audio clips.
+New prefixes `moonwindow9.` and `moonwindow10.`. **Keep both prefixes out of `PREFIXES` in `scripts/voice-clips/clips.mjs`** so device speech carries them and CI needs no new rendered audio clips. (Built note, 2026-12-10: once the levels shipped, these prefixes joined `PREFIXES` and their slot-free lines were rendered as clips.)
 
 - `moonwindow9.instruct`: `["Move the Moon to match the picture. Watch Earth's shadow!"]`
 - `moonwindow9.instruct.solar`: `['Only the path picture is used here: put the Moon where its small shadow hits Earth.']`
