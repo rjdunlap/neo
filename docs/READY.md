@@ -132,6 +132,8 @@ Refilled 2026-12-10 (midday) when every unclaimed Next ten line shared a game wi
 
 Refilled 2026-12-10 after Define `lost-layers` level 4 *A thick plain piece* (`4700` queued for its build, leaving three unclaimed lines): three unclaimed `Define` lines (`4710`–`4730`: `row-together` *The loop*, `shadow-play` *Lamps that switch one at a time*, `sand-table` *A partial mat*) from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests, unmerged remote branches and recent commits (>36 h).
 
+Refilled 2026-12-10 (afternoon) when every Next ten line was claimed by an open pull request (`shadow-play`) or shared a game with a commit in the last 24 hours (`sand-table`, `draw-a-ramp`) and Queued held nothing eligible: three docs-only `Define` lines (`4760`–`4780`: `lift-rounds` level 5 *Step off to wait*, `adventure-walk` level 8 *The friend's wish* and `box-balance` level 6 *A fourth letter*) from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests, unmerged remote branches and recent commits ([entry](verification/2026-12-10-refill-next-ten-with-three-definition-lines-afternoon.md)).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
