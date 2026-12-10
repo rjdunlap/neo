@@ -34,6 +34,7 @@ const INSTRUCT: Record<number, LineId> = {
   2: 'draw-a-ramp.instruct-2',
   3: 'draw-a-ramp.instruct-3',
   4: 'draw-a-ramp.instruct-4',
+  5: 'draw-a-ramp.instruct-5',
 };
 /** Level 4's marbles in rolling order; levels 1–3 roll one red marble. */
 const TWO: ColorName[] = ['orange', 'blue'];
@@ -433,8 +434,10 @@ class Round implements Game {
     void this.ctx.say(
       missed.length === 1 && results.length > 1
         ? MISSED[this.colors[first]]
-        : res.reason === 'stalled'
-          ? 'draw-a-ramp.stalled'
+        : res.reason === 'stalled' || (this.plan.mode === 'climb' && res.reason === 'timeout')
+          ? this.plan.mode === 'climb'
+            ? 'draw-a-ramp.too-high'
+            : 'draw-a-ramp.stalled'
           : hitFixed
             ? 'draw-a-ramp.blocked'
             : 'draw-a-ramp.short',
