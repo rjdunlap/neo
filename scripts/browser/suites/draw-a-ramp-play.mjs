@@ -64,6 +64,8 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.waitForTimeout(600);
     await launch('draw-a-ramp', 3, 'Mia', 'prek');
     await idle(0);
+    // Which of the three level 3 layouts (or its mirror) this round drew, by the balloon.
+    console.log('draw-a-ramp level 3 balloon at', await page.evaluate(() => neo.scene.game.puzzle.goal));
     const [first] = await reference();
     await draw([
       [first[0][0], first[0][1] + 60],

@@ -14,7 +14,7 @@ The rules live in `src/games/draw-a-ramp/logic.ts`: a hand-written fixed-step (1
 | 2 | Over the block | preschool, pre-K, school | 2 | A ramp high enough to clear a standing wooden block |
 | 3 | Turn it around | pre-K, school | 3 | Send the marble past the end of a shelf, then draw a second ramp underneath that turns it back to the balloon |
 
-**Content pools.** Each level has exactly one authored layout and its mirror image; a round is that pair in a seeded order. So every replay of a level is the same two boards, which is the game's biggest gap: a child who has solved level 2 once has nothing new to try at level 2. There is no couch entry, no journal discovery and no creation kept.
+**Content pools.** Each level has three authored layouts (`LAYOUTS` in `logic.ts`); a round picks one and plays it and its mirror image in a seeded order, so a replay is usually a new board (slice 1, PR #3107). Before that every replay of a level was the same two boards. There is no couch entry, no journal discovery and no creation kept.
 
 ## Similar games
 
@@ -91,8 +91,8 @@ Level 6 is the only one: an appended ID placed before level 1 for preschool with
 
 ## Build slices, in order
 
-1. **More layouts for levels 1–3** (ready). Two more authored layouts per level with their mirrors; a round picks one layout. Tier: existing-game rules change. Typecheck and the game's rule tests (every layout passes the filters above), one filtered browser play of level 3 at a new layout; no `fingerdemo` or build (the bot and shared files are unchanged).
-2. **Level 4 *Two marbles*** (ready, after slice 1). Tier: new level with a model change on the existing interaction. Typecheck and rule tests (levels 1–3 unchanged, both balloons, each single-marble solution fails the other), one scripted upright play of level 4 with one run where one marble misses and one hint, `fingerdemo` at 4, build (voice, how-to).
+1. **More layouts for levels 1–3** (built, PR #3107). Two more authored layouts per level with their mirrors; a round picks one layout. Tier: existing-game rules change. Typecheck and the game's rule tests (every layout passes the filters above), one filtered browser play of level 3 at a new layout; no `fingerdemo` or build (the bot and shared files are unchanged).
+2. **Level 4 *Two marbles*** (ready). Tier: new level with a model change on the existing interaction. Typecheck and rule tests (levels 1–3 unchanged, both balloons, each single-marble solution fails the other), one scripted upright play of level 4 with one run where one marble misses and one hint, `fingerdemo` at 4, build (voice, how-to).
 3. **Level 5 *Up and over*** (ready, after slice 2). Tier: new level on the existing interaction. Typecheck and rule tests (the never-higher-than-start sweep), one browser play of level 5, `fingerdemo` at 5.
 4. **Level 6 *Tip the slide*** (ready, after slice 3; decision 1's default). Tier: new interaction and a band opening. Typecheck, unit tests (registry, lands at toddler, entry levels), one scripted upright play at toddler with one missed run and the self-correcting handle, one portrait screenshot, `fingerdemo` at 6, build.
 

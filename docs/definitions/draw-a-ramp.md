@@ -46,7 +46,7 @@ All lengths are in **board units**. The board is a fixed **720 × 540** box, tra
 - **Fixed obstacles (`fixed: Segment[]`):** level 1 has only the short starter shelf; level 2 adds one fixed vertical wooden hurdle between the chute and balloon; level 3 adds one fixed horizontal wooden shelf shielding the balloon underneath.
 - **Public pure API in `logic.ts`:**
   - `planFor(level)` — returns level config (`id`, `maxStrokes`, `puzzlesPerRound`, `mode`).
-  - `makeRound(plan, rng)` — builds 2 deterministic puzzles for the round (puzzle 0 at level 1–3 uses an authored showcase geometry; puzzle 1 mirrors/varies positions within verified bounds, retrying up to 50 seeds with an authored fallback asserted never needed across 500 seeds).
+  - `makeRound(plan, rng)` — builds 2 deterministic puzzles for the round: the seed picks one of the level's three authored layouts (`LAYOUTS`), and the round is that layout and its mirror in a seeded order (as built; the extra layouts came from the [dive's slice 1](../deep-dives/draw-a-ramp.md#build-slices-in-order)).
   - `sampleStroke(rawPoints, puzzle)` — enforces keep-out zones, thins to `SAMPLE_STEP = 20`, caps at `MAX_SEGS_PER_STROKE = 40`, and returns `null` if total length `< MIN_STROKE_LEN`.
   - `simulate(puzzle, strokes)` — runs the deterministic `SUBSTEP` loop and returns `{ hit: boolean, reason: 'goal' | 'floor' | 'stalled' | 'timeout', path: Point[], end: Point }`. `path` records samples at `1 / 30` s for playback and the faint dotted trail.
   - `referenceStrokes(puzzle)` — returns a verified `Stroke[]` solving the puzzle, used by rule tests, hints, and `autotouch()`.

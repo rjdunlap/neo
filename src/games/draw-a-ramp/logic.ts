@@ -103,40 +103,81 @@ function shelf(sx: number, sy: number): Segment {
 
 const pt = (x: number, y: number): Point => ({ x, y });
 
-/** The authored first puzzle of each level. Reference strokes were found by a grid search over ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks it). */
-function authored(level: number): Puzzle {
-  if (level === 2) {
-    const start = { x: 120, y: 120, vx: 0, vy: 0 };
-    return {
-      level,
-      start,
-      goal: pt(580, 400),
-      fixed: [shelf(start.x, start.y), seg(360, 250, 360, 500)],
-      ref: [[pt(160, 180), pt(380, 220)]],
-    };
-  }
-  if (level === 3) {
-    const start = { x: 130, y: 110, vx: 0, vy: 0 };
-    return {
-      level,
-      start,
-      goal: pt(180, 410),
-      fixed: [shelf(start.x, start.y), seg(80, 290, 440, 290)],
-      ref: [
+const start = (x: number, y: number): Start => ({ x, y, vx: 0, vy: 0 });
+
+/** A layout: the marble's spot (its shelf follows), the balloon, any hurdles and the reference ramps. */
+function layout(
+  level: number,
+  sx: number,
+  sy: number,
+  goal: Point,
+  hurdles: Segment[],
+  ref: Stroke[],
+): Puzzle {
+  return { level, start: start(sx, sy), goal, fixed: [shelf(sx, sy), ...hurdles], ref };
+}
+
+/**
+ * Three authored layouts per level; a round plays one and its mirror. Reference strokes were found by a grid search over
+ * ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks every layout and its
+ * mirror against the dive's filters).
+ */
+export const LAYOUTS: Record<number, readonly Puzzle[]> = {
+  1: [
+    // The first layout: a gap to the balloon in the middle of the board.
+    layout(1, 120, 140, pt(560, 340), [], [[pt(160, 200), pt(380, 260)]]),
+    // The balloon high and near.
+    layout(1, 110, 120, pt(420, 250), [], [[pt(170, 200), pt(310, 240)]]),
+    // The balloon low and far.
+    layout(1, 100, 100, pt(610, 420), [], [[pt(180, 200), pt(380, 260)]]),
+  ],
+  2: [
+    // A tall block in the middle.
+    layout(2, 120, 120, pt(580, 400), [seg(360, 250, 360, 500)], [[pt(160, 180), pt(380, 220)]]),
+    // A taller block near the shelf.
+    layout(2, 110, 90, pt(570, 430), [seg(300, 210, 300, 500)], [[pt(170, 170), pt(390, 210)]]),
+    // A lower block near the balloon.
+    layout(2, 110, 100, pt(610, 400), [seg(480, 270, 480, 500)], [[pt(170, 180), pt(430, 220)]]),
+  ],
+  3: [
+    // The shelf on the left half, the balloon under its near end.
+    layout(
+      3,
+      130,
+      110,
+      pt(180, 410),
+      [seg(80, 290, 440, 290)],
+      [
         [pt(180, 170), pt(400, 190)],
         [pt(560, 320), pt(240, 440)],
       ],
-    };
-  }
-  const start = { x: 120, y: 140, vx: 0, vy: 0 };
-  return {
-    level: 1,
-    start,
-    goal: pt(560, 340),
-    fixed: [shelf(start.x, start.y)],
-    ref: [[pt(160, 200), pt(380, 260)]],
-  };
-}
+    ),
+    // The shelf on the right half, the balloon under its middle.
+    layout(
+      3,
+      130,
+      110,
+      pt(360, 420),
+      [seg(260, 290, 560, 290)],
+      [
+        [pt(160, 180), pt(460, 240)],
+        [pt(680, 380), pt(420, 400)],
+      ],
+    ),
+    // A high shelf on the left, the balloon tucked under its far end by the wall.
+    layout(
+      3,
+      110,
+      100,
+      pt(120, 400),
+      [seg(60, 260, 400, 260)],
+      [
+        [pt(140, 170), pt(420, 210)],
+        [pt(660, 280), pt(280, 380)],
+      ],
+    ),
+  ],
+};
 
 const mirrorPoint = (p: Point): Point => ({ x: BOARD_W - p.x, y: p.y });
 const mirrorSeg = (s: Segment): Segment => ({ ...s, ax: BOARD_W - s.ax, bx: BOARD_W - s.bx });
@@ -152,9 +193,9 @@ export function mirrored(p: Puzzle): Puzzle {
   };
 }
 
-/** A round: the authored puzzle and its mirror, in an order the seed picks. */
+/** A round: one layout the seed picks and its mirror, in an order the seed picks. */
 export function makeRound(plan: RampPlan, rng: Rng): Puzzle[] {
-  const first = authored(plan.id);
+  const first = rng.pick(LAYOUTS[plan.id] ?? LAYOUTS[1]);
   const pair = [first, mirrored(first)];
   if (rng.chance(0.5)) pair.reverse();
   return pair.slice(0, plan.puzzlesPerRound);
