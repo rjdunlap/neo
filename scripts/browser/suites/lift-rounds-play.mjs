@@ -25,6 +25,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       const g = neo.scene.game;
       return {
         pos: g.pos,
+        picked: g.picked,
         meter: g.meter,
         moves: g.history.length,
         hint: g.hint,
@@ -48,10 +49,13 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
 
   /** Tap the landing or rider that makes `action`, as a player would, and wait for the lift to stop. */
   async function play(action) {
-    if (action.kind === 'ride') await tapAt(`${game}.landings.get(${action.stop}).node`);
+    if (action.lift && action.lift !== (await state()).picked) await pick(action.lift);
+    if (action.kind === 'ride') await tapAt(`${game}.rideTarget(${action.stop}).node`);
     else await tapAt(`${game}.riders[${action.rider}].node`);
     await idle();
   }
+
+  const pick = (lift) => tapAt(`${game}.liftButtons.get(${JSON.stringify(lift)}).node`);
 
   const shortest = () =>
     page.evaluate(async () => {
@@ -217,11 +221,120 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await leave();
   }
 
+  async function twoLifts(before) {
+    await open(6);
+    const initial = await state();
+    assert.ok(initial.pos.lift > 0 && initial.pos.right < 0);
+    await screenshot('lift-rounds-two-lifts');
+    await pick('right');
+    assert.equal((await state()).picked, 'right');
+    assert.equal((await state()).meter, 0);
+    assert.equal((await state()).moves, 0);
+
+    // Find three pickups where the first two riders stay on board on the way to the third.
+    const pickups = await page.evaluate(async () => {
+      const { apply, onBoard, start } = await import('/src/games/lift-rounds/logic.ts');
+      const { case: c } = neo.scene.game;
+      for (const first of c.riders.keys()) {
+        for (const second of c.riders.keys()) {
+          if (second === first) continue;
+          for (const third of c.riders.keys()) {
+            if (third === first || third === second) continue;
+            const lift = 'right';
+            let p = start(c);
+            for (const rider of [first, second]) {
+              p = apply(c, p, { kind: 'ride', stop: c.riders[rider].from, lift });
+              p = apply(c, p, { kind: 'on', rider, lift });
+            }
+            p = apply(c, p, { kind: 'ride', stop: c.riders[third].from, lift });
+            if (onBoard(p, lift) === 2 && c.riders[second].from !== c.riders[third].from)
+              return [first, second, third];
+          }
+        }
+      }
+      return null;
+    });
+    assert.ok(pickups, 'a three-pickup route reaches a waiting rider while the right lift is full');
+    const shared = initial.riders[pickups[0]].from;
+    await play({ kind: 'ride', stop: shared, lift: 'right' });
+    await pick('left');
+    assert.ok(await page.evaluate(() => neo.scene.game.sharedRide.node.visible));
+    await play({ kind: 'ride', stop: shared, lift: 'left' });
+    const together = await state();
+    assert.equal(together.pos.lift, shared);
+    assert.equal(together.pos.right, shared);
+    assert.deepEqual(together.pos.riders, initial.pos.riders);
+    await tapAt(`${game}.buttons[1].node`);
+    assert.deepEqual((await state()).pos, initial.pos);
+    for (const rider of pickups.slice(0, 2)) {
+      await play({ kind: 'ride', stop: initial.riders[rider].from, lift: 'right' });
+      await pick('left');
+      // With just the right lift here, tapping the rider boards and picks it even from the left lift.
+      await play({ kind: 'on', rider });
+      assert.equal((await state()).picked, 'right');
+    }
+    const beforeRide = await state();
+    const third = pickups[2];
+    await play({ kind: 'ride', stop: initial.riders[third].from, lift: 'right' });
+    const full = await state();
+    assert.equal(full.pos.riders.filter((rider) => rider === 3).length, 2);
+    await play({ kind: 'on', rider: third, lift: 'right' });
+    assert.deepEqual((await state()).pos, full.pos);
+    assert.equal((await state()).moves, full.moves);
+    assert.match((await state()).note, /right lift is full/);
+    await pick('left');
+    await tapAt(`${game}.buttons[0].node`);
+    const backed = await state();
+    assert.deepEqual(backed.pos, beforeRide.pos);
+    assert.equal(backed.meter, beforeRide.meter);
+    assert.equal(backed.picked, 'right');
+
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => !neo.view.upright);
+    await page.waitForTimeout(250);
+    assert.deepEqual((await state()).pos, backed.pos);
+    assert.equal((await state()).meter, backed.meter);
+    await tapAt(`${game}.buttons[1].node`);
+    assert.deepEqual((await state()).pos, initial.pos);
+    assert.equal((await state()).picked, 'left');
+    assert.equal((await state()).meter, 0);
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => neo.view.upright);
+    await page.waitForTimeout(250);
+
+    const used = new Set();
+    let hints = 0;
+    for (; hints < 30 && !(await state()).done; hints++) {
+      await tapAt(`${game}.buttons[2].node`);
+      const { hint, note } = await state();
+      assert.ok(hint?.lift);
+      assert.ok(note.includes(`${hint.lift} lift`));
+      if (hints === 0) {
+        await tapAt(`${game}.buttons[2].node`);
+        assert.deepEqual((await state()).hint, hint);
+      }
+      used.add(hint.lift);
+      await play(hint);
+    }
+    const end = await state();
+    assert.ok(end.done);
+    assert.equal(end.meter, end.best);
+    assert.deepEqual([...used].sort(), ['left', 'right']);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints, level: 6 });
+    assert.equal(await stickers(), before + 1);
+    log(
+      `level 6: both lifts, full-car refusal, Back, rotation, reset and a ${end.meter}-stop finish with Help`,
+    );
+    await leave();
+  }
+
   async function liftRoundsPlay() {
     await ready();
     const before = await stickers();
     if (process.env.LIFT_ROUNDS_BATCH === '2') return advanced(before);
     if (process.env.LIFT_ROUNDS_BATCH === '3') return stepOff(before);
+    if (process.env.LIFT_ROUNDS_BATCH === '4') return twoLifts(before);
 
     // Level 1: the shortest finish, tapped landing by landing and rider by rider, no Help.
     await open(1);

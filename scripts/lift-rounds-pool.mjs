@@ -1,4 +1,4 @@
-// Rebuild Lift Rounds' pools (level 3's six-rider cases, level 5's step-off cases) with node scripts/lift-rounds-pool.mjs.
+// Rebuild Lift Rounds' pools (levels 3, 5 and 6) with node scripts/lift-rounds-pool.mjs.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
@@ -14,6 +14,7 @@ try {
   const { Rng } = await server.ssrLoadModule('/src/engine/random.ts');
   const { drawCase, valid } = await server.ssrLoadModule('/src/games/lift-rounds/logic.ts');
   const key = (entry) =>
+    `${entry.starts ?? ''}:` +
     entry.riders
       .map(({ from, to }) => `${from}>${to}`)
       .sort()
@@ -31,9 +32,12 @@ try {
   };
   const seed3 = 20261203;
   const seed5 = 20261210;
+  const seed6 = 202612106;
   const target = 48;
   const lines3 = pool(3, seed3, target, 10_000);
   const lines5 = pool(5, seed5, target, 200_000);
+
+  const lines6 = pool(6, seed6, target, 80_000);
 
   const filepath = fileURLToPath(new URL('../src/games/lift-rounds/pool.ts', import.meta.url));
   const source = `import type { Case } from './logic';
@@ -47,9 +51,14 @@ ${lines3}
 export const LEVEL_5_POOL: readonly Case[] = [
 ${lines5}
 ];
+
+// Level 6, Two lifts: written by the same script with seed ${seed6}.
+export const LEVEL_6_POOL: readonly Case[] = [
+${lines6}
+];
 `;
   writeFileSync(filepath, await format(source, { ...(await resolveConfig(filepath)), filepath }));
-  console.log(`Wrote ${target} level 3 cases and ${target} level 5 cases.`);
+  console.log(`Wrote ${target} level 3 cases, ${target} level 5 cases and ${target} level 6 cases.`);
 } finally {
   await server.close();
 }
