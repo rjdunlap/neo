@@ -1,6 +1,7 @@
 # Crossword on the couch, levels 5–6 (definition)
 
-Documentation packet, 2026-12-09, branch `claude/define-crossword-couch`, [PR #3087](https://github.com/rjdunlap/neo/pull/3087), source base `ae062c20e`. From the [Crossword definition](crossword.md#what-comes-next)'s later proposal ("the couch version of levels 5–6") and the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md). **Built 2026-12-10** ([PR #3093](https://github.com/rjdunlap/neo/pull/3093)). Built differently from the plan below: the how-to goal line and control rows are shorter than drafted, so the how-to screen fits (the goal drops its last sentence; the top button's keyboard column says the arrows choose); the controller reminder covers the bottom of the wheel for the round's first ten seconds; the couch text-size setting does not reach the game, so the clue sizes are fixed (a follow-up); the three new lines shipped as `cwc.how`, `cwc.five` and `cwc.six` on device speech, a prefix the clip set does not cover, and a voice pass on 2026-12-10 renamed them to `couch.how.crossword` (in `src/content/voice-script.ts`), `cw.five.couch` and `cw.six.couch` and rendered their clips; the key caps still draw P for the top button, which types a letter in this round, so a keyboard closes the wheel only by typing (a Next ten line). On the island, levels 5–6's pause sheet now offers *Reveal a letter* too, because the game has `askForHint` and the couch entry names it.
+Documentation packet, 2026-12-09, branch `claude/define-crossword-couch`, [PR #3087](https://github.com/rjdunlap/neo/pull/3087), source base `ae062c20e`. From the [Crossword definition](crossword.md#what-comes-next)'s later proposal ("the couch version of levels 5–6") and the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md). **Built 2026-12-10** ([PR #3093](https://github.com/rjdunlap/neo/pull/3093)). Built differently from the plan below: the how-to goal line and control rows are shorter than drafted, so the how-to screen fits (the goal drops its last sentence; the first release used the arrows alone for direction); the controller reminder covers the bottom of the wheel for the round's first ten seconds; the couch text-size setting does not reach the game, so the clue sizes are fixed (a follow-up); the three new lines shipped as `cwc.how`, `cwc.five` and `cwc.six` on device speech, a prefix the clip set does not cover, and a voice pass on 2026-12-10 renamed them to `couch.how.crossword` (in `src/content/voice-script.ts`), `cw.five.couch` and `cw.six.couch` and rendered their clips; the keyboard follow-up ([PR #3115](https://github.com/rjdunlap/neo/pull/3115)) gives the top button F2 in the keyboard diagram and the round reminder, while P types a letter. On the island, levels 5–6's pause sheet now offers *Reveal a letter* too, because the game has `askForHint` and the couch entry names it.
+
 
 The fun is the same as on the island: finishing a grown-up crossword where each letter serves two words. On the couch it is a team stop. Two grown-ups (or a grown-up and an older child) share one grid on the TV, one reads a clue aloud and the other spells it. The learning is unchanged: spelling an answer from a written clue, using the letters the crossing words already give.
 
@@ -22,8 +23,8 @@ The fun is the same as on the island: finishing a grown-up crossword where each 
 A grown-up on a laptop should just type. The build adds one optional `GameModule` field, `couchLetters?: true`: "couch play hands this game the A–Z keys in `CouchControls.typed` while its round is on screen; it is not a typing game." `CouchScene` sets `input.letters` from it in the same place it sets `input.typing` today, and `CouchInput` gains that predicate:
 
 - While `letters()` is true, a single A–Z key (`e.key`, so the letter meant on any layout) goes to `typed` and nowhere else. W and S are letters then, not the second player's up and down.
-- Arrows, Enter, Space, Backspace and Esc keep their usual meaning. **There is one path for each key:** Backspace is the left button (erase), never a typed character.
-- The module's `typing` flag, the how-to diagram, the help reminder and every other game are unchanged. A test in `controller.test.ts` (or the nearest existing one) checks that with `letters` on a W reaches `typed` and moves no paddle, Backspace still sets `undo`, and with it off a letter reaches nothing.
+- Arrows, Enter, Space, Backspace and Esc keep their usual meaning. F2 supplies the top button while the round accepts letters. **There is one path for each key:** Backspace is the left button (erase), never a typed character.
+- The how-to diagram and the help reminder share the F2 key label. The controller sampler tests F2 and the pad top button, and the filtered couch play checks that F2 dismisses the wheel and P writes a letter.
 
 Under `ctx.couch` the grown-up scene does **not** attach its own `window` keydown listener, so no key is read twice. On the island nothing changes.
 
@@ -35,7 +36,7 @@ There is one shared cursor. Either player's pad drives it (`input.players.some(.
 
 - **Stick, d-pad or arrow keys:** move to the next letter square in that direction, skipping dark blocks and gaps. If the row or column holds none, move to the nearest letter square on that side (closest along the move, then closest across it). If there is none at all, stay and tick. The axis of the move sets the direction: moving left or right selects the Across word, up or down the Down word, when the square has one that way; otherwise the square's only word. Held directions repeat through the same held-repeat helper Word Search uses.
 - **Bottom button (Enter):** open the letter wheel on the selected square. On a square Help has revealed (locked), the wheel opens on the word's next open square instead, or ticks if the word has none.
-- **Top button:** switch between Across and Down on a square that has both; otherwise tick. A keyboard does not need it, because the arrows already choose the direction.
+- **Top button (F2):** switch between Across and Down on a square that has both. On other squares it ticks.
 - **Left button (Backspace):** erase, with the island's `backspace` rule: clear this square, or step back and clear the one before.
 - **Letter keys (laptop):** write the letter with the island's `typeLetter` rule, from either focus, and move along the word. The wheel closes if it was open.
 - **Start (Esc):** the couch pause menu, with *Reveal a letter*.
@@ -47,7 +48,7 @@ There is one shared cursor. Either player's pad drives it (`input.players.some(.
 - **Left and right** turn it one letter, wrapping from Z to A. **Up and down** jump to the previous or next vowel, also wrapping. From any start, every letter is at most **five presses** away, and 2.7 on average. A rule test checks that bound.
 - **Bottom button:** write the chosen letter (`typeLetter`) and move to the word's next open square, with the wheel still open. Writing the word's last open square closes the wheel and returns to the grid.
 - **Left button:** erase, as in the grid (`backspace`), with the wheel staying open on the square it lands on.
-- **Top button:** close the wheel without writing.
+- **Top button (F2):** close the wheel without writing.
 
 The wheel is pure state. `wheelStep(letter, move)` and `wheelStart(...)` go in a small `src/games/crossword/wheel.ts` and the cursor move `moveSquare(puzzle, cursor, dir)` in `grown.ts`, all tested without Pixi.
 
@@ -103,7 +104,7 @@ Each press is held for one frame, with about 0.25 s between presses, so the how-
 | --- | --- | --- |
 | stick, d-pad | Move around the grid. In the wheel, left and right turn one letter; up and down jump to a vowel. | Arrow keys |
 | bottom | Open the letter wheel on a square. In the wheel, write the letter and move along the word. | Enter, or type the letter |
-| top | Switch between Across and Down. In the wheel, close it. | Arrows choose the direction |
+| top | Switch between Across and Down. In the wheel, close it. | F2 |
 | left | Clear a square and step back. | Backspace |
 | start | Pause menu: reveal a letter. | Esc |
 

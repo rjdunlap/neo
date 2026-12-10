@@ -79,7 +79,7 @@ import {
 } from '../../couch/settings';
 import { canWatchRoute, shelfEntry, standing } from '../../couch/shelf';
 import { couchStore } from '../../couch/store';
-import { CouchInput } from '../../engine/controller';
+import { CouchInput, LETTERS_TOP_KEY } from '../../engine/controller';
 import { randomSeed, Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
 import { couchGameById as gameById } from '../../games/registry';
@@ -1123,14 +1123,15 @@ export class CouchScene extends Scene {
     );
     head.append(this.iconCanvas(mod), title);
     const place = this.place();
+    const topKey = mod.couchLetters ? LETTERS_TOP_KEY : undefined;
     const peek = info.controls.some((row) => row.parts.includes('top'));
-    this.pad = mod.typing ? typingKeyboardArt() : padArt(place, peek);
+    this.pad = mod.typing ? typingKeyboardArt() : padArt(place, peek, topKey);
     const list = node('ul', '', 'couch-rows');
     this.rows = info.controls.map((row) => {
       const li = node('li');
       // On a laptop the key cap already says "Backspace"; the small line is for what the cap cannot (which arrows, whose keys).
-      const repeated = place === 'laptop' && row.parts.every((part) => keyName(part) === row.keys);
-      li.append(prompts(row.parts, place), node('span', row.text));
+      const repeated = place === 'laptop' && row.parts.every((part) => keyName(part, topKey) === row.keys);
+      li.append(prompts(row.parts, place, topKey), node('span', row.text));
       if (!repeated) li.append(node('small', row.keys));
       list.append(li);
       return li;
@@ -1308,10 +1309,11 @@ export class CouchScene extends Scene {
     hud.append(title, this.caption);
     this.button(hud, 'Pause / + / Esc', () => this.pause());
     const help = node('div', '', 'couch-game-help'),
-      place = this.place();
+      place = this.place(),
+      topKey = mod.couchLetters ? LETTERS_TOP_KEY : undefined;
     for (const row of info.controls) {
       const item = node('span', '', 'couch-help-row');
-      item.append(prompts(row.parts, place), node('span', row.text));
+      item.append(prompts(row.parts, place, topKey), node('span', row.text));
       help.append(item);
     }
     this.overlay.append(hud);

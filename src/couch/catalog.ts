@@ -1,3 +1,4 @@
+import { LETTERS_TOP_KEY } from '../engine/controller';
 import type { LineId } from '../content/voice-script';
 import type { Band } from '../progress/bands';
 import type { CouchId } from './party';
@@ -210,7 +211,7 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
       {
         parts: ['top'],
         text: 'Switch Across and Down, or close the wheel.',
-        keys: 'Not needed: the arrows choose',
+        keys: LETTERS_TOP_KEY,
       },
       { parts: ['left'], text: 'Clear a square and step back.', keys: 'Backspace' },
       { parts: ['start'], text: 'Pause menu: reveal a letter.', keys: 'Esc' },

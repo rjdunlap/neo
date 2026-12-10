@@ -46,6 +46,8 @@ export const idle = (): CouchControls => ({
   status: '',
   controllers: 0,
 });
+export const LETTERS_TOP_KEY = 'F2';
+
 type Pad = Pick<Gamepad, 'index' | 'id' | 'mapping' | 'connected' | 'axes' | 'buttons'>;
 const deadzone = (v = 0) => (Math.abs(v) < 0.22 ? 0 : (Math.sign(v) * (Math.abs(v) - 0.22)) / 0.78);
 const direction = (x: number, y: number) =>
@@ -95,7 +97,7 @@ export class ControllerSampler {
   private connected = new Set<number>();
   private keyboardTwo = false;
 
-  sample(pads: readonly (Pad | null)[], keys: ReadonlySet<string>): CouchControls {
+  sample(pads: readonly (Pad | null)[], keys: ReadonlySet<string>, topKey = 'KeyP'): CouchControls {
     const standard = pads.filter((p): p is Pad => !!p?.connected && p.mapping === 'standard');
     for (const p of standard)
       if (!this.slots.includes(p.index)) {
@@ -120,7 +122,7 @@ export class ControllerSampler {
         direction: direction(x, y),
         action: held(0) || (slot === 0 && (keys.has('Enter') || keys.has('Space'))),
         undo: held(2) || (slot === 0 && keys.has('Backspace')),
-        top: held(3) || (slot === 0 && keys.has('KeyP')),
+        top: held(3) || (slot === 0 && keys.has(topKey)),
         pause: held(9) || (slot === 0 && keys.has('Escape')),
         back: held(1),
         active: !!p || slot === 0 || this.keyboardTwo,
@@ -183,12 +185,13 @@ export class CouchInput {
   typing: () => boolean = () => false;
   /**
    * The game in play takes letters but is not a typing game (`GameModule.couchLetters`, the crossword): a single A–Z key
-   * arrives in `typed` and nowhere else, so W and S are letters then. Every other key keeps its usual press.
+   * arrives in `typed` and nowhere else, so P, W and S are letters then. F2 is the top button.
    */
   letters: () => boolean = () => false;
   private readonly down = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || !this.listening()) return;
-    if (!this.typing() && this.letters() && /^[a-zA-Z]$/.test(e.key)) {
+    const letters = this.letters() && !this.typing();
+    if (letters && /^[a-zA-Z]$/.test(e.key)) {
       e.preventDefault();
       if (!e.repeat && this.typedKeys.length < 32) this.typedKeys.push(e.key);
       this.unlock();
@@ -204,7 +207,8 @@ export class CouchInput {
       this.unlock();
       return;
     }
-    if (!this.codes.has(e.code) && !(e.code === 'KeyP' && this.peekEnabled())) return;
+    const top = letters ? e.code === LETTERS_TOP_KEY : e.code === 'KeyP' && this.peekEnabled();
+    if (!this.codes.has(e.code) && !top) return;
     e.preventDefault();
     this.keys.add(e.code);
     this.unlock();
@@ -255,7 +259,11 @@ export class CouchInput {
     const typed = this.typedKeys;
     this.typedKeys = [];
     this.pads = this.padSampler.sample(pads, NO_KEYS);
-    return { ...this.sampler.sample(pads, this.keys), typed: this.typing() || this.letters() ? typed : [] };
+    const letters = this.letters();
+    return {
+      ...this.sampler.sample(pads, this.keys, letters ? LETTERS_TOP_KEY : undefined),
+      typed: this.typing() || letters ? typed : [],
+    };
   }
   destroy() {
     window.removeEventListener('keydown', this.down);

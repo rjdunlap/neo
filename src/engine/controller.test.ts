@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ControllerSampler, HeldDirection, idle } from './controller';
+import { ControllerSampler, HeldDirection, idle, LETTERS_TOP_KEY } from './controller';
 
 const pad = (
   index: number,
@@ -73,6 +73,17 @@ describe('controller semantics', () => {
     s.sample([pad(0)], keys());
     expect(s.sample([pad(0)], keys('KeyP')).players[0].top).toBe(true);
     expect(s.sample([pad(0)], keys('KeyP')).players[0].top).toBe(false);
+  });
+  it('uses the letters shortcut instead of the Peek shortcut and still accepts the pad top button', () => {
+    const s = new ControllerSampler();
+    const sample = (codes: string[] = [], buttons: number[] = []) =>
+      s.sample([pad(0, buttons)], keys(...codes), LETTERS_TOP_KEY).players[0].top;
+    expect(sample()).toBe(false);
+    expect(sample(['KeyP'])).toBe(false);
+    expect(sample([LETTERS_TOP_KEY])).toBe(true);
+    expect(sample([LETTERS_TOP_KEY])).toBe(false);
+    expect(sample()).toBe(false);
+    expect(sample([], [3])).toBe(true);
   });
   it('keeps player two on the pink paddle when player one disconnects, then reconnects', () => {
     const s = new ControllerSampler();

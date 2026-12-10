@@ -59,6 +59,20 @@ export function createSuite({
       );
       assert.equal(await page.locator('.couch-how-screen svg.pad').count(), 1, `${id}: controller diagram`);
       assert.ok((await page.locator('.couch-rows li').count()) >= 1, `${id}: control rows`);
+      if (id === 'crossword') {
+        assert.equal(
+          await page.locator('.couch-how-screen .keyboard text').getByText('F2', { exact: true }).count(),
+          1,
+        );
+        assert.deepEqual(
+          await page
+            .locator('.couch-rows li')
+            .filter({ hasText: 'Switch Across and Down' })
+            .locator('kbd')
+            .allTextContents(),
+          ['F2'],
+        );
+      }
       // A typing game's bot presses letter keys, which the arrows-Enter-Esc diagram does not show: its demo has to type instead.
       const typingGame = await page.evaluate(
         async (id) => !!(await import('/src/games/registry.ts')).couchGameById(id).typing,
@@ -85,6 +99,37 @@ export function createSuite({
       await page.getByRole('button', { name: 'Play', exact: true }).click();
       await page.waitForFunction(() => !neo.switching && neo.scene.screen === 'game');
       await page.waitForTimeout(450);
+      if (id === 'crossword') {
+        const key = (name) => page.keyboard.press(name, { delay: 120 });
+        const state = () =>
+          page.evaluate(() => {
+            const { cursor, fills, wheel, misses, hints } = neo.scene.game;
+            return { cursor, fills: [...fills], wheel, misses, hints };
+          });
+        assert.deepEqual(
+          await page
+            .locator('.couch-game-help .couch-help-row')
+            .filter({ hasText: 'Switch Across and Down' })
+            .locator('kbd')
+            .allTextContents(),
+          ['F2'],
+        );
+        await page.waitForFunction(() => !neo.scene.game.busy);
+        const before = await state();
+        await key('Enter');
+        await page.waitForFunction(() => neo.scene.game.wheel !== null);
+        await key('F2');
+        assert.deepEqual(await state(), before, 'F2 closes the wheel without filling a cell or moving');
+        await key('Enter');
+        await page.waitForFunction(() => neo.scene.game.wheel !== null);
+        await key('p');
+        const typed = await state();
+        assert.deepEqual(
+          typed.fills.map(([, letter]) => letter.toLowerCase()),
+          ['p'],
+        );
+        assert.equal(typed.wheel, null);
+      }
       if (id === 'tile-pairs') {
         const state = () =>
           page.evaluate(() => {
