@@ -14,7 +14,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 9,
+      to: 9,
       text: 'Lily pads have no lantern: a tap on one does nothing, and a press beside a pad flips only the lanterns around it.',
+    },
+    {
+      from: 10,
+      text: 'Each lantern has three steps, dark, half lit and lit: a tap moves it and the lanterns beside it one step on, and a lit one goes dark. Undo steps them back.',
     },
   ],
   finish:

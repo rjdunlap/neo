@@ -6,13 +6,18 @@ import {
   formatPond,
   fewestPresses,
   fullBoard,
+  fullSteps,
   hintFor,
   isLantern,
+  LEVELS,
+  LIT_STEP,
   lanternCount,
   litCount,
+  litOf,
   makePond,
   makePonds,
   namedHint,
+  namedStepHint,
   shapeMask,
   SHAPES,
   shortWay,
@@ -21,7 +26,12 @@ import {
   PLANS,
   press,
   pressAll,
+  pressStep,
+  pressSteps,
+  shortStepWay,
   solve,
+  solveSteps,
+  stepsLit,
   stuckAt,
   type Size,
 } from './logic';
@@ -45,6 +55,8 @@ function fewestByBruteForce(size: number): Uint8Array {
   }
   return table;
 }
+/** Levels 1 to 9: the two-step ponds (level 10's half-lit lanterns are tested on their own). */
+const TWO_STEP = PLANS.filter((p) => !p.steps);
 const bitsOf = (board: readonly boolean[]) => board.reduce((m, on, i) => (on ? m | (1 << i) : m), 0);
 
 describe('lantern pressing', () => {
@@ -151,6 +163,8 @@ describe('lantern ponds', () => {
   it('makes every level of the ladder: its size, a board that can be lit, and a par inside the plan', () => {
     PLANS.forEach((plan, i) => {
       expect(planFor(i + 1)).toBe(plan);
+      // Level 10's three-step ponds have their own tests below.
+      if (plan.steps) return;
       for (let s = 1; s <= 30; s++) {
         const pond = makePond(plan, new Rng(s * 977 + i));
         const label = `${plan.name} seed ${s}`;
@@ -177,9 +191,9 @@ describe('lantern ponds', () => {
   });
 
   it('climbs: bigger or harder ponds as the levels rise', () => {
-    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5]);
+    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5, 4]);
     for (const size of [3, 4, 5, 6] as const) {
-      const rungs = PLANS.filter((p) => p.size === size && !p.shapes);
+      const rungs = PLANS.filter((p) => p.size === size && !p.shapes && !p.steps);
       expect(rungs[1].scramble).toBeGreaterThan(rungs[0].scramble);
     }
   });
@@ -217,7 +231,7 @@ describe('lantern ponds', () => {
 describe('lantern hints', () => {
   it('always lead somewhere: pressing the hinted lantern brings the fewest down by exactly one', () => {
     const rng = new Rng(99);
-    for (const plan of PLANS)
+    for (const plan of TWO_STEP)
       for (let t = 0; t < 8; t++) {
         const pond = makePond(plan, rng, plan.shapes?.[t % plan.shapes.length]),
           m = pond.mask;
@@ -253,7 +267,7 @@ describe('named hints', () => {
   it('names one way when the pond has exactly one fewest set, and several when it has more, pointing at the same lantern as before', () => {
     const rng = new Rng(41);
     const seen = new Set<string>();
-    for (const plan of PLANS)
+    for (const plan of TWO_STEP)
       for (let t = 0; t < 12; t++) {
         const { board, mask } = makePond(plan, rng, plan.shapes?.[t % plan.shapes.length]);
         const s = solve(board, plan.size, mask)!,
@@ -282,6 +296,7 @@ describe('show me a short way', () => {
     for (let level = 1; level <= PLANS.length; level++) {
       const rng = new Rng(500 + level),
         plan = planFor(level);
+      if (plan.steps) continue;
       for (const pond of makePonds(plan, rng)) {
         const way = shortWay(pond.board, pond.size, pond.mask)!;
         expect(way.length, plan.name).toBe(pond.par);
@@ -444,5 +459,195 @@ describe('lily-pad ponds', () => {
     expect(formatPond(pond.board, 5, pond.mask)).toEqual(rows);
     expect(pond.par).toBe(fewestPresses(pond.board, 5, pond.mask));
     expect(parsePond(['*.***', '*..**', '.**.*', '**..*', '..**.']).mask).toBeUndefined();
+  });
+});
+
+describe('half-lit lanterns (level 10)', () => {
+  const L10 = planFor(10);
+  const sum = (a: readonly number[]) => a.reduce((m, v) => m + v, 0);
+  const countsOf = (way: readonly number[], n: number) => {
+    const c = new Array<number>(n).fill(0);
+    for (const cell of way) c[cell]++;
+    return c;
+  };
+  /** A board from its picture: `o` lit, `h` half, `.` dark. */
+  const stepsFrom = (rows: readonly string[]) =>
+    rows
+      .join('')
+      .split('')
+      .map((ch) => ({ o: 2, h: 1, '.': 0 })[ch as 'o' | 'h' | '.']);
+
+  it('is the grown-up level 10 with a three-step 4 by 4 plan', () => {
+    expect(LEVELS.grownup?.max).toBe(10);
+    expect(LEVELS.school?.max).toBe(2);
+    expect(PLANS).toHaveLength(10);
+    expect(L10.steps).toBe(3);
+    expect(L10.size).toBe(4);
+    expect(L10.name).toMatch(/^Half-lit lanterns/);
+    expect(planFor(11)).toBe(L10);
+    expect(PLANS.filter((p) => p.steps)).toEqual([L10]);
+  });
+
+  it('matches brute force on every 3 by 3 board made by pressing (3^9 vectors)', () => {
+    const lit = fullSteps(3);
+    for (let v = 0; v < 3 ** 9; v++) {
+      const k: number[] = [];
+      for (let i = 0, r = v; i < 9; i++, r = Math.floor(r / 3)) k.push(r % 3);
+      const board = pressSteps(
+        lit,
+        3,
+        k.flatMap((t, c) => Array<number>(t).fill(c)),
+      );
+      const s = solveSteps(board, 3);
+      expect(s).not.toBeNull();
+      expect(s!.ways).toBe(1);
+      expect(s!.best).toHaveLength(1);
+      expect(countsOf(s!.best[0], 9)).toEqual(k.map((t) => (3 - t) % 3));
+      expect(s!.weight).toBe(sum(k.map((t) => (3 - t) % 3)));
+      expect(s!.best[0]).toHaveLength(s!.weight);
+    }
+  });
+
+  it('three presses return the board, and two more presses step one back, corners included', () => {
+    const rng = new Rng(31);
+    for (let t = 0; t < 40; t++) {
+      const board = Array.from({ length: 16 }, () => rng.int(0, 2));
+      for (const cell of [0, 3, 12, 15, 5, 10, rng.int(0, 15)]) {
+        const once = pressStep(board, 4, cell);
+        expect(pressStep(pressStep(pressStep(board, 4, cell), 4, cell), 4, cell)).toEqual(board);
+        expect(pressStep(board, 4, cell, 3)).toEqual(board);
+        expect(pressStep(once, 4, cell, 2)).toEqual(board);
+        expect(pressStep(pressStep(once, 4, cell), 4, cell)).toEqual(pressStep(once, 4, cell, 2));
+        // Only the footprint moves, each one step on.
+        const fp = footprint(4, cell);
+        once.forEach((v, i) => expect(v).toBe(fp.includes(i) ? (board[i] + 1) % 3 : board[i]));
+      }
+    }
+  });
+
+  /** Every way to light a 4 by 4 pond, by chasing: pick the top row's counts (81), then each later row is forced. */
+  function waysByChasing(steps: readonly number[]): number[][] {
+    const out: number[][] = [];
+    for (let v = 0; v < 81; v++) {
+      const way: number[] = [];
+      for (let c = 0, r = v; c < 4; c++, r = Math.floor(r / 3)) way.push(...Array<number>(r % 3).fill(c));
+      let board = pressSteps(steps, 4, way);
+      for (let row = 0; row < 3; row++)
+        for (let c = 0; c < 4; c++) {
+          const times = (LIT_STEP - board[row * 4 + c] + 3) % 3;
+          board = pressStep(board, 4, (row + 1) * 4 + c, times);
+          way.push(...Array<number>(times).fill((row + 1) * 4 + c));
+        }
+      if (stepsLit(board)) out.push(way.sort((x, y) => x - y));
+    }
+    return out;
+  }
+
+  it('keeps every level-10 pond to nine ways, each of which lights it, the fewest being the least', () => {
+    for (let seed = 1; seed <= 30; seed++)
+      for (const pond of makePonds(L10, new Rng(seed * 131))) {
+        const steps = pond.steps!;
+        const s = solveSteps(steps, 4)!;
+        expect(s.ways).toBe(9);
+        const all = waysByChasing(steps);
+        expect(all).toHaveLength(9);
+        for (const way of all) expect(stepsLit(pressSteps(steps, 4, way))).toBe(true);
+        const least = Math.min(...all.map((w) => w.length));
+        expect(s.weight).toBe(least);
+        expect(pond.par).toBe(least);
+        expect(s.best.map((w) => w.join()).sort()).toEqual(
+          all
+            .filter((w) => w.length === least)
+            .map((w) => w.join())
+            .sort(),
+        );
+      }
+  });
+
+  it('makes 200 seeded level-10 ponds that are playable, with hints and a short way that finish in par', () => {
+    let twice = 0,
+      once = 0;
+    for (let seed = 1; seed <= 100; seed++)
+      for (const pond of makePonds(L10, new Rng(seed * 7919 + 3))) {
+        const { steps, par, size } = pond;
+        expect(size).toBe(4);
+        expect(steps).toHaveLength(16);
+        expect(steps!.every((v) => v >= 0 && v <= 2)).toBe(true);
+        expect(stepsLit(steps!)).toBe(false);
+        expect(pond.board).toEqual(litOf(steps!));
+        expect(allLit(pond.board)).toBe(false);
+        expect(par).toBeGreaterThanOrEqual(6);
+        expect(par).toBeLessThanOrEqual(8);
+        expect(par).toBe(solveSteps(steps!, 4)!.weight);
+
+        // Hint walk, from varying cursor positions.
+        let board = steps!.slice(),
+          presses = 0;
+        while (!stepsLit(board)) {
+          const before = solveSteps(board, 4)!;
+          const hint = namedStepHint(board, 4, (presses * 5 + seed) % 16)!;
+          expect(hint).not.toBeNull();
+          const bestWays = before.best.filter((w) => w.includes(hint.cell));
+          expect(bestWays.length).toBeGreaterThan(0);
+          const firstWay = bestWays[0];
+          const isTwice = firstWay.filter((c) => c === hint.cell).length === 2;
+          expect(hint.kind === 'twice').toBe(isTwice);
+          if (!isTwice) expect(hint.kind).toBe(before.best.length === 1 ? 'one' : 'many');
+          if (isTwice) twice++;
+          else once++;
+          board = pressStep(board, 4, hint.cell);
+          presses++;
+          expect(solveSteps(board, 4)!.weight).toBe(before.weight - 1);
+          expect(presses).toBeLessThanOrEqual(par);
+        }
+        expect(presses).toBe(par);
+
+        // The short way, replayed with repeats, lights it in par presses.
+        const way = shortStepWay(steps!, 4)!;
+        expect(way).toHaveLength(par);
+        expect(stepsLit(pressSteps(steps!, 4, way))).toBe(true);
+      }
+    expect(twice).toBeGreaterThan(0);
+    expect(once).toBeGreaterThan(0);
+  });
+
+  it('gives the same ponds for the same seed', () => {
+    for (const seed of [1, 9, 77, 2026]) {
+      const a = makePonds(L10, new Rng(seed)),
+        b = makePonds(L10, new Rng(seed));
+      expect(a).toEqual(b);
+      expect(a).toHaveLength(L10.boards);
+    }
+  });
+
+  it('says nothing for a lit pond', () => {
+    expect(namedStepHint(fullSteps(4), 4)).toBeNull();
+    expect(shortStepWay(fullSteps(4), 4)).toBeNull();
+  });
+
+  it("solves the definition's 3 by 3 example: middle and top-left once each need four presses", () => {
+    const board = pressSteps(fullSteps(3), 3, [4, 0]);
+    expect(board).toEqual(stepsFrom(['.ho', 'h..', 'o.o']));
+    const s = solveSteps(board, 3)!;
+    expect(s.ways).toBe(1);
+    expect(s.best).toEqual([[0, 0, 4, 4]]);
+    expect(s.weight).toBe(4);
+    expect(shortStepWay(board, 3)).toEqual([0, 0, 4, 4]);
+  });
+
+  it("solves the definition's 4 by 4 example: six presses, two mirror-image ways", () => {
+    const board = stepsFrom(['oooo', '.ooh', '.ooh', 'oooo']);
+    const s = solveSteps(board, 4)!;
+    expect(s.weight).toBe(6);
+    expect(s.ways).toBe(9);
+    expect(s.best).toHaveLength(2);
+    // Row 1 col 2 once, row 1 col 3 twice, row 2 col 1 twice, row 2 col 4 once (and the mirror below).
+    const top = [1, 2, 2, 4, 4, 7].sort((a, b) => a - b);
+    const bottom = [8, 8, 11, 13, 14, 14];
+    const keys = s.best.map((w) => w.join()).sort();
+    expect(keys).toEqual([top.join(), bottom.join()].sort());
+    for (const way of s.best) expect(stepsLit(pressSteps(board, 4, way))).toBe(true);
+    // The hint calls it "one of a few short ways", or says twice when the nearest lantern is a twice one.
+    expect(namedStepHint(board, 4, 5)!.kind).not.toBe('one');
   });
 });

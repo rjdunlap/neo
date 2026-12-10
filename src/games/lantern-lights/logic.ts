@@ -146,6 +146,8 @@ export interface LanternPlan {
   boards: number;
   /** Lily-pad ponds: each board takes a different one of these shapes (`#` a lantern, ` ` a pad, `size` rows of `size`). */
   shapes?: readonly (readonly string[])[];
+  /** Level 10: each lantern steps dark, half lit, lit, so a scramble presses each chosen lantern once or twice. */
+  steps?: 3;
 }
 
 /**
@@ -211,13 +213,21 @@ export const PLANS: LanternPlan[] = [
     boards: 2,
     shapes: Object.values(SHAPES),
   },
+  {
+    name: 'Half-lit lanterns: each press steps a lantern dark, half lit, lit',
+    size: 4,
+    scramble: 4,
+    atLeast: 6,
+    boards: 2,
+    steps: 3,
+  },
 ];
 
 /**
  * Lantern Lake's grown-up puzzle. The island plays it by touch; couch play drives the same board with a controller. School
  * plays the two 3 by 3 ponds.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 9 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 10 } };
 
 /**
  * School only: the press count on one pond at which, still unlit, she is told once where Hint is (the fewest plus six).
@@ -234,6 +244,8 @@ export interface Pond {
   par: number;
   /** Lily pads: `false` on a pad. Absent on a pond of lanterns only. */
   mask?: boolean[];
+  /** Level 10's three-step lanterns (0 dark, 1 half, 2 lit); `board` then says which are fully lit. */
+  steps?: number[];
 }
 
 /**
@@ -241,6 +253,7 @@ export interface Pond {
  * lily-pad pond takes the given shape, or the plan's first.
  */
 export function makePond(plan: LanternPlan, rng: Rng, shape = plan.shapes?.[0]): Pond {
+  if (plan.steps === 3) return makeStepPond(plan, rng);
   const n = plan.size * plan.size,
     mask = shape ? shapeMask(shape) : undefined;
   const lanterns = Array.from({ length: n }, (_, i) => i).filter((i) => isLantern(i, mask));
@@ -322,5 +335,138 @@ export const hintFor = (board: Board, size: number, near = 0, mask?: Mask): numb
  */
 export function shortWay(board: Board, size: number, mask?: Mask): number[] | null {
   const s = solve(board, size, mask);
+  return s && s.weight ? s.best[0].slice() : null;
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Level 10: half-lit lanterns                                                                     */
+/* ---------------------------------------------------------------------------------------------- */
+
+/**
+ * A three-step board: each lantern 0 dark, 1 half lit, 2 lit. A press moves a lantern and its neighbours one step on,
+ * and a lit one round to dark, so three presses of one lantern put the pond back and a way to win is a count of 0, 1
+ * or 2 presses per lantern. Levels 1 to 9 keep the boolean board above; nothing here touches them.
+ */
+export type StepBoard = readonly number[];
+export const LIT_STEP = 2;
+
+export const fullSteps = (size: number): number[] => Array<number>(size * size).fill(LIT_STEP);
+export const stepsLit = (board: StepBoard) => board.every((s) => s === LIT_STEP);
+/** Which lanterns are fully lit: what the counts and the boolean checks read. */
+export const litOf = (board: StepBoard): boolean[] => board.map((s) => s === LIT_STEP);
+
+/** The board after pressing one lantern `times` times (Undo is two more presses: a step back). */
+export function pressStep(board: StepBoard, size: number, cell: number, times = 1): number[] {
+  const out = board.slice();
+  for (const c of footprint(size, cell)) out[c] = (out[c] + times) % 3;
+  return out;
+}
+
+/** The board after pressing each listed lantern once; a lantern listed twice is pressed twice. */
+export const pressSteps = (board: StepBoard, size: number, cells: readonly number[]): number[] =>
+  cells.reduce<number[]>((b, c) => pressStep(b, size, c), board.slice());
+
+/**
+ * Solve a three-step board exactly by Gaussian elimination over three numbers: every lantern's footprint presses must
+ * add up to what it lacks, `(2 - step) mod 3`. Every free choice is tried, so `best` holds every fewest way. A way is a
+ * sorted cell list in which a lantern pressed twice appears twice, so a replay presses it twice in a row.
+ */
+export function solveSteps(board: StepBoard, size: number): Solution | null {
+  const n = size * size;
+  // Row i: coefficients of each lantern's presses on lantern i, then what lantern i lacks.
+  const rows = Array.from({ length: n }, (_, i) => {
+    const row = new Array<number>(n + 1).fill(0);
+    for (const j of footprint(size, i)) row[j] = 1;
+    row[n] = (LIT_STEP - board[i] + 3) % 3;
+    return row;
+  });
+  // Over three numbers, 1 and 2 are each their own inverse.
+  const inv = [0, 1, 2];
+  const pivotRow = new Array<number>(n).fill(-1);
+  let next = 0;
+  for (let col = 0; col < n; col++) {
+    const p = rows.findIndex((r, k) => k >= next && r[col] !== 0);
+    if (p < 0) continue;
+    [rows[next], rows[p]] = [rows[p], rows[next]];
+    const k = inv[rows[next][col]];
+    rows[next] = rows[next].map((v) => (v * k) % 3);
+    for (let r = 0; r < n; r++) {
+      const f = rows[r][col];
+      if (r === next || !f) continue;
+      rows[r] = rows[r].map((v, j) => (((v - f * rows[next][j]) % 3) + 3) % 3);
+    }
+    pivotRow[col] = next++;
+  }
+  for (let r = next; r < n; r++) if (rows[r][n]) return null;
+  const free = Array.from({ length: n }, (_, c) => c).filter((c) => pivotRow[c] < 0);
+  const ways = 3 ** free.length;
+  let weight = Infinity,
+    best: number[][] = [];
+  for (let m = 0; m < ways; m++) {
+    const counts = new Array<number>(n).fill(0);
+    let rest = m;
+    for (const f of free) {
+      counts[f] = rest % 3;
+      rest = Math.floor(rest / 3);
+    }
+    for (let c = 0; c < n; c++) {
+      const r = pivotRow[c];
+      if (r < 0) continue;
+      let v = rows[r][n];
+      for (const f of free) v -= rows[r][f] * counts[f];
+      counts[c] = ((v % 3) + 3) % 3;
+    }
+    const cells = counts.flatMap((k, c) => Array<number>(k).fill(c));
+    if (cells.length < weight) {
+      weight = cells.length;
+      best = [cells];
+    } else if (cells.length === weight) best.push(cells);
+  }
+  return { best, weight, ways };
+}
+
+/**
+ * Light every lantern, then press `scramble` different lanterns once or twice each at random. A board still all lit,
+ * or one that needs fewer than `atLeast` presses, is dropped.
+ */
+export function makeStepPond(plan: LanternPlan, rng: Rng): Pond {
+  const n = plan.size * plan.size,
+    cells = Array.from({ length: n }, (_, i) => i);
+  for (let attempt = 0; attempt < 300; attempt++) {
+    let steps = fullSteps(plan.size);
+    for (const c of rng.shuffle(cells.slice()).slice(0, plan.scramble))
+      steps = pressStep(steps, plan.size, c, rng.chance(0.5) ? 1 : 2);
+    if (stepsLit(steps)) continue;
+    const par = solveSteps(steps, plan.size)?.weight ?? null;
+    if (par !== null && par >= plan.atLeast) return { board: litOf(steps), size: plan.size, par, steps };
+  }
+  throw new Error(`could not make a pond for ${plan.name}`);
+}
+
+/** Level 10's hint names one way, a few, or that the short way presses the glowing lantern twice. */
+export interface StepHint {
+  cell: number;
+  kind: HintKind | 'twice';
+}
+
+/**
+ * The hint on a three-step board: the lantern nearest where she is looking among the fewest ways, as on levels 1 to
+ * 9. When the way it came from presses that lantern twice, the line says so. Pressing it always leaves a way one
+ * press shorter.
+ */
+export function namedStepHint(board: StepBoard, size: number, near = 0): StepHint | null {
+  const s = solveSteps(board, size);
+  if (!s || !s.weight) return null;
+  const dist = (c: number) =>
+    Math.abs(Math.floor(c / size) - Math.floor(near / size)) + Math.abs((c % size) - (near % size));
+  const options = s.best.flatMap((way, w) => way.map((cell) => ({ cell, w })));
+  const pick = options.sort((a, b) => dist(a.cell) - dist(b.cell) || a.cell - b.cell || a.w - b.w)[0];
+  const twice = s.best[pick.w].filter((c) => c === pick.cell).length === 2;
+  return { cell: pick.cell, kind: twice ? 'twice' : s.best.length === 1 ? 'one' : 'many' };
+}
+
+/** "Show me a short way" on a three-step pond: the first fewest way, a twice-lantern pressed twice in a row. */
+export function shortStepWay(board: StepBoard, size: number): number[] | null {
+  const s = solveSteps(board, size);
   return s && s.weight ? s.best[0].slice() : null;
 }

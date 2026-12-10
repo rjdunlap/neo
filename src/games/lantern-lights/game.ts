@@ -13,14 +13,17 @@ import { courseMinimum, coursePonds, isLanternCourse } from './course';
 import {
   allLit,
   footprint,
-  hintFor,
   isLantern,
   lanternCount,
   litCount,
+  litOf,
   makePonds,
   namedHint,
+  namedStepHint,
   planFor,
   press,
+  pressStep,
+  shortStepWay,
   shortWay,
   stuckAt,
   type LanternPlan,
@@ -65,6 +68,8 @@ class LanternLights implements Game {
   pond!: Pond;
   /** The lanterns now: `true` is lit. */
   lit: boolean[] = [];
+  /** Level 10's three-step lanterns now (0 dark, 1 half, 2 lit), or null on a two-step pond; `lit` follows it. */
+  steps: number[] | null = null;
   cursor = 0;
   /** Presses on this pond, undone ones included. */
   presses = 0;
@@ -100,6 +105,8 @@ class LanternLights implements Game {
   private nodes: Container[] = [];
   private onArt: Container[] = [];
   private offArt: Container[] = [];
+  /** Level 10's half-lit pictures (empty containers on a two-step pond). */
+  private halfArt: Container[] = [];
   private tokens: number[] = [];
   private history: number[] = [];
   private cell = 100;
@@ -120,6 +127,8 @@ class LanternLights implements Game {
   private nudged = false;
   /** The lily pads have been named aloud this round. */
   private toldPads = false;
+  /** The three steps have been named aloud this round. */
+  private toldSteps = false;
   private settled = false;
 
   constructor(private readonly ctx: GameContext) {
@@ -266,31 +275,40 @@ class LanternLights implements Game {
       node.position.set(at.x, at.y + cell * 0.02);
       this.onArt[i].scale.set(cell / 100);
       this.offArt[i].scale.set(cell / 100);
+      this.halfArt[i].scale.set(cell / 100);
     });
     this.drawHalos();
   }
 
-  /** A warm glow under every lit lantern, which spills a little across its neighbours. */
+  /** A lantern's step: 0 dark, 1 half lit (level 10 only), 2 lit. */
+  private stepAt(i: number) {
+    return this.steps ? this.steps[i] : this.lit[i] ? 2 : 0;
+  }
+
+  /** A warm glow under every lit lantern, which spills a little across its neighbours; half as bright under a half-lit one. */
   private drawHalos() {
     const g = this.halos.clear(),
       cell = this.cell;
-    this.lit.forEach((on, i) => {
-      if (!on || !isLantern(i, this.mask)) return;
-      const at = this.center(i);
-      g.circle(at.x, at.y, cell * 0.54).fill({ color: 0xff9d3c, alpha: 0.2 });
-      g.circle(at.x, at.y, cell * 0.42).fill({ color: 0xffc247, alpha: 0.3 });
+    this.lit.forEach((_, i) => {
+      const step = this.stepAt(i);
+      if (!step || !isLantern(i, this.mask)) return;
+      const at = this.center(i),
+        k = step === 2 ? 1 : 0.5;
+      g.circle(at.x, at.y, cell * 0.54).fill({ color: 0xff9d3c, alpha: 0.2 * k });
+      g.circle(at.x, at.y, cell * 0.42).fill({ color: 0xffc247, alpha: 0.3 * k });
     });
   }
 
-  private setArt(i: number, lit: boolean) {
-    this.onArt[i].visible = lit;
-    this.offArt[i].visible = !lit;
+  private setArt(i: number, step: number) {
+    this.onArt[i].visible = step === 2;
+    this.halfArt[i].visible = step === 1;
+    this.offArt[i].visible = step === 0;
   }
 
   /** Flip a lantern's picture to match the board, with a quick turn. A later flip takes over from an earlier one. */
   private flip(i: number) {
     const node = this.nodes[i],
-      to = this.lit[i],
+      to = this.stepAt(i),
       token = ++this.tokens[i];
     void this.ctx.tw.to(node.scale, { x: 0.12 }, { duration: 0.07 }).then(() => {
       if (this.tokens[i] !== token) return;
@@ -353,6 +371,7 @@ class LanternLights implements Game {
     if (this.index >= this.ponds.length) return void this.finale();
     this.pond = this.ponds[this.index];
     this.lit = this.pond.board.slice();
+    this.steps = this.pond.steps?.slice() ?? null;
     this.presses = this.carry;
     this.carry = 0;
     this.history = [];
@@ -369,6 +388,7 @@ class LanternLights implements Game {
     this.nodes = [];
     this.onArt = [];
     this.offArt = [];
+    this.halfArt = [];
     this.tokens = this.lit.map(() => 0);
     for (let i = 0; i < this.lit.length; i++) {
       // A pad is stored lit, so its leaf is the "on" picture and it never turns.
@@ -376,13 +396,15 @@ class LanternLights implements Game {
       const node = new Container(),
         on = pad ? padArt(100) : lanternArt(true, 100),
         off = pad ? new Container() : lanternArt(false, 100);
-      node.addChild(off, on);
+      const half = this.steps ? lanternArt('half', 100) : new Container();
+      node.addChild(off, half, on);
       node.eventMode = 'none';
       this.lanterns.addChild(node);
       this.nodes.push(node);
       this.onArt.push(on);
       this.offArt.push(off);
-      this.setArt(i, this.lit[i]);
+      this.halfArt.push(half);
+      this.setArt(i, this.stepAt(i));
     }
     this.resize(this.view);
     this.tally();
@@ -398,6 +420,10 @@ class LanternLights implements Game {
     if (this.mask && !this.toldPads) {
       this.toldPads = true;
       await this.ctx.say('lantern.pads');
+    }
+    if (this.steps && !this.toldSteps) {
+      this.toldSteps = true;
+      await this.ctx.say('halflit.three');
     }
   }
 
@@ -522,14 +548,17 @@ class LanternLights implements Game {
    */
   private async showShortWay() {
     if (!this.waiting || this.replaying) return;
-    const way = shortWay(this.pond.board, this.n, this.mask);
+    const way = this.pond.steps
+      ? shortStepWay(this.pond.steps, this.n)
+      : shortWay(this.pond.board, this.n, this.mask);
     if (!way) return;
     this.replaying = true;
     this.showTouchParts(this.touch);
-    const was = this.lit;
+    const was = this.lit.map((_, i) => this.stepAt(i));
     this.lit = this.pond.board.slice();
-    this.lit.forEach((on, i) => {
-      if (on !== was[i]) this.flip(i);
+    this.steps = this.pond.steps?.slice() ?? null;
+    was.forEach((step, i) => {
+      if (step !== this.stepAt(i)) this.flip(i);
     });
     this.tally();
     await this.ctx.tw.wait(0.6);
@@ -537,7 +566,7 @@ class LanternLights implements Game {
       this.ring = cell;
       sfx.tick();
       await this.ctx.tw.wait(0.3);
-      this.lit = press(this.lit, this.n, cell, this.mask);
+      this.pressBoard(cell, 1);
       for (const c of footprint(this.n, cell, this.mask)) this.flip(c);
       sfx.pop(3 + (cell % 7));
       this.tally();
@@ -615,12 +644,14 @@ class LanternLights implements Game {
     const i = this.cursor;
     // A lily pad has no lantern: a soft tick, and nothing counts.
     if (!isLantern(i, this.mask)) return this.bobPad(i);
-    this.lit = press(this.lit, this.n, i, this.mask);
+    // A lit lantern going dark on a three-step pond gets the lower pop.
+    const wraps = this.steps?.[i] === 2;
+    this.pressBoard(i, 1);
     this.history.push(i);
     this.presses++;
     if (this.hinted === i) this.hinted = null;
     for (const c of footprint(this.n, i, this.mask)) this.flip(c);
-    sfx.pop(3 + (i % 7));
+    sfx.pop(wraps ? 1 : 3 + (i % 7));
     this.tally();
     this.report();
     if (allLit(this.lit)) return void this.glowUp();
@@ -632,11 +663,23 @@ class LanternLights implements Game {
     }
   }
 
+  /**
+   * Press a lantern on the board, `times` times: on a two-step pond a press is its own undo, and on a three-step pond
+   * two more presses step the five lanterns back one.
+   */
+  private pressBoard(i: number, times: 1 | 2) {
+    if (this.steps) {
+      this.steps = pressStep(this.steps, this.n, i, times);
+      this.lit = litOf(this.steps);
+    } else if (times === 1) this.lit = press(this.lit, this.n, i, this.mask);
+  }
+
   /** The left button: take the last press back. The press stays counted; taking it back is free. */
   private back() {
     const i = this.history.pop();
     if (i === undefined) return void sfx.squeak();
-    this.lit = press(this.lit, this.n, i, this.mask);
+    if (this.steps) this.pressBoard(i, 2);
+    else this.pressBoard(i, 1);
     this.cursor = i;
     this.hinted = null;
     for (const c of footprint(this.n, i, this.mask)) this.flip(c);
@@ -651,7 +694,7 @@ class LanternLights implements Game {
   /** Couch pause menu's "Show a hint": a lantern in a fewest-press way to light the pond from here. Marks the run helped. */
   askForHint() {
     if (this.busy || this.finished || !this.pond) return;
-    const hint = namedHint(this.lit, this.n, this.cursor, this.mask);
+    const hint = this.hintHere();
     if (hint === null) return;
     this.hinted = hint.cell;
     this.hints++;
@@ -659,13 +702,27 @@ class LanternLights implements Game {
     this.cursor = hint.cell;
     this.report();
     // The line says whether this is the only short way or one of a few.
-    void this.ctx.say(hint.kind === 'one' ? 'lantern.hint-one' : 'lantern.hint-many');
+    void this.ctx.say(
+      hint.kind === 'twice'
+        ? 'halflit.hint-twice'
+        : hint.kind === 'one'
+          ? 'lantern.hint-one'
+          : 'lantern.hint-many',
+    );
+  }
+
+  /** A lantern in a fewest way from here, nearest the cursor, on either kind of pond. */
+  private hintHere() {
+    return this.steps
+      ? namedStepHint(this.steps, this.n, this.cursor)
+      : namedHint(this.lit, this.n, this.cursor, this.mask);
   }
 
   /** Couch pause menu: put the pond back as it began. Presses already made keep counting, so a restart never improves a score. */
   restart() {
     if (this.finished || !this.pond || this.busy) return;
     this.lit = this.pond.board.slice();
+    this.steps = this.pond.steps?.slice() ?? null;
     this.history = [];
     this.hinted = null;
     this.lit.forEach((_, i) => {
@@ -688,7 +745,7 @@ class LanternLights implements Game {
     // A lit pond waits for Next pond.
     if (this.waiting) return this.replaying ? null : { tap: { on: this.nextButton, x: 0, y: 0 }, pause: 0.6 };
     if (this.busy || this.finished || !this.pond) return null;
-    const next = hintFor(this.lit, this.n, this.cursor, this.mask);
+    const next = this.hintHere()?.cell ?? null;
     if (next === null) return null;
     const at = this.center(next);
     return { tap: { on: this.board, x: at.x, y: at.y }, receiver: this.tapLayer, pause: 0.5 };
@@ -699,7 +756,7 @@ class LanternLights implements Game {
     const out = idle();
     this.botWait -= dt;
     if (this.busy || this.finished || !this.pond || this.botWait > 0) return out;
-    const next = hintFor(this.lit, this.n, this.cursor, this.mask);
+    const next = this.hintHere()?.cell ?? null;
     if (next === null) return out;
     const p = out.players[0];
     p.active = true;
