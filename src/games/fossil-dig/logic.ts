@@ -218,16 +218,18 @@ export function nextBrush(cleared: readonly boolean[], find: LeafId): Pt | null 
 /* Levels and rounds ----------------------------------------------------------------------------- */
 
 export interface Plan {
-  id: 1 | 2;
+  id: 1 | 2 | 3;
   name: string;
-  feature: Feature;
+  /** What the leaf is matched by; absent at level 3, where the place decides and there is no Like step. */
+  feature?: Feature;
 }
 export const PLANS: readonly Plan[] = [
   { id: 1, name: 'A leaf left a clue: brush, mark where, match the shape', feature: 'outline' },
   { id: 2, name: 'Look more closely: brush, mark where, match the edge up close', feature: 'margin' },
+  { id: 3, name: 'A place, not just a picture: two prints in two layers; the lower one was laid first' },
 ];
 
-export const LEVELS: BandLevels = { prek: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { prek: { min: 1, max: 2 }, school: { min: 3, max: 3 } };
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 export interface Round {
@@ -254,12 +256,13 @@ export function authored(level: 1 | 2): Round {
   };
 }
 
+/** A level 1–2 round (level 3 plays `makePlaceRound`). */
 export function makeRound(level: number, rng: Rng, first = false): Round {
-  const plan = planFor(level);
-  if (first) return authored(plan.id);
-  const c = rng.pick(CASES.filter((k) => k.level === plan.id));
+  const id: 1 | 2 = planFor(level).id === 1 ? 1 : 2;
+  if (first) return authored(id);
+  const c = rng.pick(CASES.filter((k) => k.level === id));
   return {
-    level: plan.id,
+    level: id,
     caseId: c.id,
     site: rng.int(0, 2),
     order: rng.shuffle([...c.references]) as [LeafId, LeafId],
@@ -496,5 +499,296 @@ export function digLayout(v: View, _level: number): DigLayout {
     check,
     book,
     magnifier,
+  };
+}
+
+/* Level 3: two prints in two layers of one cliff (docs/definitions/fossil-dig-3.md) ------------------------------ */
+
+export type Layer = 'lower' | 'upper';
+export const LAYERS: readonly Layer[] = ['lower', 'upper'];
+export type LayerCaseId = 'L3-ribbon-under' | 'L3-star-under' | 'L3-same';
+
+/** A cliff of two undisturbed layers, each holding one print. */
+export interface LayerCase {
+  id: LayerCaseId;
+  level: 3;
+  lower: LeafId;
+  upper: LeafId;
+}
+
+export const LAYER_CASES: readonly LayerCase[] = [
+  { id: 'L3-ribbon-under', level: 3, lower: 'ribbon', upper: 'star' },
+  { id: 'L3-star-under', level: 3, lower: 'star', upper: 'ribbon' },
+  // The two rubbings are identical: only the Where stamps tell which record is older.
+  { id: 'L3-same', level: 3, lower: 'star', upper: 'star' },
+];
+export const layerCaseOf = (id: LayerCaseId): LayerCase => LAYER_CASES.find((c) => c.id === id)!;
+
+export interface PlaceRound {
+  level: 3;
+  caseId: LayerCaseId;
+  /** Each layer's flag: [lower, upper], two different flags. */
+  flags: [FlagId, FlagId];
+  /** The record tray's slots, left to right, by the layer each record came from. */
+  tray: [Layer, Layer];
+  /** One edge cell of each print cleared from the start: [lower, upper]. */
+  preCleared: [number, number];
+}
+
+const li = (layer: Layer) => (layer === 'lower' ? 0 : 1);
+export const leafIn = (r: PlaceRound, layer: Layer): LeafId => layerCaseOf(r.caseId)[layer];
+export const flagOf = (r: PlaceRound, layer: Layer): FlagId => r.flags[li(layer)];
+export const flagName = (id: FlagId): string => FLAGS.find((f) => f.id === id)!.name;
+
+/** The definition's first round: the ribbon under the star, blue below and yellow above, the older card on the right. */
+export function authoredPlace(): PlaceRound {
+  return {
+    level: 3,
+    caseId: 'L3-ribbon-under',
+    flags: ['blue', 'yellow'],
+    tray: ['upper', 'lower'],
+    preCleared: [edgeCells('ribbon')[0], edgeCells('star')[0]],
+  };
+}
+
+export function makePlaceRound(rng: Rng, first = false): PlaceRound {
+  if (first) return authoredPlace();
+  const c = rng.pick(LAYER_CASES);
+  const [lowerFlag, upperFlag] = rng.shuffle(FLAGS.map((f) => f.id));
+  return {
+    level: 3,
+    caseId: c.id,
+    flags: [lowerFlag, upperFlag],
+    tray: rng.shuffle<Layer>(['lower', 'upper']) as [Layer, Layer],
+    preCleared: [rng.pick(edgeCells(c.lower)), rng.pick(edgeCells(c.upper))],
+  };
+}
+
+/** A record's identity is the layer it came from, fixed when its card is made: never its tray slot or its picture. */
+export interface PlaceRecord {
+  layer: Layer;
+  leaf: LeafId;
+  where: FlagId | null;
+}
+
+/** The older record: the lower layer's. A lookup on the stated rule (undisturbed layers, lower laid first). */
+export const olderAnswer = (_r: PlaceRound): Layer => 'lower';
+
+export type PlaceStep = 'brush' | 'where' | 'first' | 'done';
+export type PlaceHelp = Layer | 'first';
+
+/**
+ * Level 3's scoring state. A wrong flag for the waiting card or a Check on the upper record is a miss; two on one step
+ * glow its answer, one hint for that step, as does asking. Where is a step per card and First one more.
+ */
+export interface PlaceState {
+  round: PlaceRound;
+  cleared: Record<Layer, boolean[]>;
+  /** The layers whose print is shown, in the order they were shown. */
+  shown: Layer[];
+  where: Record<Layer, FlagId | null>;
+  first: Layer | null;
+  wrong: Record<PlaceHelp, number>;
+  helped: Record<PlaceHelp, boolean>;
+  misses: number;
+  hints: number;
+  done: boolean;
+}
+
+export function placeState(round: PlaceRound): PlaceState {
+  const grid = (i: number) => {
+    const g = new Array<boolean>(COLS * ROWS).fill(false);
+    g[round.preCleared[i]] = true;
+    return g;
+  };
+  return {
+    round,
+    cleared: { lower: grid(0), upper: grid(1) },
+    shown: [],
+    where: { lower: null, upper: null },
+    first: null,
+    wrong: { lower: 0, upper: 0, first: 0 },
+    helped: { lower: false, upper: false, first: false },
+    misses: 0,
+    hints: 0,
+    done: false,
+  };
+}
+
+export const records = (s: PlaceState): PlaceRecord[] =>
+  LAYERS.map((layer) => ({ layer, leaf: leafIn(s.round, layer), where: s.where[layer] }));
+
+/** The shown card still waiting for its Where stamp, the earlier-shown first. */
+export const waitingCard = (s: PlaceState): Layer | null => s.shown.find((l) => !s.where[l]) ?? null;
+
+export function placeStep(s: PlaceState): PlaceStep {
+  if (s.done) return 'done';
+  if (waitingCard(s)) return 'where';
+  return s.where.lower && s.where.upper ? 'first' : 'brush';
+}
+
+/** A pat on one layer's stone: clears its dust only, and shows that print once enough of it is clear. */
+export function patLayer(
+  s: PlaceState,
+  layer: Layer,
+  at: Pt,
+  reach = BRUSH,
+): { cells: number[]; shownNow: boolean } {
+  const cells = patCells(s.cleared[layer], at, reach);
+  const shownNow = !s.shown.includes(layer) && revealed(s.cleared[layer], leafIn(s.round, layer)) >= SHOWN_AT;
+  if (shownNow) s.shown.push(layer);
+  return { cells, shownNow };
+}
+
+/** The step help is about: the waiting card's Where, or First. */
+function helpKey(s: PlaceState): PlaceHelp | null {
+  const step = placeStep(s);
+  return step === 'where' ? waitingCard(s) : step === 'first' ? 'first' : null;
+}
+
+/** Help on the current step: its answer glows. Counts once per step; returns whether it counted. */
+export function helpPlace(s: PlaceState): boolean {
+  const k = helpKey(s);
+  if (!k || s.helped[k]) return false;
+  s.helped[k] = true;
+  s.hints++;
+  return true;
+}
+
+function missOn(s: PlaceState, k: PlaceHelp) {
+  s.misses++;
+  if (++s.wrong[k] >= 2) helpPlace(s);
+}
+
+/** A layer flag: stamps the waiting card when it is that card's layer. Free while no card waits. */
+export function tapLayerFlag(s: PlaceState, flag: FlagId): FlagResult {
+  const step = placeStep(s);
+  if (step === 'brush') return 'early';
+  if (step !== 'where') return 'ignored';
+  const layer = waitingCard(s)!;
+  if (flag === flagOf(s.round, layer)) {
+    s.where[layer] = flag;
+    return 'right';
+  }
+  missOn(s, layer);
+  return 'miss';
+}
+
+/** Tap a record card: into the First slot, swapping any there; tapping the one in the slot returns it. Free. */
+export function pickCard(s: PlaceState, layer: Layer): LeafResult {
+  const step = placeStep(s);
+  if (step === 'done') return 'ignored';
+  if (step !== 'first') return 'early';
+  if (s.first === layer) {
+    s.first = null;
+    return 'returned';
+  }
+  s.first = layer;
+  return 'placed';
+}
+
+export function returnCard(s: PlaceState): boolean {
+  if (s.done || !s.first) return false;
+  s.first = null;
+  return true;
+}
+
+export function checkFirst(s: PlaceState): CheckResult {
+  const step = placeStep(s);
+  if (step === 'done') return 'ignored';
+  if (step !== 'first') return 'early';
+  if (!s.first) return 'empty';
+  if (s.first === olderAnswer(s.round)) {
+    s.done = true;
+    return 'right';
+  }
+  s.first = null;
+  missOn(s, 'first');
+  return 'miss';
+}
+
+/** What glows now, if help has been shown on the current step: the waiting card's flag, or the older record. */
+export function placeGlowing(s: PlaceState): { flag: FlagId } | { record: Layer } | null {
+  const k = helpKey(s);
+  if (!k || !s.helped[k]) return null;
+  return k === 'first' ? { record: olderAnswer(s.round) } : { flag: flagOf(s.round, k) };
+}
+
+/* Level 3 layout ------------------------------------------------------------------------------------------------ */
+
+export const RECORD_CARD_W = 140;
+export const RECORD_CARD_H = 180;
+export const SIGN_W = 220;
+export const SIGN_H = 100;
+
+export interface PlaceLayout {
+  portrait: boolean;
+  wall: Rect;
+  bands: Record<Layer, Rect>;
+  /** Each layer's stone centre; the stone is drawn at `scale`. */
+  stones: Record<Layer, Pt>;
+  scale: number;
+  layerFlags: Record<Layer, Pt>;
+  /** The rule sign on the wall's top edge (a tap repeats the rule). */
+  sign: Rect;
+  /** The record tray's two card slots, left to right. */
+  tray: [Pt, Pt];
+  /** The notebook page under the tray, holding the First slot and Check. */
+  page: Rect;
+  firstSlot: Pt;
+  check: Pt;
+  book: Rect;
+}
+
+/** Level 3's screen: one cliff wall of two layers, the record tray, and the First slot with Check. */
+export function placeLayout(v: View): PlaceLayout {
+  const portrait = v.h > v.w;
+  const book = { x: v.w - 140 - BOOK_W - 20, y: 10, w: BOOK_W, h: BOOK_H };
+  const cardGap = 14,
+    trayW = 2 * RECORD_CARD_W + cardGap;
+  let wall: Rect, bandH: number, scale: number, trayX: number, trayY: number, pageY: number;
+  const seam = 10;
+  if (portrait) {
+    // A tall phone moves the whole column down a little rather than crowding the top.
+    const top = 120 + Math.max(0, v.h - 1024) * 0.3;
+    bandH = 220;
+    scale = 0.65;
+    wall = { x: 20, y: top + SIGN_H + 5, w: v.w - 40, h: 2 * bandH + seam };
+    trayX = (v.w - trayW) / 2;
+    trayY = wall.y + wall.h + 15;
+    pageY = trayY + RECORD_CARD_H + 10;
+  } else {
+    bandH = 250;
+    scale = 0.7;
+    const left = Math.max(230, (v.w - (440 + 40 + trayW)) / 2);
+    wall = { x: left, y: 210, w: 440, h: 2 * bandH + seam };
+    trayX = left + 440 + 40;
+    trayY = 210;
+    pageY = 455;
+  }
+  const bands = {
+    upper: { x: wall.x, y: wall.y, w: wall.w, h: bandH },
+    lower: { x: wall.x, y: wall.y + bandH + seam, w: wall.w, h: bandH },
+  };
+  const flagX = wall.x + 10 + FLAG / 2;
+  const stoneX = (flagX + FLAG / 2 + 10 + wall.x + wall.w) / 2;
+  const mid = (b: Rect) => b.y + b.h / 2;
+  const page = { x: trayX, y: pageY, w: trayW, h: SLOT + 30 };
+  return {
+    portrait,
+    wall,
+    bands,
+    stones: { upper: { x: stoneX, y: mid(bands.upper) }, lower: { x: stoneX, y: mid(bands.lower) } },
+    scale,
+    layerFlags: { upper: { x: flagX, y: mid(bands.upper) }, lower: { x: flagX, y: mid(bands.lower) } },
+    sign: { x: wall.x + wall.w / 2 - SIGN_W / 2, y: wall.y - SIGN_H - 5, w: SIGN_W, h: SIGN_H },
+    tray: [
+      { x: trayX + RECORD_CARD_W / 2, y: trayY + RECORD_CARD_H / 2 },
+      { x: trayX + trayW - RECORD_CARD_W / 2, y: trayY + RECORD_CARD_H / 2 },
+    ],
+    page,
+    firstSlot: { x: trayX + 20 + SLOT / 2, y: pageY + page.h / 2 },
+    check: { x: trayX + trayW - 20 - CHECK_R, y: pageY + page.h / 2 },
+    book,
   };
 }
