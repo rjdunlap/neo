@@ -36,6 +36,7 @@ import {
   solved,
   solutions,
   solveSteps,
+  told,
   sq,
   wrongSquares,
   type Board,
@@ -1489,5 +1490,133 @@ describe('level 9: side by side', () => {
     const t0 = cpuNow();
     for (let i = 0; i < 10; i++) makeBoard(plan, new Rng(2000 + i));
     expect((cpuNow() - t0) / 10).toBeLessThan(500);
+  });
+});
+
+describe('level 10: before and after', () => {
+  const plan = planFor(10);
+  const seeds10 = SEEDS.slice(0, 30);
+  const boards = seeds10.map((seed) => makeBoard(plan, new Rng(seed)));
+  const each = (fn: (b: Board, seed: number) => void) => boards.forEach((b, i) => fn(b, seeds10[i]));
+  const key = (d: { square: number; mark: Mark }) => `${d.square}:${d.mark}`;
+
+  it('plan 10 is school-only and on the school order list', () => {
+    expect(plan.level).toBe(10);
+    expect(plan.timeCols).toBe(true);
+    expect(plan.items).toBeUndefined();
+    expect(LEVELS.school).toEqual({ min: 3, max: 10, order: [3, 4, 5, 6, 10] });
+    expect(LEVELS.grownup?.max).toBe(9);
+    expect([...plan.kinds].sort()).toEqual(['not', 'order']);
+  });
+
+  it('one 4x4 block with the times in order and no items; one answer; true clues; solver finishes; no spare clue', () => {
+    each((b) => {
+      const s = shapeOf(b);
+      expect(s).toEqual({ rows: 4, cols: 4, timeCols: true });
+      expect(b.places).toEqual(TIMES.slice(1));
+      expect(b.items).toBeUndefined();
+      expect(b.having).toBeUndefined();
+      expect(countSolutions(s, b.clues, 3)).toBe(1);
+      expect(solutions(s, b.clues)).toEqual([b.solution]);
+      expect(b.clues.every((c) => holds(c, b.solution))).toBe(true);
+      expect(solveSteps(s, b.clues).done).toBe(true);
+      b.clues.forEach((_, i) =>
+        expect(
+          solveSteps(
+            s,
+            b.clues.filter((__, j) => j !== i),
+          ).done,
+        ).toBe(false),
+      );
+      expect(b.clues.length).toBeGreaterThanOrEqual(3);
+      expect(b.clues.length).toBeLessThanOrEqual(6);
+      for (const c of b.clues) {
+        expect(['not', 'order']).toContain(c.kind);
+        if (c.kind === 'order') expect(c.by).toBeUndefined();
+      }
+      const orders = b.clues.filter((c) => c.kind === 'order');
+      expect(orders.length).toBeGreaterThanOrEqual(2);
+      expect(orders.some((c) => c.kind === 'order' && c.said === 'after')).toBe(true);
+      expect(orders.some((c) => c.kind === 'order' && c.said !== 'after')).toBe(true);
+    });
+  });
+
+  it('told for an order clue is exactly what it decides alone on an empty grid', () => {
+    let seen = 0;
+    each((b) => {
+      const s = shapeOf(b);
+      for (const c of b.clues) {
+        if (c.kind !== 'order') continue;
+        seen++;
+        const all = solutions(s, [c]).map((a) => solutionMarks({ ...b, solution: a }));
+        expect(all.length).toBeGreaterThan(1);
+        const forced = all[0].flatMap((m, i) =>
+          all.every((y) => y[i] === m) ? [{ square: i, mark: m }] : [],
+        );
+        expect(told(s, c).map(key).sort()).toEqual(forced.map(key).sort());
+        expect(decides(s, c).map(key).sort()).toEqual(forced.map(key).sort());
+      }
+    });
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  it('every solver step agrees with the solution and an order step occurs', () => {
+    let order = 0;
+    each((b) => {
+      const want = solutionMarks(b);
+      want.forEach((m, i) => expect(contradicts(b, i, m)).toEqual([]));
+      const { steps } = solveSteps(shapeOf(b), b.clues);
+      for (const st of steps) expect(st.mark).toBe(want[st.square]);
+      if (steps.some((st) => st.why === 'order')) order++;
+    });
+    expect(order).toBeGreaterThan(0);
+  });
+
+  it('Help from empty and from scrambled marks finishes, every step agreeing with the answer', () => {
+    each((b, seed) => {
+      const s = shapeOf(b);
+      const want = solutionMarks(b);
+      const rng = new Rng(seed + 11);
+      const scramble = (): Mark[] =>
+        want.map((w) =>
+          rng.next() < 0.5
+            ? EMPTY
+            : rng.next() < 0.6
+              ? w
+              : ([EMPTY, FILLED, CROSSED] as Mark[])[rng.int(0, 2)],
+        );
+      for (const start of [emptyMarks(s), scramble(), scramble()]) {
+        let marks: Mark[] = start;
+        let n = 0;
+        while (!solved(b, marks)) {
+          const st = nextStep(b, marks);
+          expect(st).not.toBeNull();
+          if (!st) break;
+          expect(st.mark).toBe(want[st.square]);
+          marks = applyStep(b, marks, st);
+          expect(++n).toBeLessThanOrEqual(sizeOf(s));
+        }
+        expect(nextStep(b, marks)).toBeNull();
+      }
+    });
+  });
+
+  it('the event alone decides nothing, and with the solution names exactly one friend', () => {
+    each((b) => {
+      const s = shapeOf(b);
+      expect(b.eventItem).toBeUndefined();
+      expect(b.event).toBeGreaterThanOrEqual(0);
+      expect(b.event).toBeLessThan(b.places.length);
+      expect(countSolutions(s, [], 100)).toBe(24);
+      expect(b.solution.filter((t) => t === b.event)).toHaveLength(1);
+      expect(answerOf(b)).toBe(b.solution.indexOf(b.event));
+      expect(answerOf(b)).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  it('same seed, same board', () => {
+    for (const seed of seeds10)
+      expect(makeBoard(plan, new Rng(seed))).toEqual(makeBoard(plan, new Rng(seed)));
+    expect(makeRound(plan, new Rng(5))).toEqual(makeRound(plan, new Rng(5)));
   });
 });

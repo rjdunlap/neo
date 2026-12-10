@@ -821,7 +821,8 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
           const gap = when![g] - when![f];
           if (gap <= 0) continue;
           clues.push({ kind: 'order', friend: f, later: g });
-          if (gap <= 2 && !plan.timeCols) clues.push({ kind: 'order', friend: f, later: g, by: gap as 1 | 2 });
+          if (gap <= 2 && !plan.timeCols)
+            clues.push({ kind: 'order', friend: f, later: g, by: gap as 1 | 2 });
         }
       }
     }
@@ -910,7 +911,7 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       // Level 10 says both ways round: the first order clue "before", the second "after", the rest at random.
       let k = 0;
       clues = clues.map((c) =>
-        c.kind !== 'order' ? c : (k++ === 1 || (k > 2 && rng.chance(0.5))) ? { ...c, said: 'after' } : c,
+        c.kind !== 'order' ? c : k++ === 1 || (k > 2 && rng.chance(0.5)) ? { ...c, said: 'after' } : c,
       );
     }
     const eventItem = !!having && rng.chance(0.5);
