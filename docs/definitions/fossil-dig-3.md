@@ -1,6 +1,6 @@
 # Fossil Dig, level 3: A place, not just a picture (definition)
 
-**Defined:** 2026-12-10, a one-level `school` window. **Not built.** Level 3 is the [deep-time study](../deep-dives/subjects/deep-time.md#first-games-proposed-ladder-fossil-dig-shared-with-earth-materials-e5)'s plan 3, which [Fossil Dig](fossil-dig.md#levels) names as the school follow-up that appends above level 2. It keeps the dusty stone, the brushing, the flags, the record card, Check and the field notebook of levels 1–2, and adds one thing: **two prints in two layers of one cliff**, each recorded with the layer it came from, and then the question which leaf was pressed into the mud first.
+**Defined:** 2026-12-10, a one-level `school` window. **Claimed 2026-12-10 by `claude/fossil-dig-3-place`.** Level 3 is the [deep-time study](../deep-dives/subjects/deep-time.md#first-games-proposed-ladder-fossil-dig-shared-with-earth-materials-e5)'s plan 3, which [Fossil Dig](fossil-dig.md#levels) names as the school follow-up that appends above level 2. It keeps the dusty stone, the brushing, the flags, the record card, Check and the field notebook of levels 1–2, and adds one thing: **two prints in two layers of one cliff**, each recorded with the layer it came from, and then the question which leaf was pressed into the mud first.
 
 ## Why this rung
 
