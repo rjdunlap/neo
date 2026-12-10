@@ -1,0 +1,6 @@
+# 2026-12-10 — Define Jar Clues level 7, Board to 100 (PR #3146)
+
+**Changed:** defined `jar-clues` level 7, *Board to 100* (`docs/definitions/jar-clues-board-to-100.md`, new) for `grownup`: a 1–100 board and a jar with brim 100, five clues from level 3's kinds with ranges to 95 and digit sums to 18, gap 15, count 6–99, 100's digits 1, 0 and 0; the full ten-row board upright where ten rows of 64 fit and a paged board (two halves, two page tabs in levels 1–4's six-row layout) elsewhere. Linked from the main definition's later proposals and docs/README.md; READY define line 4880 replaced by build line 4920.
+**Checked:** a throwaway JavaScript prototype (not committed) of the clue table, validity and greedy draw with the same mulberry32 `Rng`: 2,214 of 20,000 draws kept at clues 5, cut 6, gap 15 (91 of 94 counts, 2,179 boards, longest run 70 draws), against cut 4, cut 8, cut 10, six clues and gap 12. A throwaway vitest probe (not committed) of `computeView`/`captionPlace` for the room under the strip at every view `upright.test.ts` checks (phone 1,106, small 810, tall 942, captioned 395, short phone 420, sideways and tablet 212).
+**Ran:** `node scripts/ready.mjs`, `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** `npm run typecheck`, unit tests, `npm run build`, browser and offline checks (docs only; no code or assets changed).

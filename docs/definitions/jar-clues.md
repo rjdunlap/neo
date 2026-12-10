@@ -156,7 +156,7 @@ The ghost finger plants the flag on 30, then at each clue sweeps the ruled-out n
    **Checks:** typecheck and unit tests (the new kinds' truth tables, the generator and its required kinds at levels 3–4, the one-of-two explanations for both-true and neither-true numbers, the hint walk, voice coverage), one filtered play at level 4 with one wrong check on the one-of-two clue and one hint, one upright screenshot of a one-of-two clue card, `fingerdemo` at level 4, and a build. The batch runs after batch 1.
 
 Later proposals, not in these batches:
-- a board to 100 with a jar to match, which needs its own layout check;
+- a board to 100 with a jar to match, which needs its own layout check: now [defined](jar-clues-board-to-100.md) as level 7 *Board to 100*, with a full board where ten rows of 64 fit and a paged board elsewhere;
 - a school form at the top of `school` with a 1–30 board, two clues and the ten line: now [built](jar-clues-school.md) (level 5 *Thirty pebbles*);
 - a clue about the picture itself ("more than half full"), which would make the eye part of the deduction: now [defined](jar-clues-picture-clue.md) as level 6 *Half full?*;
 - the player writing clues for someone else's jar, from the off-screen activity.
