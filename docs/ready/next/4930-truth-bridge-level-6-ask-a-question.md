@@ -1,0 +1,1 @@
+**`truth-bridge` level 6, *Ask a question*** (grown-up; new interaction on a built game; [definition](../../definitions/truth-bridge-ask-a-question.md)): two-solution three-islander boards where asking one islander one of three yes/no questions splits the two worlds cleanly before marking who is who (411 zero-supposition boards, pinned Q&A, `wrong-answer` check, 116 voice clips).

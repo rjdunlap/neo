@@ -1,6 +1,6 @@
 # Truth Bridge, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PR #2034 completed the ladder); level 5 *Either way* (PR #2980); to build beyond that, read “Build batches”, and for level 5 see [its definition](truth-bridge-normals.md). **School opening:** [levels 1–2, school opening](truth-bridge-school.md) (built 2026-12-06, PR #2862).
+**Built:** levels 1–4 (PR #2034 completed the ladder); level 5 *Either way* (PR #2980); to build beyond that, read “Build batches”, for level 5 see [its definition](truth-bridge-normals.md), and for level 6 *Ask a question* see [its definition](truth-bridge-ask-a-question.md). **School opening:** [levels 1–2, school opening](truth-bridge-school.md) (built 2026-12-06, PR #2862).
 
 Documentation packet, 2026-11-22, branch `claude/define-truth-bridge`, [PR #2017](https://github.com/rjdunlap/neo/pull/2017). Study follow-up PR6 from [philosophy and reasoning](../deep-dives/subjects/philosophy-reasoning.md#candidates-and-recommended-order); placement settled by the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) (Lantern Lake pages, so no capacity test is owed). Game `truth-bridge`: batch 1 (levels 1–2) is built ([PR #2026](https://github.com/rjdunlap/neo/pull/2026)) and batch 2 (levels 3–4) is built. Two build batches follow below.
 
@@ -123,8 +123,8 @@ The ghost finger follows the solver's own steps on the seeded board and taps Cro
 Later proposals, not in these batches:
 - [a school opening at the top of `school`](truth-bridge-school.md) (the study's M audience), with its own layout and wording check (built 2026-12-06, PR #2862);
 - four islanders, which do not fit an upright phone;
-- [islanders who sometimes speak straight and sometimes do not (Smullyan's "normals")](truth-bridge-normals.md) (defined 2026-12-08 as `grownup` level 5 *Either way*, not yet built);
-- a question the player asks the islanders.
+- [islanders who sometimes speak straight and sometimes do not (Smullyan's "normals")](truth-bridge-normals.md) (defined 2026-12-08 as `grownup` level 5 *Either way*, built PR #2980);
+- [a question the player asks the islanders](truth-bridge-ask-a-question.md) (defined 2026-12-10 as `grownup` level 6 *Ask a question*, build queued).
 
 ## Source check
 
