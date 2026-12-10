@@ -159,7 +159,7 @@ All future work, one session each. Definitions use links and `git diff --check`;
 3. **Build Paint Mixer 3–4** (**built 2026-11-01**, [PR #1107](https://github.com/rjdunlap/neo/pull/1107)): the table, any-amount acceptance, two ways.
 4. **Define and build Paint Mixer 5–6** (**defined 2026-11-02:** [definition](../../definitions/paint-mixer-5-6.md), [PR #1117](https://github.com/rjdunlap/neo/pull/1117); deviation: an opened lid shows its label against the sample's table, not just the colour, because near labels are only 0.7–1.5 Oklab apart; the builds are batches [paint-mixer 3](../../archive/GAME-BATCHES-2026-11-23.md#paint-mixer-3-three-pots-and-which-jars-match) and paint-mixer 4, **built 2026-11-22**, [PR #2008](https://github.com/rjdunlap/neo/pull/2008)): three pots, lidded jars, seeded jar sets.
 5. **Define Paint Mixer 7–8** after decision 4 and the educator's read; then build.
-6. **Mixing Room** ([defined 2026-12-03](../../definitions/mixing-room.md), grown-up Lantern Lake): levels 1–2 built in [PR #2701](https://github.com/rjdunlap/neo/pull/2701) ([game page](../../games/mixing-room.md)).
+6. **Mixing Room** ([defined 2026-12-03](../../definitions/mixing-room.md), grown-up Lantern Lake): levels 1–2 built in [PR #2701](https://github.com/rjdunlap/neo/pull/2701) ([game page](../../games/mixing-room.md)); level 3 *Fill the order* (an exact drop count at three times the sample) [defined 2026-12-10](../../definitions/mixing-room-3.md).
 7. **Lemonade Stand best buy** through a Lemonade Stand dive; **Pixel Pictures big picture** through its dive.
 8. **Later:** a reviewed kitchen or paint card; a "two for every one" seed for Scoop Shop or Animal Snack if their dives want it.
 

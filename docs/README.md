@@ -193,6 +193,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Orchard Rows 10](definitions/orchard-rows-10.md) | Level 10, most ways: which of three baskets plants the most different equal orchards (factor pairs); grown-up |
 | [Orchard Rows 11](definitions/orchard-rows-11.md) | Level 11, side by side: two baskets dealt into the same number of rows; find the most rows both share with none left over (greatest common factor); grown-up, not built |
 | [Mixing Room](definitions/mixing-room.md) | Pour whole jars to match a recipe; a third ingredient and vat capacity deepen the puzzle; par is the fewest jars; levels 1–2, defined; grown-up, Lantern Lake |
+| [Mixing Room 3](definitions/mixing-room-3.md) | Level 3, fill the order: match the sample and fill the vat to an exact drop count at three times its size, with a sample-copy jar and a jar that is never needed; grown-up, defined |
 | [Paint Mixer 9](definitions/paint-mixer-9.md) | Level 9, rescue the bucket: add the fewest drops to fix a wrong mix when nothing comes out; grown-up |
 | [Bond Beads 8](definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29) | Level 8, bigger rearrangements: methane burning (nine beads) and two H–O–O–H splitting; grown-up (a section of the Bond Beads definition) |
 | [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
