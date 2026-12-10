@@ -16,6 +16,9 @@ import {
   extend,
   fits,
   hatch,
+  homeless,
+  homes,
+  canLive,
   helpFor,
   judge,
   keeperPlans,
@@ -24,6 +27,7 @@ import {
   missing,
   ordered,
   pickSites,
+  planFor,
   plans,
   relatedPairs,
   sharedRelative,
@@ -185,8 +189,9 @@ describe('rounds', () => {
         expect(tree.turtles.filter((t) => t.gen === 0)).toHaveLength(p.founders * 2);
         expect(tree.turtles.filter((t) => t.gen === 1)).toHaveLength(p.young.reduce((a, b) => a + b, 0));
         const third = tree.turtles.filter((t) => t.gen === 2).length;
-        expect(third).toBeGreaterThanOrEqual(p.third[0]);
-        expect(third).toBeLessThanOrEqual(p.third[1]);
+        // `third` is per earlier nest; level 5 has two.
+        expect(third).toBeGreaterThanOrEqual(p.third[0] * Math.max(1, tree.nested.length));
+        expect(third).toBeLessThanOrEqual(p.third[1] * Math.max(1, tree.nested.length));
         expect(new Set(tree.turtles.map((t) => t.name)).size).toBe(tree.turtles.length);
         expect(candidates(tree).length).toBeLessThanOrEqual(10);
         expect(r.target).toBe(best(tree, p.depth));
@@ -195,13 +200,13 @@ describe('rounds', () => {
         expect(tempt.length).toBeGreaterThan(0);
         if (p.depth === 2) expect(tempt.some(([a, b]) => !kin(tree, a, b, 1))).toBe(true);
         expect(fits(tree, p)).toBe(true);
-        if (p.site) expect(r.sites).toHaveLength(3);
+        if (p.site) expect(r.sites).toHaveLength(p.residents ? 2 : 3);
       }
     });
   }
 
   it('the same seed gives the same round', () => {
-    for (const level of [1, 2, 3, 4])
+    for (const level of [1, 2, 3, 4, 5])
       expect(makeRound(level, new Rng(42))).toEqual(makeRound(level, new Rng(42)));
   });
 });
@@ -406,5 +411,114 @@ describe("the keeper's two plans (level 4)", () => {
       expect(new Set(r.tree.turtles.map((t) => t.name)).size).toBe(r.tree.turtles.length);
     }
     for (const level of [1, 2, 3]) expect(makeRound(level, new Rng(7)).keeper).toBeNull();
+  });
+});
+
+describe('two release sites (level 5)', () => {
+  const plan = planFor(5);
+  const round = (seed: number) => makeRound(5, new Rng(seed));
+  const fullPlans = (tree: Tree) => plans(tree, 2).filter((x) => x.length === 3);
+
+  it("draws level 4's tree with two residents from different families, each leaving a sibling free: seven candidates", () => {
+    for (const seed of seeds(300)) {
+      const { tree, sites, target } = round(seed);
+      expect(tree.turtles).toHaveLength(21);
+      expect(new Set(tree.nested.flat()).size).toBe(4);
+      const residents = tree.residents!;
+      expect(residents).toHaveLength(2);
+      const [r1, r2] = residents.map((id) => byId(tree, id));
+      expect(r1.gen).toBe(1);
+      expect(r2.gen).toBe(1);
+      expect(r1.parents).not.toEqual(r2.parents);
+      for (const r of [r1, r2]) {
+        expect(tree.nested.flat()).not.toContain(r.id);
+        expect(candidates(tree)).not.toContain(r.id);
+        expect(candidates(tree).some((id) => byId(tree, id).gen === 1 && kin(tree, id, r.id, 1))).toBe(true);
+      }
+      expect(candidates(tree)).toHaveLength(7);
+      expect(target).toBe(3);
+      expect(sites.map((s) => s.name).sort()).toEqual(['Reedy Pond', 'Sunny Bank']);
+      expect(sites.every(suits)).toBe(true);
+    }
+  });
+
+  it('meets every condition: a homeless pair, two full plans, and each site decides a nest in every full plan', () => {
+    for (const seed of seeds(300)) {
+      const { tree } = round(seed);
+      expect(fits(tree, plan)).toBe(true);
+      expect(homeless(tree, 2).length).toBeGreaterThan(0);
+      const full = fullPlans(tree);
+      expect(full.length).toBeGreaterThanOrEqual(2);
+      for (const p of full) {
+        for (const site of [0, 1])
+          expect(p.some(([a, b]) => homes(tree, a, b).join() === String(site))).toBe(true);
+        for (const [a, b] of p) expect(homes(tree, a, b).length).toBeGreaterThan(0);
+      }
+      // As the definition's probe found, a homeless nest is never part of a three-nest plan under the kin rule alone.
+      // The same candidates under the kin rule alone (the residents set aside as if nested, so they stay out).
+      const kinOnly: Tree = {
+        ...tree,
+        nested: [...tree.nested, tree.residents as Pair],
+        residents: undefined,
+      };
+      for (const p of plans(kinOnly, 2).filter((x) => x.length === 3))
+        expect(p.some(([a, b]) => !homes(tree, a, b).length)).toBe(false);
+    }
+  });
+
+  it("closes a site to a nest under the resident's brother or sister, never to one under a third-generation turtle", () => {
+    for (const seed of seeds(200)) {
+      const { tree } = round(seed);
+      for (const [i, r] of tree.residents!.entries())
+        for (const a of candidates(tree))
+          for (const b of candidates(tree)) {
+            if (a === b) continue;
+            const sibling = [a, b].some((x) => byId(tree, x).gen === 1 && kin(tree, x, r, 1));
+            expect(canLive(tree, a, b, i)).toBe(!sibling);
+          }
+    }
+  });
+
+  it('judges a homeless nest a miss, and help never suggests one', () => {
+    for (const seed of seeds(200)) {
+      const { tree } = round(seed);
+      for (const [a, b] of homeless(tree, 2)) expect(judge(tree, [], a, b, 2)).toBe('homeless');
+      const done = extend(tree, [], 2, 3)!;
+      expect(done).toHaveLength(3);
+      for (const [a, b] of done) expect(homes(tree, a, b).length).toBeGreaterThan(0);
+      const [h] = homeless(tree, 2);
+      // Her homeless nest blocks the round: help points at undoing it.
+      const help = helpFor(tree, [h], 2, 3);
+      expect(help).toEqual({ kind: 'undo', nest: 0 });
+    }
+  });
+
+  it("plays the definition's first round (seed 4): Larch at Reedy Pond, Marsh at Sunny Bank", () => {
+    const { tree, sites } = round(4);
+    const id = (name: string) => tree.turtles.find((t) => t.name === name)!.id;
+    expect(sites.map((s) => s.name)).toEqual(['Reedy Pond', 'Sunny Bank']);
+    expect(tree.residents!.map((r) => byId(tree, r).name)).toEqual(['Larch', 'Marsh']);
+    let misses = 0;
+    if (judge(tree, [], id('Pine'), id('Lichen'), 2) !== 'ok') misses++;
+    expect(judge(tree, [], id('Pine'), id('Lichen'), 2)).toBe('homeless');
+    const nests: Pair[] = [];
+    for (const [a, b] of [
+      ['Pine', 'Yarrow'],
+      ['Moss', 'Lichen'],
+      ['Ash', 'Willow'],
+    ]) {
+      expect(judge(tree, nests, id(a), id(b), 2)).toBe('ok');
+      nests.push(ordered(tree, id(a), id(b)));
+    }
+    expect(homes(tree, id('Pine'), id('Yarrow'))).toEqual([1]);
+    expect(homes(tree, id('Moss'), id('Lichen'))).toEqual([0]);
+    expect(homes(tree, id('Ash'), id('Willow'))).toEqual([0, 1]);
+    const hatchlings = hatch(tree, nests, new Rng(4));
+    // Pine and Yarrow's brood sent to Reedy Pond: a miss, with Pebble named.
+    if (!canLive(tree, id('Pine'), id('Yarrow'), 0)) misses++;
+    const rel = sharedRelative(tree, hatchlings[0].id, id('Larch'))!;
+    expect(byId(tree, rel.id).name).toBe('Pebble');
+    expect(rel).toMatchObject({ toA: 'grandmother', toB: 'mother' });
+    expect(misses).toBe(2);
   });
 });

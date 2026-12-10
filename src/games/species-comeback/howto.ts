@@ -20,16 +20,29 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: "Read the keeper's note, then tap the plan that fits this year and the card that says why. The plan's pairs go into the nests by themselves.",
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Tap two turtles for each nest, one mother and one father: never brothers and sisters, cousins, or an aunt or uncle with a niece or nephew.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: "Each place already has one turtle: no nest's young may have close family there.",
+    },
     { from: 2, text: 'Swipe the tree sideways on an upright phone.' },
     { to: 2, text: 'Press Spring when every nest is full.' },
     {
       from: 3,
+      to: 4,
       text: 'Press Spring when the nests are full, then pick the place with every need on the card.',
     },
+    { from: 5, to: 5, text: 'After Spring, tap a brood, then a place it may go to.' },
   ],
   finish: [
     { from: 1, to: 2, text: 'Hatchlings appear under every nest.' },
     { from: 3, to: 4, text: 'The hatchlings walk to their new home.' },
+    { from: 5, to: 5, text: 'Each brood walks to its new home.' },
   ],
   note: [
     { from: 1, to: 3, text: 'Several plans are right; any plan the rule allows is a good plan.' },
@@ -48,6 +61,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: "Both of the keeper's plans follow the rule; the note says which fits this year. Picking the other, or a reason that does not match, counts as a miss with the trade explained; after two, the fitting card glows, which counts as a hint. Hearing the note or a name is never counted.",
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'A pair the rule forbids, a nest whose young would have nowhere to go, or a brood sent to a place with family counts as a miss with the relative shown; after two, the next good move glows, which counts as a hint. Undoing a nest, lifting a brood and hearing a name or a sign are never counted.',
     },
   ],
 };

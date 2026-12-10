@@ -39,6 +39,8 @@ export async function createFixture(browser, suite) {
     (suite === 'boltboards' && process.env.BOLT_BOARDS_CASE === 'lap') ||
     (suite === 'logicgrid' && process.env.LOGICGRID_PHONE === '1') ||
     (suite === 'comeback' && process.env.COMEBACK_PHONE === '1') ||
+    // COMEBACK_ONLY=5 plays Species Comeback level 5 upright on a 390 × 844 touch phone.
+    (suite === 'comeback' && process.env.COMEBACK_ONLY === '5') ||
     (suite === 'woods' && process.env.WOODS_ONLY === 'shop' && process.env.FROM_LEVEL === '13') ||
     (suite === 'woods' && process.env.WOODS_ONLY === 'grow' && Number(process.env.FROM_LEVEL) >= 12) ||
     (suite === 'movienight' && process.env.MOVIE_PHONE === '1') ||

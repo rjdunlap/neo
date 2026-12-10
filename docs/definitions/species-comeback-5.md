@@ -1,6 +1,6 @@
 # Species Comeback, level 5: Two release sites (definition)
 
-**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 5 }`), appended above [levels 1–4](species-comeback.md#levels) as that definition's named later case ("two release sites with different notes, the study's deeper G rung"). **Built:** not yet; the build line is in [Next ten](../ready/next/).
+**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 5 }`), appended above [levels 1–4](species-comeback.md#levels) as that definition's named later case ("two release sites with different notes, the study's deeper G rung"). **Built:** 2026-12-10 ([game page](../games/species-comeback.md)); the ghost finger plays only right moves (guided first play points where it does), so the demonstration misses this definition lists are left to the browser play. The how-to card shows at most four steps a level, so level 5 has its own combined pairing step rather than widening "Tap two turtles…" and "Nor cousins…" to level 5. The site signs are text cards with a flag in the site's colour, not painted scenes; the release step shows the painted site cards.
 
 `describeLevel(5)`: "Two release sites: each already has a turtle, so plan nests whose young have no close family there".
 

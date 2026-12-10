@@ -242,3 +242,69 @@ export class SiteCard extends Container {
       .stroke({ width: on ? 7 : 4, color: on ? LIT : swatch.green.line });
   }
 }
+
+/** Level 5: the two sites' flag colours, on the signs, the residents' cards, the nests and the site cards. */
+export const SITE_FLAGS = [swatch.blue.fill, swatch.orange.fill] as const;
+
+/** A small flag in a site's colour, its pole's foot at (x, y). */
+export function drawFlag(g: Graphics, x: number, y: number, color: number, size = 24) {
+  g.moveTo(x, y)
+    .lineTo(x, y - size)
+    .stroke({ width: 3, color: wood.line, cap: 'round' })
+    .poly([x, y - size, x + size * 0.75, y - size * 0.78, x, y - size * 0.56])
+    .fill(color)
+    .stroke({ width: 2, color: wood.line });
+}
+
+/** Level 5: one nest's brood of two hatchlings after Spring, with its parents' names. Its origin is its middle. */
+export class BroodCard extends Container {
+  private readonly bg = new Graphics();
+  private readonly names: Text;
+  private w = 0;
+  private h = 0;
+  state: 'normal' | 'lifted' | 'lit' | 'placed' = 'normal';
+  constructor(
+    readonly pair: readonly [number, number],
+    hatchlings: readonly Turtle[],
+    parents: string,
+  ) {
+    super();
+    this.bg.eventMode = 'none';
+    this.addChild(this.bg);
+    hatchlings.forEach((t, k) => {
+      const art = turtleArt(40, SHELLS[t.tint % SHELLS.length]);
+      art.eventMode = 'none';
+      art.position.set((k - 0.5) * 48, -14);
+      this.addChild(art);
+    });
+    this.names = label(parents, 17, ink);
+    this.names.eventMode = 'none';
+    this.addChild(this.names);
+  }
+  place(w: number, h: number) {
+    this.w = w;
+    this.h = h;
+    this.names.style.fontSize = 17;
+    while (this.names.width > w - 14 && Number(this.names.style.fontSize) > 11)
+      this.names.style.fontSize = Number(this.names.style.fontSize) - 1;
+    this.names.position.set(0, h / 2 - 18);
+    this.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
+    this.draw();
+  }
+  set(state: BroodCard['state']) {
+    this.state = state;
+    this.draw();
+  }
+  private draw() {
+    const on = this.state === 'lifted' || this.state === 'lit';
+    this.bg
+      .clear()
+      .roundRect(-this.w / 2, -this.h / 2, this.w, this.h, 16)
+      .fill(CARD)
+      .stroke({
+        width: on ? 7 : 4,
+        color: this.state === 'lit' ? LIT : this.state === 'lifted' ? swatch.green.line : wood.line,
+      });
+    this.alpha = this.state === 'placed' ? 0.35 : 1;
+  }
+}
