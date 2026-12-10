@@ -17,6 +17,7 @@ export const game: GameModule = {
     'choosing a test that tells two explanations apart',
     'claiming only what the records support',
     'whether a finding from one lamp holds in every lamp on the bench',
+    'telling whether one lever or both together set the light',
   ],
   bands: ['grownup'],
   levels: (band) => rangeFor(LEVELS, band),
