@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Not cousins either |
 | 3 | Where will they live? |
 | 4 | Two plans |
+| 5 | Two release sites |
 
 <!-- end generated -->
 

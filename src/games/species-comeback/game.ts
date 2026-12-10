@@ -14,9 +14,12 @@ import {
   REASONS,
   REASON_FITS,
   byId,
+  canLive,
+  candidates,
   extend,
   hatch,
   helpFor,
+  homes,
   judge,
   kin,
   makeRound,
@@ -27,20 +30,35 @@ import {
   suits,
   type Feature,
   type Pair,
+  type PairVerdict,
   type PlanChoice,
   type ReasonId,
   type Round,
   type Turtle,
 } from './logic';
 import { SHELLS } from './common';
-import { ChoiceCard, LIT, SITE_H, SITE_W, SiteCard, TurtleCard, featureIcon } from './art';
+import {
+  BroodCard,
+  ChoiceCard,
+  LIT,
+  SITE_FLAGS,
+  SITE_H,
+  SITE_W,
+  SiteCard,
+  TurtleCard,
+  drawFlag,
+  featureIcon,
+} from './art';
 import { NEST_W, UPRIGHT_CARD, comebackLayout } from './layout';
 
 const WALL = 0xf3e6cf;
 const SLIDE_SLOP = 12;
 
-/** Level 4 runs plan, reason, ready (the keeper's plan is in the nests; only Spring is left), then the site. */
-type Phase = 'busy' | 'pair' | 'plan' | 'reason' | 'ready' | 'site' | 'done';
+/**
+ * Level 4 runs plan, reason, ready (the keeper's plan is in the nests; only Spring is left), then the site. Level 5 runs pair,
+ * then release: each brood to one of two sites (its help is the site step's).
+ */
+type Phase = 'busy' | 'pair' | 'plan' | 'reason' | 'ready' | 'site' | 'release' | 'done';
 type Step = 'pair' | 'site' | 'plan' | 'reason';
 const REASON_TEXT: Record<ReasonId, string> = {
   more: 'It has more pairs',
@@ -65,12 +83,21 @@ class SpeciesComeback implements Game {
   /** Misses in the current step; the glow comes after two. */
   private stepMisses = 0;
   private readonly hinted: Record<Step, boolean> = { pair: false, site: false, plan: false, reason: false };
-  private glowing: { cards: number[]; nests: number[]; sites: number[]; choice: boolean } = {
+  private glowing: { cards: number[]; nests: number[]; sites: number[]; choice: boolean; brood: number } = {
     cards: [],
     nests: [],
     sites: [],
     choice: false,
+    brood: -1,
   };
+  /** Level 5: the two site signs while she pairs, the residents' flags, and after Spring the broods and the one lifted. */
+  readonly signLayer = new Container();
+  readonly signs: ChoiceCard[] = [];
+  private readonly flags = new Graphics();
+  readonly broods: BroodCard[] = [];
+  private readonly broodLayer = new Container();
+  private broodLifted = -1;
+  private readonly walkers: { art: Graphics; site: number; k: number }[] = [];
   /** Level 4: the keeper's note, the two plan cards and the three reason cards, and the plan she chose. */
   readonly keeperLayer = new Container();
   note: ChoiceCard | null = null;
@@ -135,6 +162,9 @@ class SpeciesComeback implements Game {
     ctx.listen(window, 'blur', () => this.clearPress());
     ctx.listen(document, 'visibilitychange', () => this.clearPress());
     for (const t of this.round.tree.turtles) this.addCard(t);
+    this.flags.eventMode = 'none';
+    this.tree.addChild(this.flags);
+    if (this.residents.length) this.buildSigns();
     for (let i = 0; i < this.round.target; i++) {
       const nest = new Container();
       nest.addChild(new Graphics());
@@ -175,8 +205,10 @@ class SpeciesComeback implements Game {
       this.treeWindow,
       this.nestLayer,
       this.keeperLayer,
+      this.signLayer,
       this.needs,
       this.siteLayer,
+      this.broodLayer,
     );
     this.layout();
   }
@@ -229,6 +261,35 @@ class SpeciesComeback implements Game {
     }
   }
 
+  /** Level 5: one sign per site, naming the turtle released there last year. */
+  private buildSigns() {
+    this.round.sites.forEach((site, i) => {
+      const who = byId(this.round.tree, this.residents[i]).name;
+      const sign = new ChoiceCard([
+        { text: site.name, size: 22 },
+        { text: `${who} lives here`, size: 18, color: 0x6b6355 },
+      ]);
+      onTap(sign, () => this.sayResident(i));
+      this.signs.push(sign);
+      this.signLayer.addChild(sign);
+      const flag = new Graphics();
+      flag.eventMode = 'none';
+      drawFlag(flag, 0, 0, SITE_FLAGS[i], 30);
+      sign.addChild(flag);
+    });
+  }
+
+  private get residents(): readonly number[] {
+    return this.round.tree.residents ?? [];
+  }
+
+  private sayResident(i: number) {
+    void this.ctx.say('comebacktwo.resident', {
+      who: byId(this.round.tree, this.residents[i]).name,
+      site: this.round.sites[i].name,
+    });
+  }
+
   private addCard(t: Turtle) {
     const c = new TurtleCard(t);
     onTap(c, (e) => {
@@ -238,7 +299,7 @@ class SpeciesComeback implements Game {
     c.on('pointerup', (e) => this.endSlide(e, c));
     this.cards.set(t.id, c);
     this.tree.addChild(c);
-    if (t.gen === 0 || this.round.tree.nested.some((p) => p.includes(t.id))) c.set('faded');
+    if (t.gen < 3 && !this.isCandidate(t.id)) c.set('faded');
     return c;
   }
 
@@ -249,8 +310,7 @@ class SpeciesComeback implements Game {
     return this.round.target;
   }
   private isCandidate(id: number) {
-    const t = byId(this.round.tree, id);
-    return t.gen >= 1 && t.gen <= 2 && !this.round.tree.nested.some((p) => p.includes(id));
+    return candidates(this.round.tree).includes(id);
   }
 
   start() {
@@ -285,9 +345,14 @@ class SpeciesComeback implements Game {
   }
 
   private instructPair() {
-    void this.ctx.instruct(this.depth === 2 ? 'comeback.instruct-pair-cousins' : 'comeback.instruct-pair', {
-      n: this.target,
-    });
+    void this.ctx.instruct(
+      this.residents.length
+        ? 'comebacktwo.instruct'
+        : this.depth === 2
+          ? 'comeback.instruct-pair-cousins'
+          : 'comeback.instruct-pair',
+      { n: this.target },
+    );
   }
 
   /* -------------------------------------------------------------------------------------------- */
@@ -304,7 +369,7 @@ class SpeciesComeback implements Game {
     const v = this.view,
       tree = this.round.tree;
     const l = comebackLayout(v, tree, this.hatchlings, this.nests.length);
-    const preview = this.phase === 'site' || this.phase === 'done';
+    const preview = this.phase === 'site' || this.phase === 'release' || this.phase === 'done';
     this.maxScroll = preview ? 0 : l.scroll;
     this.treeWindow.eventMode = this.maxScroll ? 'static' : 'passive';
     this.treeWindow.hitArea = this.maxScroll
@@ -337,6 +402,12 @@ class SpeciesComeback implements Game {
     if (!this.sprung) for (const [k, p] of this.plan.entries()) this.placeInNest(k, p, false);
     this.drawSpring();
     this.drawLines();
+    this.drawFlags();
+    this.signs.forEach((sign, i) => {
+      sign.place(l.signs[i]);
+      const flag = sign.children[sign.children.length - 1];
+      flag.position.set(-l.signs[i].w / 2 + 18, -l.signs[i].h / 2 + 40);
+    });
     this.wall
       .clear()
       .roundRect(20, l.wall.top, v.w - 40, l.wall.bottom - l.wall.top, 24)
@@ -349,7 +420,16 @@ class SpeciesComeback implements Game {
     };
     split([...this.planCards.values()], 12);
     split([...this.reasonCards.values()], 10);
-    if (this.phase === 'site' || this.phase === 'done') this.layoutSites();
+    if (this.phase === 'site' || this.phase === 'release' || this.phase === 'done') this.layoutSites();
+  }
+
+  /** Level 5: a flag in its site's colour on each resident's card. */
+  private drawFlags() {
+    const g = this.flags.clear();
+    this.residents.forEach((id, i) => {
+      const p = this.slots.get(id);
+      if (p) drawFlag(g, p.x + this.card / 2 - 24, p.y - this.card / 2 + 30, SITE_FLAGS[i], 22);
+    });
   }
 
   private layoutSites() {
@@ -364,7 +444,8 @@ class SpeciesComeback implements Game {
     this.nestLayer.visible = false;
     // The tree shrinks into the top band.
     const bounds = this.tree.getLocalBounds();
-    const wide = 3 * (SITE_W + 24) - 24 <= v.w - 160 - 20;
+    const n = Math.max(1, this.sites.length);
+    const wide = n * (SITE_W + 24) - 24 <= v.w - 160 - 20;
     const top = v.upright ? 210 : 96;
     const siteRows = wide ? 1 : 2;
     const siteRoom = 72 + 60 + 24 + siteRows * SITE_H + (siteRows - 1) * 24;
@@ -374,15 +455,22 @@ class SpeciesComeback implements Game {
     this.tree.position.set(v.w / 2 - (bounds.x + bounds.width / 2) * k, top - bounds.y * k);
     const needY = top + band + 72;
     this.needs.position.set(v.w / 2, needY);
-    // Three across when they fit beside the pet's corner, else two over one.
+    // Level 5's broods stand in a row where the needs card would.
+    const bw = Math.min(200, (v.w - 40 - 12 * (this.broods.length - 1)) / Math.max(1, this.broods.length));
+    this.broods.forEach((b, i) => {
+      b.place(bw, 110);
+      b.position.set(v.w / 2 + (i - (this.broods.length - 1) / 2) * (bw + 12), needY);
+    });
+    // All across when they fit beside the pet's corner, else two over one.
     const w = SITE_W + 24,
-      row = 3 * w - 24;
+      row = n * w - 24;
     const cx = Math.max(v.w / 2, 160 + row / 2),
       y = needY + 60 + 24 + SITE_H / 2;
     this.sites.forEach((c, i) => {
-      if (wide) c.position.set(cx + (i - 1) * w, y);
+      if (wide) c.position.set(cx + (i - (n - 1) / 2) * w, y);
       else c.position.set(i < 2 ? v.w / 2 + (i - 0.5) * w : v.w / 2, y + (i < 2 ? 0 : SITE_H + 24));
     });
+    for (const w of this.walkers) w.art.position.copyFrom(this.walkerSpot(w.site, w.k));
   }
 
   private setScroll(scroll: number) {
@@ -448,6 +536,16 @@ class SpeciesComeback implements Game {
       g.moveTo(-NEST_W / 2 + 10, 18 + k * 4)
         .quadraticCurveTo(0, 30 + k * 3, NEST_W / 2 - 10, 18 + k * 4)
         .stroke({ width: 2, color: wood.line, alpha: 0.5 });
+    // Level 5: a flag for each site this nest's young could go to.
+    const pair = this.plan[i];
+    if (this.residents.length && pair && !this.sprung) {
+      const open = homes(this.round.tree, pair[0], pair[1]);
+      open.forEach((site, k) => drawFlag(g, (k - (open.length - 1) / 2) * 34 - 8, 70, SITE_FLAGS[site], 22));
+    }
+  }
+
+  private drawNests() {
+    this.nests.forEach((_, i) => this.drawNest(i));
   }
 
   private drawSpring() {
@@ -551,8 +649,10 @@ class SpeciesComeback implements Game {
     const t = byId(this.round.tree, id);
     // With the keeper's plans nobody is paired by hand: every turtle only says its name.
     if (keeper || !this.isCandidate(id)) {
-      // A founder or a turtle who nested before: hearing its name is free.
-      void this.ctx.say('comeback.name', { who: t.name });
+      // A founder, a turtle who nested before or a released resident: hearing its name (and home) is free.
+      const home = this.residents.indexOf(id);
+      if (home >= 0) this.sayResident(home);
+      else void this.ctx.say('comeback.name', { who: t.name });
       return;
     }
     if (this.inNest(id)) return void this.tapNest(this.plan.findIndex((p) => p.includes(id)));
@@ -564,7 +664,7 @@ class SpeciesComeback implements Game {
     const a = this.lifted;
     const verdict = judge(this.round.tree, this.plan, a, id, this.depth);
     if (verdict === 'ok') return this.nestPair(a, id);
-    this.forbidden(a, id, verdict === 'same-sex');
+    this.forbidden(a, id, verdict);
   }
 
   private lift(id: number) {
@@ -590,12 +690,13 @@ class SpeciesComeback implements Game {
     this.plan.push(pair);
     this.clearGlow();
     this.placeInNest(this.plan.length - 1, pair, true);
+    this.drawNest(this.plan.length - 1);
     sfx.brush();
     this.drawSpring();
     if (this.plan.length >= this.target) void this.ctx.instruct('comeback.spring');
   }
 
-  private forbidden(a: number, b: number, sameSex: boolean) {
+  private forbidden(a: number, b: number, verdict: PairVerdict) {
     const tree = this.round.tree;
     this.lifted = null;
     this.miss();
@@ -605,7 +706,8 @@ class SpeciesComeback implements Game {
       .to(nest, { y: nest.y - 14 }, { duration: 0.12 })
       .then(() => this.ctx.tw.to(nest, { y: nest.y + 14 }, { duration: 0.2, ease: ease.outBack }));
     for (const id of [a, b]) this.cards.get(id)!.set('lit');
-    if (sameSex) void this.ctx.say('comeback.same-sex');
+    if (verdict === 'same-sex') void this.ctx.say('comeback.same-sex');
+    else if (verdict === 'homeless') this.explainHomeless(a, b);
     else {
       const rel = sharedRelative(tree, a, b);
       if (rel) {
@@ -630,9 +732,34 @@ class SpeciesComeback implements Game {
     this.afterMiss('pair');
   }
 
-  /** Light the shared relative and the lines from it down to both turtles. */
-  private lightPath(rel: number, ends: number[]) {
-    const g = this.litLines.clear(),
+  /**
+   * Level 5: a nest whose young would be a niece or nephew of both residents. Each resident lights with the lines up to the
+   * parent it shares with one of the pair, and the pet names both places.
+   */
+  private explainHomeless(a: number, b: number) {
+    const tree = this.round.tree,
+      name = (id: number) => byId(tree, id).name;
+    this.litLines.clear();
+    this.residents.forEach((r) => {
+      const sibling = [a, b].find((x) => sharedRelative(tree, x, r));
+      const rel = sibling === undefined ? null : sharedRelative(tree, sibling, r);
+      this.cards.get(r)?.set('lit');
+      if (rel && sibling !== undefined) this.lightPath(rel.id, [sibling, r], true);
+    });
+    const [r1, r2] = this.residents;
+    void this.ctx.say('comebacktwo.homeless', {
+      a: name(a),
+      b: name(b),
+      r1: name(r1),
+      s1: this.round.sites[0].name,
+      r2: name(r2),
+      s2: this.round.sites[1].name,
+    });
+  }
+
+  /** Light the shared relative and the lines from it down to both turtles (`keep`: add to what is already lit). */
+  private lightPath(rel: number, ends: number[], keep = false) {
+    const g = keep ? this.litLines : this.litLines.clear(),
       tree = this.round.tree;
     this.cards.get(rel)?.set('lit');
     for (const end of ends) {
@@ -661,6 +788,7 @@ class SpeciesComeback implements Game {
     for (const id of pair) this.returnToSlot(id);
     this.plan.forEach((p, k) => this.placeInNest(k, p, true));
     this.clearGlow();
+    this.drawNests();
     this.drawSpring();
     sfx.whoosh();
     void this.ctx.say('comeback.undo');
@@ -685,6 +813,7 @@ class SpeciesComeback implements Game {
       void this.ctx.tw
         .to(n, { rotation: 0.06 }, { duration: 0.12 })
         .then(() => this.ctx.tw.to(n, { rotation: 0 }, { duration: 0.25, ease: ease.outElastic }));
+    this.signLayer.visible = false;
     this.hatchlings = hatch(this.round.tree, this.plan, this.hatchRng);
     for (const turtle of this.hatchlings) this.addCard(turtle);
     this.clearPress();
@@ -714,6 +843,7 @@ class SpeciesComeback implements Game {
     for (const pair of this.plan) for (const id of pair) this.cards.get(id)?.set('faded');
     this.drawLines();
     await this.ctx.say('comeback.hatched');
+    if (this.residents.length) return this.startRelease();
     if (this.round.plan.site) return this.startSites();
     return this.finishRound();
   }
@@ -853,6 +983,131 @@ class SpeciesComeback implements Game {
     return this.finishRound();
   }
 
+  /* -------------------------------------------------------------------------------------------- */
+  /* Level 5: each brood to a site with no close family                                            */
+  /* -------------------------------------------------------------------------------------------- */
+
+  private startRelease() {
+    this.stepMisses = 0;
+    const tree = this.round.tree;
+    this.round.sites.forEach((site, i) => {
+      const c = new SiteCard(site);
+      const who = label(`${byId(tree, this.residents[i]).name} lives here`, 18, ink);
+      who.eventMode = 'none';
+      who.position.set(0, -SITE_H / 2 + 56);
+      const flag = new Graphics();
+      flag.eventMode = 'none';
+      drawFlag(flag, -SITE_W / 2 + 20, -SITE_H / 2 + 40, SITE_FLAGS[i], 26);
+      c.addChild(who, flag);
+      onTap(c, () => this.tapReleaseSite(i));
+      this.sites.push(c);
+      this.siteLayer.addChild(c);
+    });
+    this.plan.forEach((pair, i) => {
+      const brood = this.hatchlings.filter((t) => t.parents?.[0] === pair[0] && t.parents?.[1] === pair[1]);
+      const card = new BroodCard(pair, brood, `${byId(tree, pair[0]).name} + ${byId(tree, pair[1]).name}`);
+      onTap(card, () => this.tapBrood(i));
+      this.broods.push(card);
+      this.broodLayer.addChild(card);
+    });
+    this.siteLayer.visible = true;
+    this.broodLayer.visible = true;
+    this.phase = 'release';
+    this.layoutSites();
+    void this.ctx.instruct('comebacktwo.release');
+  }
+
+  /** Lifting and putting down a brood is free; a brood already home does nothing. */
+  tapBrood(i: number) {
+    if (this.phase !== 'release' || this.broods[i].state === 'placed') return;
+    if (this.broodLifted === i) {
+      this.broodLifted = -1;
+      this.broods[i].set(this.glowing.brood === i ? 'lit' : 'normal');
+      return;
+    }
+    if (this.broodLifted >= 0) this.broods[this.broodLifted].set('normal');
+    this.broodLifted = i;
+    this.broods[i].set('lifted');
+    sfx.tick();
+  }
+
+  tapReleaseSite(site: number) {
+    if (this.phase !== 'release') return;
+    // With nothing lifted, the site's sign is read: free.
+    if (this.broodLifted < 0) return this.sayResident(site);
+    const i = this.broodLifted,
+      [a, b] = this.broods[i].pair,
+      tree = this.round.tree;
+    if (canLive(tree, a, b, site)) return void this.settleBrood(i, site);
+    // Close family lives there: the resident and the relative they share light, and the pet names them.
+    this.miss();
+    sfx.boing();
+    const r = this.residents[site],
+      hatchling = this.hatchlings.find((t) => t.parents?.[0] === a && t.parents?.[1] === b)!;
+    const rel = sharedRelative(tree, hatchling.id, r);
+    this.cards.get(r)?.set('lit');
+    if (rel) this.cards.get(rel.id)?.set('lit');
+    const card = this.sites[site],
+      x = card.x;
+    void this.ctx.tw
+      .to(card, { x: x + 10 }, { duration: 0.06 })
+      .then(() => this.ctx.tw.to(card, { x: x - 10 }, { duration: 0.1 }))
+      .then(() => this.ctx.tw.to(card, { x }, { duration: 0.08 }));
+    if (rel)
+      void this.ctx.say('comebacktwo.site-kin', {
+        who: byId(tree, r).name,
+        site: this.round.sites[site].name,
+        rel: byId(tree, rel.id).name,
+        rr: rel.toB,
+        rh: rel.toA,
+      });
+    this.broods[i].set('normal');
+    this.broodLifted = -1;
+    void this.ctx.tw.wait(2).then(() => {
+      if (this.finished) return;
+      for (const id of [r, rel?.id])
+        if (id !== undefined && this.cards.get(id)?.state === 'lit') this.cards.get(id)!.set('faded');
+    });
+    this.afterMiss('site');
+  }
+
+  private walkerSpot(site: number, k: number) {
+    const c = this.sites[site];
+    return { x: c.x - 90 + (k % 4) * 60, y: c.y + 6 + Math.floor(k / 4) * 34 };
+  }
+
+  /** The brood walks to its new home; the third one home finishes the round. */
+  private async settleBrood(i: number, site: number) {
+    const brood = this.broods[i];
+    this.broodLifted = -1;
+    this.clearGlow();
+    brood.set('placed');
+    sfx.sparkle();
+    void this.ctx.say('comebacktwo.brood-ok', { site: this.round.sites[site].name });
+    const from = this.ctx.stage.toLocal(brood.getGlobalPosition());
+    const hatchlings = this.hatchlings.filter(
+      (t) => t.parents?.[0] === brood.pair[0] && t.parents?.[1] === brood.pair[1],
+    );
+    for (const [n, t] of hatchlings.entries()) {
+      const art = turtleArt(34, SHELLS[t.tint % SHELLS.length]);
+      art.eventMode = 'none';
+      art.position.set(from.x + (n - 0.5) * 40, from.y);
+      this.ctx.stage.addChild(art);
+      const k = this.walkers.filter((w) => w.site === site).length;
+      this.walkers.push({ art, site, k });
+      void this.ctx.tw.to(art.position, this.walkerSpot(site, k), {
+        duration: 1.1,
+        delay: 0.12 * n,
+        ease: ease.inOutSine,
+      });
+    }
+    if (this.broods.some((b) => b.state !== 'placed')) return;
+    this.phase = 'busy';
+    await this.ctx.tw.wait(1.4);
+    if (this.finished) return;
+    return this.finishRound();
+  }
+
   private async finishRound() {
     this.phase = 'done';
     sfx.tada();
@@ -877,6 +1132,7 @@ class SpeciesComeback implements Game {
 
   private currentStep(): Step | null {
     const p = this.phase;
+    if (p === 'release') return 'site';
     return p === 'pair' || p === 'site' || p === 'plan' || p === 'reason' ? p : null;
   }
 
@@ -886,7 +1142,7 @@ class SpeciesComeback implements Game {
       this.hinted[step] = true;
       this.hints++;
     }
-    this.glowing = { cards: [], nests: [], sites: [], choice: false };
+    this.glowing = { cards: [], nests: [], sites: [], choice: false, brood: -1 };
     const k = this.round.keeper;
     if ((step === 'plan' || step === 'reason') && k) {
       // The plan that fits the note, or the card that says why.
@@ -907,6 +1163,17 @@ class SpeciesComeback implements Game {
         else if (help.kind === 'undo') void this.ctx.say('comeback.hint-undo');
         else void this.ctx.instruct('comeback.spring');
       }
+    } else if (this.phase === 'release') {
+      // The first brood not yet home, and the place(s) it may go to.
+      const i = this.broods.findIndex((b) => b.state !== 'placed');
+      if (i >= 0) {
+        const [a, b] = this.broods[i].pair;
+        this.glowing.brood = i;
+        this.glowing.sites = homes(this.round.tree, a, b);
+        if (this.broodLifted >= 0 && this.broodLifted !== i) this.broods[this.broodLifted].set('normal');
+        if (this.broodLifted !== i) this.broods[i].set('lit');
+      }
+      if (speak) void this.ctx.say('comebacktwo.hint-home');
     } else {
       this.glowing.sites = this.sites.map((c, i) => (suits(c.site) ? i : -1)).filter((i) => i >= 0);
       if (speak) void this.ctx.say('comeback.hint-site');
@@ -927,7 +1194,9 @@ class SpeciesComeback implements Game {
   }
 
   private clearGlow() {
-    this.glowing = { cards: [], nests: [], sites: [], choice: false };
+    if (this.glowing.brood >= 0 && this.broods[this.glowing.brood]?.state === 'lit')
+      this.broods[this.glowing.brood].set('normal');
+    this.glowing = { cards: [], nests: [], sites: [], choice: false, brood: -1 };
     for (const c of [...this.planCards.values(), ...this.reasonCards.values()]) c.lit(false);
     this.glow.clear();
     this.nests.forEach((_, i) => this.drawNest(i));
@@ -959,6 +1228,7 @@ class SpeciesComeback implements Game {
         this.glowing.sites.length ||
         this.glowing.choice)
     ) {
+      if (this.phase === 'release') return void this.ctx.instruct('comebacktwo.release');
       if (step === 'pair') this.instructPair();
       else if (step === 'plan') this.instructPlan();
       else if (step === 'reason') void this.ctx.instruct('comeback.reason-ask');
@@ -986,6 +1256,13 @@ class SpeciesComeback implements Game {
     this.hatchlings = [];
     for (const c of this.sites) c.destroy({ children: true });
     this.sites.length = 0;
+    for (const b of this.broods) b.destroy({ children: true });
+    this.broods.length = 0;
+    this.broodLifted = -1;
+    for (const w of this.walkers) w.art.destroy();
+    this.walkers.length = 0;
+    this.broodLayer.visible = false;
+    this.signLayer.visible = true;
     this.needs.visible = false;
     this.siteLayer.visible = false;
     this.wall.visible = true;
@@ -1058,6 +1335,14 @@ class SpeciesComeback implements Game {
     if (this.phase === 'site') {
       const good = this.sites.find((c) => suits(c.site));
       return good ? { tap: { on: good } } : null;
+    }
+    if (this.phase === 'release') {
+      // Only right moves, since guided first play points where this does: the first brood not yet home, then its first site.
+      const i = this.broods.findIndex((b) => b.state !== 'placed');
+      if (i < 0) return null;
+      if (this.broodLifted !== i) return { tap: { on: this.broods[i] }, pause: 0.3 };
+      const [a, b] = this.broods[i].pair;
+      return { tap: { on: this.sites[homes(tree, a, b)[0]] } };
     }
     return null;
   }

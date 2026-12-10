@@ -11,7 +11,7 @@ describe('Species Comeback’s upright family tree', () => {
     [768, 1024],
   ])('fits the board and its fixed controls at %i × %i', (w, h) => {
     const view = computeView(w, h, NO_INSETS, true);
-    for (let level = 1; level <= 4; level++) {
+    for (let level = 1; level <= 5; level++) {
       for (let seed = 0; seed < 20; seed++) {
         const round = makeRound(level, new Rng(seed));
         const layout = comebackLayout(view, round.tree, [], round.target);
@@ -46,6 +46,17 @@ describe('Species Comeback’s upright family tree', () => {
           }
           expect(zone.y + zone.h).toBeLessThanOrEqual(view.h);
           expect((zone.w - 20) / 3).toBeGreaterThanOrEqual(88);
+        }
+        if (level === 5) {
+          // The two site signs stand under the tree and above the nests, never over a card, and are large to tap.
+          for (const sign of layout.signs) {
+            for (const { y } of layout.slots.values()) expect(y + layout.card / 2).toBeLessThan(sign.y);
+            expect(sign.y + sign.h).toBeLessThanOrEqual(layout.wall.bottom);
+            expect(sign.x).toBeGreaterThanOrEqual(20);
+            expect(sign.x + sign.w).toBeLessThanOrEqual(view.w - 20);
+            expect(Math.min(sign.w, sign.h)).toBeGreaterThanOrEqual(100);
+          }
+          expect(layout.signs[0].x + layout.signs[0].w).toBeLessThanOrEqual(layout.signs[1].x);
         }
       }
     }
