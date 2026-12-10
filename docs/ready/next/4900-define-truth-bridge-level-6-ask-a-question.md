@@ -1,1 +1,0 @@
-**Define `truth-bridge` level 6, *Ask a question*** (docs only; grown-up; named in [Truth Bridge](../../definitions/truth-bridge.md#build-batches)'s later proposals): a case where the player asks the islanders one question before marking who is who.
