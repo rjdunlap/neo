@@ -198,7 +198,7 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
     level: (stop) => [19, 19, 20, 20, 21, 22][stop] ?? 22,
   },
   crossword: {
-    goal: 'couch.how.crossword',
+    goal: 'cwc.how',
     tagline: 'Share one little crossword: one reads a clue, the other spells it on the letter wheel.',
     controls: [
       { parts: STICK, text: 'Move around the grid, or turn the letter wheel.', keys: 'Arrow keys' },
@@ -223,7 +223,7 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
     // Trips play the 5 by 5 minis: level 5's longer criss-cross is too long through a wheel for one stop of six.
     demoLevel: 6,
     level: () => 6,
-    lines: { 'cw.five': 'cw.five.couch', 'cw.six': 'cw.six.couch' },
+    lines: { 'cw.five': 'cwc.five', 'cw.six': 'cwc.six' },
   },
   'light-lab': {
     goal: 'couch.how.light-lab',
