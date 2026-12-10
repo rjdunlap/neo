@@ -1,4 +1,4 @@
-# Key It Out, levels 1–4 (definition)
+# Key It Out (definition)
 
 Documentation packet, 2026-11-23, branch `claude/define-key-it-out`, [PR #2029](https://github.com/rjdunlap/neo/pull/2029). Study follow-up IR4 from [informational reading](../deep-dives/subjects/informational-reading.md#candidates-and-fit); placement settled by the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) (Lantern Lake pages, so no capacity test is owed). **Batch `key-it-out 1` (levels 1–2) built 2026-11-23** on `claude/key-it-out-1`, [PR #2041](https://github.com/rjdunlap/neo/pull/2041) ([game page](../games/key-it-out.md)); one deviation: the shell's caption shows what is spoken, so the full working of a fault or hint is on the game's own note under the tabs while the speech is the slot-free clip line. **Batch `key-it-out 2` (levels 3–4) built 2026-11-23** on `claude/key-it-out-2`, [PR #2049](https://github.com/rjdunlap/neo/pull/2049); one addition and one deviation: the strip's number and notes are one target that reads the notes aloud, and a full page is judged only by the naming that fills its last blank plate, so at level 4 an unused name swapped onto a full page revises an answer already judged rather than counting a new miss (at levels 1–3 every naming from a full page leaves a blank, so nothing changes there). Both build batches are below.
 
@@ -8,7 +8,7 @@ A warden has sketched the creatures that came to Lantern Lake this season, and n
 
 The learning is using a reference document to answer a question: following a keyed procedure exactly, bringing two parts of a page together (the key and the table), and reasoning from what a document leaves out. "Keying out" is the naturalists' own phrase for it.
 
-Use stable level IDs 1–4 and the `grownup` band only. Use Story Grove as the learning region, the home of Look It Up, and Logic as the challenge. Add one Lantern Lake tile through the existing land paging; it lands on a later page, and every page keeps its targets. Use the classic round contract: level progress and one sticker. A page of names is round state. It carries no economy, inventory, streak, saved puzzle or growing guide.
+Use stable level IDs 1–4 for `grownup`. Level 5 is the separate [school form](#level-5-four-sketches-school). Use Story Grove as the learning region, the home of Look It Up, and Logic as the challenge. Add one Lantern Lake tile through the existing land paging; it lands on a later page, and every page keeps its targets. Use the classic round contract: level progress and one sticker. A page of names is round state. It carries no economy, inventory, streak, saved puzzle or growing guide.
 
 Stamping in threes comes from *Return of the Obra Dinn*, as the study recorded it: a single right name is never confirmed alone, so a guess tells the player nothing, and no guess is punished.
 
@@ -167,8 +167,28 @@ The ghost finger follows the chain on the seeded board: it chooses each sketch, 
 Later proposals, not in these batches:
 - a guide entry in prose ("the smaller of the two crested creatures") beside the key, for a harder second reading;
 - a sketch that shows two creatures together, with a note about which stood where;
-- a school form at the top of `school` with four sketches, nothing hidden and stamping in twos, which needs its own layout and wording check;
 - the player writing a key for someone else to follow, from the off-screen activity.
+
+## Level 5: Four sketches (school)
+
+**Placement.** Use stable ID 5 as the sole school level in Lantern Lake, with the same game tile. Grown-up levels 1–4 keep their existing rules and pins. This is one page per round with one ordinary sticker after the second stamp. The learner follows a short branching document using the visible features to choose each branch. Grown-ups' wording for the school level is “Follow a yes-or-no key to name four sketched creatures.” Keep the input and feedback spoken as in the existing game.
+
+**Board.** Use the seeded level-1 generator with four distinct looks, four distinct existing names, four shuffled sketches showing every part and no habits, notes or Table. Three questions are enough; every path has one to three questions. Each sketch has exactly one fitting name. For first play, an example board uses the following four looks, in part order head, coat, tail and feet.
+
+| Name | Head | Coat | Tail | Feet |
+| --- | --- | --- | --- | --- |
+| Dabbin | crest | plain | fanned | webbed |
+| Fennow | horns | spotted | fanned | clawed |
+| Lurkin | ears | striped | curled | hoofed |
+| Mollin | crest | spotted | tufted | clawed |
+
+Ask about the fanned tail first. Yes goes to “Is the coat spotted?” (Yes Fennow, No Dabbin). No goes to “Is the tail curled?” (Yes Lurkin, No Mollin). The how-to demonstrates the route to Lurkin using existing spoken question and name clips. The preview is separate from the seeded round.
+
+**Play.** Choose a sketch, open Key, listen to the question or use its drawing, then follow Yes or No. Each branch continues to a question or places the name on the chosen sketch. Keep the selected sketch and its tail, coat, head and feet visible while reading the key. Naming, moving and lifting names stays free until the last blank is filled. After naming, stamp and lock any two new correct names in sketch order. If a full open page produces no stamp, count one miss for that distinct assignment, explain the first visible feature that contradicts the name, and keep revision available. The second miss and Help use the existing hint path for the first unresolved sketch. A repeated wrong page or repeated hint without a change replays the explanation free. Reuse spoken questions, faults and names. Keep a separate worked note, and use the existing instruction “Name every sketch from the guide.”
+
+**School layout.** Use a two-by-two Sketches page and three Key rows. Each sketch, tab, Help, arrow, name plate and question/branch target has at least 100 logical units in both dimensions. On upright phones, put the selected strip at the top, the 100-unit tab/Help row below it and the worked note above the page. With the page beginning at y=430, three 110-unit Key rows fit above the caption bubble at 390 × 625. Reserve the guide or caption space through the shell. On sideways phones, leave the two-by-two sketch grid visible beside the key; the sketch cells select directly, which replaces the arrows in that layout. Put the key panel and Help to the right of the caption bubble when it is present, with the panel starting at x=650 and ending at least 10 units before the edge. Even at the 1024-unit design width, the 364-unit panel can fit a 128-unit question and two 100-unit branches with room for gaps. Use the full game view when captions use a rail. Rotation preserves the key position, names, stamps and selected sketch. Use readable Yes/No text at the new school target sizes.
+
+**Build checks.** Add school-only plan and target tests, including every permutation of the example board and sampled seeded keys. Check that a stamp locks two correct names only, replaying the same wrong page is free, and following hints always advances. Test the actual caption and chrome geometry, and the school's landing page and level range. Play the new level on an upright phone viewport with captions, rotate with a partial page, revise a scored wrong page, use Help, and finish with one sticker. Capture the Key page and run the level-5 ghost finger through both stamps. Reuse the original packet's source scope: the drawings and names are invented, and the Level 5 objective is following the questions in this guide.
 
 ## Source check
 
