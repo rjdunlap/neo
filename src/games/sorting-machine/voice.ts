@@ -141,81 +141,77 @@ export const VOICE = {
   'sm.not.part-false': ['A ring after the part: the door will stay shut.'],
   'sm.not.part-incomplete': ['A question mark: the machine has no part after the sensor yet.'],
   // Level 6 (Hat, without whiskers): one line per ordered pair P-Q (P plain, Q crossed out), so device speech never fills a template.
-  'sm.instruct.without.hat-whiskers': [
+  'smwo.instruct.hat-whiskers': [
     'The sign says friends with a hat may come in, but not if they have whiskers. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.hat-whiskers': [
+  'smwo.check-fail.hat-whiskers': [
     "That door doesn't match the sign. The sign says friends with a hat and no whiskers may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.hat-whiskers': [
+  'smwo.check-pass.hat-whiskers': [
     'Every friend got the door the sign wants. The hat sensor said yes, the whiskers sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.hat-whiskers': [
+  'smwo.help.send.hat-whiskers': [
     'Try the friend with a hat and no whiskers: the only friend the sign lets in.',
   ],
-  'sm.instruct.without.whiskers-hat': [
+  'smwo.instruct.whiskers-hat': [
     'The sign says friends with whiskers may come in, but not if they have a hat. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.whiskers-hat': [
+  'smwo.check-fail.whiskers-hat': [
     "That door doesn't match the sign. The sign says friends with whiskers and no hat may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.whiskers-hat': [
+  'smwo.check-pass.whiskers-hat': [
     'Every friend got the door the sign wants. The whiskers sensor said yes, the hat sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.whiskers-hat': [
+  'smwo.help.send.whiskers-hat': [
     'Try the friend with whiskers and no hat: the only friend the sign lets in.',
   ],
-  'sm.instruct.without.hat-boots': [
+  'smwo.instruct.hat-boots': [
     'The sign says friends with a hat may come in, but not if they have boots. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.hat-boots': [
+  'smwo.check-fail.hat-boots': [
     "That door doesn't match the sign. The sign says friends with a hat and no boots may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.hat-boots': [
+  'smwo.check-pass.hat-boots': [
     'Every friend got the door the sign wants. The hat sensor said yes, the boots sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.hat-boots': [
-    'Try the friend with a hat and no boots: the only friend the sign lets in.',
-  ],
-  'sm.instruct.without.boots-hat': [
+  'smwo.help.send.hat-boots': ['Try the friend with a hat and no boots: the only friend the sign lets in.'],
+  'smwo.instruct.boots-hat': [
     'The sign says friends with boots may come in, but not if they have a hat. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.boots-hat': [
+  'smwo.check-fail.boots-hat': [
     "That door doesn't match the sign. The sign says friends with boots and no hat may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.boots-hat': [
+  'smwo.check-pass.boots-hat': [
     'Every friend got the door the sign wants. The boots sensor said yes, the hat sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.boots-hat': [
-    'Try the friend with boots and no hat: the only friend the sign lets in.',
-  ],
-  'sm.instruct.without.whiskers-boots': [
+  'smwo.help.send.boots-hat': ['Try the friend with boots and no hat: the only friend the sign lets in.'],
+  'smwo.instruct.whiskers-boots': [
     'The sign says friends with whiskers may come in, but not if they have boots. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.whiskers-boots': [
+  'smwo.check-fail.whiskers-boots': [
     "That door doesn't match the sign. The sign says friends with whiskers and no boots may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.whiskers-boots': [
+  'smwo.check-pass.whiskers-boots': [
     'Every friend got the door the sign wants. The whiskers sensor said yes, the boots sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.whiskers-boots': [
+  'smwo.help.send.whiskers-boots': [
     'Try the friend with whiskers and no boots: the only friend the sign lets in.',
   ],
-  'sm.instruct.without.boots-whiskers': [
+  'smwo.instruct.boots-whiskers': [
     'The sign says friends with boots may come in, but not if they have whiskers. Fill both slots, then Check every friend.',
   ],
-  'sm.check-fail.without.boots-whiskers': [
+  'smwo.check-fail.boots-whiskers': [
     "That door doesn't match the sign. The sign says friends with boots and no whiskers may come in. Watch what each sensor read, what the part did, and what the gate did.",
   ],
-  'sm.check-pass.without.boots-whiskers': [
+  'smwo.check-pass.boots-whiskers': [
     'Every friend got the door the sign wants. The boots sensor said yes, the whiskers sensor said no, not turned that no into yes, and the and gate let in only the friend with two yeses.',
   ],
-  'sm.help.send.without.boots-whiskers': [
+  'smwo.help.send.boots-whiskers': [
     'Try the friend with boots and no whiskers: the only friend the sign lets in.',
   ],
-  'sm.pick-first.two': ['Fill both slots first. Tap a slot with a question mark.'],
-  'sm.help.installed.one': ['I changed one part for you. Send a friend to see what it does, or tap Check.'],
-  'sm.help.installed.two': ['I put in both parts the sign asks for. Tap Check to try every friend.'],
+  'smwo.pick-first': ['Fill both slots first. Tap a slot with a question mark.'],
+  'smwo.help.installed.one': ['I changed one part for you. Send a friend to see what it does, or tap Check.'],
+  'smwo.help.installed.two': ['I put in both parts the sign asks for. Tap Check to try every friend.'],
   // Festival Signals (levels 8–9): one line per pair wherever a badge is named, so device speech never fills a template.
   'sm.fs.instruct.8.hat-whiskers': [
     'Build a machine that lights the lantern for a friend with just one badge: a hat or whiskers, but not both. Tap a slot to choose its part.',

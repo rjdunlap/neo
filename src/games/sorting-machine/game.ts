@@ -167,9 +167,9 @@ class SortingMachine implements Game {
     return this.openSlot !== null;
   }
 
-  /** A level-6 line for the ordered pair, P plain and Q crossed out: `sm.<kind>.without.<P-Q>`. */
+  /** A level-6 line for the ordered pair, P plain and Q crossed out: `smwo.<kind>.<P-Q>` (unrendered until its voice pass). */
   private withoutKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
-    return `sm.${kind}.without.${this.brief.props.join('-')}` as LineId;
+    return `smwo.${kind}.${this.brief.props.join('-')}` as LineId;
   }
 
   /** A level-5 line for the sensor's property: `sm.not.<kind>.<P>`. */
@@ -599,7 +599,7 @@ class SortingMachine implements Game {
 
   private get pickFirst(): LineId {
     if (this.notLevel) return 'sm.not.pick-first';
-    if (this.withoutLevel) return 'sm.pick-first.two';
+    if (this.withoutLevel) return 'smwo.pick-first';
     return this.gateLevel ? 'sm.pick-gate-first' : 'sm.pick-first';
   }
 
@@ -953,8 +953,8 @@ class SortingMachine implements Game {
     void this.ctx.say(
       this.withoutLevel
         ? presses === 2
-          ? 'sm.help.installed.one'
-          : 'sm.help.installed.two'
+          ? 'smwo.help.installed.one'
+          : 'smwo.help.installed.two'
         : this.notLevel
           ? 'sm.not.help.installed'
           : this.gateLevel
