@@ -53,9 +53,13 @@ it('has a spoken line for every verdict, explanation, record and hint, for both 
     'lamp.marks-fit',
   ];
   const want = new Set([...produced(), ...fixed]);
-  // Level 2's lines (lamp3.) are checked in logic3.test.ts; level 3's (lamp4.) in logic4.test.ts; level 4's (scope.) in scope.test.ts.
+  // Level 2's lines (lamp3.) are checked in logic3.test.ts; level 3's (lamp4.) in logic4.test.ts; level 4's (scope.) in scope.test.ts; level 5's (lamp5.) in logic5.test.ts.
   const have = Object.keys(VOICE).filter(
-    (id) => !id.startsWith('lamp3.') && !id.startsWith('lamp4.') && !id.startsWith('scope.'),
+    (id) =>
+      !id.startsWith('lamp3.') &&
+      !id.startsWith('lamp4.') &&
+      !id.startsWith('scope.') &&
+      !id.startsWith('lamp5.'),
   );
   expect([...want].filter((id) => !have.includes(id))).toEqual([]);
   expect(have.filter((id) => !want.has(id))).toEqual([]);

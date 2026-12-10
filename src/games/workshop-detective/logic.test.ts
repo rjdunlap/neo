@@ -39,7 +39,7 @@ const decided = (s: Setup) => [...OPENING, s];
 
 describe('Workshop Detective rules', () => {
   it('is level 1 for the grown-up band only', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 5 } });
     expect(describeLevel(1)).toBe('Two notes, one bench lamp: find the test that tells them apart');
   });
 

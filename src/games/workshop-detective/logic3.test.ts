@@ -46,7 +46,7 @@ function recordSets(): Setup3[][] {
 
 describe('Workshop Detective level 2, three notes', () => {
   it('is grown-up level 2 with its own description', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 5 } });
     expect(describeLevel(2)).toMatch(/three notes/i);
   });
 
