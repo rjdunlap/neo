@@ -37,6 +37,7 @@ import {
   has,
   helpFor,
   machineLayout,
+  repairSlot,
   nextMove,
   pairKey,
   setSlot,
@@ -80,7 +81,10 @@ class SortingMachine implements Game {
   /** Fixtures a failed Check marked. */
   failing = new Set<number>();
   selected: number | null = null;
-  pickerOpen = false;
+  /** The slot whose picker is open (one at a time), or null. */
+  openSlot: number | null = null;
+  /** Level 6: Help's first press lights the slot worth changing until the round ends. */
+  private helpGlow = false;
   slow = false;
   busy = false;
   finished = false;
@@ -99,11 +103,15 @@ class SortingMachine implements Game {
   critters: Critter[] = [];
   private marks: Container[] = [];
   private badges: Container[] = [];
+  /** The first slot (the gate at level 6); `slotNodes` holds every slot in reading order. */
   slotNode: Container | null = null;
+  slotNodes: Container[] = [];
   pickNodes: Container[] = [];
   private pickerLayer: Container | null = null;
   private door: Door | null = null;
   private token: Container | null = null;
+  /** Level 6: the part's answer, between the two slots. */
+  private partToken: Container | null = null;
   /** Level 3: each fixed sensor's own reading, under it. */
   sensorTokens: Container[] = [];
   private sensorAt: Pt = { x: 0, y: 0 };
@@ -150,6 +158,20 @@ class SortingMachine implements Game {
     return this.level === 5;
   }
 
+  /** Level 6 (Hat, without whiskers): a gate under P and a one-input part under Q, filled together. */
+  private get withoutLevel() {
+    return this.level === 6;
+  }
+
+  get pickerOpen() {
+    return this.openSlot !== null;
+  }
+
+  /** A level-6 line for the ordered pair, P plain and Q crossed out: `smwo.<kind>.<P-Q>` (unrendered until its voice pass). */
+  private withoutKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
+    return `smwo.${kind}.${this.brief.props.join('-')}` as LineId;
+  }
+
   /** A level-5 line for the sensor's property: `sm.not.<kind>.<P>`. */
   private notKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
     return `sm.not.${kind}.${this.brief.props[0]}` as LineId;
@@ -167,9 +189,9 @@ class SortingMachine implements Game {
     return t.kind === 'sensor' && t.prop ? t.prop : this.brief.props[0];
   }
 
-  /** What the slot's picker offers: sensors at level 2, the two gates at levels 3–4, same and not at level 5. */
+  /** What the open (or first) slot's picker offers: sensors at level 2, the two gates at levels 3–4, same and not at 5. */
   get choices(): Choice[] {
-    const s = slots(this.graph)[0];
+    const s = slots(this.graph)[this.openSlot ?? 0];
     return s ? choicesFor(this.brief, s) : [];
   }
 
@@ -177,6 +199,7 @@ class SortingMachine implements Game {
     if (this.level === 1) return 'sm.instruct.1';
     if (this.gateLevel) return this.gateKey('instruct');
     if (this.notLevel) return this.notKey('instruct');
+    if (this.withoutLevel) return this.withoutKey('instruct');
     return `sm.instruct.${this.askedProp}` as LineId;
   }
 
@@ -211,8 +234,9 @@ class SortingMachine implements Game {
     this.marks = [];
     this.badges = [];
     this.pickNodes = [];
+    this.slotNodes = [];
     this.sensorTokens = [];
-    this.slotNode = this.pickerLayer = this.door = this.token = null;
+    this.slotNode = this.pickerLayer = this.door = this.token = this.partToken = null;
     this.sendButton = this.checkButton = this.doneButton = this.undoButton = this.slowButton = null;
     this.glow.removeFromParent();
     for (const c of this.board.removeChildren()) c.destroy({ children: true });
@@ -231,21 +255,28 @@ class SortingMachine implements Game {
     this.board.addChild(machine);
     const slotRect = l.slot ?? { x: mc.x - 58, y: l.machine.y + 24, w: 116, h: 116 };
     const sc = centre(slotRect);
-    this.sensorAt = sc;
-    const slot = new Container();
-    const s = slots(this.graph)[0];
+    // Level 6's friends stand between the two slots; elsewhere under the one slot.
+    this.sensorAt = l.part ? { x: mc.x, y: sc.y } : sc;
+    const slotRects = l.part ? [slotRect, l.part] : [slotRect];
     // Levels 3–4: the two fixed sensors above the gate slot, a wire from each into the gate and one on to the door.
-    // Level 5: one sensor, wired straight down into the part.
+    // Level 5: one sensor, wired straight down into the part. Level 6: P straight down into the gate, Q down into the
+    // part, the part's answer left into the gate, and the gate's down to the door.
     if (l.sensors.length) {
       const wires = new Graphics();
       const wire = { width: 6, color: 0x8a93a6, cap: 'round' as const, join: 'round' as const };
       l.sensors.forEach((r, i) => {
         const c = centre(r);
-        wires
-          .moveTo(c.x, r.y + r.h)
-          .lineTo(c.x, slotRect.y - 14)
-          .lineTo(l.sensors.length === 1 ? sc.x : sc.x + (i ? 30 : -30), slotRect.y)
-          .stroke(wire);
+        if (l.part)
+          wires
+            .moveTo(c.x, r.y + r.h)
+            .lineTo(c.x, slotRect.y)
+            .stroke(wire);
+        else
+          wires
+            .moveTo(c.x, r.y + r.h)
+            .lineTo(c.x, slotRect.y - 14)
+            .lineTo(l.sensors.length === 1 ? sc.x : sc.x + (i ? 30 : -30), slotRect.y)
+            .stroke(wire);
         const sensor = new Container();
         sensor.addChild(slotFrame(r.w, false), propPicture(this.brief.props[i], r.w * 0.62));
         sensor.position.set(c.x, c.y);
@@ -255,52 +286,81 @@ class SortingMachine implements Game {
         machine.addChild(sensor);
         this.sensorTokens.push(reading);
       });
-      wires
-        .moveTo(sc.x, slotRect.y + slotRect.h)
-        .lineTo(sc.x, l.door.y)
-        .stroke(wire);
+      if (l.part) {
+        wires
+          .moveTo(l.part.x, sc.y)
+          .lineTo(slotRect.x + slotRect.w, sc.y)
+          .stroke(wire);
+        wires
+          .moveTo(sc.x, slotRect.y + slotRect.h)
+          .lineTo(sc.x, slotRect.y + slotRect.h + 8)
+          .lineTo(mc.x, l.door.y)
+          .stroke(wire);
+      } else
+        wires
+          .moveTo(sc.x, slotRect.y + slotRect.h)
+          .lineTo(sc.x, l.door.y)
+          .stroke(wire);
       machine.addChildAt(wires, 1);
       machine.addChild(...this.sensorTokens);
     }
-    const value = this.level === 1 ? this.brief.props[0] : (s?.value ?? null);
-    slot.addChild(slotFrame(slotRect.w, value === null));
-    if (value !== null) slot.addChild(this.part(value, slotRect.w));
-    slot.position.set(sc.x, sc.y);
-    if (this.level >= 2) {
-      slot.hitArea = new Rectangle(
-        -slotRect.w / 2 - 8,
-        -slotRect.h / 2 - 8,
-        slotRect.w + 16,
-        slotRect.h + 16,
-      );
-      onTap(slot, () => this.togglePicker(), { cooldown: 250 });
-    } else {
-      slot.eventMode = 'none';
-    }
-    this.board.addChild(slot);
-    this.slotNode = slot;
+    const list = slots(this.graph);
+    slotRects.forEach((r, i) => {
+      const slot = new Container();
+      const value = this.level === 1 ? this.brief.props[0] : (list[i]?.value ?? null);
+      slot.addChild(slotFrame(r.w, value === null));
+      if (value !== null) slot.addChild(this.part(value, r.w));
+      slot.position.copyFrom(centre(r));
+      if (this.level >= 2) {
+        // Level 6's two slots stand 28 apart: their hit areas grow 8 each way, so they never meet.
+        slot.hitArea = new Rectangle(-r.w / 2 - 8, -r.h / 2 - 8, r.w + 16, r.h + 16);
+        onTap(slot, () => this.togglePicker(i), { cooldown: 250 });
+      } else {
+        slot.eventMode = 'none';
+      }
+      this.board.addChild(slot);
+      this.slotNodes.push(slot);
+    });
+    this.slotNode = this.slotNodes[0];
     // The reading sits to the right of the sensor, inside the cabinet.
     const token = new Container();
     token.eventMode = 'none';
-    token.position.set(Math.min(sc.x + slotRect.w / 2 + 44, l.machine.x + l.machine.w - 40), sc.y);
+    // Level 6: the gate's answer sits on the door's lintel, since the part slot fills the space beside the gate.
+    if (l.part) token.position.set(mc.x, l.door.y + 36);
+    else token.position.set(Math.min(sc.x + slotRect.w / 2 + 44, l.machine.x + l.machine.w - 40), sc.y);
     token.visible = false;
-    this.board.addChild(token);
     this.token = token;
+    if (l.part) {
+      // The part's answer, over the gap between the two slots and above both (not a target).
+      const pt = new Container();
+      pt.eventMode = 'none';
+      pt.position.set(mc.x, sc.y);
+      pt.visible = false;
+      this.partToken = pt;
+    }
     const door = new Door(l.door.w, l.door.h);
     door.eventMode = 'none';
     door.position.set(l.door.x + l.door.w / 2, l.door.y);
     this.board.addChild(door);
     this.door = door;
+    // Tokens above the door and the slots.
+    this.board.addChild(token);
+    if (this.partToken) this.board.addChild(this.partToken);
     this.doorAt = { x: l.door.x + l.door.w / 2, y: l.door.y + l.door.h };
 
     // The sign.
     if (l.sign) {
+      // Level 6 draws P and Q in brief order, so the crossed picture is always the one the part reads.
       const sign = signArt(
-        this.gateLevel ? (pairKey(this.brief).split('-') as [Prop, Prop]) : this.askedProp,
+        this.withoutLevel
+          ? this.brief.props
+          : this.gateLevel
+            ? (pairKey(this.brief).split('-') as [Prop, Prop])
+            : this.askedProp,
         l.sign.w,
         l.sign.h,
         this.level === 4 ? 'or' : 'and',
-        this.notLevel,
+        this.withoutLevel ? 'second' : this.notLevel,
       );
       sign.eventMode = 'none';
       sign.position.copyFrom(centre(l.sign));
@@ -375,7 +435,7 @@ class SortingMachine implements Game {
 
     this.pickerLayer = new Container();
     this.board.addChild(this.pickerLayer);
-    if (this.pickerOpen) this.openPicker();
+    if (this.openSlot !== null) this.openPicker(this.openSlot);
     this.redraw();
   }
 
@@ -507,6 +567,7 @@ class SortingMachine implements Game {
     };
     this.busy = true;
     if (this.token) this.token.visible = false;
+    if (this.partToken) this.partToken.visible = false;
     for (const t of this.sensorTokens) t.visible = false;
     this.door?.setOpen(0);
     sfx.pluck(2);
@@ -517,6 +578,7 @@ class SortingMachine implements Game {
     const r = this.run;
     if (!r) return;
     this.showSensorTokens(r.fixture);
+    this.showPartToken(r.fixture);
     this.showToken(r.value);
     this.door?.setOpen(r.value === true ? 1 : 0);
     this.critters[r.fixture].position.copyFrom(this.home(r.fixture));
@@ -537,6 +599,7 @@ class SortingMachine implements Game {
 
   private get pickFirst(): LineId {
     if (this.notLevel) return 'sm.not.pick-first';
+    if (this.withoutLevel) return 'smwo.pick-first';
     return this.gateLevel ? 'sm.pick-gate-first' : 'sm.pick-first';
   }
 
@@ -548,6 +611,18 @@ class SortingMachine implements Game {
       t.addChild(valueToken(has(f, this.brief, this.brief.props[i]), 20));
       t.visible = true;
     });
+  }
+
+  /** Level 6: what the part made of sensor Q's reading. Returns the value, or null at other levels. */
+  private showPartToken(fixture: number): Value | null {
+    const t = this.partToken;
+    const g = this.graph;
+    if (!t || g.kind !== 'gate') return null;
+    const v = evaluate(g.b, this.brief.fixtures[fixture], this.brief);
+    for (const c of t.removeChildren()) c.destroy();
+    t.addChild(valueToken(v, 22));
+    t.visible = true;
+    return v;
   }
 
   private showToken(v: Value) {
@@ -583,7 +658,16 @@ class SortingMachine implements Game {
         this.showSensorTokens(r.fixture);
         sfx.pluck(4);
       }
-      if ((!this.sensorTokens.length || k >= 0.5) && !this.token?.visible) {
+      if (this.partToken && k >= 0.33 && !this.partToken.visible) {
+        // Level 6: the part answers before the gate. Slow says it here and the gate's line after the next Send.
+        const pv = this.showPartToken(r.fixture);
+        sfx.pluck(pv === true ? 5 : 2);
+        const what = pv === true ? 'true' : pv === false ? 'false' : 'incomplete';
+        if (this.slow) void this.ctx.say(`sm.not.part-${what}` as LineId);
+      }
+      const gateAt = this.partToken ? 0.66 : 0.5;
+      const gateNow = !this.partToken || !this.slow;
+      if (gateNow && (!this.sensorTokens.length || k >= gateAt) && !this.token?.visible) {
         this.showToken(r.value);
         sfx.pluck(r.value === true ? 6 : r.value === false ? 3 : 1);
         const what = r.value === true ? 'true' : r.value === false ? 'false' : 'incomplete';
@@ -592,6 +676,12 @@ class SortingMachine implements Game {
       }
       this.token?.scale.set(1 + 0.25 * Math.sin(k * Math.PI));
     } else if (r.phase === 2) {
+      if (this.partToken && !this.token?.visible) {
+        this.showToken(r.value);
+        sfx.pluck(r.value === true ? 6 : r.value === false ? 3 : 1);
+        const what = r.value === true ? 'true' : r.value === false ? 'false' : 'incomplete';
+        void this.ctx.say(`sm.gate-${what}` as LineId);
+      }
       if (r.value === true) {
         this.door?.setOpen(Math.min(1, k * 1.6));
         // Through the door and on, fading as it goes.
@@ -625,21 +715,23 @@ class SortingMachine implements Game {
 
   // ——— The slot and its picker ———
 
-  togglePicker() {
+  /** Tap a slot: open its picker, or close it if it is the open one (one picker at a time). */
+  togglePicker(slot = 0) {
     if (this.finished || this.busy || this.run || this.level < 2) return;
-    if (this.pickerOpen) this.closePicker();
-    else this.openPicker();
+    if (this.openSlot === slot) this.closePicker();
+    else this.openPicker(slot);
   }
 
-  private openPicker() {
+  private openPicker(slot: number) {
     const l = this.layoutNow;
     if (!l || !this.pickerLayer) return;
-    this.pickerOpen = true;
+    this.openSlot = slot;
+    const rects = slot === 1 ? l.partPicks : l.picks;
     for (const c of this.pickerLayer.removeChildren()) c.destroy({ children: true });
     this.pickNodes = [];
     sfx.pop(8);
     this.choices.forEach((choice, i) => {
-      const r = l.picks[i];
+      const r = rects[i];
       const n = new Container();
       n.addChild(finish({ w: r.w, h: r.h, corner: 22 }, swatch.white, cream), this.part(choice, r.w));
       n.position.copyFrom(centre(r));
@@ -651,7 +743,7 @@ class SortingMachine implements Game {
   }
 
   private closePicker() {
-    this.pickerOpen = false;
+    this.openSlot = null;
     this.pickNodes = [];
     if (this.pickerLayer) for (const c of this.pickerLayer.removeChildren()) c.destroy({ children: true });
   }
@@ -659,7 +751,7 @@ class SortingMachine implements Game {
   pick(choice: Choice) {
     if (this.finished || this.busy || this.run) return;
     this.history.push(this.graph);
-    this.graph = setSlot(this.graph, 0, choice);
+    this.graph = setSlot(this.graph, this.openSlot ?? 0, choice);
     this.closePicker();
     sfx.tick();
     this.afterChange();
@@ -705,7 +797,7 @@ class SortingMachine implements Game {
     const v = check(this.graph, this.brief);
     if (v.status === 'incomplete') {
       void this.ctx.say(this.pickFirst);
-      void this.pulseSlot();
+      void this.pulseSlot(v.slot);
       return;
     }
     if (v.status === 'pass') {
@@ -720,7 +812,9 @@ class SortingMachine implements Game {
         ? this.gateKey('check-fail')
         : this.notLevel
           ? this.notKey('check-fail')
-          : (`sm.check-fail.${this.askedProp}` as LineId),
+          : this.withoutLevel
+            ? this.withoutKey('check-fail')
+            : (`sm.check-fail.${this.askedProp}` as LineId),
     );
     // Level 5 traces a friend whose sensor read no: the no that needs to become a yes.
     const traced = traceRow(this.brief, v);
@@ -754,6 +848,15 @@ class SortingMachine implements Game {
       if (!this.alive || epoch !== this.epoch) return;
       this.brief.fixtures.forEach((f, i) => {
         if (f.p === 0) this.critters[i].hop(1.2);
+      });
+      await said;
+    } else if (this.withoutLevel) {
+      // The one welcome friend (P yes, Q no) hops once more, last, while the pet says what each part did.
+      const said = this.ctx.say(this.withoutKey('check-pass'));
+      await this.ctx.tw.wait(0.75);
+      if (!this.alive || epoch !== this.epoch) return;
+      this.brief.fixtures.forEach((f, i) => {
+        if (wanted(f, this.brief)) this.critters[i].hop(1.2);
       });
       await said;
     } else if (this.level === 4) {
@@ -797,8 +900,8 @@ class SortingMachine implements Game {
     this.ctx.finish({ misses: this.tally.misses, hints: this.tally.hints });
   }
 
-  private async pulseSlot() {
-    const s = this.slotNode;
+  private async pulseSlot(index = 0) {
+    const s = this.slotNodes[index] ?? this.slotNode;
     if (!s) return;
     const epoch = this.epoch;
     await this.ctx.tw.to(s.scale, { x: 1.12, y: 1.12 }, { duration: 0.18, ease: ease.outBack });
@@ -826,9 +929,19 @@ class SortingMachine implements Game {
     const h = helpFor(this.graph, this.brief, presses);
     if (h.kind === 'run') {
       this.selected = h.fixture;
+      if (this.withoutLevel) this.helpGlow = true;
       this.redraw();
+      const welcome = wanted(this.brief.fixtures[h.fixture], this.brief);
       void this.ctx.say(
-        this.notLevel ? this.notKey('help.send') : this.gateLevel ? 'sm.help.send.both' : 'sm.help.send',
+        this.notLevel
+          ? this.notKey('help.send')
+          : this.withoutLevel
+            ? welcome
+              ? this.withoutKey('help.send')
+              : 'sm.help.send.both'
+            : this.gateLevel
+              ? 'sm.help.send.both'
+              : 'sm.help.send',
       );
       this.startRun(h.fixture);
       return;
@@ -838,11 +951,15 @@ class SortingMachine implements Game {
     this.closePicker();
     this.afterChange();
     void this.ctx.say(
-      this.notLevel
-        ? 'sm.not.help.installed'
-        : this.gateLevel
-          ? 'sm.help.installed.gate'
-          : 'sm.help.installed',
+      this.withoutLevel
+        ? presses === 2
+          ? 'smwo.help.installed.one'
+          : 'smwo.help.installed.two'
+        : this.notLevel
+          ? 'sm.not.help.installed'
+          : this.gateLevel
+            ? 'sm.help.installed.gate'
+            : 'sm.help.installed',
     );
   }
 
@@ -851,9 +968,13 @@ class SortingMachine implements Game {
     this.stepRun(dt);
     if (this.relayout && !this.busy && !this.finished && !this.run) this.build();
     this.glow.clear();
-    if (!this.tally.glowing || !this.slotNode || this.finished) return;
+    if (!(this.tally.glowing || this.helpGlow) || this.finished) return;
+    // Level 6 lights the slot worth changing, followed as she edits; other levels have one slot.
+    const at = this.withoutLevel ? repairSlot(this.graph, this.brief) : 0;
+    const node = at === null ? null : this.slotNodes[at];
+    if (!node) return;
     const r = 70 * (1 + 0.05 * Math.sin(this.clock * 5));
-    this.glow.circle(this.slotNode.x, this.slotNode.y, r).stroke({ width: 8, color: swatch.yellow.fill });
+    this.glow.circle(node.x, node.y, r).stroke({ width: 8, color: swatch.yellow.fill });
   }
 
   /** The ghost finger: a telling friend, Send, the slot and its sensor, then Check (level 1: both friends, then Done). */
@@ -870,7 +991,10 @@ class SortingMachine implements Game {
       return this.sendButton ? { tap: { on: this.sendButton } } : null;
     }
     if ('pick' in m) {
-      if (!this.pickerOpen) return this.slotNode ? { tap: { on: this.slotNode }, pause: 0.4 } : null;
+      if (this.openSlot !== m.slot) {
+        const node = this.slotNodes[m.slot];
+        return node ? { tap: { on: node }, pause: 0.4 } : null;
+      }
       const i = this.choices.indexOf(m.pick);
       return this.pickNodes[i] ? { tap: { on: this.pickNodes[i] } } : null;
     }

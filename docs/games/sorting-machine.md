@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–5 |
-| grown-up | 3, 4, 5, 9, 8 |
+| school | 1–6 |
+| grown-up | 3, 4, 5, 6, 9, 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,6 +18,7 @@
 | 3 | Both badges |
 | 4 | Either badge |
 | 5 | No hat needed |
+| 6 | Hat, without whiskers |
 | 8 | Festival Signals |
 | 9 | Fix the lantern |
 
@@ -25,7 +26,7 @@
 
 **Starts as:** send pictured critters through a toy machine and watch its door, then pick the sensor a sign asks for and Check it on all four critters; at the grown-up band, build or repair a four-part festival lantern machine
 
-**Grows into:** levels 1–2: a fixed sensor and two critters, tap a friend then Send and see the reading (star, hollow ring) and the door open or stay shut, nothing counted; then pick the sensor for the sign, with an incomplete Check free, a wrong machine one miss on the first failing friend, a glow and Help after two, Undo/Start again and a Slow turtle step. Any accepted machine passes; then level 3: two fixed sensors and one gate slot (and / or); level 4 keeps that machine under a sign that admits either badge, so OR is right; level 5 puts one fixed sensor before a one-input part, same or not, under a sign that admits friends without the badge, so NOT is right; grown-up levels 8 and 9 build and repair a flat four-slot machine that lights a lantern for exactly one of two badges, see the design notes. Tinker Lab
+**Grows into:** levels 1–2: a fixed sensor and two critters, tap a friend then Send and see the reading (star, hollow ring) and the door open or stay shut, nothing counted; then pick the sensor for the sign, with an incomplete Check free, a wrong machine one miss on the first failing friend, a glow and Help after two, Undo/Start again and a Slow turtle step. Any accepted machine passes; then level 3: two fixed sensors and one gate slot (and / or); level 4 keeps that machine under a sign that admits either badge, so OR is right; level 5 puts one fixed sensor before a one-input part, same or not, under a sign that admits friends without the badge, so NOT is right; level 6 fills a gate slot and a part slot together under a sign that admits P and no Q, so AND with NOT is right; grown-up levels 8 and 9 build and repair a flat four-slot machine that lights a lantern for exactly one of two badges, see the design notes. Tinker Lab
 
 ## Design notes
 
@@ -39,7 +40,7 @@
 
 **5 No hat needed (school 1–5, grown-up order 3, 4, 5, 9, 8):** one fixed sensor (P, a seeded property) centred above one part slot; the picker offers *same* (a straight arrow, passing the reading on) then *not* (the flip arrow, Festival Signals' NOT picture, now shared from `art.ts`). The sign shows P crossed through with "no" beside it (above it on a narrow board): friends without P may come in, whatever Q they wear. NOT is right; *same* fails all four friends (one miss), and the failed Check runs the first friend whose sensor reads no (`traceRow`), so the trace shows a ring under the sensor and a shut door the sign wants open. Help press 1 runs the first no-P friend from any state; press 2 installs NOT. On a pass both no-P friends hop again. The part is a one-input `unary` node in the model; NOT over an empty socket stays incomplete (tested for rung 6). Its voice lines (`sm.not.*`) are rendered clips. [Definition](../definitions/sorting-machine-5.md).
 
-**6 Hat, without whiskers (defined, not built):** two fixed sensors over two slots side by side, a gate slot (*and* / *or*) under P and a part slot (*same* / *not*) under Q; the sign admits friends with P and no Q, so AND with NOT is the one right machine of four. A failed Check runs the first wrong friend; the glow and Help point at one wrong slot (the first empty one, else the first wrong one) and keep the other. School 1–6, grown-up order 3, 4, 5, 6, 9, 8. [Definition](../definitions/sorting-machine-6.md).
+**6 Hat, without whiskers (school 1–6, grown-up order 3, 4, 5, 6, 9, 8):** two fixed sensors over two slots side by side, a gate slot (*and* / *or*) under P and a part slot (*same* / *not*) under Q, with one picker open at a time (each row kept inside the machine box). P's wire runs into the gate, Q's through the part and then left into the gate, and the gate's down to the door. The sign shows P plain and Q crossed out, with "and" over "no" between them, so it reads "P and no Q"; AND with NOT is the one right machine of four. A Send shows both sensors' readings, then the part's answer between the slots, then the gate's on the door's lintel; Slow says the part's line, then the gate's after the next Send. A failed Check runs the first wrong friend. `repairSlot` (the first empty slot, else the first one that differs from AND · NOT) takes the two-miss glow; Help press 1 runs the first failing friend (or, while a slot is empty or the machine is right, the one welcome friend) and lights that slot, press 2 changes only that slot and keeps the other, press 3 installs both. On a pass the welcome friend hops again. The ghost finger fills the gate, then the part. Voice lines are per ordered pair (`smwo.*.<P-Q>`), on device speech until a voice pass. [Definition](../definitions/sorting-machine-6.md).
 
 **8 Festival Signals and 9 Fix the lantern (grown-up; order 3, 4, 5, 9, 8):** a flat machine of four gate slots beside levels 1–3's tree, with an overview along the top (wide) or under the friends (upright), friends on cards (each with a small board showing the lantern the sign wants, and the last result under it), and a selected-slot inspector. Two badges P and Q (a seeded pair), and the lantern must light for exactly one of them; the lantern is a festival signal, not a door, so every friend gets in. Level 8 starts empty; level 9 starts with a machine that lights for three friends (the both-badges friend lights wrongly) and a lantern wire she can move to another slot. Any of the 24 accepted machines passes (`accepted.ts`, re-derived over all 2,005,696 fillings in `flat.test.ts`). Sending a friend and an incomplete Check are free and open the first gap; a complete wrong machine is one miss, a second miss glows the slot, Help counts a hint a press (first press opens the first empty slot's inspector while the path has a gap, then a run, then one fix that keeps her slots; on a right machine it says Check). Undo and Start again. Ghost finger at level 8. Every other sticker hangs a lit lantern. The game is upright-ready.
 

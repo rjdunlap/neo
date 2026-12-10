@@ -1,6 +1,6 @@
 # Sorting Machine, level 6: Hat, without whiskers (definition)
 
-**Defined:** 2026-12-09, school band (and the grown-up warm-up). **Not built.** Level 6 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 5](sorting-machine-5.md) *No hat needed*. It keeps the tree machine of levels 1–5 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and, for the first time in the tree, gives her **two** slots to fill: the gate that joins two readings (levels 3–4) and the one-input part that flips or keeps a reading (level 5). The build is one new-level slice (see [Check tier](#check-tier)).
+**Defined:** 2026-12-09, school band (and the grown-up warm-up). **Built 2026-12-10** ([PR #3102](https://github.com/rjdunlap/neo/pull/3102)); where the build differs, the [game page](../games/sorting-machine.md#design-notes) is current: the sign's "no" sits under "and" between the two pictures (a narrow board has no room above Q), the gate's answer sits on the door's lintel, the check-pass line names "the hat sensor" and "the whiskers sensor", and Slow says the gate's line after the next Send so it never cuts off the part's. Level 6 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 5](sorting-machine-5.md) *No hat needed*. It keeps the tree machine of levels 1–5 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and, for the first time in the tree, gives her **two** slots to fill: the gate that joins two readings (levels 3–4) and the one-input part that flips or keeps a reading (level 5). The build is one new-level slice (see [Check tier](#check-tier)).
 
 ## Why this rung
 
@@ -76,13 +76,13 @@ The learning goal is unchanged from levels 2–5: a machine is right only if eve
 
 New lines in `voice.ts`, named the way the Either badge lines are (`sm.<line>.<rung>.<pair>`) so no later rename is needed, one per **ordered** pair `P-Q` (`hat-whiskers`, `whiskers-hat`, `hat-boots`, `boots-hat`, `whiskers-boots`, `boots-whiskers`) so device speech never fills a template; rendered clips wait for a voice pass, with device speech as the fallback:
 
-- `sm.instruct.without.<P-Q>`: "The sign says friends with a hat may come in, but not if they have whiskers. Fill both slots, then Check every friend."
-- `sm.check-fail.without.<P-Q>`: "That door doesn't match the sign. The sign says friends with a hat and no whiskers may come in. Watch what each sensor read, what the part did, and what the gate did." It names the sign, never a part.
-- `sm.check-pass.without.<P-Q>`: "Every friend got the door the sign wants. A hat said yes, whiskers said no, not turned that no into yes, and the and gate let in only the friend with two yeses."
-- `sm.help.send.without.<P-Q>`: "Try the friend with a hat and no whiskers: the only friend the sign lets in." (Help press 1 when it runs the welcome friend; when it runs a failing friend it says the existing `sm.help.send.both`.)
-- `sm.pick-first.two`: "Fill both slots first. Tap a slot with a question mark."
-- `sm.help.installed.one`: "I changed one part for you. Send a friend to see what it does, or tap Check."
-- `sm.help.installed.two`: "I put in both parts the sign asks for. Tap Check to try every friend."
+- `smwo.instruct.<P-Q>`: "The sign says friends with a hat may come in, but not if they have whiskers. Fill both slots, then Check every friend."
+- `smwo.check-fail.<P-Q>`: "That door doesn't match the sign. The sign says friends with a hat and no whiskers may come in. Watch what each sensor read, what the part did, and what the gate did." It names the sign, never a part.
+- `smwo.check-pass.<P-Q>`: "Every friend got the door the sign wants. A hat said yes, whiskers said no, not turned that no into yes, and the and gate let in only the friend with two yeses."
+- `smwo.help.send.<P-Q>`: "Try the friend with a hat and no whiskers: the only friend the sign lets in." (Help press 1 when it runs the welcome friend; when it runs a failing friend it says the existing `sm.help.send.both`.)
+- `smwo.pick-first`: "Fill both slots first. Tap a slot with a question mark."
+- `smwo.help.installed.one`: "I changed one part for you. Send a friend to see what it does, or tap Check."
+- `smwo.help.installed.two`: "I put in both parts the sign asks for. Tap Check to try every friend."
 - Reused unchanged: `sm.pick-friend`, `sm.value-true`, `sm.value-false`, `sm.gate-true`, `sm.gate-false`, `sm.gate-incomplete`, `sm.picked.and`, `sm.picked.or`, `sm.help.send.both`, and level 5's `picked.same`, `picked.not`, `part-true`, `part-false` and `part-incomplete` lines under whatever keys the level 5 voice pass leaves them.
 
 How-to card (`howto.ts`): "Tap a friend, then Send…" becomes `{ from: 1, to: 6 }`; a new step `{ from: 6, to: 6 }` "Fill both slots: the gate joins the two sensors, the part after the second sensor keeps or flips its answer."; finish "Every friend gets the answer the sign wants." `{ from: 2, to: 6 }`; note "Sending is never counted…" `{ from: 2, to: 6 }`. Run `node scripts/content-barrels.mjs` after the voice and how-to edits, and `npm run game-docs` for the generated block.

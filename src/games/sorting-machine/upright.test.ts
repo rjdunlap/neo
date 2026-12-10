@@ -10,8 +10,8 @@ const target = (what: string, r: Rect): Target => ({
   h: r.h,
 });
 
-describe.each(Object.entries(UPRIGHT_VIEWS))('Sorting Machine levels 1–5 upright on %s', (_, v) => {
-  it.each([1, 2, 3, 4, 5])(
+describe.each(Object.entries(UPRIGHT_VIEWS))('Sorting Machine levels 1–6 upright on %s', (_, v) => {
+  it.each([1, 2, 3, 4, 5, 6])(
     'level %i: every target is full size, inside the view and clear of the pet and corners',
     (level) => {
       const l = machineLayout(level, v);
@@ -26,10 +26,19 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Sorting Machine levels 1–5 uprig
         ...(l.undo ? [target('Undo', l.undo)] : []),
       ];
       // The picker opens over the machine, under its slot: the slot and the picks are checked together, apart from the controls.
-      expect(uprightProblems(v, [...controls, ...(l.slot ? [target('slot', l.slot)] : [])])).toEqual([]);
+      expect(
+        uprightProblems(v, [
+          ...controls,
+          ...(l.slot ? [target('slot', l.slot)] : []),
+          ...(l.part ? [target('part slot', l.part)] : []),
+        ]),
+      ).toEqual([]);
       expect(uprightProblems(v, [...controls, ...l.picks.map((r, i) => target(`pick ${i + 1}`, r))])).toEqual(
         [],
       );
+      expect(
+        uprightProblems(v, [...controls, ...l.partPicks.map((r, i) => target(`part pick ${i + 1}`, r))]),
+      ).toEqual([]);
     },
   );
 });
