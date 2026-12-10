@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, errors, log, scene, tap, screenshot, launch, finished }) {
-  /** Species Comeback: level 1 with a forbidden pair, an undo and a requested hint; level 3 with an unsuitable site; portrait at the sites; 64-unit cards. */
+  /**
+   * Species Comeback: level 1 with a forbidden pair, an undo and a requested hint; level 3 with an unsuitable site; portrait at
+   * the sites; 64-unit cards; level 5's two release sites (COMEBACK_ONLY=5 plays only level 5, upright on a touch phone).
+   */
   async function comebackPlay() {
     const state = () =>
       page.evaluate(() => {
@@ -14,7 +17,8 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
           lifted: g.lifted,
         };
       });
-    const phone = process.env.COMEBACK_PHONE === '1';
+    const onlyFive = process.env.COMEBACK_ONLY === '5';
+    const phone = process.env.COMEBACK_PHONE === '1' || onlyFive;
     const cdp = phone ? await page.context().newCDPSession(page) : null;
     const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
     const swipe = async (from, dx) => {
@@ -80,6 +84,124 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       await tapObj('g.spring');
       await page.waitForTimeout(200);
     };
+    const L5 = (expr, arg) =>
+      page.evaluate(
+        async ([expr, arg]) => {
+          const L = await import('/src/games/species-comeback/logic.ts'),
+            g = neo.scene.game;
+          return Function('L', 'g', 'arg', `return (${expr})`)(L, g, arg);
+        },
+        [expr, arg],
+      );
+    const offOrSmall = (expr) =>
+      page.evaluate((expr) => {
+        const list = Function('g', `return (${expr})`)(neo.scene.game);
+        return list.filter((c) => {
+          const b = c.getBounds();
+          return (
+            b.width < 64 * neo.view.scale - 0.5 ||
+            b.height < 64 * neo.view.scale - 0.5 ||
+            b.x < 0 ||
+            b.y < 0 ||
+            b.x + b.width > innerWidth ||
+            b.y + b.height > innerHeight
+          );
+        }).length;
+      }, expr);
+    // Level 5: a resident and a sign are free, a homeless nest is one miss, a brood sent where it has close family is one
+    // more; each brood then goes home and the round finishes with misses 2, hints 0.
+    async function comebackFive() {
+      if (phone) await page.setViewportSize({ width: 390, height: 844 });
+      await launch('species-comeback', 5);
+      await until('pair');
+      await page.waitForTimeout(400);
+      const before = await page.evaluate(() => kit.store.data.stickers.length);
+      assert.equal(await small(), 0, 'level 5 cards at least 64 units');
+      assert.equal(await offOrSmall('g.signs'), 0, 'both site signs on screen');
+      const resident = await L5('g.round.tree.residents[0]');
+      await tapCard(resident);
+      await page.waitForTimeout(300);
+      await tapObj('g.signs[1]');
+      await page.waitForTimeout(300);
+      let st = await state();
+      assert.deepEqual(
+        [st.misses, st.lifted, st.plan.length],
+        [0, null, 0],
+        'a resident and a sign are free',
+      );
+      const homeless = await L5('L.homeless(g.round.tree, 2)[0]');
+      await tapCard(homeless[0]);
+      await page.waitForTimeout(150);
+      await tapCard(homeless[1]);
+      await page.waitForTimeout(300);
+      st = await state();
+      assert.deepEqual([st.misses, st.plan.length, st.lifted], [1, 0, null], 'a homeless nest is one miss');
+      await screenshot('species-comeback-5-homeless');
+      await page.waitForTimeout(2200);
+      // One nest, to show its site flags.
+      const first = await L5('L.extend(g.round.tree, [], 2, 3)[0]');
+      await tapCard(first[0]);
+      await page.waitForTimeout(150);
+      await tapCard(first[1]);
+      await page.waitForTimeout(450);
+      await screenshot('species-comeback-5-pairing');
+      await pairUp();
+      await until('release');
+      await page.waitForTimeout(400);
+      assert.equal(
+        await offOrSmall('[...g.broods, ...g.sites]'),
+        0,
+        'broods and sites on screen, 64 units or more',
+      );
+      await tapObj('g.sites[0]');
+      await page.waitForTimeout(300);
+      assert.equal((await state()).misses, 1, 'a site with nothing lifted is read, free');
+      const one = await L5(
+        'g.broods.findIndex((b) => L.homes(g.round.tree, b.pair[0], b.pair[1]).length === 1)',
+      );
+      const wrong = await L5(
+        '1 - L.homes(g.round.tree, g.broods[arg].pair[0], g.broods[arg].pair[1])[0]',
+        one,
+      );
+      await tapObj(`g.broods[${one}]`);
+      await page.waitForTimeout(200);
+      assert.equal(await L5('g.broodLifted'), one, 'a tapped brood lifts');
+      await tapObj(`g.sites[${wrong}]`);
+      await page.waitForTimeout(300);
+      st = await state();
+      assert.deepEqual(
+        [st.phase, st.misses],
+        ['release', 2],
+        'a brood sent where it has close family is one miss',
+      );
+      await screenshot('species-comeback-5-release');
+      for (let guard = 0; guard < 3; guard++) {
+        const next = await L5('g.broods.findIndex((b) => b.state !== "placed")');
+        if (next < 0) break;
+        const site = await L5('L.homes(g.round.tree, g.broods[arg].pair[0], g.broods[arg].pair[1])[0]', next);
+        await tapObj(`g.broods[${next}]`);
+        await page.waitForTimeout(200);
+        await tapObj(`g.sites[${site}]`);
+        await page.waitForTimeout(400);
+      }
+      await finished('species-comeback');
+      assert.equal(await page.evaluate(() => kit.store.data.stickers.length), before + 1, 'one sticker');
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const r = kit.store.stats('species-comeback').history.at(-1);
+          return [r.level, r.misses, r.hints];
+        }),
+        [5, 2, 0],
+      );
+    }
+    if (onlyFive) {
+      await comebackFive();
+      assert.deepEqual(errors, []);
+      log(
+        'Species Comeback level 5 upright on a touch phone: free resident and sign, homeless nest, wrong site, every brood home; 64-unit targets passed',
+      );
+      return;
+    }
     // Level 1: a forbidden pair is one miss, undoing a nest is free, a requested hint counts once.
     await launch('species-comeback', 1);
     await until('pair');
@@ -309,9 +431,10 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       }),
       [4, 2, 0],
     );
+    await comebackFive();
     assert.deepEqual(errors, []);
     log(
-      'Species Comeback: level 1 forbidden pair, undo, early Spring, one requested hint; level 3 unsuitable site; portrait sites; level 4 wrong plan, wrong reason, free note and name, plan into the nests, site; 64-unit cards; one sticker each passed',
+      'Species Comeback: level 1 forbidden pair, undo, early Spring, one requested hint; level 3 unsuitable site; portrait sites; level 4 wrong plan, wrong reason, free note and name, plan into the nests, site; level 5 homeless nest and wrong site; 64-unit cards; one sticker each passed',
     );
   }
 

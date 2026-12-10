@@ -436,7 +436,9 @@ class SpeciesComeback implements Game {
     const v = this.view;
     this.clearPress();
     this.maxScroll = 0;
+    // The scroll mask goes, and so does its drawing: once it stops masking it would render as a white box over the tree.
     this.tree.mask = null;
+    this.treeClip.clear();
     this.treeWindow.eventMode = 'none';
     this.treeWindow.hitArea = null;
     this.scrollTrack.clear();
@@ -994,7 +996,7 @@ class SpeciesComeback implements Game {
       const c = new SiteCard(site);
       const who = label(`${byId(tree, this.residents[i]).name} lives here`, 18, ink);
       who.eventMode = 'none';
-      who.position.set(0, -SITE_H / 2 + 56);
+      who.position.set(0, -SITE_H / 2 + 50);
       const flag = new Graphics();
       flag.eventMode = 'none';
       drawFlag(flag, -SITE_W / 2 + 20, -SITE_H / 2 + 40, SITE_FLAGS[i], 26);
