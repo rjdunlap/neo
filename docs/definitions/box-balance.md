@@ -138,7 +138,7 @@ Later proposals, not in these batches:
 - **Same case again** after the finish, so a player who went over the fewest can try for it; it needs a shell choice about replaying one round.
 - A **double** move (put the same again on both trays), the inverse of Share: **built** as level 5, [*Double*](box-balance-double.md) (PR #2867). Its search check found Double lowers no fewest count at levels 1–4 and removes about half their dead ends, so it is offered only at level 5, whose cases cannot finish without it.
 - The universal operation the study names (one control that takes the same number of blocks off every tray of a seesaw) at depth.
-- A fourth letter, which needs its own layout check. [Defined](box-balance-6.md) 2026-12-10 as level 6, *A fourth letter*, with that check and a search check.
+- A fourth letter, which needs its own layout check. [Defined](box-balance-6.md) 2026-12-10 and built (PR #3140) as level 6, *A fourth letter*, with that check and a search check.
 
 ## Source check
 

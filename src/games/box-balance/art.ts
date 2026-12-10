@@ -6,8 +6,26 @@ import { LETTERS } from './logic';
 
 // Box Balance's drawings: Seesaw Balance's box looks and plank, a block, a found tag, the jetty and the icon.
 
-/** Each letter its own box shape and colour: A a paper parcel, B a slatted crate, C an orange hatbox. */
-const LOOKS: readonly BoxLook[] = ['parcel', 'crate', 'hatbox'];
+/** Each letter its own box shape and colour: A a paper parcel, B a slatted crate, C an orange hatbox, D a blue tin. */
+const LOOKS: readonly (BoxLook | 'tin')[] = ['parcel', 'crate', 'hatbox', 'tin'];
+
+/** D's round, lidded blue tin standing on y = 0 (96 × 96): a body with two rolled rims under a wider lid and its knob. */
+function drawTin(g: Graphics): Graphics {
+  const sw = swatch.blue;
+  return g
+    .roundRect(-44, -82, 88, 82, 14)
+    .fill(sw.fill)
+    .stroke(line(sw.line, 6))
+    .moveTo(-44, -20)
+    .lineTo(44, -20)
+    .stroke(line(sw.line, 4))
+    .roundRect(-50, -96, 100, 22, 11)
+    .fill(sw.light)
+    .stroke(line(sw.line, 6))
+    .roundRect(-12, -106, 24, 12, 6)
+    .fill(sw.light)
+    .stroke(line(sw.line, 4));
+}
 
 /** A lettered box standing on y = 0, about 100 units wide. */
 export function boxArt(letter: number): Container {
@@ -15,7 +33,8 @@ export function boxArt(letter: number): Container {
   const mark = label(LETTERS[letter], 54, ink);
   mark.style.stroke = { color: 0xffffff, width: 8, join: 'round' };
   mark.y = -44;
-  node.addChild(drawBoxLook(new Graphics(), LOOKS[letter]), mark);
+  const look = LOOKS[letter];
+  node.addChild(look === 'tin' ? drawTin(new Graphics()) : drawBoxLook(new Graphics(), look), mark);
   return node;
 }
 
