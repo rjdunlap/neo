@@ -1,6 +1,17 @@
 // What this game says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 export const VOICE = {
   'game.meadow-pens': ['Meadow pens!'],
+  // The pet's lesson at level 3 (the fence goes round the outside, so the same grass can need a different fence): device speech until `mplesson` is rendered.
+  'mplesson.fence-look': [
+    'Watch me. The fence goes round the outside of the grass, one piece for each outside side.',
+  ],
+  'mplesson.fence-line': ['Four squares in a line: {n} fence pieces.'],
+  'mplesson.fence-square': [
+    'Still four squares, but only {n} pieces! Packed together, squares share sides, so the fence is shorter.',
+  ],
+  'mplesson.fence-you': [
+    'Your turn: six squares, using all {n} pieces. Long and thin takes more fence; packed together takes less.',
+  ],
   // The pet's lesson at level 2 (count a field a row at a time): device speech until `mplesson` is rendered.
   'mplesson.row': [
     'A field is made of rows. This first row has {n} squares: watch me count them, one by one.',

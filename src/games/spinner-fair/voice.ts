@@ -10,6 +10,15 @@ export const VOICE = {
   'sf.right-most': ['Yes! {kind} came up most: {n} times.'],
   'sf.tie': ['{kind} and {other} came up the same! Either one is right.'],
   'sf.count-blocks': ['Count the blocks.', 'Look at the bars and count the blocks.'],
+  // The pet's lesson at level 2 (the tallest tower came up most) and its see-why: device speech until `sflesson` is rendered.
+  'sflesson.most-look': ['Watch me. Every spin puts one block on its critter, so the towers grow.'],
+  'sflesson.most-tall': ['{kind} has the tallest tower: {n} blocks. The tallest tower came up most!'],
+  'sflesson.most-you': ['I spun some more. Which tower is tallest now? Tap it.'],
+  'sflesson.most-tap': ['Look for the tallest tower. Tap the {kind} tower.'],
+  'sflesson.most-yes': ['Yes! {kind} is tallest now: {n} blocks. It came up most. Now you spin!'],
+  'sflesson.most-why': [
+    '{kind} has {n} blocks, and {other} has {m}. More blocks make a taller tower: the tallest came up most.',
+  ],
   // The pet's lesson at level 3 (more of the wheel, a better chance): device speech until `sflesson` is rendered.
   'sflesson.look': [
     '{kind} is my favourite. To choose a spinner, I look at how much of each wheel is {kind}.',
@@ -33,6 +42,18 @@ export const VOICE = {
   'sf.next': ['Here comes another spinner.'],
   'sf.done': ['All spun! Great watching.'],
   'sf.instruct.4': ['Is {kind} sure, maybe, or no way on each spinner? Drag a face onto each one.'],
+  // The pet's lesson at level 4 (sure, maybe, no way from how much of the wheel is the favourite): device speech until `sflesson` is rendered.
+  'sflesson.sure-look': [
+    '{kind} is my favourite. On each spinner I look how much is {kind}: all of it, some of it, or none.',
+  ],
+  'sflesson.sure-all': ["This one is all {kind}. Wherever the arrow stops, it's {kind}: that's sure."],
+  'sflesson.sure-some': [
+    "This one is some {kind}, some not. It might land on {kind}, or it might not: that's maybe.",
+  ],
+  'sflesson.sure-none': ['This one has no {kind} at all. It can never land on {kind}: no way.'],
+  'sflesson.sure-put-sure': ["I'll put sure on the spinner that is all {kind}. Now you place the rest."],
+  'sflesson.sure-put-maybe': ["I'll put maybe on the spinner with some {kind}. Now you place the rest."],
+  'sflesson.sure-put-none': ["I'll put no way on the spinner with no {kind}. Now you place the rest."],
   'sf.sure': ['Sure!'],
   'sf.maybe': ['Maybe.'],
   'sf.no-way': ['No way!'],

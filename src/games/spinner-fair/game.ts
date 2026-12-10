@@ -67,6 +67,10 @@ class SpinnerFair implements Game {
   /** Bumped by each see-why, so only the latest one clears the glow. */
   private whySerial = 0;
   private teaching = false;
+  /** Level 2's lesson or see-why: the bar columns ringed while the pet talks about them. */
+  private marks: number[] = [];
+  /** Level 2's lesson, together step: the column she is asked to tap, and what her tap resolves. */
+  private lessonTarget: { column: number; done: () => void } | null = null;
   spinners: SpinnerArt[] = [];
   columns: Container[] = [];
   readonly favourite = new Container();
@@ -150,14 +154,90 @@ class SpinnerFair implements Game {
   }
 
   start() {
-    if (this.phase === 'pick' && this.ctx.lesson && !this.ctx.demo) return void this.teachChance();
+    if (this.ctx.lesson && !this.ctx.demo) {
+      if (this.phase === 'pick') return void this.teachChance();
+      if (this.plan.ask === 'most') return void this.teachMost();
+    }
     void this.instruct();
   }
 
-  /** The pause sheet's "Show me how" at level 3, while two spinners wait for her pick. */
+  /** The pause sheet's "Show me how": level 3 while two spinners wait for her pick, level 2 between spins. */
   showLesson() {
-    if (this.phase !== 'pick' || this.busy || this.finished || this.teaching) return;
-    void this.teachChance();
+    if (this.busy || this.finished || this.teaching || this.spinning) return;
+    if (this.phase === 'pick') void this.teachChance();
+    else if (this.plan.ask === 'most' && this.phase === 'spin') void this.teachMost();
+  }
+
+  /**
+   * Preschool and pre-K (guided), level 2 (docs/definitions/pet-lessons.md): the tallest tower came up most.
+   * Watch: the pet drops pretend blocks on the bars, one per spin, and says the tallest tower came up most. Together: it
+   * spins some more pretend blocks onto another critter and she taps the tower that is now tallest. Then the pretend
+   * blocks go and her own spins (if any) come back. Nothing in it is a miss or a hint.
+   */
+  private async teachMost() {
+    const set = this.setIndex;
+    const live = () => !this.finished && this.setIndex === set && this.phase === 'spin';
+    const kept = this.results;
+    const [a, b, c] = this.kinds;
+    this.teaching = true;
+    this.busy = true;
+    const add = async (kinds: Kind[]) => {
+      for (const k of kinds) {
+        if (!live()) return;
+        this.results = [...this.results, k];
+        const bar = this.kinds.indexOf(k);
+        sfx.pop(3 + Math.min(8, this.counts[bar]));
+        this.drawBlocks();
+        await this.ctx.tw.wait(0.45);
+      }
+    };
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      this.results = [];
+      this.drawBlocks();
+      await this.ctx.say('sflesson.most-look');
+      await add([a, b, a, c, a]);
+      if (!live()) return;
+      this.marks = [0];
+      await this.ctx.say('sflesson.most-tall', { kind: NAME_OF[a], n: 3 });
+      if (!live()) return;
+      this.marks = [];
+      await add([b, b, b]);
+      if (!live()) return;
+      await this.ctx.say('sflesson.most-you');
+      if (!live()) return;
+      let nudge = true;
+      const tapped = new Promise<void>((done) => (this.lessonTarget = { column: 1, done }));
+      // A quiet board: the tallest tower glows and the pet asks for it.
+      void this.ctx.tw.wait(7).then(() => {
+        if (nudge && this.lessonTarget && live()) {
+          this.marks = [1];
+          void this.ctx.say('sflesson.most-tap', { kind: NAME_OF[b] });
+        }
+      });
+      await tapped;
+      nudge = false;
+      if (!live()) return;
+      this.marks = [1];
+      sfx.sparkle();
+      await this.ctx.say('sflesson.most-yes', { kind: NAME_OF[b], n: 4 });
+      if (!live()) return;
+      this.marks = [];
+      this.results = kept;
+      this.drawBlocks();
+      await this.ctx.teach?.(false);
+      if (live()) void this.instruct();
+    } finally {
+      this.lessonTarget = null;
+      this.marks = [];
+      this.teaching = false;
+      if (this.results !== kept && !this.finished && this.setIndex === set) {
+        this.results = kept;
+        this.drawBlocks();
+      }
+      if (!this.finished) this.busy = false;
+    }
   }
 
   /**
@@ -374,7 +454,9 @@ class SpinnerFair implements Game {
   }
 
   private tapColumn(i: number) {
-    if (this.finished || this.busy) return;
+    if (this.finished) return;
+    if (this.lessonTarget) return this.lessonTap(i);
+    if (this.busy) return;
     const col = this.columns[i];
     this.ctx.tw.kill(col.scale);
     col.scale.set(1.05);
@@ -391,11 +473,53 @@ class SpinnerFair implements Game {
     this.misses++;
     this.setMisses++;
     sfx.boing();
-    void this.hearWrong('sf.count-blocks');
+    void this.seeWhyMost(i, top[0]);
+  }
+
+  /** Level 2's lesson, together step: the tallest tower ends it; another tower is a gentle "count the blocks", no miss. */
+  private lessonTap(i: number) {
+    const target = this.lessonTarget!;
+    const col = this.columns[i];
+    this.ctx.tw.kill(col.scale);
+    col.scale.set(1.05);
+    void this.ctx.tw.to(col.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
+    if (i === target.column) {
+      this.lessonTarget = null;
+      target.done();
+      return;
+    }
+    sfx.pop(2);
+    this.marks = [target.column];
+    void this.ctx.say('sflesson.most-tap', { kind: NAME_OF[this.kinds[target.column]] });
+  }
+
+  /** See why (level 2): the tower she tapped and the tallest are ringed, and the pet counts both. */
+  private async seeWhyMost(i: number, top: number) {
+    const set = this.setIndex,
+      serial = ++this.whySerial;
+    const counts = this.counts;
+    this.marks = [i, top];
+    const live = () => serial === this.whySerial && this.setIndex === set && !this.busy && !this.finished;
+    await this.ctx.say('sf.count-blocks');
+    if (live())
+      await this.ctx.say('sflesson.most-why', {
+        kind: NAME_OF[this.kinds[i]],
+        n: String(counts[i]),
+        other: NAME_OF[this.kinds[top]],
+        m: String(counts[top]),
+      });
+    if (serial !== this.whySerial) return;
+    this.marks = [];
+    if (live() && this.setMisses >= 2 && !this.glowing) {
+      this.lightHint();
+      await this.ctx.say('sf.help');
+    }
   }
 
   private async rightMost(i: number, top: number[]) {
     this.busy = true;
+    this.marks = [];
+    this.whySerial++;
     this.glowing = false;
     sfx.sparkle();
     const kind = this.kinds[i];
@@ -474,7 +598,7 @@ class SpinnerFair implements Game {
       this.showing = null;
   }
 
-  private async hearWrong(line: 'sf.count-blocks' | 'sflesson.why', vars: Record<string, string> = {}) {
+  private async hearWrong(line: 'sflesson.why', vars: Record<string, string> = {}) {
     const set = this.setIndex;
     await this.ctx.say(line, vars);
     if (this.finished || this.busy || set !== this.setIndex) return;
@@ -502,6 +626,9 @@ class SpinnerFair implements Game {
       return;
     }
     if (!this.glowing) {
+      this.marks = [];
+      if (!this.teaching) this.showing = null;
+      this.whySerial++;
       this.lightHint();
       void this.ctx.say('sf.help');
       return;
@@ -610,6 +737,11 @@ class SpinnerFair implements Game {
     }
     this.glowRing.clear();
     for (const s of this.spinners) s.glow.clear();
+    if (this.marks.length && this.phase !== 'pick' && !this.finished) {
+      const pulse = 7 + 3 * Math.sin(this.clock * 5);
+      for (const i of this.marks) this.ringColumn(i, pulse);
+      return;
+    }
     if (this.showing && this.phase === 'pick' && !this.finished) {
       const pulse = 7 + 3 * Math.sin(this.clock * 5);
       for (const i of this.showing) {
@@ -622,18 +754,7 @@ class SpinnerFair implements Game {
     if (!this.glowing || this.finished || this.busy) return;
     const pulse = 7 + 3 * Math.sin(this.clock * 5);
     if (this.phase === 'ask') {
-      for (const i of tallest(this.counts)) {
-        const c = this.columns[i];
-        this.glowRing
-          .roundRect(
-            c.x - COL_W / 2 - pulse,
-            c.y - BAR_H - pulse,
-            COL_W + 2 * pulse,
-            BAR_H + this.layoutNow.face + 2 * pulse,
-            22,
-          )
-          .stroke({ width: 7, color: swatch.yellow.fill });
-      }
+      for (const i of tallest(this.counts)) this.ringColumn(i, pulse);
     } else if (this.phase === 'pick') {
       const s = this.spinners[this.set.better!];
       glowSection(
@@ -645,6 +766,20 @@ class SpinnerFair implements Game {
         9,
       );
     }
+  }
+
+  private ringColumn(i: number, pulse: number) {
+    const c = this.columns[i];
+    if (!c) return;
+    this.glowRing
+      .roundRect(
+        c.x - COL_W / 2 - pulse,
+        c.y - BAR_H - pulse,
+        COL_W + 2 * pulse,
+        BAR_H + this.layoutNow.face + 2 * pulse,
+        22,
+      )
+      .stroke({ width: 7, color: swatch.yellow.fill });
   }
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
