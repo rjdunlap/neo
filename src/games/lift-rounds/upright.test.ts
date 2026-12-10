@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { STOPS } from '../sea-lift/logic';
 import { thumbPx, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
-import { layout, seatBox, type Box, type Layout } from './layout';
+import { layout, seatBox, sharedLandingButton, type Box, type Layout } from './layout';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -87,4 +87,33 @@ it('keeps comfortable targets at 390 × 844 at level 5, the car seats included',
   const all = [...l.landings.values(), ...[...l.slots.values()].flat(), ...l.buttons, ...seats];
   const smallest = Math.min(...all.map((b) => Math.min(b.w, b.h)));
   expect(thumbPx(smallest)).toBe(35.5);
+});
+
+describe.each(Object.entries(views))('Lift Rounds level 6 on %s', (_, view) => {
+  it('fits both shafts, lift buttons, and three waiting-rider spots per landing', () => {
+    const l = layout(view, 2, false, true)!;
+    expect(l).not.toBeNull();
+    expect(l.car.w).toBe(124);
+    const controls = [...buttons(l), ...targets([...l.liftButtons!], 'lift '), ...targets([l.bar], 'meter ')];
+    expect(uprightProblems(view, [...landings(l), ...controls], 64)).toEqual([]);
+    const half = l.car.w / 2;
+    expect(l.shaftX - half).toBeGreaterThanOrEqual(0);
+    expect(l.rightShaftX! + half).toBeLessThanOrEqual(view.w);
+    for (const stop of STOPS) {
+      const landing = l.landings.get(stop)!;
+      expect(landing.x - landing.w / 2).toBeGreaterThan(l.shaftX + half);
+      expect(landing.x + landing.w / 2).toBeLessThan(l.rightShaftX! - half);
+      const otherLandings = landings(l).filter((t) => t.what !== `landing ${STOPS.indexOf(stop)}`);
+      const riders = targets(l.slots.get(stop)!, `rider ${stop} `);
+      for (const lift of ['left', 'right'] as const) {
+        const ride = { what: 'shared landing ride', ...sharedLandingButton(l, lift, stop) };
+        expect(uprightProblems(view, [...riders, ...otherLandings, ...controls, ride], 64)).toEqual([]);
+      }
+    }
+  });
+});
+
+it('keeps the three waiting-rider targets 36.9 CSS pixels wide on the 390 × 844 upright phone', () => {
+  const l = layout(UPRIGHT_VIEWS.phone, 2, false, true)!;
+  expect(thumbPx(l.slots.get(1)![0].w)).toBe(36.9);
 });

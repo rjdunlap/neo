@@ -4,7 +4,9 @@ import { STOPS } from '../sea-lift/logic';
 import {
   AUTHORED,
   DELIVERED,
+  LEVELS,
   RIDING,
+  RIGHT_RIDING,
   WAITING,
   allowed,
   apply,
@@ -17,13 +19,17 @@ import {
   eventStops,
   fewest,
   fewestRoomy,
+  fewestSingleFrom,
   finished,
   drawCase,
   generate,
   getsOff,
   hintFor,
   hintWords,
+  liftStop,
   nearestFirst,
+  nearestFirstTwo,
+  onBoard,
   planFor,
   positionKey,
   solve,
@@ -32,9 +38,10 @@ import {
   waitingAt,
   type Action,
   type Case,
+  type Lift,
   type Position,
 } from './logic';
-import { LEVEL_3_POOL, LEVEL_5_POOL } from './pool';
+import { LEVEL_3_POOL, LEVEL_5_POOL, LEVEL_6_POOL } from './pool';
 import { VOICE } from './voice';
 
 const BOARD_STOPS: readonly number[] = STOPS;
@@ -267,6 +274,15 @@ describe('no dead ends', () => {
 });
 
 function playerActions(c: Case, p: Position): Action[] {
+  if (c.starts) {
+    const lifts = ['left', 'right'] as const;
+    return lifts
+      .flatMap((lift) => [
+        ...STOPS.map((stop): Action => ({ kind: 'ride', lift, stop })),
+        ...c.riders.map((_, rider): Action => ({ kind: 'on', lift, rider })),
+      ])
+      .filter((action) => allowed(c, p, action));
+  }
   return [
     ...STOPS.map((stop): Action => ({ kind: 'ride', stop })),
     ...c.riders.map((_, rider): Action => ({ kind: 'on', rider })),
@@ -545,5 +561,265 @@ describe('level 5, Step off to wait', () => {
 
   it('nearest-first never steps off and is never shorter than the fewest', () => {
     for (const k of LEVEL_5_POOL) expect(nearestFirst(k)).toBeGreaterThanOrEqual(fewest(k));
+  });
+});
+
+describe('level 6, Two lifts', () => {
+  const c = AUTHORED[6];
+  const send = (lift: Lift, stop: number): Action => ({ kind: 'ride', lift, stop });
+  const getOn = (lift: Lift, rider: number): Action => ({ kind: 'on', lift, rider });
+
+  it('starts at opposite sides of the water and moves only the named lift and its riders', () => {
+    const opening = start(c);
+    expect(liftStop(opening, 'left')).toBe(4);
+    expect(liftStop(opening, 'right')).toBe(-3);
+    expect(opening.riders).toEqual([WAITING, WAITING, WAITING, WAITING]);
+    const p: Position = { lift: 2, right: 2, riders: [RIDING, RIGHT_RIDING, WAITING, DELIVERED] };
+    const ride = send('right', -5);
+    expect(cost(p, ride)).toBe(7);
+    expect(getsOff(c, p, -5, 'right')).toEqual([1]);
+    expect(apply(c, p, ride)).toEqual({ ...p, right: -5, riders: [RIDING, DELIVERED, WAITING, DELIVERED] });
+    const returnRide = send('left', 5);
+    expect(getsOff(c, p, 5, 'left')).toEqual([0]);
+    expect(apply(c, p, returnRide)).toEqual({
+      ...p,
+      lift: 5,
+      riders: [DELIVERED, RIGHT_RIDING, WAITING, DELIVERED],
+    });
+    expect(allowed(c, p, send('right', 2))).toBe(false);
+    expect(allowed(c, p, send('left', 6))).toBe(false);
+    expect(allowed(c, p, { kind: 'wait', rider: 0 })).toBe(false);
+  });
+
+  it('boards the requested lift when both are present, with independent seat counts', () => {
+    const p: Position = { lift: -1, right: -1, riders: [WAITING, WAITING, WAITING, WAITING] };
+    const left = getOn('left', 0);
+    const right = getOn('right', 0);
+    expect(allowed(c, p, left)).toBe(true);
+    expect(allowed(c, p, right)).toBe(true);
+    expect(allowed(c, p, getOn('right', 1))).toBe(false);
+    expect(cost(p, right)).toBe(0);
+    const inLeft = apply(c, p, left);
+    const inRight = apply(c, p, right);
+    expect(inLeft.riders[0]).toBe(RIDING);
+    expect(inRight.riders[0]).toBe(RIGHT_RIDING);
+    expect(positionKey(inLeft)).not.toBe(positionKey(inRight));
+    expect(positionKey(p)).not.toBe(positionKey({ ...p, right: 0 }));
+    expect(allowed(c, inRight, left)).toBe(false);
+
+    const full: Position = { ...p, riders: [WAITING, RIGHT_RIDING, RIGHT_RIDING, WAITING] };
+    expect(onBoard(full, 'left')).toBe(0);
+    expect(onBoard(full, 'right')).toBe(2);
+    expect(canGetOn(c, full, 0, 'left')).toBe(true);
+    expect(canGetOn(c, full, 0, 'right')).toBe(false);
+  });
+
+  it('matches the worked counts and accepts either order for the two independent routes', () => {
+    const left = [send('left', 2), getOn('left', 3), send('left', -1), getOn('left', 0), send('left', 4)];
+    const right = [
+      send('right', -2),
+      getOn('right', 1),
+      send('right', -4),
+      getOn('right', 2),
+      send('right', -5),
+    ];
+    expect(fewest(c)).toBe(14);
+    expect(fewestSingleFrom(c, 4)).toBe(18);
+    expect(fewestSingleFrom(c, -3)).toBe(16);
+    expect(nearestFirstTwo(c)).toBe(24);
+    expect(valid(6, c)).toBe(true);
+    for (const route of [
+      [...left, ...right],
+      [...right, ...left],
+    ]) {
+      let p = start(c);
+      let total = 0;
+      for (const action of route) {
+        expect(allowed(c, p, action)).toBe(true);
+        total += cost(p, action);
+        p = apply(c, p, action);
+      }
+      expect(finished(p)).toBe(true);
+      expect(total).toBe(14);
+      expect(hintFor(c, p)).toBeNull();
+    }
+  });
+
+  it('uses a reproducible pool of distinct cases which all satisfy the grown-up row and both searches', () => {
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 6 } });
+    expect(LEVEL_6_POOL.length).toBeGreaterThanOrEqual(40);
+    const keys = LEVEL_6_POOL.map(
+      (k) =>
+        `${k.starts}:${k.riders
+          .map((r) => `${r.from}>${r.to}`)
+          .sort()
+          .join()}`,
+    );
+    expect(new Set(keys).size).toBe(LEVEL_6_POOL.length);
+    for (const k of LEVEL_6_POOL) {
+      expect(valid(6, k)).toBe(true);
+      expect(k.riders).toHaveLength(4);
+      expect(k.seats).toBe(2);
+      expect(k.directional).toBeFalsy();
+      expect(k.stepOff).toBeFalsy();
+      const [left, right] = k.starts!;
+      expect([1, 2, 3, 4, 5]).toContain(left);
+      expect([-1, -2, -3, -4, -5]).toContain(right);
+      expect(new Set(k.riders.map((r) => `${r.from}>${r.to}`)).size).toBe(4);
+      expect(k.riders.filter(crossesWater).length).toBeGreaterThanOrEqual(2);
+      for (const rider of k.riders) {
+        expect(BOARD_STOPS).toContain(rider.from);
+        expect(BOARD_STOPS).toContain(rider.to);
+        expect([0, left, right, rider.to]).not.toContain(rider.from);
+      }
+      for (const stop of STOPS) expect(k.riders.filter((r) => r.from === stop).length).toBeLessThanOrEqual(3);
+      const best = fewest(k);
+      expect(best).toBeGreaterThanOrEqual(11);
+      expect(best).toBeLessThanOrEqual(20);
+      expect(fewestSingleFrom(k, left) - best).toBeGreaterThanOrEqual(2);
+      expect(fewestSingleFrom(k, right) - best).toBeGreaterThanOrEqual(2);
+      expect(nearestFirstTwo(k)).toBeGreaterThan(best);
+      expect(solve(k, start(k), true).stops).toBe(best);
+    }
+    const sampled = new Set<Case>();
+    for (const seed of SEEDS) {
+      const k = generate(6, new Rng(seed));
+      expect(k).toEqual(generate(6, new Rng(seed)));
+      expect(LEVEL_6_POOL).toContain(k);
+      sampled.add(k);
+    }
+    expect(sampled.size).toBeGreaterThan(LEVEL_6_POOL.length / 2);
+  });
+
+  it('rejects cases which fail the two-lift prerequisites', () => {
+    expect(valid(6, { ...c, starts: undefined })).toBe(false);
+    expect(valid(6, { ...c, starts: [-3, 4] })).toBe(false);
+    expect(valid(6, { ...c, starts: [2, -3] })).toBe(false);
+    expect(valid(6, { ...c, seats: 3 })).toBe(false);
+    expect(valid(6, { ...c, riders: [c.riders[0], c.riders[0], ...c.riders.slice(2)] })).toBe(false);
+    expect(valid(2, { ...AUTHORED[2], starts: c.starts })).toBe(false);
+  });
+
+  it('follows hints for both lifts to optimal finishes from arbitrary sampled positions', () => {
+    const lifts = new Set<Lift>();
+    LEVEL_6_POOL.forEach((k, index) => {
+      const rng = new Rng(index + 6000);
+      for (const steps of [4, 8]) {
+        let p = randomPosition(k, rng, steps);
+        const best = fewest(k, p);
+        expect(solve(k, p, true).stops).toBe(best);
+        let total = 0;
+        for (let guard = 0; guard < 40 && !finished(p); guard++) {
+          const hint = hintFor(k, p);
+          expect(hint).not.toBeNull();
+          if (!hint || hint.kind === 'wait' || !hint.lift) throw new Error('Expected a two-lift hint');
+          expect(allowed(k, p, hint)).toBe(true);
+          if (hint.kind === 'ride') expect(eventStops(k, p, hint.lift)).toContain(hint.stop);
+          lifts.add(hint.lift);
+          total += cost(p, hint);
+          p = apply(k, p, hint);
+        }
+        expect(finished(p)).toBe(true);
+        expect(total).toBe(best);
+      }
+    });
+    expect(lifts.size).toBe(2);
+  });
+
+  it('speaks both lift sides and fills in the destination in each hint', () => {
+    const examples = [
+      { action: send('left', -2), line: 'lift-rounds.hint.send', lift: 'left lift' },
+      { action: getOn('right', 0), line: 'lift-rounds.hint.board', lift: 'right lift' },
+    ];
+    for (const { action, line, lift } of examples) {
+      const words = hintWords(c, action);
+      expect(words.line).toBe(line);
+      expect(words.slots.lift).toBe(lift);
+      expect(words.slots.stop.length).toBeGreaterThan(0);
+      expect(words.text).toContain(lift);
+      expect(VOICE[words.line][0]).toContain('{lift}');
+      expect(VOICE[words.line][0]).toContain('{stop}');
+    }
+  });
+});
+
+it('preserves seeded puzzles, shortest counts and first hints on levels 1–5', () => {
+  // Reference outputs from the level 5 implementation, all at seed 193.
+  const examples = [
+    {
+      pairs: [
+        [-1, 5],
+        [-3, 3],
+        [-2, 2],
+      ],
+      seats: 2,
+      total: 17,
+      stop: -2,
+      rider: 2,
+    },
+    {
+      pairs: [
+        [5, -4],
+        [5, 1],
+        [5, -2],
+        [4, 3],
+      ],
+      seats: 2,
+      total: 22,
+      stop: 4,
+      rider: 3,
+    },
+    {
+      pairs: [
+        [1, 0],
+        [-4, 1],
+        [5, -2],
+        [4, -1],
+        [1, -3],
+        [3, -5],
+      ],
+      seats: 3,
+      total: 25,
+      stop: 1,
+      rider: 0,
+    },
+    {
+      pairs: [
+        [-4, 2],
+        [-3, -5],
+        [-3, 5],
+        [-5, -1],
+        [2, 5],
+      ],
+      seats: 2,
+      total: 21,
+      stop: -3,
+      rider: 1,
+    },
+    {
+      pairs: [
+        [-2, -3],
+        [3, -5],
+        [2, -4],
+      ],
+      seats: 2,
+      total: 13,
+      stop: 2,
+      rider: 2,
+    },
+  ];
+  examples.forEach(({ pairs, seats, total, stop, rider }, index) => {
+    const level = index + 1;
+    const c = generate(level, new Rng(193));
+    expect(c).toEqual({
+      riders: pairs.map(([from, to]) => ({ from, to })),
+      seats,
+      ...(level === 4 && { directional: true }),
+      ...(level === 5 && { stepOff: true }),
+    });
+    const p = start(c);
+    const first = rideTo(stop);
+    expect(solve(c, p)).toEqual({ stops: total, first });
+    expect(solve(c, apply(c, p, first))).toEqual({ stops: total - Math.abs(stop), first: board(rider) });
   });
 });
