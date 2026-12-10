@@ -16,6 +16,12 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Drag the cliff that could tie it to Gull Cliff into the slot, tap Lay it, then tap the row that still fits.',
     },
+    { from: 4, to: 4, text: 'Find both ways the thick mud piece fits between the wavy lines.' },
+    {
+      from: 4,
+      to: 4,
+      text: "Check both cards: if both tell the same story, tap it; if they disagree, tap Can't tell.",
+    },
   ],
   finish: "The rocks' answer is given, even when it is Can't tell.",
   note: [
@@ -33,6 +39,11 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'A cliff only helps if it shares a creature with Gull Cliff and kept the new one; a cliff with no wavy line kept every layer, row for row. A useless cliff or a wrong row is a miss. The cliffs are made up.',
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'The thick mud covers two layers, so only two spots leave room at both wavy lines. Sliding is free; a squeezed line, claiming before both fits, or a wrong claim is a miss. The cliffs and rules are made up.',
     },
   ],
 };

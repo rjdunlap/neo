@@ -8,6 +8,7 @@ import type { View } from '../../engine/view';
 import { FONT } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
+  alignments,
   BTN_H,
   BTN_W,
   CARD_H,
@@ -34,11 +35,16 @@ import {
   makeCase,
   move,
   nearestRow,
+  pieceSpan,
+  pieceY,
   planFor,
   ROW_H,
   ROWS,
   roundState,
+  rowCount,
   rowY,
+  splitStories,
+  topRow,
   SLOT_H,
   SLOT_W,
   story,
@@ -107,16 +113,18 @@ function lensIcon(g: Graphics, x: number, y: number, r = 22) {
 function storyArt(c: Case, rows: Placement): Container {
   const box = new Container();
   const g = new Graphics();
-  const rh = 14,
+  // Seven rows at level 4 still fit the card: each row gets a little shorter.
+  const n = rowCount(c),
+    rh = Math.floor(84 / n),
     w = 44,
     x = -50,
-    bottom = (ROWS * rh) / 2;
+    bottom = (n * rh) / 2;
   const ry = (r: number) => bottom - (r - 0.5) * rh;
-  g.rect(x - w / 2, -bottom, w, ROWS * rh).fill({ color: SEA, alpha: 0.35 });
+  g.rect(x - w / 2, -bottom, w, n * rh).fill({ color: SEA, alpha: 0.35 });
   const pieces = cove(c);
   pieces.forEach((p, i) => {
-    const y = ry(rows[i]);
-    g.rect(x - w / 2, y - rh / 2, w, rh)
+    const span = pieceSpan(c, i);
+    g.rect(x - w / 2, ry(rows[i]) + rh / 2 - span * rh, w, span * rh)
       .fill(p.picture ? ROCK[p.picture] : MUD)
       .stroke({ width: 2, color: MUD_LINE });
   });
@@ -313,7 +321,7 @@ class LostLayers implements Game {
 
     this.buildButtons();
     this.buildPieces();
-    if (level >= 2) this.buildLooks();
+    if (level === 2 || level === 3) this.buildLooks();
     for (const p of this.state.stamped) this.addCard(p, false);
     this.drawBackdrop();
     this.layout();
@@ -328,10 +336,15 @@ class LostLayers implements Game {
   get level() {
     return this.state.level;
   }
+  /** Levels 2 and 3 have look or cliff cards; levels 1 and 4 share the plain screen. */
+  get hasCards() {
+    return this.level === 2 || this.level === 3;
+  }
 
   start() {
-    if (this.level >= 3) void this.ctx.instruct('lost-layers.l3-intro', { creature: this.creature });
-    else if (this.level >= 2) void this.ctx.instruct('lost-layers.look-intro');
+    if (this.level === 3) void this.ctx.instruct('lost-layers.l3-intro', { creature: this.creature });
+    else if (this.level >= 4) void this.ctx.instruct('lost-layers.l4-intro');
+    else if (this.hasCards) void this.ctx.instruct('lost-layers.look-intro');
     else
       void this.ctx.instruct('lost-layers.intro', {
         first: CREATURE[this.c.pictures[0]],
@@ -370,7 +383,7 @@ class LostLayers implements Game {
         .stroke({ width: 9, color: 0xffffff, cap: 'round', join: 'round' });
     if (this.level === 2) face(this.layFace, 'Look', (g) => lensIcon(g, -52, -6, 20));
     else face(this.fitsFace, 'It fits', tick);
-    if (this.level >= 3) {
+    if (this.level === 3) {
       // Level 3 lays a cliff once both rows are stamped: three small layers stand for it.
       face(this.layFace, 'Lay it', (g) => {
         for (let i = 0; i < 3; i++)
@@ -384,7 +397,7 @@ class LostLayers implements Game {
     onTap(
       a,
       () =>
-        void (this.level === 2 || (this.level >= 3 && currentStep(this.state) !== 'arrange')
+        void (this.level === 2 || (this.level === 3 && currentStep(this.state) !== 'arrange')
           ? this.pressLook()
           : this.pressFits()),
       { cooldown: 400 },
@@ -407,7 +420,7 @@ class LostLayers implements Game {
     onTap(b, () => void this.pressClaim('cant-tell'), { cooldown: 400 });
     this.controls.addChild(a, b);
 
-    if (this.level >= 2) {
+    if (this.hasCards) {
       this.slotNode.addChild(
         new Graphics()
           .roundRect(-SLOT_W / 2, -SLOT_H / 2, SLOT_W, SLOT_H, 20)
@@ -415,7 +428,7 @@ class LostLayers implements Game {
           .stroke({ width: 5, color: wood.line }),
       );
       const g = new Graphics();
-      if (this.level >= 3)
+      if (this.level === 3)
         for (let i = 0; i < 3; i++)
           g.rect(-30, 14 - i * 22, 60, 20)
             .fill(MUD)
@@ -433,7 +446,8 @@ class LostLayers implements Game {
       const node = new Container();
       const art = new Graphics();
       node.addChild(art);
-      node.hitArea = new Rectangle(-COL_W / 2, -ROW_H / 2, COL_W, ROW_H);
+      const span = pieceSpan(this.c, index);
+      node.hitArea = new Rectangle(-COL_W / 2, -(span * ROW_H) / 2, COL_W, span * ROW_H);
       this.pieceLayer.addChild(node);
       const piece: Piece = { index, node, art, layer, drag: null as unknown as DragHandle };
       piece.drag = draggable(node, this.ctx.tw, {
@@ -444,7 +458,7 @@ class LostLayers implements Game {
         },
         onMove: (_x, y) => {
           if (this.carried) {
-            this.carried.row = this.freeRow(index, nearestRow(this.L, y));
+            this.carried.row = this.freeRow(index, nearestRow(this.L, y, span));
             this.drawMarks();
           }
         },
@@ -457,11 +471,12 @@ class LostLayers implements Game {
 
   private drawPiece(p: Piece) {
     const g = p.art.clear();
-    drawLayer(g, p.layer, 0, 0, COL_W, ROW_H, this.stripeSeen);
+    const h = pieceSpan(this.c, p.index) * ROW_H;
+    drawLayer(g, p.layer, 0, 0, COL_W, h, this.stripeSeen);
     const x0 = -COL_W / 2,
       x1 = COL_W / 2;
-    if (p.index === 0 || p.index === 1) wavy(g, x0, x1, -ROW_H / 2);
-    if (p.index === 1 || p.index === 2) wavy(g, x0, x1, ROW_H / 2);
+    if (p.index === 0 || p.index === 1) wavy(g, x0, x1, -h / 2);
+    if (p.index === 1 || p.index === 2) wavy(g, x0, x1, h / 2);
   }
 
   private buildLooks() {
@@ -484,7 +499,7 @@ class LostLayers implements Game {
     const node = new Container();
     node.addChild(
       card(CARD_W, CARD_H, swatch.yellow.line),
-      this.level >= 3 ? rowArt(this.c, placement) : storyArt(this.c, placement),
+      this.level === 3 ? rowArt(this.c, placement) : storyArt(this.c, placement),
     );
     node.hitArea = new Rectangle(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
     onTap(node, () => void this.pressClaim(st), { cooldown: 400 });
@@ -515,15 +530,16 @@ class LostLayers implements Game {
     this.bg.rect(0, v.h * 0.55, v.w, v.h * 0.45).fill({ color: SEA, alpha: 0.7 });
     this.bg.rect(0, v.h - 90, v.w, 90).fill(0xf6e3b4);
     this.bg.hitArea = new Rectangle(0, 0, v.w, v.h);
-    const top = L.bottom - ROWS * ROW_H;
+    const n = L.rows;
+    const top = L.bottom - n * ROW_H;
     const g = this.cliffs.clear();
     // Gull Cliff: the whole record. Shell Cove: an outline of its rows, and the sea's gaps fill in as the pieces move.
     gull(this.c).forEach((layer, i) =>
       drawLayer(g, layer, L.gullX + COL_W / 2, rowY(L, i + 1), COL_W, ROW_H, true),
     );
-    g.rect(L.gullX, top, COL_W, ROWS * ROW_H).stroke({ width: 5, color: ROCK_LINE });
-    g.rect(L.coveX, top, COL_W, ROWS * ROW_H).fill({ color: 0xffffff, alpha: 0.25 });
-    for (let r = 0; r <= ROWS; r++)
+    g.rect(L.gullX, top, COL_W, n * ROW_H).stroke({ width: 5, color: ROCK_LINE });
+    g.rect(L.coveX, top, COL_W, n * ROW_H).fill({ color: 0xffffff, alpha: 0.25 });
+    for (let r = 0; r <= n; r++)
       g.moveTo(L.coveX, top + r * ROW_H)
         .lineTo(L.coveX + COL_W, top + r * ROW_H)
         .stroke({ width: 2, color: 0xffffff, alpha: 0.6 });
@@ -579,7 +595,7 @@ class LostLayers implements Game {
 
   /** Level 3: the cliff cards and slot wait until both rows are stamped, and hide while a laid cliff shows. */
   private showCliffCards() {
-    if (this.level < 3) return;
+    if (this.level !== 3) return;
     const step = currentStep(this.state);
     const show = step === 'look' && !this.laid;
     for (const lc of this.looks) lc.node.visible = show;
@@ -637,18 +653,24 @@ class LostLayers implements Game {
   }
 
   private placePiece(p: Piece, animate: boolean) {
-    const home = { x: this.L.coveX + COL_W / 2, y: rowY(this.L, this.state.rows[p.index]) };
+    const home = {
+      x: this.L.coveX + COL_W / 2,
+      y: pieceY(this.L, this.state.rows[p.index], pieceSpan(this.c, p.index)),
+    };
     p.drag.home = home;
     if (animate) return p.drag.floatHome();
     p.node.position.set(home.x, home.y);
     return Promise.resolve();
   }
 
-  /** The row nearest `want` that no other piece is on. */
+  /** The bottom row nearest `want` where the piece (all the rows it covers) overlaps no other piece. */
   private freeRow(piece: number, want: number): number {
-    const taken = new Set(this.state.rows.filter((_, i) => i !== piece));
-    for (let d = 0; d < ROWS; d++) {
-      for (const r of [want - d, want + d]) if (r >= 1 && r <= ROWS && !taken.has(r)) return r;
+    const n = this.L.rows,
+      span = pieceSpan(this.c, piece);
+    const clashes = (r: number) =>
+      this.state.rows.some((o, i) => i !== piece && r <= o + pieceSpan(this.c, i) - 1 && o <= r + span - 1);
+    for (let d = 0; d < n; d++) {
+      for (const r of [want - d, want + d]) if (r >= 1 && r <= n - span + 1 && !clashes(r)) return r;
     }
     return this.state.rows[piece];
   }
@@ -657,12 +679,12 @@ class LostLayers implements Game {
     this.carried = null;
     const L = this.L;
     const over =
-      x > L.coveX - 60 && x < L.coveX + COL_W + 60 && y > L.bottom - ROWS * ROW_H - 60 && y < L.bottom + 60;
+      x > L.coveX - 60 && x < L.coveX + COL_W + 60 && y > L.bottom - L.rows * ROW_H - 60 && y < L.bottom + 60;
     if (!over || this.finished) {
       this.drawMarks();
       return false;
     }
-    move(this.state, p.index, this.freeRow(p.index, nearestRow(L, y)));
+    move(this.state, p.index, this.freeRow(p.index, nearestRow(L, y, pieceSpan(this.c, p.index))));
     sfx.tick();
     void this.placePiece(p, true);
     this.drawMarks();
@@ -688,12 +710,13 @@ class LostLayers implements Game {
       cx = L.coveX;
     // The sea's gaps: rows of Shell Cove between two pieces are rock the sea took.
     for (let i = 0; i < 2; i++) {
-      for (let r = rows[i] + 1; r < rows[i + 1]; r++)
+      for (let r = topRow(this.c, rows, i) + 1; r < rows[i + 1]; r++)
         g.rect(cx, rowY(L, r) - ROW_H / 2, COL_W, ROW_H).fill({ color: SEA, alpha: 0.55 });
     }
     for (const b of t.bands) {
       if (!b.red) continue;
-      const y = (rowY(L, rows[b.gap]) + rowY(L, rows[b.gap + 1])) / 2;
+      // Midway between the top of the piece below and the bottom of the piece above.
+      const y = L.bottom - ((topRow(this.c, rows, b.gap) + rows[b.gap + 1] - 1) / 2) * ROW_H;
       const w =
         (this.pulse?.reason === 'wavy-squeezed' || this.pulse?.reason === 'out-of-order' ? 12 : 9) * pulsing;
       g.roundRect(cx - 8, y - 12, COL_W + 16, 24, 10).fill({ color: swatch.red.fill, alpha: 0.35 });
@@ -707,7 +730,7 @@ class LostLayers implements Game {
         (red && (this.pulse?.reason === 'picture-off-twin' || this.pulse?.reason === 'claim') ? 10 : 7) *
         (red ? pulsing : 1);
       // Level 3: the new creature's tie starts at Driftwood Point and reaches across Gull Cliff.
-      const sx = this.level >= 3 && tie.piece === 1 ? L.third.x + THIRD_W + 4 : gx + 4;
+      const sx = this.level === 3 && tie.piece === 1 ? L.third.x + THIRD_W + 4 : gx + 4;
       g.moveTo(sx, y0)
         .lineTo(cx - 4, y1)
         .stroke({ width: w, color: red ? swatch.red.line : swatch.green.line, cap: 'round' });
@@ -749,16 +772,19 @@ class LostLayers implements Game {
     if (target.kind === 'fit') {
       // The plain piece's outline on the row of a fit not yet stamped (the pictured pieces too, if moved off).
       target.placement.forEach((row, i) => {
-        if (this.state.rows[i] !== row || i === 1)
-          ring(L.coveX + COL_W / 2, rowY(L, row), COL_W - 20, ROW_H - 20);
+        if (this.state.rows[i] !== row || i === 1) {
+          const h = pieceSpan(this.c, i) * ROW_H;
+          ring(L.coveX + COL_W / 2, pieceY(L, row, pieceSpan(this.c, i)), COL_W - 20, h - 20);
+        }
       });
     } else if (target.kind === 'look') {
       const lc = this.looks.find((x) => x.look === target.look);
       if (lc && lc.node.visible) ring(lc.node.x, lc.node.y, LOOK_W, LOOK_H);
     } else if (target.claim === 'cant-tell') ring(L.cantTell.x, L.cantTell.y, BTN_W, BTN_H);
     else {
-      const sc = this.cards.find((x) => x.story === target.claim);
-      if (sc) ring(sc.node.x, sc.node.y, CARD_W, CARD_H);
+      // Level 4: when both fits tell the same story, both its cards glow.
+      for (const sc of this.cards.filter((x) => x.story === target.claim))
+        ring(sc.node.x, sc.node.y, CARD_W, CARD_H);
     }
   }
 
@@ -770,7 +796,7 @@ class LostLayers implements Game {
 
   /** The creature the round is about: the lost one (levels 1–2) or the one Gull Cliff never kept (level 3). */
   private get creature() {
-    return CREATURE[this.level >= 3 && this.c.q ? this.c.q : this.c.pictures[1]];
+    return CREATURE[this.level === 3 && this.c.q ? this.c.q : this.c.pictures[1]];
   }
 
   private async pressFits() {
@@ -786,7 +812,7 @@ class LostLayers implements Game {
       });
       if (this.destroyed) return;
       if (r.glow)
-        void (this.level >= 3
+        void (this.level === 3
           ? this.say('lost-layers.hint-slide-row', { creature: this.creature })
           : this.say('lost-layers.hint-slide'));
       this.busy = false;
@@ -806,15 +832,19 @@ class LostLayers implements Game {
     this.addCard(this.state.stamped[r.index], true);
     this.busy = true;
     await this.say(
-      this.level >= 3
+      this.level === 3
         ? 'lost-layers.fits-row'
-        : r.story === 'in-the-mud'
-          ? 'lost-layers.fits-mud'
-          : 'lost-layers.fits-gap',
+        : r.story !== 'in-the-mud'
+          ? 'lost-layers.fits-gap'
+          : this.level < 4
+            ? 'lost-layers.fits-mud'
+            : firstCard || story(this.c, this.state.stamped[0]) !== 'in-the-mud'
+              ? 'lost-layers.fits-thick-mud'
+              : 'lost-layers.fits-thick-mud-2',
       { creature: this.creature },
     );
     if (this.destroyed) return;
-    if (this.level >= 3) {
+    if (this.level === 3) {
       if (firstCard) void this.ctx.instruct('lost-layers.another-row', { creature: this.creature });
       else {
         this.showCliffCards();
@@ -825,7 +855,8 @@ class LostLayers implements Game {
         void this.ctx.instruct('lost-layers.cliff-intro', { creature: this.creature });
       }
     } else if (firstCard) void this.ctx.instruct('lost-layers.instruct-tell');
-    else if (this.state.stamped.length === 2) void this.ctx.instruct('lost-layers.both-still-fit');
+    else if (this.state.stamped.length === 2)
+      void this.ctx.instruct(this.level >= 4 ? 'lost-layers.check-both-cards' : 'lost-layers.both-still-fit');
     this.busy = false;
   }
 
@@ -839,7 +870,7 @@ class LostLayers implements Game {
       return;
     }
     if (r.kind === 'not-yet') {
-      void (this.level >= 3
+      void (this.level === 3
         ? this.say('lost-layers.not-yet-cliff', { creature: this.creature })
         : this.say('lost-layers.not-yet-look'));
       return;
@@ -856,9 +887,17 @@ class LostLayers implements Game {
       this.drawMarks();
       sfx.bell(9);
       this.addCard(r.placement, true);
-      await this.say('lost-layers.other-fits-too', { creature: this.creature });
+      // Level 4's two fits may tell the same story, so the pet asks her to compare instead of saying two stories fit.
+      await (this.level >= 4
+        ? this.say('lost-layers.another-fit-check')
+        : this.say('lost-layers.other-fits-too', { creature: this.creature }));
     } else if (r.kind === 'both-fit') {
       await this.say('lost-layers.other-fits-too', { creature: this.creature });
+    } else if (r.kind === 'same-story') {
+      const mud = story(this.c, this.state.stamped[0]) === 'in-the-mud';
+      await this.say(mud ? 'lost-layers.same-story-mud' : 'lost-layers.same-story-gap', {
+        creature: this.creature,
+      });
     } else if (r.kind === 'tied-now') {
       await this.say('lost-layers.tied-now', { creature: this.creature });
     } else {
@@ -866,7 +905,7 @@ class LostLayers implements Game {
       if (this.destroyed) return;
       this.pulse = { reason: 'claim', t: 0 };
       this.drawMarks();
-      await this.say(this.level >= 3 ? 'lost-layers.claim-wrong-row' : 'lost-layers.claim-wrong', {
+      await this.say(this.level === 3 ? 'lost-layers.claim-wrong-row' : 'lost-layers.claim-wrong', {
         creature: this.creature,
       });
     }
@@ -883,11 +922,15 @@ class LostLayers implements Game {
     await this.say(
       what === 'cant-tell'
         ? 'lost-layers.cant-tell-right'
-        : this.level >= 3
+        : this.level === 3
           ? 'lost-layers.claim-right-row'
-          : what === 'in-the-mud'
-            ? 'lost-layers.claim-right-mud'
-            : 'lost-layers.claim-right-gap',
+          : this.level >= 4
+            ? what === 'in-the-mud'
+              ? 'lost-layers.claim-right-thick-mud'
+              : 'lost-layers.claim-right-thick-gap'
+            : what === 'in-the-mud'
+              ? 'lost-layers.claim-right-mud'
+              : 'lost-layers.claim-right-gap',
       { creature: this.creature },
     );
     if (this.destroyed) return;
@@ -939,7 +982,7 @@ class LostLayers implements Game {
     if (this.busy || this.finished || this.state.looked) return;
     if (!this.slot) {
       sfx.boing();
-      void (this.level >= 3 ? this.say('lost-layers.pick-cliff') : this.say('lost-layers.hint-look'));
+      void (this.level === 3 ? this.say('lost-layers.pick-cliff') : this.say('lost-layers.hint-look'));
       return;
     }
     const look = this.slot;
@@ -1055,7 +1098,7 @@ class LostLayers implements Game {
     if (!this.open) return;
     this.open = null;
     this.lens.visible = false;
-    if (this.level >= 3 && !this.state.looked) {
+    if (this.level === 3 && !this.state.looked) {
       this.laid = null;
       this.showCliffCards();
       this.drawThird();
@@ -1068,9 +1111,9 @@ class LostLayers implements Game {
     if (this.finished) return;
     help(this.state);
     const step = currentStep(this.state);
-    if (this.level >= 3 && step === 'arrange')
+    if (this.level === 3 && step === 'arrange')
       void this.say('lost-layers.hint-slide-row', { creature: this.creature });
-    else if (this.level >= 3 && step === 'look')
+    else if (this.level === 3 && step === 'look')
       void this.say('lost-layers.hint-cliff', { cliff: CLIFF_NAME['cliff-both'] });
     else
       void this.say(
@@ -1146,18 +1189,15 @@ class LostLayers implements Game {
       if (i < 0) return null;
       return {
         drag: { on: this.pieces[i].node },
-        to: { on: this.ctx.stage, x: L.coveX + COL_W / 2, y: rowY(L, rows[i]) },
+        to: { on: this.ctx.stage, x: L.coveX + COL_W / 2, y: pieceY(L, rows[i], pieceSpan(s.c, i)) },
         pause: 0.8,
       };
     };
     if (s.level !== 2 && s.stamped.length < 2) {
-      const target = [
-        [1, 3, 6],
-        [1, 4, 6],
-      ].find((p) => !s.stamped.some((x) => x[1] === p[1])) as unknown as Placement;
+      const target = alignments(s.c).find((p) => !s.stamped.some((x) => x[1] === p[1]))!;
       return dragTo(target) ?? { tap: { on: this.actionBtn }, pause: 1.6 };
     }
-    if (s.level >= 3) {
+    if (s.level === 3) {
       if (!s.looked) {
         if (this.slot !== 'cliff-both') {
           const lc = this.looks.find((x) => x.look === 'cliff-both')!;
@@ -1168,15 +1208,11 @@ class LostLayers implements Game {
       const sc = this.cards.find((x) => x.story === (this.c.qRow === 3 ? 'row-3' : 'row-4'))!;
       return dragTo(sc.placement) ?? { tap: { on: sc.node } };
     }
-    if (s.level < 2) {
-      if (s.stamped.length < 2) {
-        const target = [
-          [1, 3, 6],
-          [1, 4, 6],
-        ].find((p) => !s.stamped.some((x) => x[1] === p[1])) as unknown as Placement;
-        return dragTo(target) ?? { tap: { on: this.actionBtn }, pause: 1.6 };
-      }
-      return { tap: { on: this.cantTellBtn } };
+    if (s.level < 2 || s.level >= 4) {
+      // Can't tell when the two fits disagree; level 4's same-story rounds tap that story's card.
+      if (splitStories(s.c)) return { tap: { on: this.cantTellBtn } };
+      const sc = this.cards.find((x) => x.story === story(s.c, s.stamped[0]))!;
+      return { tap: { on: sc.node } };
     }
     if (!s.looked) {
       if (this.slot !== 'lens-mud') {
