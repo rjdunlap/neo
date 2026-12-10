@@ -59,31 +59,31 @@ export const VOICE = {
   'sm.check-fail.both.whiskers-boots': [
     "That door doesn't match the sign. The sign says only friends with both whiskers and boots may come in. Look at what each sensor read.",
   ],
-  'smeither.instruct.hat-whiskers': [
+  'sm.instruct.either.hat-whiskers': [
     'The sign says friends with a hat or whiskers may come in, and friends with both may come in too. Pick the gate the machine needs, then Check every friend.',
   ],
-  'smeither.instruct.hat-boots': [
+  'sm.instruct.either.hat-boots': [
     'The sign says friends with a hat or boots may come in, and friends with both may come in too. Pick the gate the machine needs, then Check every friend.',
   ],
-  'smeither.instruct.whiskers-boots': [
+  'sm.instruct.either.whiskers-boots': [
     'The sign says friends with whiskers or boots may come in, and friends with both may come in too. Pick the gate the machine needs, then Check every friend.',
   ],
-  'smeither.check-fail.hat-whiskers': [
+  'sm.check-fail.either.hat-whiskers': [
     "That door doesn't match the sign. The sign says friends with a hat or whiskers, or both, may come in. Look at what each sensor read.",
   ],
-  'smeither.check-fail.hat-boots': [
+  'sm.check-fail.either.hat-boots': [
     "That door doesn't match the sign. The sign says friends with a hat or boots, or both, may come in. Look at what each sensor read.",
   ],
-  'smeither.check-fail.whiskers-boots': [
+  'sm.check-fail.either.whiskers-boots': [
     "That door doesn't match the sign. The sign says friends with whiskers or boots, or both, may come in. Look at what each sensor read.",
   ],
-  'smeither.check-pass.hat-whiskers': [
+  'sm.check-pass.either.hat-whiskers': [
     'Every friend got the door the sign wants. The friend with a hat and whiskers came in too: or means one or both.',
   ],
-  'smeither.check-pass.hat-boots': [
+  'sm.check-pass.either.hat-boots': [
     'Every friend got the door the sign wants. The friend with a hat and boots came in too: or means one or both.',
   ],
-  'smeither.check-pass.whiskers-boots': [
+  'sm.check-pass.either.whiskers-boots': [
     'Every friend got the door the sign wants. The friend with whiskers and boots came in too: or means one or both.',
   ],
   'sm.send-other': ['Send the other friend too.'],

@@ -14,6 +14,13 @@ export const VOICE = {
   'common-ground.miss.same': ['My basket is still on the same side, {name}.'],
   'common-ground.better': ['That is a better side. Thank you, {name}!'],
   'common-ground.finish': ['You listened and made a place for your friend, {name}.'],
+  // Level 7, Now by the door: the fixture changes. Every line carries {name} so it stays on device speech.
+  'common-ground.door.change': ['Oh, {name}, could my cushion be by the door instead?'],
+  'common-ground.window.change': ['Oh, {name}, could my cushion be by the window instead?'],
+  'common-ground.door.kept': [
+    'You moved just my cushion, and my basket is still beside it. Thank you, {name}!',
+  ],
+  'common-ground.door.ok': ['Now I am by the {fixture}. Thank you, {name}!'],
   // Level 3, two residents. Every line carries {name} so it stays on device speech.
   'common-ground.start3': ['{name}, two friends share this room. Listen to what each one needs.'],
   'common-ground.drawer': [

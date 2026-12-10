@@ -2,26 +2,28 @@ import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
- * Common Ground, levels 1–3 (level 3 is at the end of this file): a friend states two requests and she arranges a 2 × 3 room to keep both
+ * Common Ground, levels 1–3 and 7 (level 7 follows level 2; level 3 after it): a friend states two requests and she arranges a 2 × 3 room to keep both
  * (docs/definitions/common-ground.md). Everything is integers on cells numbered row-major `0 1 2 / 3 4 5`.
  */
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 6, order: [1, 2, 3, 5, 6] },
+  school: { min: 1, max: 7, order: [1, 2, 7, 3, 5, 6] },
   grownup: { min: 3, max: 6 },
 };
 
 export const describeLevel = (level: number) =>
-  level >= 6
-    ? 'Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns'
-    : level >= 5
-      ? 'Guess or ask: check which cards are guesses before arranging the room'
-      : level >= 4
-        ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
-        : level >= 3
-          ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
-          : level >= 2
-            ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
-            : 'A place for you: arrange two things so a friend’s two requests are kept';
+  level === 7
+    ? 'Now by the door: the friend wants the cushion by the other wall, so move what must move and keep what still works'
+    : level >= 6
+      ? 'Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns'
+      : level >= 5
+        ? 'Guess or ask: check which cards are guesses before arranging the room'
+        : level >= 4
+          ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
+          : level >= 3
+            ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
+            : level >= 2
+              ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
+              : 'A place for you: arrange two things so a friend’s two requests are kept';
 
 export const COLS = 3;
 export const ROWS = 2;
@@ -187,6 +189,28 @@ export const pushUndo = (stack: UndoStack, room: Room): UndoStack => [...stack, 
 export function undo(room: Room, stack: UndoStack): { room: Room; stack: UndoStack } {
   if (!stack.length) return { room, stack };
   return { room: stack[stack.length - 1], stack: stack.slice(0, -1) };
+}
+
+// ---- Level 7, Now by the door (docs/definitions/common-ground-7.md) ----
+
+/** The other wall's fixture: level 7's changed request. Its own inverse. */
+export const otherFixture = (f: Fixture): Fixture => (f === 'window' ? 'door' : 'window');
+
+/**
+ * One legal move toward `ok` after the fixture changed to `moved`: while the cushion is off the new row and the basket is on
+ * the floor, the cushion goes to the first cell in reading order that is in the new row and beside the basket (so the basket
+ * can stay); otherwise level 1's `hintAction`. Null once `ok`.
+ */
+export function hintAction7(room: Room, moved: Fixture): Move | null {
+  if (check(room, moved) === 'ok') return null;
+  const row = fixtureRow(moved);
+  const c = cellOf(room, 'cushion'),
+    b = cellOf(room, 'basket');
+  if ((c < 0 || rowOf(c) !== row) && b >= 0) {
+    const cell = Array.from({ length: CELLS }, (_, i) => i).find((i) => rowOf(i) === row && beside(i, b));
+    if (cell !== undefined) return { piece: 'cushion', cell };
+  }
+  return hintAction(room, moved);
 }
 
 // ---- Level 3, two residents (docs/definitions/common-ground-3.md) ----
