@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi
 import { ink, swatch, wood, type ColorName } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
+import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap, palmOnGlass } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { HINT_AFTER, hinted, newTally, type Tally } from '../../progress/coach';
@@ -11,6 +12,7 @@ import {
   BOARD_W,
   BUTTON_SIZE,
   FLOOR,
+  HANDLE_R,
   PATH_STEP,
   makeRound,
   marblesOf,
@@ -20,6 +22,10 @@ import {
   sampleStroke,
   simulateAll,
   solves,
+  tipAngleAt,
+  tipEnd,
+  tipRun,
+  tipped,
   type Point,
   type Puzzle,
   type RampPlan,
@@ -35,7 +41,10 @@ const INSTRUCT: Record<number, LineId> = {
   3: 'draw-a-ramp.instruct-3',
   4: 'draw-a-ramp.instruct-4',
   5: 'draw-a-ramp.instruct-5',
+  6: 'draw-a-ramp.instruct-6',
 };
+/** How fast level 6's handle eases to a working angle on its own, in degrees a second. */
+const EASE_SPEED = 45;
 /** Level 4's marbles in rolling order; levels 1–3 roll one red marble. */
 const TWO: ColorName[] = ['orange', 'blue'];
 const MISSED: Record<string, LineId> = {
@@ -45,6 +54,27 @@ const MISSED: Record<string, LineId> = {
 const RAMP_COLORS: ColorName[] = ['red', 'blue', 'green'];
 const BUTTONS = ['go', 'undo', 'clear', 'hint'] as const;
 type ButtonKind = (typeof BUTTONS)[number];
+
+/** Level 6's handle: a big round knob on the plank's free end, 120 units across. */
+function handleArt(): Container {
+  const c = new Container();
+  c.addChild(
+    new Graphics()
+      .circle(0, 4, HANDLE_R)
+      .fill(swatch.orange.line)
+      .circle(0, 0, HANDLE_R)
+      .fill(swatch.orange.fill)
+      .stroke({ width: 5, color: swatch.orange.line })
+      .circle(0, 0, HANDLE_R - 22)
+      .fill(swatch.yellow.fill)
+      .poly([-12, -8, 0, -26, 12, -8])
+      .fill(swatch.orange.line)
+      .poly([-12, 8, 0, 26, 12, 8])
+      .fill(swatch.orange.line),
+  );
+  c.hitArea = new Rectangle(-HANDLE_R, -HANDLE_R, HANDLE_R * 2, HANDLE_R * 2);
+  return c;
+}
 
 /** A wooden capsule: the same shape the solver collides with. */
 function plank(g: Graphics, s: Segment) {
@@ -113,8 +143,14 @@ class Round implements Game {
   private readonly marbles: Container[];
   private readonly balloons: Container[];
   private readonly buttons = {} as Record<ButtonKind, Container>;
+  /** Level 6: the plank's handle, its drag, the plank's angle and the angle the handle is easing to on its own. */
+  private readonly handle = handleArt();
+  private readonly handleDrag: DragHandle | null = null;
+  private tilt = 0;
+  private easeTo: number | null = null;
 
   private readonly plan: RampPlan;
+  private readonly tipMode: boolean;
   private readonly puzzles: Puzzle[];
   private index = 0;
   private strokes: Stroke[] = [];
@@ -149,6 +185,25 @@ class Round implements Game {
       ...this.marbles,
       this.input,
     );
+    this.tipMode = this.plan.mode === 'tip';
+    if (this.tipMode) {
+      // No drawing: the board takes no strokes, Undo and Clear go, and the handle is the one thing to move.
+      this.board.addChild(this.handle);
+      this.handleDrag = draggable(this.handle, ctx.tw, {
+        keepGrab: true,
+        lift: 0,
+        onPick: () => {
+          if (this.run) this.stopRun();
+          this.easeTo = null;
+          sfx.tick();
+        },
+        onMove: (x, y) => this.setTilt(tipAngleAt(this.puzzle.tip!, { x, y })),
+        onDrop: (x, y) => {
+          this.setTilt(tipAngleAt(this.puzzle.tip!, { x, y }));
+          return true;
+        },
+      });
+    }
     this.root.addChild(this.sky, this.board);
     for (const k of BUTTONS) {
       const b = buttonArt(k);
@@ -156,7 +211,8 @@ class Round implements Game {
       this.root.addChild(b);
     }
     ctx.stage.addChild(this.root);
-    this.input.eventMode = 'static';
+    this.buttons.undo.visible = this.buttons.clear.visible = !this.tipMode;
+    this.input.eventMode = this.tipMode ? 'none' : 'static';
     this.input.hitArea = new Rectangle(0, 0, BOARD_W, BOARD_H);
     this.input.on('pointerdown', (e: FederatedPointerEvent) => this.down(e));
     this.input.on('globalpointermove', (e: FederatedPointerEvent) => this.move(e));
@@ -265,11 +321,47 @@ class Round implements Game {
 
   /** Every marble back on its shelf and every balloon up, ready for a fresh run of the design. */
   private resetMarbles() {
-    marblesOf(this.puzzle).forEach((m, i) => {
+    const p = this.tipMode ? tipped(this.puzzle, this.tilt) : this.puzzle;
+    marblesOf(p).forEach((m, i) => {
       this.marbles[i].position.set(m.start.x, m.start.y);
       this.marbles[i].visible = true;
       this.balloons[i].visible = true;
     });
+  }
+
+  // ---- Level 6's plank ----
+
+  /** Tips the plank to an angle: the plank, the marble on it and the handle on its end follow. */
+  private setTilt(deg: number) {
+    // A soft click every 5 degrees, like a ratchet, so the tipping is heard without a click per degree.
+    if (Math.round(deg / 5) !== Math.round(this.tilt / 5)) sfx.tick();
+    this.tilt = deg;
+    this.drawPlank();
+  }
+
+  private drawPlank() {
+    const tip = this.puzzle.tip;
+    if (!tip) return;
+    const end = tipEnd(tip, this.tilt);
+    const g = this.rampsG.clear();
+    plank(g, { ax: tip.pivot.x, ay: tip.pivot.y, bx: end.x, by: end.y, r: 8 });
+    g.circle(tip.pivot.x, tip.pivot.y, 9).fill(wood.line);
+    // The handle rides the plank's end, even mid-drag, so the finger feels the plank turn on its pin.
+    this.handle.position.set(end.x, end.y);
+    if (this.handleDrag) this.handleDrag.home = { x: end.x, y: end.y };
+    if (!this.run) this.resetMarbles();
+  }
+
+  /** The handle eases to the reference angle on its own: after two missed runs, or on Hint. Counted once as a hint. */
+  private easeHandle() {
+    const tip = this.puzzle.tip;
+    if (!tip) return;
+    if (!this.hintShown) {
+      this.hintShown = true;
+      hinted(this.tally);
+    }
+    this.easeTo = tip.ref;
+    void this.ctx.say('draw-a-ramp.tip-hint');
   }
 
   // ---- Buttons ----
@@ -299,6 +391,13 @@ class Round implements Game {
   /** The pause sheet's hint and the Hint button: a dashed ramp that works, counted once per puzzle. */
   askForHint() {
     if (this.busy || this.done || this.run) return;
+    if (this.tipMode) {
+      if (tipRun(this.puzzle, this.tilt).hit) {
+        void this.ctx.say('draw-a-ramp.ready-go');
+        this.pulse(this.buttons.go);
+      } else this.easeHandle();
+      return;
+    }
     const h = nextHintStroke(this.puzzle, this.strokes);
     if (!h) {
       void this.ctx.say('draw-a-ramp.ready-go');
@@ -352,6 +451,15 @@ class Round implements Game {
   private go() {
     if (this.busy || this.done) return;
     if (this.run) return;
+    if (this.tipMode) {
+      if (this.handleDrag?.dragging) return;
+      this.easeTo = null;
+      sfx.pop(4);
+      this.trailG.clear();
+      this.resetMarbles();
+      this.run = { results: [tipRun(this.puzzle, this.tilt)], which: 0, t: 0, played: new Set() };
+      return;
+    }
     if (!this.strokes.length) {
       void this.ctx.say('draw-a-ramp.draw-first');
       this.pulse(this.buttons.go);
@@ -427,6 +535,18 @@ class Round implements Game {
     for (const i of missed) this.drawTrail(results[i].path, results.length > 1 ? this.colors[i] : null);
     sfx.boing();
     this.fails++;
+    if (this.tipMode) {
+      // Any tip down pops the balloon, so a miss means the plank was flat or tipped up: the marble sat or rolled back.
+      void this.ctx.say('draw-a-ramp.tip-down');
+      // The art inside the handle pulses, so the drag's own lift-and-settle scale is left alone.
+      this.pulse(this.handle.children[0] as Container);
+      void this.ctx.tw.wait(0.6).then(() => {
+        if (!this.ctx.alive || this.run || this.busy) return;
+        this.resetMarbles();
+        if (this.fails >= HINT_AFTER && !this.hintShown) this.easeHandle();
+      });
+      return;
+    }
     // One marble of two missed: name it. Otherwise say why the (first) missed marble missed.
     const first = missed[0];
     const res = results[first];
@@ -469,6 +589,8 @@ class Round implements Game {
   /** Every balloon popped during the run (`popBalloon`); celebrate and move on. */
   private async solved() {
     this.busy = true;
+    // The handle rests through the celebration: tipping it now would bring the popped balloon back.
+    if (this.handleDrag) this.handleDrag.enabled = false;
     this.trailG.clear();
     void this.ctx.say(this.marbles.length > 1 ? 'draw-a-ramp.both' : 'draw-a-ramp.pop');
     await this.ctx.tw.wait(1.6);
@@ -497,8 +619,12 @@ class Round implements Game {
     this.clearHint();
     this.trailG.clear();
     this.rampsG.clear();
+    this.tilt = 0;
+    this.easeTo = null;
+    if (this.handleDrag) this.handleDrag.enabled = true;
     const f = this.fixedG.clear();
     p.fixed.forEach((s) => plank(f, s));
+    if (p.tip) this.drawPlank();
     marblesOf(p).forEach((m, i) => this.balloons[i].position.set(m.goal.x, m.goal.y));
     this.resetMarbles();
   }
@@ -511,6 +637,16 @@ class Round implements Game {
       (m, i) => (this.balloons[i].y = m.goal.y + Math.sin(this.clock * 2 + i) * 4),
     );
     this.stepRun(dt);
+    if (this.easeTo !== null && !this.run && !this.handleDrag?.dragging) {
+      const step = EASE_SPEED * dt;
+      const d = this.easeTo - this.tilt;
+      if (Math.abs(d) <= step) {
+        this.tilt = this.easeTo;
+        this.easeTo = null;
+        this.pulse(this.buttons.go);
+      } else this.tilt += Math.sign(d) * step;
+      this.drawPlank();
+    }
     if (this.hintStroke) {
       this.hintAlpha += dt * 2.5;
       this.drawHint();
@@ -544,6 +680,12 @@ class Round implements Game {
     if (this.run || this.busy || this.done || this.grab !== null) return null;
     const p = this.puzzle;
     const spot = (q: Point) => ({ on: this.board, x: q.x, y: q.y });
+    if (p.tip) {
+      if (this.easeTo !== null || this.handleDrag?.dragging) return null;
+      if (tipRun(p, this.tilt).hit) return { tap: { on: this.buttons.go, x: 0, y: 0 } };
+      // The touch goes to the handle itself, then carries it to the plank's working angle.
+      return { drag: { on: this.handle, x: 0, y: 0 }, to: spot(tipEnd(p.tip, p.tip.ref)), lift: 0 };
+    }
     const next = nextHintStroke(p, this.strokes);
     if (!next) return this.strokes.length ? { tap: { on: this.buttons.go, x: 0, y: 0 } } : null;
     if (this.strokes.length >= this.plan.maxStrokes) return { tap: { on: this.buttons.clear, x: 0, y: 0 } };
@@ -556,6 +698,7 @@ class Round implements Game {
   }
 
   destroy() {
+    this.handleDrag?.destroy();
     this.grab = null;
     this.run = null;
     this.root.destroy({ children: true });

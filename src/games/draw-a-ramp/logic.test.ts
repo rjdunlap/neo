@@ -12,6 +12,11 @@ import {
   R_KEEP_START,
   SAMPLE_STEP,
   SEG_R,
+  HANDLE_R,
+  GOAL_R,
+  TIP_LEVEL,
+  TIP_MAX,
+  TIP_MIN,
   describeLevel,
   makeRound,
   marblesOf,
@@ -24,6 +29,10 @@ import {
   simulate,
   simulateAll,
   solves,
+  tipAngleAt,
+  tipEnd,
+  tipRun,
+  tipped,
   type Point,
   type Puzzle,
   type Stroke,
@@ -39,14 +48,16 @@ const nudge = (strokes: Stroke[], si: number, end: number, dx: number, dy: numbe
   );
 
 describe('Draw a Ramp rules', () => {
-  it('has a described ladder per band, 1 to 3 and levels 4–5 at school only', () => {
-    expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
+  it('has a described ladder per band: 6 for toddlers and first at preschool, 1 to 3, and levels 4–5 at school only', () => {
+    expect(LEVELS.toddler).toEqual({ min: 6, max: 6 });
+    expect(LEVELS.preschool).toEqual({ min: 1, max: 6, order: [6, 1, 2] });
     expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
     expect(LEVELS.school).toEqual({ min: 2, max: 5 });
-    const described = [1, 2, 3, 4, 5].map(describeLevel);
+    const described = [1, 2, 3, 4, 5, 6].map(describeLevel);
     for (const d of described) expect(d.length).toBeGreaterThan(20);
-    expect(new Set(described).size).toBe(5);
-    expect([1, 2, 3, 4, 5].map((l) => planFor(l).maxStrokes)).toEqual([1, 2, 3, 3, 2]);
+    expect(new Set(described).size).toBe(6);
+    expect([1, 2, 3, 4, 5, 6].map((l) => planFor(l).maxStrokes)).toEqual([1, 2, 3, 3, 2, 1]);
+    expect(planFor(TIP_LEVEL).mode).toBe('tip');
   });
 
   it('runs are deterministic and finite', () => {
@@ -292,6 +303,97 @@ describe('Draw a Ramp up and over (level 5)', () => {
       const run = simulate(p, [lowA, lowB]);
       expect(run.hit).toBe(false);
       expect(run.reason).toBe('stalled');
+    }
+  });
+});
+
+describe('Draw a Ramp tip the slide (level 6)', () => {
+  const boards = () => LAYOUTS[TIP_LEVEL].flatMap((p) => [p, mirrored(p)]);
+  const angles = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+  it('has three planks, and a round is one of them and its mirror', () => {
+    expect(LAYOUTS[TIP_LEVEL]).toHaveLength(3);
+    for (let seed = 1; seed <= 40; seed++) {
+      const [a, b] = round(TIP_LEVEL, seed);
+      expect(a.tip && b.tip).toBeTruthy();
+      expect(a.tip!.dir).toBe(-b.tip!.dir);
+    }
+  });
+
+  it('pops the balloon at every down angle the plank reaches, and within 22 degrees either side of the reference', () => {
+    for (const p of boards()) {
+      for (const a of angles(1, TIP_MAX)) expect(tipRun(p, a).hit, `${p.tip!.pivot.x} at ${a}`).toBe(true);
+      const ref = p.tip!.ref;
+      expect(ref - 22).toBeGreaterThanOrEqual(1);
+      expect(ref + 22).toBeLessThanOrEqual(TIP_MAX);
+    }
+  });
+
+  it('a flat or tipped-up plank never pops: the marble sits or rolls back to the peg', () => {
+    for (const p of boards())
+      for (const a of angles(TIP_MIN, 0)) {
+        const run = tipRun(p, a);
+        expect(run.hit).toBe(false);
+        expect(run.reason).toBe('stalled');
+      }
+  });
+
+  it('keeps the marble on the plank at every angle, and the reference stroke is the plank at the reference angle', () => {
+    for (const p of boards()) {
+      const tip = p.tip!;
+      for (const a of angles(TIP_MIN, TIP_MAX)) {
+        const s = tipped(p, a).start;
+        // The marble rests on top of the plank, next to the pin.
+        expect(Math.hypot(s.x - tip.pivot.x, s.y - tip.pivot.y)).toBeLessThan(BALL_R + SEG_R + 50);
+        // Above the plank's line, one marble-and-plank radius off it.
+        const e = tipEnd(tip, a);
+        const cross = (e.x - tip.pivot.x) * (s.y - tip.pivot.y) - (e.y - tip.pivot.y) * (s.x - tip.pivot.x);
+        expect(Math.abs(cross) / tip.length).toBeCloseTo(BALL_R + SEG_R + 1, 5);
+        expect(s.y).toBeLessThan(
+          tip.pivot.y + (e.y - tip.pivot.y) * ((s.x - tip.pivot.x) / (e.x - tip.pivot.x)),
+        );
+      }
+      expect(referenceStrokes(p)[0][1]).toEqual(tipEnd(tip, tip.ref));
+    }
+  });
+
+  it('keeps the 120-unit handle on the board and clear of the balloon at every angle', () => {
+    expect(HANDLE_R * 2).toBeGreaterThanOrEqual(120);
+    for (const p of boards())
+      for (const a of angles(TIP_MIN, TIP_MAX)) {
+        const e = tipEnd(p.tip!, a);
+        expect(e.x - HANDLE_R).toBeGreaterThanOrEqual(0);
+        expect(e.x + HANDLE_R).toBeLessThanOrEqual(BOARD_W);
+        expect(e.y - HANDLE_R).toBeGreaterThanOrEqual(0);
+        expect(Math.hypot(e.x - p.goal.x, e.y - p.goal.y)).toBeGreaterThanOrEqual(HANDLE_R + GOAL_R);
+      }
+  });
+
+  it('reads a finger as an angle on the plank side, held inside the range', () => {
+    for (const p of boards()) {
+      const tip = p.tip!;
+      for (const a of [TIP_MIN, -10, 0, 12, tip.ref, TIP_MAX])
+        expect(tipAngleAt(tip, tipEnd(tip, a))).toBe(a);
+      expect(tipAngleAt(tip, pt(tip.pivot.x, tip.pivot.y + 300))).toBe(TIP_MAX);
+      expect(tipAngleAt(tip, pt(tip.pivot.x, tip.pivot.y - 300))).toBe(TIP_MIN);
+      expect(tipAngleAt(tip, pt(tip.pivot.x - tip.dir * 200, tip.pivot.y + 5))).toBe(TIP_MAX);
+    }
+  });
+
+  it('the handle and Go are at least 100 units and apart', () => {
+    expect(BUTTON_SIZE.go.w).toBeGreaterThanOrEqual(100);
+    expect(BUTTON_SIZE.go.h).toBeGreaterThanOrEqual(100);
+    for (const view of [
+      { w: 768, h: 1024, upright: true as const },
+      { w: 1024, h: 768 },
+    ]) {
+      const l = rampLayout(view);
+      for (const p of boards())
+        for (const a of angles(TIP_MIN, TIP_MAX)) {
+          const e = tipEnd(p.tip!, a);
+          // The handle's lowest point stays above the top of Go.
+          expect(l.board.y + e.y + HANDLE_R).toBeLessThan(l.go.y - BUTTON_SIZE.go.h / 2);
+        }
     }
   });
 });

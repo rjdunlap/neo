@@ -1,0 +1,1 @@
+**`draw-a-ramp` voice clips** (voice pass; needs a Mac): add the `draw-a-ramp` prefix to `scripts/voice-clips/clips.mjs` and render its lines (`src/games/draw-a-ramp/voice.ts`, levels 1–6, including level 6's `instruct-6`, `tip-down` and `tip-hint` now that toddlers play it); they play on device speech today; [game page](../../games/draw-a-ramp.md).
