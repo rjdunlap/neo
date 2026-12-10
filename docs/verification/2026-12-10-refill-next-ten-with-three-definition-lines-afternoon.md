@@ -1,4 +1,4 @@
-# 2026-12-10 — Refill Next ten with three definition lines, afternoon
+# 2026-12-10 — Refill Next ten with three definition lines, afternoon (PR #3129)
 
 **Changed:** at 16:45 UTC Next ten held no eligible line: Shadow Play level 8 is claimed by an open pull request (#3127), and Sand Table level 7 and Draw a Ramp level 6 share a game with a commit in the last day. Queued held nothing eligible. Added three docs-only definition lines (`4760`–`4780`): Lift Rounds level 5 *Step off to wait*, Adventure Walk level 8 *The friend's wish* and Box Balance level 6 *A fourth letter*, each named as a later proposal or later checked rung in its definition.
 **Checked:** none is built (`LEVELS` on `origin/main`: Lift Rounds grown-up 1–4, Adventure Walk school 3–7, Box Balance grown-up 1–5), claimed by an open pull request or an unmerged remote branch, or has a commit to its game in the last 24 hours. Open pull requests #2691, #2705 and #2875 from earlier runs are superseded (Lift Rounds and Observatory Files' level 6 are defined and built on `origin/main`; the three grown-up word rungs #2705 queued are built), so none was resumed.
