@@ -167,9 +167,9 @@ class SortingMachine implements Game {
     return this.openSlot !== null;
   }
 
-  /** A level-6 line for the ordered pair, P plain and Q crossed out: `smwo.<kind>.<P-Q>` (unrendered until its voice pass). */
+  /** A level-6 line for the ordered pair, P plain and Q crossed out: `sm.<kind>.without.<P-Q>`. */
   private withoutKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
-    return `smwo.${kind}.${this.brief.props.join('-')}` as LineId;
+    return `sm.${kind}.without.${this.brief.props.join('-')}` as LineId;
   }
 
   /** A level-5 line for the sensor's property: `sm.not.<kind>.<P>`. */
@@ -599,7 +599,7 @@ class SortingMachine implements Game {
 
   private get pickFirst(): LineId {
     if (this.notLevel) return 'sm.not.pick-first';
-    if (this.withoutLevel) return 'smwo.pick-first';
+    if (this.withoutLevel) return 'sm.pick-first.without';
     return this.gateLevel ? 'sm.pick-gate-first' : 'sm.pick-first';
   }
 
@@ -663,7 +663,10 @@ class SortingMachine implements Game {
         const pv = this.showPartToken(r.fixture);
         sfx.pluck(pv === true ? 5 : 2);
         const what = pv === true ? 'true' : pv === false ? 'false' : 'incomplete';
-        if (this.slow) void this.ctx.say(`${this.withoutLevel ? 'smwo' : 'sm.not'}.part-${what}` as LineId);
+        if (this.slow)
+          void this.ctx.say(
+            (this.withoutLevel ? `sm.part-${what}.without` : `sm.not.part-${what}`) as LineId,
+          );
       }
       const gateAt = this.partToken ? 0.66 : 0.5;
       const gateNow = !this.partToken || !this.slow;
@@ -953,8 +956,8 @@ class SortingMachine implements Game {
     void this.ctx.say(
       this.withoutLevel
         ? presses === 2
-          ? 'smwo.help.installed.one'
-          : 'smwo.help.installed.two'
+          ? 'sm.help.installed.without.one'
+          : 'sm.help.installed.without.two'
         : this.notLevel
           ? 'sm.not.help.installed'
           : this.gateLevel
