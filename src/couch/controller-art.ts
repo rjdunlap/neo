@@ -117,11 +117,12 @@ const KEY_NAMES: Record<PadPart, string> = {
   start: 'Esc',
 };
 /** The name on the key cap that stands for a controller part. */
-export const keyName = (part: PadPart): string => KEY_NAMES[part];
+export const keyName = (part: PadPart, topKey = KEY_NAMES.top): string =>
+  part === 'top' ? topKey : KEY_NAMES[part];
 const isArrows = (part: PadPart) => part === 'stick' || part === 'dpad';
 
 /** A keyboard drawn in code, with the same lighting as the controller diagram: the arrow keys, Enter, Backspace and Esc. */
-export function keyboardArt(peek = false): ControllerArt {
+export function keyboardArt(peek = false, topKey = KEY_NAMES.top): ControllerArt {
   const key = (x: number, y: number, w: number, h: number, label: string, size = 22) =>
     svg(
       'g',
@@ -148,7 +149,7 @@ export function keyboardArt(peek = false): ControllerArt {
   );
   const enter = svg('g', {}, key(250, 108, 128, 50, 'Enter', 20));
   const back = svg('g', {}, key(250, 28, 128, 50, 'Backspace', 18));
-  const peekKey = key(118, 28, 56, 50, 'P');
+  const peekKey = key(118, 28, 56, 50, topKey);
   const esc = svg('g', {}, key(22, 28, 74, 50, 'Esc', 20));
   const el = svg(
     'svg',
@@ -176,14 +177,14 @@ export function keyboardArt(peek = false): ControllerArt {
 }
 
 /** The diagram for what she is playing with: a controller, or a keyboard. */
-export const padArt = (place: 'tv' | 'laptop', peek = false): ControllerArt =>
-  place === 'tv' ? controllerArt(peek) : keyboardArt(peek);
+export const padArt = (place: 'tv' | 'laptop', peek = false, topKey?: string): ControllerArt =>
+  place === 'tv' ? controllerArt(peek) : keyboardArt(peek, topKey);
 
 /** Key caps for a row: the stick and the d-pad are one set of keys, so they show once. */
-export function keycaps(parts: PadPart[]): HTMLElement {
+export function keycaps(parts: PadPart[], topKey?: string): HTMLElement {
   const span = document.createElement('span');
   span.className = 'glyphs keycaps';
-  const names = [...new Set(parts.map((p) => KEY_NAMES[p]))];
+  const names = [...new Set(parts.map((p) => keyName(p, topKey)))];
   names.forEach((name, i) => {
     if (i) span.append(Object.assign(document.createElement('i'), { textContent: 'or' }));
     const cap = Object.assign(document.createElement('kbd'), { textContent: name });
@@ -194,8 +195,8 @@ export function keycaps(parts: PadPart[]): HTMLElement {
 }
 
 /** What names the controls in a row of instructions: pictures of controller parts, or the keys. */
-export const prompts = (parts: PadPart[], place: 'tv' | 'laptop'): HTMLElement =>
-  place === 'tv' ? glyphs(parts) : keycaps(parts);
+export const prompts = (parts: PadPart[], place: 'tv' | 'laptop', topKey?: string): HTMLElement =>
+  place === 'tv' ? glyphs(parts) : keycaps(parts, topKey);
 
 /** Only the current typed key is printed, never an on-screen alphabet or a typing input. */
 export function typingKeyboardArt(): ControllerArt {
