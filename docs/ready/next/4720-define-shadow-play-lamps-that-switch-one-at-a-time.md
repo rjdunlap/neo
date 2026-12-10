@@ -1,0 +1,1 @@
+**Define `shadow-play` *Lamps that switch one at a time*** (docs only; grown-up; from [Shadow Play level 5](../../definitions/shadow-play-second-lamp.md#open-decisions)'s later proposals): two lamps on the same rail ends that flash alternately so each cut-out's two shadows never mix on screen; levels 1–7 unchanged.

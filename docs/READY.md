@@ -133,6 +133,8 @@ Refilled 2026-12-10 (early) when every Next ten line was claimed or its game had
 
 Refilled 2026-12-10 (midday) when every unclaimed Next ten line shared a game with a commit in the last 24 hours (`crossword`, `trackway-tales`, `key-it-out`, `draw-a-ramp`) and Queued held nothing eligible: two docs-only `Define` lines (`4660`–`4670`: `species-comeback` level 5 *Two release sites* and `lost-layers` level 4 *A thick plain piece*), both named as later cases in their definitions, each checked against `LEVELS` on `origin/main` (Species Comeback grown-up 1–4, Lost Layers 1–3), open pull requests, remote branches and recent commits. Outcrop Detective's erosion and fault cases were skipped (they wait on the study's model reviewer).
 
+Refilled 2026-12-10 after Define `lost-layers` level 4 *A thick plain piece* (`4700` queued for its build, leaving three unclaimed lines): three unclaimed `Define` lines (`4710`–`4730`: `row-together` *The loop*, `shadow-play` *Lamps that switch one at a time*, `sand-table` *A partial mat*) from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests, unmerged remote branches and recent commits (>36 h).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
