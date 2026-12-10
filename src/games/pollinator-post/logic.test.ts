@@ -723,6 +723,6 @@ describe('level 6, three kinds at once', () => {
 
   it('has every level 6 line in voice.ts', () => {
     for (const id of ['ask', 'bee', 'miss-kind', 'miss-flyon', 'flyon', 'done'])
-      expect(VOICE).toHaveProperty([`pollenthree.${id}`]);
+      expect(VOICE).toHaveProperty([`pollen.three.${id}`]);
   });
 });

@@ -131,7 +131,7 @@ class Round implements Game {
         sfx.hum(5, 0.14);
         // Level 6: the perched bee says its three kinds (free).
         const [a, b, c] = this.round.beeKinds;
-        if (c && !this.busy) void ctx.say('pollenthree.bee', { a, b, c });
+        if (c && !this.busy) void ctx.say('pollen.three.bee', { a, b, c });
       },
       { radius: this.round.level === 6 ? BEE_TAP / 2 : 52 },
     );
@@ -206,7 +206,7 @@ class Round implements Game {
       const kind = this.round.beeKind;
       if (kind && !this.round.patchEnded) void this.ctx.instruct('pollen.none.ask', { kind });
     } else if (level === 6) {
-      if (!this.round.patchEnded && !readyToFinish) void this.ctx.instruct('pollenthree.ask');
+      if (!this.round.patchEnded && !readyToFinish) void this.ctx.instruct('pollen.three.ask');
     } else if (this.round.awaitingGuess) {
       void this.ctx.instruct('pollen.guess.ask');
     } else if (this.round.comparing) {
@@ -317,7 +317,7 @@ class Round implements Game {
         if (result.newlyHelped) void this.ctx.say('pollen.helped', { kind });
         else if (result.missed) {
           sfx.boing();
-          void this.ctx.say('pollenthree.miss-kind', { kind });
+          void this.ctx.say('pollen.three.miss-kind', { kind });
         } else void this.ctx.say('pollen.sip');
       }
     });
@@ -342,14 +342,14 @@ class Round implements Game {
       this.clearHints();
       void this.work(async () => {
         await (three
-          ? this.ctx.say('pollenthree.flyon')
+          ? this.ctx.say('pollen.three.flyon')
           : this.ctx.say('pollen.none.flyon', { kind: kind! }));
         if (this.ctx.alive) await this.flyAway();
       });
       return;
     }
     if (result.missed) sfx.boing();
-    void this.ctx.say(three ? 'pollenthree.miss-flyon' : 'pollen.none.miss-flyon');
+    void this.ctx.say(three ? 'pollen.three.miss-flyon' : 'pollen.none.miss-flyon');
     if (result.showHint) {
       if (three) this.kindsGlow();
       else {
@@ -377,7 +377,7 @@ class Round implements Game {
       this.ask();
       return;
     }
-    await this.ctx.say(this.round.level === 6 ? 'pollenthree.done' : 'pollen.none.done');
+    await this.ctx.say(this.round.level === 6 ? 'pollen.three.done' : 'pollen.none.done');
     if (this.ctx.alive) await this.showLater();
   }
 

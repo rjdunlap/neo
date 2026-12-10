@@ -32,15 +32,15 @@ export const VOICE = {
   'pollen.guess.hint': ['Any guess is fine. Tap the bee you think will help more.'],
   'pollen.guess.same': ['Your guess and the pollen marks agree.'],
   'pollen.guess.other': ['The pollen marks showed something new. Watching is how we find out.'],
-  // Level 6, Three kinds at once: device speech until a voice pass renames them pollen.three.* and renders the clips.
-  'pollenthree.ask': [
+  // Level 6, Three kinds at once. ask, miss-flyon, flyon and done are rendered clips; bee and miss-kind keep their slots on device speech.
+  'pollen.three.ask': [
     'This bee has three kinds of pollen. Help every flower it can, then tap the leaf arrow.',
   ],
-  'pollenthree.bee': ['This bee has {a}, {b} and {c} pollen.'],
-  'pollenthree.miss-kind': ['A sip of nectar! But this bee brought no {kind} pollen.'],
-  'pollenthree.miss-flyon': ['Look again. The bee still has pollen that fits a flower here.'],
-  'pollenthree.flyon': ['Every flower that fits got pollen. The bee flies on.'],
-  'pollenthree.done': [
+  'pollen.three.bee': ['This bee has {a}, {b} and {c} pollen.'],
+  'pollen.three.miss-kind': ['A sip of nectar! But this bee brought no {kind} pollen.'],
+  'pollen.three.miss-flyon': ['Look again. The bee still has pollen that fits a flower here.'],
+  'pollen.three.flyon': ['Every flower that fits got pollen. The bee flies on.'],
+  'pollen.three.done': [
     'One bee can carry many kinds of pollen at once. Each kind helps only flowers of its own kind.',
   ],
 };
