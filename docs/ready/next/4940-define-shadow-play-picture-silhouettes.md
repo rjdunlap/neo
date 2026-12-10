@@ -1,0 +1,1 @@
+**Define `shadow-play` picture silhouettes** (docs only; named in [Shadow Play](../../definitions/shadow-play.md#build-batches)'s later proposals): silhouettes of an animal or a boat that comes alive when its shadow matches, with authored cut-out sets and their own one-answer check.

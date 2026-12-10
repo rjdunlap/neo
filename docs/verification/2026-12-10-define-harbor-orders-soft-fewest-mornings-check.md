@@ -1,0 +1,5 @@
+# 2026-12-10 — Define Harbor Orders soft fewest-mornings check (PR #3150)
+
+**Changed:** defined `harbor-orders` *Could it take fewer mornings?* (`docs/definitions/harbor-orders-fewer-mornings.md`, new): at levels 2–4, 6 and 7 the first distinct plan sent with mornings to spare in a round is answered with a free spoken question (no miss, no fewest number, two soft notes in place of the boing); later spare plans count as today, Help is unchanged, and the round still finishes only at the fewest mornings. Levels 1 and 5 give their mornings and never send a spare plan. Built on the study's "after success" framing, not on a playtest note (none exists for Harbor Orders). Linked from the main definition's later proposals and docs/README.md; READY define line 4910 replaced by build line 4930, and Next ten refilled with two docs-only definitions from later proposals (4940 Shadow Play picture silhouettes, 4950 Box Balance's take-the-same-off-every-tray control).
+**Ran:** `node scripts/check-links.mjs`, `git diff --check`.
+**Not run:** code checks (docs only).
