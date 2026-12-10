@@ -187,10 +187,10 @@ const MOVE_LINE: Record<MoveId, LineId> = {
   'walk-back': 'trackway-tales.fits-back',
   'hop-back': 'trackway-tales.fits-back',
   'walk-then-hop': 'trackway-tales.fits-switch',
-  'turn-shell': 'trackturn.fits-turn',
-  'turn-stick': 'trackturn.fits-turn',
-  'turn-fern': 'trackturn.fits-turn',
-  'turn-rock': 'trackturn.fits-turn',
+  'turn-shell': 'trackway-tales.fits-turn',
+  'turn-stick': 'trackway-tales.fits-turn',
+  'turn-fern': 'trackway-tales.fits-turn',
+  'turn-rock': 'trackway-tales.fits-turn',
 };
 const MISMATCH_LINE: Record<Mismatch, LineId> = {
   extra: 'trackway-tales.extra-mark',
@@ -336,8 +336,8 @@ class TrackwayTales implements Game {
   start() {
     if (this.lanes === 2) {
       // The magnifier starts on a way-back mark: say once that those toes point home.
-      void this.ctx.instruct('trackturn.instruct').then(() => {
-        if (!this.destroyed && this.open) void this.ctx.say('trackturn.back-row');
+      void this.ctx.instruct('trackway-tales.instruct-turn').then(() => {
+        if (!this.destroyed && this.open) void this.ctx.say('trackway-tales.back-row');
       });
       this.busy = false;
       return;
@@ -846,7 +846,7 @@ class TrackwayTales implements Game {
       await this.sweep(card as MoveId);
       if (this.destroyed) return;
       this.startReplay(r.other);
-      await this.say(this.lanes === 2 ? 'trackturn.both-fit' : 'trackway-tales.both-fit');
+      await this.say(this.lanes === 2 ? 'trackway-tales.both-fit-turn' : 'trackway-tales.both-fit');
       if (this.destroyed) return;
       this.clearSweep();
       this.slot = null;
@@ -858,7 +858,9 @@ class TrackwayTales implements Game {
           .then(() => this.ctx.tw.to(ct.node, { rotation: 0 }, { duration: 0.4, ease: ease.outBack }));
     } else {
       sfx.boing();
-      await this.say(this.lanes === 2 ? 'trackturn.cant-tell-wrong' : 'trackway-tales.cant-tell-wrong');
+      await this.say(
+        this.lanes === 2 ? 'trackway-tales.cant-tell-wrong-turn' : 'trackway-tales.cant-tell-wrong',
+      );
       if (this.destroyed) return;
       // The clue: each card that does not fit shows where it differs.
       for (const id of this.round.c.cards.filter((x) => !accepted(this.round.c).includes(x))) {
@@ -906,7 +908,7 @@ class TrackwayTales implements Game {
       card !== 'cant-tell'
         ? MOVE_LINE[card]
         : this.lanes === 2
-          ? 'trackturn.fits-cant-tell'
+          ? 'trackway-tales.fits-cant-tell-turn'
           : 'trackway-tales.fits-cant-tell',
     );
     if (this.destroyed) return;
@@ -964,7 +966,7 @@ class TrackwayTales implements Game {
       void this.ctx.tw.to(this.lens.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
       void this.say(
         this.lanes === 2 && m.lane === 1
-          ? 'trackturn.back-row'
+          ? 'trackway-tales.back-row'
           : m.heading === 1
             ? 'trackway-tales.toe-right'
             : 'trackway-tales.toe-left',

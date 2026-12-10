@@ -36,15 +36,19 @@ export const VOICE = {
   ],
   'trackway-tales.hint-look-here': ['Look at the glowing place on both strips. The glowing card fits there.'],
   'trackway-tales.done': ['We read the mud like detectives. Good looking, {pet}!'],
-  // Level 4 (a turn): its own prefix until a voice pass renders the clips; device speech until then.
-  'trackturn.instruct': ['It walked out and came back. Where did it turn round? Tap Play on each card.'],
-  'trackturn.back-row': ['These toes point back. This row is the way home.'],
-  'trackturn.fits-turn': ['Out along the top, round, and back along the bottom. Every mark fits!'],
-  'trackturn.both-fit': [
+  // Level 4 (a turn).
+  'trackway-tales.instruct-turn': [
+    'It walked out and came back. Where did it turn round? Tap Play on each card.',
+  ],
+  'trackway-tales.back-row': ['These toes point back. This row is the way home.'],
+  'trackway-tales.fits-turn': ['Out along the top, round, and back along the bottom. Every mark fits!'],
+  'trackway-tales.both-fit-turn': [
     'This one fits. But look, this one fits too. The puddle hides where it turned. Can we tell which?',
   ],
-  'trackturn.cant-tell-wrong': ['Look past the puddle. The way out stops before it, so the marks can tell.'],
-  'trackturn.fits-cant-tell': [
+  'trackway-tales.cant-tell-wrong-turn': [
+    'Look past the puddle. The way out stops before it, so the marks can tell.',
+  ],
+  'trackway-tales.fits-cant-tell-turn': [
     "It turned somewhere under the puddle. We can't tell where, and that's a real answer.",
   ],
 } satisfies Record<string, string[]>;
