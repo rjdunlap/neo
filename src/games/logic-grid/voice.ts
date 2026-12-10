@@ -100,27 +100,24 @@ export const VOICE = {
   'lg.case.after1': ['{later} came right after {friend}.'],
   'lg.case.after2': ['{later} came two steps after {friend}.'],
   'lg.case.pair': ['Of {friend} and the friend at the {place}, one came {when} and one {or}.'],
-  // Level 9 (grown-up), side by side: its own prefix, device speech until the clips are rendered.
-  'lgnine.intro': [
+  'lg.nine': [
     'Some clues say who came right after each other, or between two friends. Mark the grid until one answer is left, then name who has the basket.',
   ],
-  'lgnine.next': ['{friend} and {other} came one right after the other.'],
-  'lgnine.between': ['{friend} came between {a} and {b}.'],
+  'lg.case.next': ['{friend} and {other} came one right after the other.'],
+  'lg.case.between': ['{friend} came between {a} and {b}.'],
   'lg.link.time': ['Look across the grids: where this friend was and when they came decide this square.'],
   'lg.last.time': ['Only one place is left for whoever came {when}.'],
   'lg.last.timeplace': ['Only one time is left for the {place}.'],
   'lg.last.when': ['{friend} has only one time left.'],
   'lg.last.whenfriend': ['Only one friend can have come {when}.'],
   'lg.event.basket.time': ['The basket was taken {when}.'],
-  // Level 10 (school), before and after: its own prefix, device speech until the clips are rendered.
-  'lgten.intro': [
+  // Level 10 says its order and "not" clues with lg.case.before and lg.case.camenot.
+  'lg.ten': [
     'Some clues say who came before or after. The sun climbs from morning to evening. Mark the grid until each friend has one time.',
   ],
-  'lgten.before': ['{friend} came before {later}.'],
-  'lgten.after': ['{later} came after {friend}.'],
-  'lgten.not': ['{friend} did not come {when}.'],
-  'lgten.event': ['The kite string snapped {when}. Who was flying it then?'],
-  'lgten.reveal': ['{friend} was flying the kite {when}!'],
+  'lg.case.after': ['{later} came after {friend}.'],
+  'lg.event.kite.time': ['The kite string snapped {when}. Who was flying it then?'],
+  'lg.reveal.kite.time': ['{friend} was flying the kite {when}!'],
   'lg.reveal.basket.time': [
     '{friend} had the basket! They came to the {place} {when}. It was for the surprise picnic!',
   ],
