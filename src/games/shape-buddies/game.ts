@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, grass, ink, swatch, wood, type ColorName } from '../../art/palette';
 import { oneArt, twoArt } from '../../art/seats';
+import { toolFace } from '../../art/tool-icons';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
@@ -244,8 +245,8 @@ class ShapeBuddies implements Game {
     });
     for (const [node, text] of [
       [this.tryButton, this.tryLabel],
-      [this.undoButton, label('Undo ↶', 23)],
-      [this.helpButton, label('Help ◇', 23)],
+      [this.undoButton, toolFace('undo', 'Undo', 150, 110, 23)],
+      [this.helpButton, toolFace('hint', 'Help', 150, 110, 23)],
     ] as const)
       node.addChild(tile(150, 110, 'teal'), text);
     onTap(this.tryButton, () => {

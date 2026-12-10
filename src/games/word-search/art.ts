@@ -5,6 +5,7 @@
 import { Container, Graphics, type Text } from 'pixi.js';
 import { ink, swatch, type ColorName } from '../../art/palette';
 import { typingPicture } from '../../art/word-pictures';
+import { toolFace } from '../../art/tool-icons';
 import { label } from '../../ui/text';
 import { PAPER } from './common';
 import { SCHOOL_TOUCH, type Slot, type Viewport } from './layout';
@@ -200,17 +201,19 @@ export function drawSlideEdges(
   }
 }
 
-/** A touch button (Hint, or Start over), sunk by `down` while pressed, drawn into `g`; returns its caption to add. */
-export function drawButton(g: Graphics, s: Slot, down: number): Text {
-  const sw = s.kind === 'hint' ? swatch.blue : swatch.teal,
-    text = s.kind === 'hint' ? 'Hint ◇' : s.w < 150 ? 'Start\nover ↺' : 'Start over ↺';
+/** A touch button (Hint, or Start over), sunk by `down` while pressed, drawn into `g`; returns its face (picture and word) to add. */
+export function drawButton(g: Graphics, s: Slot, down: number): Container {
+  const sw = s.kind === 'hint' ? swatch.blue : swatch.teal;
   g.roundRect(s.x, s.y + 4, s.w, s.h, 14).fill(sw.line);
   g.roundRect(s.x, s.y + down, s.w, s.h, 14)
     .fill(sw.light)
     .stroke({ width: 3, color: sw.line });
-  const t = label(text, 22, ink);
-  t.style.align = 'center';
-  if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
-  t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
-  return t;
+  const f = toolFace(
+    s.kind === 'hint' ? 'hint' : 'again',
+    s.kind === 'hint' ? 'Hint' : 'Start over',
+    s.w,
+    s.h,
+  );
+  f.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
+  return f;
 }

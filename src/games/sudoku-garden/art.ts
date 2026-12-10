@@ -1,6 +1,7 @@
 import type { Container, Graphics, Text } from 'pixi.js';
 import { cream, ink, swatch, wood, type Swatch } from '../../art/palette';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { DIGIT_COLORS } from './common';
 import { COLS, type Slot } from './layout';
 import { cageLabelCell, patchTints, type Geometry, type Hint } from './logic';
@@ -290,7 +291,7 @@ export function paintTouchTray(
     } else if (s.kind === 'hint') {
       sw = swatch.blue;
       face = sw.light;
-      text = 'Hint ◇';
+      text = 'Hint';
     } else if (s.kind === 'fill') {
       sw = swatch.green;
       face = state.sweeping ? sw.fill : sw.light;
@@ -298,9 +299,16 @@ export function paintTouchTray(
     } else {
       sw = swatch.teal;
       face = sw.light;
-      text = 'Start over ↺';
+      text = 'Start over';
     }
     tile(g, s.x, s.y, s.w, s.h, sw.line, face, down);
+    if (s.kind === 'hint' || s.kind === 'again') {
+      // Helper buttons carry their cut-paper picture (light bulb, arrow coming round) beside or above the word.
+      const f = toolFace(s.kind === 'hint' ? 'hint' : 'again', text, s.w, s.h, 22, ink2);
+      f.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
+      texts.addChild(f);
+      return;
+    }
     const t = label(text, size, ink2);
     if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
     t.position.set(s.x + s.w / 2, s.y + s.h / 2 - (sub ? 3 : 0) + down);

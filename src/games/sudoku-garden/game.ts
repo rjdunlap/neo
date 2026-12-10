@@ -373,7 +373,7 @@ class SudokuGarden implements Game {
     if (!this.puzzle) return;
     const g = this.trayG.clear(),
       left = remaining(this.grid, this.n);
-    this.trayText.removeChildren().forEach((c) => c.destroy());
+    this.trayText.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.touch) {
       // A tile sinks while it is pressed.
       const pressed = this.pressed && this.clock < this.pressed.until ? this.pressed.slot : null;
