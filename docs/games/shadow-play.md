@@ -25,7 +25,7 @@
 
 **Starts as:** a lit lamp, a cloth screen and three flat cut-outs on rails; slide each cut-out nearer the lamp or the screen until its shadow fills the outline of tonight's skyline.
 
-**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow. At school, levels 6–7 keep the lamp lit and step a cut-out one mark nearer the lamp with a tap.
+**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow. A level 8, *Lamps that take turns*, played between levels 4 and 5, is [defined](../definitions/shadow-play-switching-lamps.md) but not built. At school, levels 6–7 keep the lamp lit and step a cut-out one mark nearer the lamp with a tap.
 
 ## Design notes
 

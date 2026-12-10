@@ -107,4 +107,4 @@ Nothing new was opened: the model is the levels 1–4 similar-triangles model ap
 
 ## Open decisions
 
-None blocking. Later, not here: a lamp that slides (needs its own marks, above); two lamps at level 4's swap rung; lamps that switch one at a time.
+None blocking. Later, not here: a lamp that slides (needs its own marks, above); two lamps at level 4's swap rung. Lamps that switch one at a time are **defined** as level 8, [*Lamps that take turns*](shadow-play-switching-lamps.md) (2026-12-10), played before this level.
