@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–5 |
-| grown-up | 3, 4, 5, 9, 8 |
+| school | 1–6 |
+| grown-up | 3, 4, 5, 6, 9, 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,6 +18,7 @@
 | 3 | Both badges |
 | 4 | Either badge |
 | 5 | No hat needed |
+| 6 | Hat, without whiskers |
 | 8 | Festival Signals |
 | 9 | Fix the lantern |
 

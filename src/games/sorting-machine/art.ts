@@ -375,7 +375,7 @@ export function signArt(
   w: number,
   h: number,
   join: 'and' | 'or' = 'and',
-  negate = false,
+  negate: boolean | 'second' = false,
 ): Container {
   const c = new Container();
   const g = new Graphics();
@@ -425,6 +425,19 @@ export function signArt(
   a.position.set(x0 - 62, y);
   const and = label(join, 24, ink);
   and.position.set(x0, y);
+  // Level 6: the second picture crossed out, with "no" under the join word, so the sign reads "hat and no whiskers".
+  const crossed: Container[] = [];
+  if (negate === 'second') {
+    and.position.set(x0, y - 14);
+    const no = label('no', 24, ink);
+    no.position.set(x0, y + 14);
+    const r = size * 0.42;
+    const cross = new Graphics();
+    cross.position.set(x0 + 62, y);
+    cross.moveTo(-r, r).lineTo(r, -r).stroke(line(ink, 11));
+    cross.moveTo(-r, r).lineTo(r, -r).stroke(line(swatch.red.fill, 7));
+    crossed.push(no, cross);
+  }
   const b = propPicture(asked[1], size);
   b.position.set(x0 + 62, y);
   const mark = doorMark(true, row ? 54 : 46);
@@ -435,7 +448,7 @@ export function signArt(
     arrow.position.set(-30, mid + 46);
     mark.position.set(26, mid + 48);
   }
-  c.addChild(a, and, b, arrow, mark);
+  c.addChild(a, and, b, ...crossed, arrow, mark);
   return c;
 }
 
