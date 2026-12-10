@@ -174,6 +174,99 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     };
     if (process.env.SORTING_LEVELS === '5') return levelFive();
 
+    // Level 6 (Hat, without whiskers): a gate slot under P and a part slot under Q. OR · same fails two friends (one
+    // miss); Help press 1 runs the first failing friend and lights the gate slot; press 2 changes only the gate (AND),
+    // keeping her same; she flips the part to not herself and Check passes. SORTING_LEVELS=6 runs only this.
+    const levelSix = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('sorting-machine', 6);
+      await settle();
+      const quad = await fixtures();
+      assert.equal(quad.length, 4, 'four fixtures at level 6');
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.brief.target.op,
+          neo.scene.game.brief.target.b.op,
+          neo.scene.game.slotNodes.length,
+          neo.scene.game.layoutNow.sensors.length,
+        ]),
+        ['AND', 'NOT', 2, 2],
+        'level 6 asks for and with not, with two sensors over a gate slot and a part slot',
+      );
+      await screenshot('sorting-machine-6-start-phone');
+      await tapOn('neo.scene.game.slotNodes[0]');
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.choices),
+        ['AND', 'OR'],
+        'the gate slot offers and / or',
+      );
+      await tapOn('neo.scene.game.pickNodes[1]');
+      await tapOn('neo.scene.game.slotNodes[1]');
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.choices),
+        ['SAME', 'NOT'],
+        'the part slot offers same / not',
+      );
+      await screenshot('sorting-machine-6-part-picker-phone');
+      await tapOn('neo.scene.game.pickNodes[0]');
+      await page.waitForTimeout(300);
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.graph.op, neo.scene.game.graph.b.op]),
+        ['OR', 'SAME'],
+        'or in the gate slot, same in the part slot',
+      );
+      await tapOn('neo.scene.game.checkButton');
+      await settle();
+      assert.deepEqual(await tally(), [1, 0], 'a complete wrong machine: one miss');
+      const s6 = await state();
+      assert.deepEqual(
+        s6.failing.map((i) => quad[i].join('')).sort(),
+        ['01', '11'],
+        'or with same fails the whiskers-only friend and the friend with both',
+      );
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.selected),
+        Math.min(...s6.failing),
+        'the trace runs the first failing friend',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.deepEqual(await tally(), [1, 1], 'Help press 1 runs a friend: one hint');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.selected),
+        Math.min(...s6.failing),
+        'Help runs the first failing friend',
+      );
+      await screenshot('sorting-machine-6-help-glow-phone');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [1, 2], 'Help press 2 changes one slot: one more hint');
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.graph.op, neo.scene.game.graph.b.op]),
+        ['AND', 'SAME'],
+        'press 2 put and in the gate slot and kept her same',
+      );
+      await tapOn('neo.scene.game.slotNodes[1]');
+      await tapOn('neo.scene.game.pickNodes[1]');
+      await page.waitForTimeout(300);
+      const welcome = quad.findIndex(([p, q]) => p === 1 && q === 0);
+      await card(welcome);
+      await send();
+      assert.equal(
+        (await state()).results[welcome],
+        true,
+        'with and and not, the friend with P and no Q gets in',
+      );
+      await tapOn('neo.scene.game.checkButton');
+      await finished('sorting-machine');
+      assert.deepEqual(await score(), [1, 2]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Sorting Machine 6 (phone): or · same failed two friends, Help ran one and lit the gate, press 2 set and, she set not, passed',
+      );
+    };
+    if (process.env.SORTING_LEVELS === '6') return levelSix();
+
     // Level 1: the door answers the fixed sensor; Done waits for both friends; nothing counts.
     await launch('sorting-machine', 1);
     await settle();
