@@ -1,1 +1,0 @@
-**`drops-journey` level 7 voice clips** (voice pass; needs a Mac; claimed by `claude/drops-journey-7-clips`): render the unrendered level 7 lines with the `dropleaves.` prefix in `src/games/drops-journey/voice.ts`, which play on device speech today; [definition](../../definitions/drops-journey-7.md).

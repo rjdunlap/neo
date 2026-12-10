@@ -248,7 +248,7 @@ class DropsJourney implements Game {
     const place = { place: SPOKEN[this.round.goal ?? 'sea'] };
     if (p === 4) return this.ctx.instruct(this.firstTrip ? 'drop.another' : 'drop.instruct.4', place);
     if (p === 6) return this.ctx.instruct('drop.tree.instruct');
-    if (p === 7) return this.ctx.instruct('dropleaves.instruct');
+    if (p === 7) return this.ctx.instruct('drop.leaves.instruct');
     return p === 2
       ? this.ctx.instruct('drop.instruct.2', place)
       : this.ctx.instruct(p === 1 ? 'drop.instruct.1' : 'drop.instruct.3');
@@ -578,7 +578,7 @@ class DropsJourney implements Game {
       sfx.whoosh();
       this.newTrip();
       this.busy = false;
-      await this.ctx.say(kind === 'off' ? 'dropleaves.next.through' : 'dropleaves.next.off');
+      await this.ctx.say(kind === 'off' ? 'drop.leaves.next.through' : 'drop.leaves.next.off');
       return;
     }
     const nowHome = !!kind && !this.bothHome && kind !== this.firstKind;
@@ -592,7 +592,7 @@ class DropsJourney implements Game {
       // Busy through the stop's line and the two-ways line, so a quick tap cannot cut it off.
       await said;
       if (this.finished) return;
-      await this.ctx.say('dropleaves.done');
+      await this.ctx.say('drop.leaves.done');
       if (this.finished) return;
       this.leaf.visible = true;
       this.busy = false;

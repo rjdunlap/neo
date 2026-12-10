@@ -23,9 +23,9 @@ export const SHORT: Record<Process, LineId> = {
   seep: 'drop.seep',
   uptake: 'drop.tree.uptake',
   transpire: 'drop.tree.transpire',
-  catch: 'dropleaves.catch',
-  dryoff: 'dropleaves.dryoff',
-  drip: 'dropleaves.drip',
+  catch: 'drop.leaves.catch',
+  dryoff: 'drop.leaves.dryoff',
+  drip: 'drop.leaves.drip',
 };
 export const LONG: Record<Process, LineId> = {
   evaporate: 'drop.evaporate.why',
@@ -38,9 +38,9 @@ export const LONG: Record<Process, LineId> = {
   seep: 'drop.seep.why',
   uptake: 'drop.tree.uptake.why',
   transpire: 'drop.tree.transpire.why',
-  catch: 'dropleaves.catch.why',
-  dryoff: 'dropleaves.dryoff.why',
-  drip: 'dropleaves.drip.why',
+  catch: 'drop.leaves.catch.why',
+  dryoff: 'drop.leaves.dryoff.why',
+  drip: 'drop.leaves.drip.why',
 };
 export const HINT: Record<Process | 'stay', LineId> = {
   evaporate: 'drop.hint.up',
@@ -53,14 +53,14 @@ export const HINT: Record<Process | 'stay', LineId> = {
   seep: 'drop.hint.down',
   uptake: 'drop.tree.hint.roots',
   transpire: 'drop.tree.hint.leaves',
-  catch: 'dropleaves.hint.catch',
-  dryoff: 'dropleaves.hint.dry',
-  drip: 'dropleaves.hint.drip',
+  catch: 'drop.leaves.hint.catch',
+  dryoff: 'drop.leaves.hint.dry',
+  drip: 'drop.leaves.hint.drip',
   stay: 'drop.hint.stay',
 };
 export const stayLine = (p: Place): LineId =>
   p === 'leaves'
-    ? 'dropleaves.stay'
+    ? 'drop.leaves.stay'
     : p === 'tree'
       ? 'drop.tree.stay'
       : p === 'cloud' || p === 'river'
