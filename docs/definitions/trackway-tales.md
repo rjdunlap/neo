@@ -84,7 +84,7 @@ None was played; pages and documents were read. The deep-time study's [similar-g
 | 2 | **Which way?** | school | The above among three cards, two of which differ only by direction, read from the toes (the magnifier shows one) | The fitting card on the board |
 | 3 | **Can we tell?** | school | Whether the marks on either side of a puddle settle it: one card fits, or two leave the same marks and Can't tell is the answer | The fitting card, or Can't tell when two fit, on the board |
 
-The study's later cases (a turn, two creatures, a real reviewed trace) are separate definitions and would append above 3. A pre-K opening and a 13+ case are [decision 1](#open-decisions).
+The study's later cases (a turn, two creatures, a real reviewed trace) are separate definitions and would append above 3; the turn is [defined](trackway-tales-4.md) (2026-12-10) as level 4, *A turn*. A pre-K opening and a 13+ case are [decision 1](#open-decisions).
 
 ### First rounds
 
