@@ -1,6 +1,6 @@
 # Species Comeback, level 5: Two release sites (definition)
 
-**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 5 }`), appended above [levels 1–4](species-comeback.md#levels) as that definition's named later case ("two release sites with different notes, the study's deeper G rung"). **Built:** not yet; the build line is in [Next ten](../ready/next/).
+**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 5 }`), appended above [levels 1–4](species-comeback.md#levels) as that definition's named later case ("two release sites with different notes, the study's deeper G rung"). **Built:** not yet; claimed by branch `claude/species-comeback-5-two-sites` (2026-12-10).
 
 `describeLevel(5)`: "Two release sites: each already has a turtle, so plan nests whose young have no close family there".
 
