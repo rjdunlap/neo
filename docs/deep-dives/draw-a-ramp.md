@@ -93,7 +93,7 @@ Level 6 is the only one: an appended ID placed before level 1 for preschool with
 
 1. **More layouts for levels 1–3** (built, PR #3107). Two more authored layouts per level with their mirrors; a round picks one layout. Tier: existing-game rules change. Typecheck and the game's rule tests (every layout passes the filters above), one filtered browser play of level 3 at a new layout; no `fingerdemo` or build (the bot and shared files are unchanged).
 2. **Level 4 *Two marbles*** (built, PR #3119; the crossed layout passed, so the fallback was not needed). Tier: new level with a model change on the existing interaction. Typecheck and rule tests (levels 1–3 unchanged, both balloons, each single-marble solution fails the other), one scripted upright play of level 4 with one run where one marble misses and one hint, `fingerdemo` at 4, build (voice, how-to).
-3. **Level 5 *Up and over*** (ready). Tier: new level on the existing interaction. Typecheck and rule tests (the never-higher-than-start sweep), one browser play of level 5, `fingerdemo` at 5.
+3. **Level 5 *Up and over*** (claimed: branch `agy/draw-a-ramp-5`). Tier: new level on the existing interaction. Typecheck and rule tests (the never-higher-than-start sweep), one browser play of level 5, `fingerdemo` at 5.
 4. **Level 6 *Tip the slide*** (ready, after slice 3; decision 1's default). Tier: new interaction and a band opening. Typecheck, unit tests (registry, lands at toddler, entry levels), one scripted upright play at toddler with one missed run and the self-correcting handle, one portrait screenshot, `fingerdemo` at 6, build.
 
 ## What was built in this session
