@@ -4,7 +4,7 @@
 
 ## Why this rung
 
-Levels 3–4 joined two readings with AND or OR; level 5 flipped one reading with NOT. Level 6's sign asks for both at once: friends with a hat may come in, **but not** if they also have whiskers. Neither part alone can do it. AND with both readings passed straight on lets in only the hat-and-whiskers friend, the one the sign turns away; NOT on the whisker reading with OR lets in the friend with neither badge. The machine is right only when the whisker reading is flipped **and** the two readings are joined by AND: `P AND NOT Q`.
+Levels 3–4 joined two readings with AND or OR; level 5 flipped one reading with NOT. Level 6's sign asks for both at once: friends with a hat may come in, **but not** if they also have whiskers. Neither part alone can do it. AND with both readings passed straight on lets in only the hat-and-whiskers friend, the one the sign turns away; NOT on the whisker reading with OR lets in the friend with neither badge and the friend with both. The machine is right only when the whisker reading is flipped **and** the two readings are joined by AND: `P AND NOT Q`.
 
 The point of the rung is composition: two small parts, each already met alone, make a rule neither makes by itself, and when the machine is wrong, one part can be right while the other is not. So help points at **one** slot and keeps the other, rather than replacing the whole machine. That is the study's "show the first mismatching row; highlight a slot whose replacement can reach a solution".
 
@@ -29,7 +29,7 @@ The learning goal is unchanged from levels 2–5: a machine is right only if eve
   | Gate · part | Machine | Fails rows |
   | --- | --- | --- |
   | AND · same | `P AND Q` | `10`, `11` |
-  | OR · not | `P OR NOT Q` | `00` |
+  | OR · not | `P OR NOT Q` | `00`, `11` |
   | OR · same | `P OR Q` | `01`, `11` |
 
   A failed Check is one miss whichever rows fail, as at levels 2–5. An empty slot anywhere is `incomplete`, never false; an incomplete Check is free and pulses the first empty slot (`verdict.slot`), as now.
@@ -37,9 +37,9 @@ The learning goal is unchanged from levels 2–5: a machine is right only if eve
 - **The repair slot.** A new pure `repairSlot(graph, brief): number | null`, used at level 6 (and defined over any tree brief with one solution):
   1. `null` when `check(graph)` passes;
   2. otherwise the first **empty** slot in reading order, if any;
-  3. otherwise, among the slots whose value differs from `solutions(brief)[0]`, the one whose replacement **alone** with the solution's value leaves the fewest failing rows (ties go to reading order).
+  3. otherwise the first slot in reading order whose value differs from `solutions(brief)[0]`.
 
-  Over the four complete wrong machines: AND · same → the part slot (the replacement passes); OR · not → the gate slot (passes); OR · same → the part slot (OR · not fails one row, where AND · same would fail two). So a highlighted slot always holds a part whose replacement is a step towards the accepted machine, and when one replacement is enough it is that one.
+  Over the three complete wrong machines: AND · same → the part slot (the replacement passes); OR · not → the gate slot (passes); OR · same → the gate slot (both slots are wrong, and AND · same fails two rows, as OR · same does, so the change never makes the machine worse; press 3 or her own pick finishes it). So when one replacement is enough, the highlighted slot is that one, and the other slot keeps what she put there. A fewer-failing-rows tie-break was considered and dropped: at this rung both single changes from OR · same fail two rows, so it would pick the same slot as reading order.
 - **Help.** At level 6, `helpFor` uses her current machine, never `brief.graph` (the generic path's `candidateGraphs(brief)` ignores her work and, while a slot is empty, would always pick friend 0):
   - **Press 1** runs one friend and glows `repairSlot(graph)` with the same glow as the two-miss glow. The friend is the first failing row (`traceRow`) when the machine is complete and wrong; otherwise (a slot empty, or the machine already right) it is the one welcome friend, `10`, so the run shows the only friend the sign lets in.
   - **Press 2** installs `setSlot(graph, r, solution value)` for `r = repairSlot(graph)`: one slot changes and the other keeps what she put there. When that slot was the only wrong one, the machine is now accepted.
@@ -93,7 +93,7 @@ How-to card (`howto.ts`): "Tap a friend, then Send…" becomes `{ from: 1, to: 6
 - The truth table above, row by row, with rows `10` and `11` asserted as the Q-only difference.
 - `slots` of the starting graph is `[gate, unary]` in that order; `choicesFor` gives `OPS` and `UNARY_OPS`.
 - `solutions` is exactly AND · NOT; each of the three wrong fillings fails exactly the rows in the table; Check is order-independent and returns `incomplete` (pointing at the first empty slot) before `fail`.
-- **Repair, exhaustively over all nine states** (each slot empty, or either of its two values): `repairSlot` is `null` only for AND · NOT; it is an empty slot whenever one exists; replacing the repair slot alone with the solution's value never increases the failing rows of a complete machine and passes whenever one slot was wrong; Help press 2's graph keeps every slot that already held the solution's value; press 3's graph passes Check.
+- **Repair, exhaustively over all nine states** (each slot empty, or either of its two values): `repairSlot` is `null` only for AND · NOT; it is an empty slot whenever one exists; replacing the repair slot alone with the solution's value never increases the failing rows of a complete machine (OR · same → AND · same stays at two) and passes whenever one slot was wrong; Help press 2's graph keeps every slot that already held the solution's value; press 3's graph passes Check.
 - Help press 1 runs the first failing row for a complete wrong machine and the `10` friend otherwise, in every seeded screen order.
 - `nextMove` from the start reaches a passing Check, filling the gate before the part.
 - `machineLayout(6)`: two sensors centred over two slots; the slots are full size, inside the box and clear of each other; every pick of both pickers lies inside the machine box and inside the view in landscape (1024 × 768, 844 × 390) and in every upright view; levels 3–5's layouts (slot, picks, machine) are unchanged. The upright loop over `[1, 2, 3, 4, 5]` becomes `[1, 2, 3, 4, 5, 6]` and checks the part slot and its picks too.
@@ -102,12 +102,12 @@ How-to card (`howto.ts`): "Tap a friend, then Send…" becomes `{ from: 1, to: 6
 
 ## Check tier
 
-New level on an existing interaction (the same slot pickers, now two in one machine): `npm run typecheck`, the Sorting Machine rule, flat and upright tests, the registry, lands, barrels, how-to and game-docs tests, one filtered upright browser play of level 6 (one wrong Check with OR · same, one Help press 1 showing the part slot glow, one press 2), `fingerdemo` at level 6, and one upright screenshot. `npm run build` is not needed unless shared files change. This docs slice ran only `node scripts/check-links.mjs` and `git diff --check`.
+New level on an existing interaction (the same slot pickers, now two in one machine): `npm run typecheck`, the Sorting Machine rule, flat and upright tests, the registry, lands, barrels, how-to and game-docs tests, one filtered upright browser play of level 6 (one wrong Check with OR · same, one Help press 1 showing the gate slot glow, one press 2), `fingerdemo` at level 6, and one upright screenshot. `npm run build` is not needed unless shared files change. This docs slice ran only `node scripts/check-links.mjs` and `git diff --check`.
 
 ## Open decisions
 
 Each has a default; none blocks the build.
 
 1. **Where the part goes.** Default: a fixed part slot on Q's arm, so the two slots are one gate and one part. The alternative is a part slot on each arm (three slots, eight fillings); it adds a second right answer's look-alike (`NOT P AND NOT Q`) that belongs to rung 7's equivalence round, not here.
-2. **Which slot help points at when both are wrong.** Default: the one whose replacement alone leaves the fewest failing rows (the part, for OR · same). The alternative is plain reading order (the gate first); it is simpler but can point at a change that leaves as many friends wrong as before.
+2. **Which slot help points at when both are wrong.** Default: reading order (the gate first, for OR · same). Both single changes from OR · same leave two friends wrong, so no rule that scores single changes does better here; a later rung with more slots may want the fewest-failing-rows rule instead.
 3. **Grown-up warm-up.** Default: level 6 joins the grown-up order between 5 and 9, so a grown-up fills two kinds of part together before the festival's four. The alternative is school only.
