@@ -32,7 +32,7 @@ for (const rail of RAILS)
         }
       }
 
-// Level 8's mark hints read the hop between the two lamps' outlines (unrendered `shadowhop.*`, device speech).
+// Level 8's mark hints read the hop between the two lamps' outlines.
 for (const rail of RAILS)
   for (const mark of MARKS) hints[`shadowhop.mark.${rail}.${mark}`] = [hopWords(rail, mark)];
 
