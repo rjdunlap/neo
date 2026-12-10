@@ -1,6 +1,6 @@
 # Pollinator Post, levels 1–3 (definition)
 
-**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). **Level 5, *Guess first*,** is [defined in its own packet](pollinator-post-5.md) (2026-12-09) and built ([PR #3074](https://github.com/rjdunlap/neo/pull/3074)); its five lines became rendered clips in PR #3084. Other later rungs (three kinds of pollen at once) need their own packet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). **Level 4, *None here*,** is [defined below](#level-4-none-here-school-defined-2026-12-08) (2026-12-08) and built ([PR #2960](https://github.com/rjdunlap/neo/pull/2960), [verification](../verification/2026-12-07-pollinator-post-level-4-none-here.md)). **Level 5, *Guess first*,** is [defined in its own packet](pollinator-post-5.md) (2026-12-09) and built ([PR #3074](https://github.com/rjdunlap/neo/pull/3074)); its five lines became rendered clips in PR #3084. **Level 6, *Three kinds at once*,** is [defined in its own packet](pollinator-post-6.md) (2026-12-09, docs only; not built). Every later rung this packet named now has a packet.
 
 Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
@@ -63,7 +63,7 @@ These are the only biology the game states. The building session opens a museum,
 
 **Level 3's plans** are dealt so their counts differ by one: the steady plan visits two kinds (4 stops − 2 = **2** helped, e.g. A, A, B, A or A, B, B, A), the hopping plan three (4 − 3 = **1**, e.g. A, B, C, A). Every stop is a distinct flower. Which card is steady, which flowers stand for A, B and C, and the stop orders are seeded. A tie is impossible.
 
-**Bands:** preschool `{ min: 1, max: 1 }` (the study's preschool trial: free play only), pre-K `{ min: 1, max: 2 }`, school `{ min: 2, max: 3 }`. No toddler or grownup window. Later rungs (a free prediction before level 3's runs, three kinds of pollen at once, a patch where no flower can be helped and the honest answer is *none here*) need their own packet; existing IDs are never renumbered.
+**Bands:** preschool `{ min: 1, max: 1 }` (the study's preschool trial: free play only), pre-K `{ min: 1, max: 2 }`, school `{ min: 2, max: 3 }`. No toddler or grownup window. Later rungs (a free prediction before level 3's runs, three kinds of pollen at once, a patch where no flower can be helped and the honest answer is *none here*) each got their own packet: levels 5, 6 and 4; existing IDs are never renumbered.
 
 ## Screen and controls
 

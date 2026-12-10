@@ -206,6 +206,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; built 2026-12-04 |
 | [Drop's Journey 5](definitions/drops-journey-5.md) | Where it waits: sort four pictured examples by whether the drop leaves its stop by sunset; school, defined |
 | [Pollinator Post 5](definitions/pollinator-post-5.md) | Guess first: a free guess of which bee will help more before level 3's two plan runs, never a miss or a hint; school, defined |
+| [Pollinator Post 6](definitions/pollinator-post-6.md) | Three kinds at once: level 4's patches with a bee carrying three kinds of pollen, so she helps every flower that fits and then flies on; an early fly on is one miss per patch; school, defined |
 | [Drop's Journey 6](definitions/drops-journey-6.md) | Through a tree: the drop soaks into the ground, goes up a tree's roots and leaves its leaves as invisible vapour; school, defined |
 | [Drop's Journey 7](definitions/drops-journey-7.md) | Rain on the leaves: one trip's rain dries off the leaves, one goes through the tree, the outside and inside of the tree kept apart; school, defined |
 | [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; built |
