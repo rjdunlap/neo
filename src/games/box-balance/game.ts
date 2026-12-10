@@ -1,7 +1,8 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
+import { clampSlide } from '../../engine/slide';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { hinted, newTally, tally } from '../../progress/coach';
@@ -9,7 +10,7 @@ import { finish, spring, squash } from '../../ui/buttons';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { blockArt, boxArt, jettyArt, seesawArt, tagArt, trayArt } from './art';
-import { layout, type Box, type Layout } from './layout';
+import { barPlaces, layout, type Box, type Layout } from './layout';
 import {
   apply,
   boxCount,
@@ -45,19 +46,33 @@ import {
 type Control = { node: Container; face: Container };
 const BUTTONS = ['Back', 'Start over', 'Help'] as const;
 
-function control(parent: Container, action: () => void): Control {
+/**
+ * A tappable control. On a board that slides, `defer` holds the action until the finger lifts: a touch that turns into
+ * a slide drops it (the control still squashes on touch-down).
+ */
+interface Defer {
+  hold: (action: () => void, e: FederatedPointerEvent) => boolean;
+  lift: () => void;
+}
+
+function control(parent: Container, action: () => void, defer?: Defer): Control {
   const node = new Container();
   const face = new Container();
   face.eventMode = 'none';
   node.addChild(face);
   parent.addChild(node);
-  onTap(node, () => {
+  onTap(node, (e) => {
     squash(face);
     spring(face);
-    action();
+    if (!defer?.hold(action, e)) action();
   });
+  // The ghost finger lifts on the control itself (its events do not bubble), so the control passes the lift on.
+  if (defer) node.on('pointerup', () => defer.lift());
   return { node, face };
 }
+
+/** How far a finger must move before a touch on a sliding board becomes a slide. */
+const SLIDE_START = 14;
 
 function replace(parent: Container, ...children: Container[]) {
   for (const child of parent.removeChildren()) child.destroy({ children: true });
@@ -95,6 +110,20 @@ class Round implements Game {
   private readonly frames = new Container();
   private readonly bar = new Container();
   private readonly note = new Container();
+  /** The seesaws, their trays, piles, Share and Double: the part that slides when the board is taller than its window. */
+  private readonly board = new Container();
+  private readonly boardMask = new Graphics();
+  /** The soft strips at the window's top and bottom edge that show more seesaws lie that way; a tap slides there. */
+  private readonly edges: Control[];
+  private slid = 0;
+  /** A finger on the sliding board: where it started, the slide then, its held action, and whether it has slid. */
+  private finger: {
+    id: number;
+    y: number;
+    from: number;
+    action: (() => void) | null;
+    sliding: boolean;
+  } | null = null;
   private readonly trays: TrayControls[][];
   private readonly shares: Control[];
   /** Level 5's Double buttons, one per seesaw; empty at levels 1–4. */
@@ -127,17 +156,32 @@ class Round implements Game {
     // Tapping anywhere off the board cancels a swap that has started.
     this.backdrop.eventMode = 'static';
     onTap(this.backdrop, () => this.cancel());
-    this.root.addChild(this.backdrop, this.frames, this.bar, this.note);
+    this.root.addChild(this.backdrop, this.board, this.boardMask, this.bar, this.note);
+    this.board.addChild(this.frames);
+    this.board.eventMode = 'static';
+    const defer: Defer = { hold: (action, e) => this.hold(action, e), lift: () => this.lift() };
     this.trays = Array.from({ length: n }, (_, s) =>
       ([0, 1] as const).map((side) => ({
-        strip: control(this.root, () => this.tapTray(s, side)),
-        piles: [0, 1, 2, 3].map((i) => control(this.root, () => this.tapPile(s, side, i))),
+        strip: control(this.board, () => this.tapTray(s, side), defer),
+        piles: [0, 1, 2, 3].map((i) => control(this.board, () => this.tapPile(s, side, i), defer)),
       })),
     );
-    this.shares = Array.from({ length: n }, (_, s) => control(this.root, () => this.share(s)));
+    this.shares = Array.from({ length: n }, (_, s) => control(this.board, () => this.share(s), defer));
     this.doubles = this.opts.double
-      ? Array.from({ length: n }, (_, s) => control(this.root, () => this.double(s)))
+      ? Array.from({ length: n }, (_, s) => control(this.board, () => this.double(s), defer))
       : [];
+    this.edges = [-1, 1].map((way) => control(this.root, () => this.slideTo(this.slid + way * 170, true)));
+    // A finger on the sliding board: past SLIDE_START it slides the board and drops what it touched.
+    this.board.on('globalpointermove', (e: FederatedPointerEvent) => this.moveFinger(e));
+    this.board.on('pointerup', () => this.lift());
+    this.board.on('pointerupoutside', () => this.lift());
+    this.board.on('pointercancel', () => (this.finger = null));
+    this.backdrop.on('pointerdown', (e: FederatedPointerEvent) => {
+      if (this.L.slide && this.within(e.global.y)) this.hold(null, e);
+    });
+    this.backdrop.on('globalpointermove', (e: FederatedPointerEvent) => this.moveFinger(e));
+    this.backdrop.on('pointerup', () => this.lift());
+    this.backdrop.on('pointerupoutside', () => this.lift());
     this.buttons = [
       control(this.root, () => this.back()),
       control(this.root, () => this.startOver()),
@@ -155,11 +199,64 @@ class Round implements Game {
     if (this.ctx.level === 1) return 'Get the A box alone across from blocks alone.';
     if (this.ctx.level === 2) return 'Find A on the top seesaw, then swap it in to find B.';
     if (this.ctx.level === 3) return 'Neither seesaw solves alone. Tap a tray edge to swap a group.';
-    if (this.ctx.level >= 5) return 'No group fits yet. Double a seesaw so one does, then swap and share.';
+    if (this.ctx.level === 5) return 'No group fits yet. Double a seesaw so one does, then swap and share.';
+    if (this.ctx.level >= 6)
+      return 'One seesaw solves alone. Find it, then pass each tag to the seesaw that waits on it.';
     return 'One seesaw solves alone. Find it, pass its tag, and swap groups.';
   }
 
   // Input.
+
+  /** Whether a screen height lies inside the sliding window. */
+  private within(y: number) {
+    const w = this.L.slide;
+    return !!w && y >= w.top && y <= w.bottom;
+  }
+
+  /** On a sliding board, hold a touched control's action until the finger lifts; false when the board does not slide. */
+  private hold(action: (() => void) | null, e: FederatedPointerEvent): boolean {
+    if (!this.L.slide) return false;
+    this.finger = { id: e.pointerId, y: e.global.y, from: this.slid, action, sliding: false };
+    return true;
+  }
+
+  private moveFinger(e: FederatedPointerEvent) {
+    const f = this.finger;
+    if (!f || e.pointerId !== f.id) return;
+    const dy = e.global.y - f.y;
+    if (!f.sliding && Math.abs(dy) < SLIDE_START) return;
+    f.sliding = true;
+    f.action = null;
+    this.slideTo(f.from - dy);
+  }
+
+  private lift() {
+    const f = this.finger;
+    this.finger = null;
+    if (f && !f.sliding) f.action?.();
+  }
+
+  /** Slide the board so `y` of it shows at the window's top (kept inside what there is to see). */
+  private slideTo(y: number, glide = false) {
+    const w = this.L.slide;
+    if (!w) return;
+    const to = clampSlide(0, y, 0, w.maxY).y;
+    if (glide && to !== this.slid) sfx.whoosh();
+    this.slid = to;
+    this.board.y = -to;
+    this.drawEdges();
+  }
+
+  /** Slide so a box of the board (in its unslid places) is in view, in the middle when it was not. */
+  private showOnBoard(...boxes: Box[]) {
+    const w = this.L.slide;
+    if (!w || !boxes.length) return;
+    const top = Math.min(...boxes.map((b) => b.y - b.h / 2)) - this.slid;
+    const bottom = Math.max(...boxes.map((b) => b.y + b.h / 2)) - this.slid;
+    if (top >= w.top && bottom <= w.bottom) return;
+    const ys = boxes.map((b) => b.y);
+    this.slideTo((Math.min(...ys) + Math.max(...ys)) / 2 - (w.top + w.bottom) / 2);
+  }
 
   private tapPile(s: number, side: Side, i: number) {
     if (this.done) return;
@@ -329,8 +426,24 @@ class Round implements Game {
     }
     const words = hintWords(this.pos, hint);
     this.noteText = words.text;
+    this.showOnBoard(...this.hintBoxes(hint));
     void this.ctx.say(words.line as 'box-balance.hint.same', words.slots);
     this.draw();
+  }
+
+  /** What a hint lights on the board: for a swap both trays if they fit in the window together, else the lit one. */
+  private hintBoxes(hint: Hint): Box[] {
+    const S = this.L.seesaws;
+    if (hint.kind === 'back') return [];
+    if (hint.kind === 'swap') {
+      const from = S[hint.from].trays[hint.side].strip;
+      const into = S[hint.into].trays[hint.intoSide].strip;
+      const w = this.L.slide;
+      const span = Math.abs(from.y - into.y) + from.h;
+      return w && span > w.bottom - w.top ? [into] : [from, into];
+    }
+    if (hint.kind === 'same') return S[hint.seesaw].trays.flatMap((t) => t.piles);
+    return [S[hint.seesaw].share];
   }
 
   private async finishRound() {
@@ -364,7 +477,60 @@ class Round implements Game {
     this.L = layout(view, this.case.seesaws.length);
     replace(this.backdrop, jettyArt(view.w, view.h));
     this.backdrop.hitArea = new Rectangle(0, 0, view.w, view.h);
+    const w = this.L.slide;
+    this.boardMask.clear();
+    if (w) {
+      this.boardMask.rect(0, w.top, view.w, w.bottom - w.top).fill(0xffffff);
+      this.board.mask = this.boardMask;
+    } else this.board.mask = null;
+    this.boardMask.visible = !!w;
+    this.slideTo(this.slid);
+    if (!w) {
+      this.slid = 0;
+      this.board.y = 0;
+    }
     this.draw();
+  }
+
+  /** The window's edge strips, shown where seesaws lie beyond it, ringed when a lit tray waits out of view. */
+  private drawEdges() {
+    const w = this.L.slide;
+    this.edges.forEach((c, i) => {
+      const more = !!w && (i === 0 ? this.slid > 0 : this.slid < w.maxY);
+      c.node.visible = more;
+      if (!w || !more) return;
+      const b: Box = {
+        x: this.ctx.view.w / 2,
+        y: i === 0 ? w.top + 14 : w.bottom - 14,
+        w: this.ctx.view.w - 24,
+        h: 28,
+      };
+      const lit = this.litTrays().some((t) => {
+        const y = t.y - this.slid;
+        return i === 0 ? y < w.top : y > w.bottom;
+      });
+      const g = new Graphics()
+        .roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 14)
+        .fill({ color: swatch.white.light, alpha: 0.92 })
+        .stroke({ width: lit ? 5 : 3, color: lit ? swatch.yellow.line : swatch.teal.line });
+      const arrow = new Graphics()
+        .moveTo(-14, i === 0 ? 5 : -5)
+        .lineTo(0, i === 0 ? -6 : 6)
+        .lineTo(14, i === 0 ? 5 : -5)
+        .stroke({ width: 4, color: swatch.teal.line, cap: 'round', join: 'round' });
+      position(c, b, g, arrow);
+    });
+  }
+
+  /** The tray edges lit now: swap targets while a swap picks, or the swap a hint shows. */
+  private litTrays(): Box[] {
+    const S = this.L.seesaws;
+    if (this.armed)
+      return swapTargets(this.pos, this.armed.seesaw, this.armed.side).map(
+        (m) => S[m.into].trays[m.intoSide].strip,
+      );
+    if (this.hint?.kind === 'swap') return [S[this.hint.into].trays[this.hint.intoSide].strip];
+    return [];
   }
 
   private draw() {
@@ -437,6 +603,7 @@ class Round implements Game {
       }
     });
     replace(this.frames, ...frames);
+    this.drawEdges();
     const after = this.afterDraw;
     this.afterDraw = null;
     after?.();
@@ -477,10 +644,11 @@ class Round implements Game {
 
   private drawBar() {
     const b = this.L.bar;
+    const places = barPlaces(b, this.case.weights.length);
     const moves = label(`Moves ${this.history.length}`, 28, ink);
-    moves.position.set(-b.w / 2 + 90, 0);
+    moves.position.set(places.moves, 0);
     const tags = this.case.weights.flatMap((w, letter) => {
-      const x = b.w / 2 - 70 - (this.case.weights.length - 1 - letter) * 130;
+      const x = places.tags[letter];
       const icon = boxArt(letter);
       icon.scale.set(0.42);
       icon.position.set(x - 26, 20);
@@ -529,7 +697,13 @@ class Round implements Game {
   }
 
   private tap(node: Container): TouchIntent {
-    return { tap: { on: node, x: node.x, y: node.y }, pause: 0.35 };
+    if (node.parent === this.board && this.L.slide) {
+      // On a sliding board the ghost brings the control into view first.
+      const w = this.L.slide;
+      const y = node.y - this.slid;
+      if (y < w.top + 40 || y > w.bottom - 40) this.slideTo(node.y - (w.top + w.bottom) / 2, true);
+    }
+    return { tap: { on: node, x: node.x, y: node.y + this.board.y }, pause: 0.35 };
   }
 
   destroy() {
