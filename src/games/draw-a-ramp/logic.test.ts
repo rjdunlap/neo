@@ -193,7 +193,12 @@ describe('Draw a Ramp layouts', () => {
           }
           const sampled = sampleStroke(ref[si], p);
           expect(sampled).not.toBeNull();
-          expect(simulate(p, ref.map((r, i) => (i === si ? sampled! : r))).hit).toBe(true);
+          expect(
+            simulate(
+              p,
+              ref.map((r, i) => (i === si ? sampled! : r)),
+            ).hit,
+          ).toBe(true);
         }
       }
   });
@@ -238,7 +243,7 @@ describe('Draw a Ramp strokes', () => {
 describe('Draw a Ramp hints', () => {
   it('lead somewhere: adding each hint ramp in turn pops the balloon, and a solved board needs none', () => {
     for (const level of [1, 2, 3])
-      for (const p of round(level, 11)) {
+      for (const p of layoutsFor(level).flatMap((q) => [q, mirrored(q)])) {
         const drawn: Stroke[] = [];
         for (let guard = 0; guard < 4; guard++) {
           const h = nextHintStroke(p, drawn);
@@ -250,9 +255,10 @@ describe('Draw a Ramp hints', () => {
       }
   });
   it('skips a ramp she already drew near the reference', () => {
-    const p = round(3, 2)[0];
-    const ref = referenceStrokes(p);
-    expect(nextHintStroke(p, [ref[0]])).toEqual(ref[1]);
+    for (const p of layoutsFor(3).flatMap((q) => [q, mirrored(q)])) {
+      const ref = referenceStrokes(p);
+      expect(nextHintStroke(p, [ref[0]])).toEqual(ref[1]);
+    }
   });
 });
 

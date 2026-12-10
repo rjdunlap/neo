@@ -64,10 +64,10 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.waitForTimeout(600);
     await launch('draw-a-ramp', 3, 'Mia', 'prek');
     await idle(0);
-    const [first] = await reference();
+    // A flat ramp high above the marble's chute misses on every layout (the round picks one of three).
     await draw([
-      [first[0][0], first[0][1] + 60],
-      [first[1][0] - 120, first[1][1] + 60],
+      [300, 50],
+      [420, 50],
     ]);
     await press('go');
     await page.waitForFunction(() => !neo.scene.game.run && neo.scene.game.fails > 0, null, {

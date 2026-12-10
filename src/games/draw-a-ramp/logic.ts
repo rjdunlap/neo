@@ -126,11 +126,26 @@ const LAYOUTS: Record<number, Layout[]> = {
     { start: pt(100, 100), goal: pt(600, 440), pieces: [], ref: [line(120, 180, 360, 260)] },
   ],
   2: [
-    { start: pt(120, 120), goal: pt(580, 400), pieces: [seg(360, 250, 360, 500)], ref: [line(160, 180, 380, 220)] },
+    {
+      start: pt(120, 120),
+      goal: pt(580, 400),
+      pieces: [seg(360, 250, 360, 500)],
+      ref: [line(160, 180, 380, 220)],
+    },
     // A tall block close to the balloon: one long, gentle ramp carries the marble over it.
-    { start: pt(110, 100), goal: pt(610, 400), pieces: [seg(480, 220, 480, 500)], ref: [line(140, 180, 600, 220)] },
+    {
+      start: pt(110, 100),
+      goal: pt(610, 400),
+      pieces: [seg(480, 220, 480, 500)],
+      ref: [line(140, 180, 600, 220)],
+    },
     // A block nearer the shelf and the balloon low in the far corner.
-    { start: pt(110, 90), goal: pt(620, 460), pieces: [seg(320, 220, 320, 500)], ref: [line(140, 160, 400, 220)] },
+    {
+      start: pt(110, 90),
+      goal: pt(620, 460),
+      pieces: [seg(320, 220, 320, 500)],
+      ref: [line(140, 160, 400, 220)],
+    },
   ],
   3: [
     {
@@ -151,7 +166,7 @@ const LAYOUTS: Record<number, Layout[]> = {
       start: pt(120, 90),
       goal: pt(260, 430),
       pieces: [seg(60, 270, 480, 270)],
-      ref: [line(160, 160, 320, 200), line(320, 400, 680, 280)],
+      ref: [line(160, 160, 320, 200), line(360, 400, 640, 280)],
     },
   ],
 };
