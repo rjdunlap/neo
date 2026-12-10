@@ -358,8 +358,9 @@ export class GrownCrossword implements Game {
     this.keys.scale.set(1);
     this.layoutBar(left, top, right - left);
     this.clueText.style.wordWrapWidth = right - left - 36;
+    // The controller reminder covers the bottom of the screen for the first ten seconds, so the grid stays above it.
     const y0 = top + 100,
-      y1 = v.h - 24;
+      y1 = v.h - 130;
     const tile = Math.max(SQ, Math.min(130, (right - left) / p.w, (y1 - y0) / p.h));
     this.board.scale.set(tile / SQ);
     this.board.position.set(
@@ -490,14 +491,14 @@ export class GrownCrossword implements Game {
       .stroke({ width: 5, color: swatch.purple.line });
     ALPHABET.split('').forEach((l, i) => {
       const { x, y } = this.wheelDiscs[i].position;
-      const vowel = VOWELS.includes(l);
+      const fill = l === this.wheel ? swatch.teal.light : VOWELS.includes(l) ? swatch.yellow.fill : 0xffffff;
       g.circle(x, y - 2, DISC)
-        .fill(vowel ? swatch.yellow.fill : 0xffffff)
-        .stroke({
-          width: l === this.wheel ? 8 : 3,
-          color: l === this.wheel ? swatch.teal.line : vowel ? swatch.yellow.line : swatch.purple.line,
-        });
+        .fill(fill)
+        .stroke({ width: 3, color: swatch.purple.line });
     });
+    // The chosen letter's ring is its own stroke, so the drawn style keeps its colour.
+    const chosen = this.wheelDiscs[ALPHABET.indexOf(this.wheel!)].position;
+    g.circle(chosen.x, chosen.y - 2, DISC + 7).stroke({ width: 8, color: swatch.teal.line });
     this.wheelBig.text = this.wheel!.toUpperCase();
     const p = this.puzzle;
     const word = activeWord(p, this.cursor);

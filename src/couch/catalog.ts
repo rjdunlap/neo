@@ -201,20 +201,16 @@ export const COUCH_INFO: Record<CouchId, CouchInfo> = {
     goal: 'couch.how.crossword',
     tagline: 'Share one little crossword: one reads a clue, the other spells it on the letter wheel.',
     controls: [
-      {
-        parts: STICK,
-        text: 'Move around the grid. In the wheel, left and right turn one letter; up and down jump to a vowel.',
-        keys: 'Arrow keys',
-      },
+      { parts: STICK, text: 'Move around the grid, or turn the letter wheel.', keys: 'Arrow keys' },
       {
         parts: ['bottom'],
-        text: 'Open the letter wheel on a square. In the wheel, write the letter and move along the word.',
+        text: 'Open the wheel; in it, write the letter.',
         keys: 'Enter, or type the letter',
       },
       {
         parts: ['top'],
-        text: 'Switch between Across and Down. In the wheel, close it.',
-        keys: 'Arrows choose the direction',
+        text: 'Switch Across and Down, or close the wheel.',
+        keys: 'Not needed: the arrows choose',
       },
       { parts: ['left'], text: 'Clear a square and step back.', keys: 'Backspace' },
       { parts: ['start'], text: 'Pause menu: reveal a letter.', keys: 'Esc' },
