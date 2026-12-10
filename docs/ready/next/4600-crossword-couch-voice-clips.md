@@ -1,0 +1,1 @@
+**`crossword` couch voice clips** (voice pass; needs a Mac): render `cw.five.couch`, `cw.six.couch` (`src/games/crossword/voice.ts`) and `couch.how.crossword` (`src/content/voice-script.ts`), which play on device speech since the couch build; [definition](../../definitions/crossword-couch.md#speech).
