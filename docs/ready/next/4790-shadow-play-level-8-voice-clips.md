@@ -1,0 +1,1 @@
+**`shadow-play` level 8 voice clips** (voice pass; needs a Mac): rename or render the unrendered `shadowhop.*` lines in `src/games/shadow-play/voice.ts` (instruction, hop, wrong Light, mark hint) into clips; they play on device speech today; [game page](../../games/shadow-play.md).

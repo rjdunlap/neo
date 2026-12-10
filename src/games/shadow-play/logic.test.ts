@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { landing, stepLevel } from '../../progress/difficulty';
 import {
   CUTOUTS,
   LEVELS,
@@ -17,6 +18,8 @@ import {
   firstWrong,
   follow,
   hintFor,
+  hintLine,
+  hopAt,
   inPool,
   joined,
   lampShift,
@@ -38,6 +41,7 @@ import {
   tappedMark,
   litAt,
   rulesOf,
+  takingTurnsAt,
   turnCutout,
   valuesAt,
   wholeSquares,
@@ -194,7 +198,7 @@ describe('Shadow Play pools', () => {
   });
 
   it('puts the how-to card’s boards in their pools', () => {
-    for (const level of [1, 2, 3, 4, 5, 6, 7]) expect(inPool(level, demoBoard(level).solution)).toBe(true);
+    for (const level of [1, 2, 3, 4, 5, 6, 7, 8]) expect(inPool(level, demoBoard(level).solution)).toBe(true);
     expect(demoBoard(6)).toEqual(demoBoard(1));
     expect(demoBoard(7)).toEqual(demoBoard(2));
     const tent = demoBoard(1);
@@ -203,9 +207,10 @@ describe('Shadow Play pools', () => {
   });
 
   it('has a ladder and a description for each level', () => {
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 8, order: [1, 2, 3, 4, 8, 5] });
     expect(LEVELS.school).toEqual({ min: 6, max: 7 });
-    expect(new Set([1, 2, 3, 4, 5, 6, 7].map(describeLevel)).size).toBe(7);
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(describeLevel)).size).toBe(8);
+    expect(describeLevel(8)).toMatch(/take turns/i);
     expect(describeLevel(5)).toMatch(/second lamp/i);
     expect(describeLevel(6)).toMatch(/school/i);
     expect(describeLevel(7)).toMatch(/school/i);
@@ -439,5 +444,70 @@ describe('Shadow Play level 5, a second lamp', () => {
     expect(countsAsMiss(seen, 0, turned)).toBe(true);
     expect(countsAsMiss(seen, 0, turnCutout(turned, 0))).toBe(false);
     expect(accepted(board, board.solution)).toBe(true);
+  });
+});
+
+describe('Shadow Play level 8, lamps that take turns', () => {
+  it('hops twice the level 5 shift: 10, 6, 4 and 2, and 24 / (hop + 2) returns the mark', () => {
+    expect([2, 3, 4, 6].map(hopAt)).toEqual([10, 6, 4, 2]);
+    for (const mark of MARKS) {
+      expect(hopAt(mark)).toBe(2 * lampShift(mark));
+      expect(24 / (hopAt(mark) + 2)).toBe(mark);
+    }
+  });
+
+  it('runs level 5 rules with the lamps one at a time', () => {
+    expect(rulesOf(8)).toBe(5);
+    expect(lampsAt(8)).toEqual([-1, 1]);
+    expect(litAt(8)).toBe(false);
+    expect([1, 2, 3, 4, 5, 6, 7, 8].filter(takingTurnsAt)).toEqual([8]);
+  });
+
+  it('has the level 5 pool board for board', () => {
+    for (const arr of candidateArrangements(5)) expect(inPool(8, arr)).toBe(inPool(5, arr));
+  }, 60_000);
+
+  it('steps 1, 2, 3, 4, 8, 5 and sends a saved school level to level 1', () => {
+    const grown = LEVELS.grownup as NonNullable<typeof LEVELS.grownup>;
+    expect(stepLevel(4, 1, grown)).toBe(8);
+    expect(stepLevel(8, 1, grown)).toBe(5);
+    expect(stepLevel(5, -1, grown)).toBe(8);
+    expect(landing(6, grown, [6, 7])).toBe(1);
+    expect(landing(7, grown, [6, 7])).toBe(1);
+  });
+
+  it('hints each mark by the hop of the rail’s solution mark, and walks to the solution in at most six steps', () => {
+    const rng = new Rng(88);
+    for (let i = 0; i < 6; i++) {
+      const board = boardFor(8, rng);
+      expect(board.level).toBe(8);
+      expect(inPool(8, board.solution)).toBe(true);
+      const open = [
+        ...openArrangements(
+          board.solution.map((p) => p.cutout),
+          8,
+        ),
+      ];
+      for (const begin of open.filter((_, n) => n % 3 === 0)) {
+        let arr: Arrangement = begin;
+        let steps = 0;
+        for (let hint = hintFor(board, arr); hint; hint = hintFor(board, arr)) {
+          if (hint.kind === 'mark')
+            expect(hintLine(board, hint)).toBe(
+              `shadowhop.mark.${['left', 'middle', 'right'][hint.rail]}.${board.solution[hint.rail].mark}`,
+            );
+          arr = follow(arr, hint);
+          if (++steps > 6) throw new Error('hint walk did not converge');
+        }
+        expect(accepted(board, arr)).toBe(true);
+      }
+    }
+  }, 60_000);
+
+  it('uses level 5’s board for the how-to card', () => {
+    const demo = demoBoard(8);
+    expect(demo.level).toBe(8);
+    expect(inPool(8, demo.solution)).toBe(true);
+    expect(demo.solution).toEqual(demoBoard(5).solution);
   });
 });

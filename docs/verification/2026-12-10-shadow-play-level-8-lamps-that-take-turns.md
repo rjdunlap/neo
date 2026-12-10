@@ -1,0 +1,5 @@
+# 2026-12-10 — Shadow Play level 8, Lamps that take turns (PR #3127)
+
+**Changed:** level 8 (two lamps light one at a time, shadows hop), grown-up order 1, 2, 3, 4, 8, 5, how-to card, `shadowhop.*` voice lines, new `SHADOWPLAY_ONLY` browser filter. Screenshots (390x844, 2x): [start](../screenshots/shadow-play-8/level-8-start-phone.png), [left lamp](../screenshots/shadow-play-8/level-8-left-lamp-phone.png), [right lamp](../screenshots/shadow-play-8/level-8-right-lamp-phone.png).
+**Ran:** typecheck; vitest `src/games/shadow-play`, `src/content/howto.test.ts`, `src/content/game-docs.test.ts`, `scripts/voice-clips/clips.test.mjs`, `src/games/upright-catch-up.test.ts`, `src/games/registry.test.ts` (223 passed); eslint on the game folder and suite; browser `BROWSER_SUITE=shadowplay SHADOWPLAY_ONLY=8` and `BROWSER_SUITE=fingerdemo FINGER_ONLY=shadow-play FINGER_LEVELS=8`, both pass.
+**Not run:** the full `shadowplay` browser suite (levels 1–7), the sideways frame, the full vitest run; the `shadowhop.*` clips are not rendered.
