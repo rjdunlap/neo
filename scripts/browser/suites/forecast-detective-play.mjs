@@ -113,7 +113,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     // (3) Both vanes and the two postcards they name; a sunny day after breaks the lake rule. Second miss, glow.
     for (const flap of ['wind', 'turn', 'nearWest', 'farEast']) await tap('flap', flap);
     assert.equal(
-      await page.evaluate(() => neo.scene.game.turnMark.visible),
+      await page.evaluate(() => neo.scene.game.turnMarks[0].visible),
       true,
       'the turned-wind arrow shows',
     );
@@ -203,7 +203,75 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     );
   }
 
+  async function turningThreePlay() {
+    const state = () => page.evaluate(() => neo.scene.game.state);
+    const tap = async (kind, key) => {
+      await page.evaluate(
+        ({ kind, key }) => {
+          const game = neo.scene.game;
+          const target =
+            kind === 'flap' ? game.flaps[key].node : kind === 'card' ? game.cardNodes[key] : game.checkBtn;
+          kit.tapOn(target);
+        },
+        { kind, key },
+      );
+      await page.waitForTimeout(230);
+    };
+    // Cards run sunny, cloudy, rainy, snowy in each row: tomorrow 0–3, the day after 4–7, the third day 8–11.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await launch('forecast-detective', 9, 'Mia', 'grownup');
+    await page.waitForTimeout(600);
+    let s = await state();
+    assert.deepEqual([s.level, s.answer, s.stamps], [9, ['cloudy', 'cloudy', 'snowy'], 7]);
+    assert.deepEqual([s.case.wind, s.case.turn, s.case.third], ['east', 'west', 'east']);
+
+    // (1) Level 7's route: tonight's vane, Bell, Owl, Gull and the thermometer settle tomorrow only. Free.
+    for (const flap of ['wind', 'nearEast', 'farEast', 'outerEast', 'temp']) await tap('flap', flap);
+    for (const card of [1, 5, 9]) await tap('card', card);
+    await tap('check');
+    assert.equal((await state()).misses, 0, 'a not-yet is free');
+    // (2) Both later vanes make seven that cannot decide (Pine Isle is shut): a dead end, one miss.
+    await tap('flap', 'turn');
+    await tap('flap', 'third');
+    assert.deepEqual([(await state()).misses, (await state()).busy], [1, true]);
+    await page.waitForFunction(() => !neo.scene.game.state.busy, null, { timeout: 15000 });
+    assert.deepEqual([(await state()).open, (await state()).stamps], [[], 7]);
+
+    // (3) The three vanes and the postcards they name; a sunny day after breaks the lake rule. Second miss, glow.
+    for (const flap of ['wind', 'turn', 'third', 'nearEast', 'farWest', 'outerEast']) await tap('flap', flap);
+    assert.deepEqual(
+      await page.evaluate(() => neo.scene.game.turnMarks.map((m) => m.visible)),
+      [true, true],
+      'both turned-wind arrows show',
+    );
+    await tap('card', 4);
+    await tap('card', 11);
+    await tap('check');
+    await page.waitForFunction(() => neo.scene.game.state.glowOn, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.glowTarget], [2, 1, 'temp']);
+
+    // (4) The thermometer decides: cloudy, cloudy, snowy.
+    await tap('flap', 'temp');
+    s = await state();
+    assert.deepEqual([s.possible, s.stamps], [['cloudy/cloudy/snowy'], 0]);
+    await tap('card', 5);
+    await screenshot('forecast-detective-9-turning-three-upright');
+    await tap('check');
+    assert.equal((await state()).busy, true);
+    await finished('forecast-detective');
+    const result = await page.evaluate(() => kit.store.stats('forecast-detective').history.at(-1));
+    assert.deepEqual([result.misses, result.hints], [2, 1]);
+    log(
+      "Lantern Lake level 9: level 7's route left undecided (free not-yet), a seven-flap dead end with both later vanes, both turned-wind arrows, a lake-rule miss glowing the thermometer, upright phone screenshot, three-night reveal and saved 2 misses / 1 hint passed",
+    );
+  }
+
   async function forecastDetectivePlay() {
+    if (process.env.FORECAST_LEVEL === '9') return turningThreePlay();
     if (process.env.FORECAST_LEVEL === '6') return lanternLakePlay();
     if (process.env.FORECAST_LEVEL === '7') return thirdDayPlay();
     if (process.env.FORECAST_LEVEL === '8') return windTurnsPlay();

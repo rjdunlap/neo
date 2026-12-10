@@ -154,8 +154,8 @@ export function lakeScene(l: LakeLayout, days: 2 | 3 = 2) {
   return c;
 }
 
-/** Level 8's vanes: one moon for tonight, two for tomorrow night, in the flap's top-left corner. */
-export function vaneMoons(nights: 1 | 2, s: number) {
+/** Levels 8–9's vanes: one moon for tonight, two for tomorrow night, three for the third, in the top-left corner. */
+export function vaneMoons(nights: 1 | 2 | 3, s: number) {
   const g = new Graphics();
   for (let i = 0; i < nights; i++) {
     const x = -s / 2 + 17 + i * 19;
@@ -166,7 +166,7 @@ export function vaneMoons(nights: 1 | 2, s: number) {
   return g;
 }
 
-/** A small curved arrow between the two vanes when the wind turns in the night. */
+/** A small curved arrow between two neighbouring vanes when the wind turns in the night. */
 export function turnArrow() {
   const g = new Graphics();
   g.circle(0, 0, 21).fill(cream).stroke({ width: 3, color: ink });
