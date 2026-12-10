@@ -4,6 +4,8 @@
 
 **Built:** level 8 (PR #3127); no further level of this definition is open.
 
+**Voice clip pass claimed** by `codex/neo-ready-shadow-hop-voice` for level 8.
+
 **Fun action and purpose:** the same two lamps as level 5 stand side by side at the end of the table, but tonight they **take turns**: the left lamp glows, fades, then the right lamp glows, over and over while the show is lit. Each lamp throws one plain shadow, exactly like the single lamp at level 3, so she never has to pull a dark core and a pale edge apart. What she sees instead is the shadow **hop sideways** each time the lamps change over. The hop is the new thing to read: a cut-out at mark *d* hops 24 ÷ *d* − 2 squares, so **10 squares at mark 2, 6 at mark 3, 4 at mark 4 and 2 at mark 6**. The nearer the cut-out is to the lamps, the bigger the hop. The learning goal is **one cut-out, two lights, two shadows in two places, and the distance between them grows nearer the light**. This is straight-line light and similar triangles again, now read sideways as well as up. It is the same geometry as holding up a thumb and closing one eye, then the other.
 
 ## Why it sits before level 5
