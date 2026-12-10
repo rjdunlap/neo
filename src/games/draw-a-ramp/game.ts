@@ -13,11 +13,13 @@ import {
   FLOOR,
   PATH_STEP,
   makeRound,
+  marblesOf,
   nextHintStroke,
   planFor,
   rampLayout,
   sampleStroke,
-  simulate,
+  simulateAll,
+  solves,
   type Point,
   type Puzzle,
   type RampPlan,
@@ -31,6 +33,13 @@ const INSTRUCT: Record<number, LineId> = {
   1: 'draw-a-ramp.instruct-1',
   2: 'draw-a-ramp.instruct-2',
   3: 'draw-a-ramp.instruct-3',
+  4: 'draw-a-ramp.instruct-4',
+};
+/** Level 4's marbles in rolling order; levels 1–3 roll one red marble. */
+const TWO: ColorName[] = ['orange', 'blue'];
+const MISSED: Record<string, LineId> = {
+  orange: 'draw-a-ramp.missed-orange',
+  blue: 'draw-a-ramp.missed-blue',
 };
 const RAMP_COLORS: ColorName[] = ['red', 'blue', 'green'];
 const BUTTONS = ['go', 'undo', 'clear', 'hint'] as const;
@@ -98,8 +107,10 @@ class Round implements Game {
   private readonly liveG = new Graphics();
   private readonly hintG = new Graphics();
   private readonly input = new Graphics();
-  private readonly marble = marbleArt();
-  private balloon = balloonArt();
+  /** One marble and balloon per marble the level rolls, in rolling order. */
+  private readonly colors: ColorName[];
+  private readonly marbles: Container[];
+  private readonly balloons: Container[];
   private readonly buttons = {} as Record<ButtonKind, Container>;
 
   private readonly plan: RampPlan;
@@ -109,7 +120,8 @@ class Round implements Game {
   private history: Stroke[][] = [];
   private raw: Point[] = [];
   private grab: number | null = null;
-  private run: { res: RunResult; t: number; played: Set<number> } | null = null;
+  /** A run in progress: every marble's result, the one rolling now and how far along it is. */
+  private run: { results: RunResult[]; which: number; t: number; played: Set<number> } | null = null;
   private fails = 0;
   private hintShown = false;
   private hintStroke: Stroke | null = null;
@@ -121,6 +133,10 @@ class Round implements Game {
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
     this.puzzles = makeRound(this.plan, ctx.rng);
+    const two = marblesOf(this.puzzles[0]).length > 1;
+    this.colors = two ? TWO : ['red'];
+    this.marbles = this.colors.map((c) => marbleArt(c));
+    this.balloons = this.colors.map((c) => balloonArt(two ? c : undefined));
     this.board.addChild(
       this.boardBg,
       this.fixedG,
@@ -128,8 +144,8 @@ class Round implements Game {
       this.rampsG,
       this.hintG,
       this.liveG,
-      this.balloon,
-      this.marble,
+      ...this.balloons,
+      ...this.marbles,
       this.input,
     );
     this.root.addChild(this.sky, this.board);
@@ -214,7 +230,7 @@ class Round implements Game {
       this.strokes = [...this.strokes, s];
     }
     this.drawRamps();
-    if (simulate(this.puzzle, this.strokes).hit) {
+    if (solves(this.puzzle, this.strokes)) {
       this.pulse(this.buttons.go);
       void this.ctx.say('draw-a-ramp.ready-go');
     }
@@ -239,9 +255,20 @@ class Round implements Game {
     rampLine(g, this.raw, RAMP_COLORS[this.strokes.length % 3], 0.8);
   }
 
+  /** Redraws her ramps after any change; a changed design brings back every balloon a run popped. */
   private drawRamps() {
     const g = this.rampsG.clear();
     this.strokes.forEach((s, i) => rampLine(g, s, RAMP_COLORS[i % 3]));
+    this.resetMarbles();
+  }
+
+  /** Every marble back on its shelf and every balloon up, ready for a fresh run of the design. */
+  private resetMarbles() {
+    marblesOf(this.puzzle).forEach((m, i) => {
+      this.marbles[i].position.set(m.start.x, m.start.y);
+      this.marbles[i].visible = true;
+      this.balloons[i].visible = true;
+    });
   }
 
   // ---- Buttons ----
@@ -332,12 +359,13 @@ class Round implements Game {
     this.clearHint();
     sfx.pop(4);
     this.trailG.clear();
-    this.run = { res: simulate(this.puzzle, this.strokes), t: 0, played: new Set() };
+    this.resetMarbles();
+    this.run = { results: simulateAll(this.puzzle, this.strokes), which: 0, t: 0, played: new Set() };
   }
 
   private stopRun() {
     this.run = null;
-    this.marble.position.set(this.puzzle.start.x, this.puzzle.start.y);
+    this.resetMarbles();
     this.trailG.clear();
   }
 
@@ -351,40 +379,72 @@ class Round implements Game {
     const r = this.run;
     if (!r) return;
     r.t += dt;
+    const res = r.results[r.which];
     const f = r.t / PATH_STEP;
     const i = Math.floor(f);
-    const p = this.at(i, f - i, r.res.path);
-    this.marble.position.set(p.x, p.y);
+    const p = this.at(i, f - i, res.path);
+    this.marbles[r.which].position.set(p.x, p.y);
     const fixedCount = this.puzzle.fixed.length;
-    r.res.firstTouch.forEach((touch, k) => {
+    res.firstTouch.forEach((touch, k) => {
       if (k < fixedCount || touch < 0 || touch > i || r.played.has(k)) return;
       r.played.add(k);
       sfx.marimba(r.played.size - 1 + 2);
     });
-    if (i >= r.res.path.length - 1) this.endRun(r.res);
+    if (i < res.path.length - 1) return;
+    if (res.hit) this.popBalloon(r.which);
+    // The next marble rolls only once this one has finished and, if it missed, hopped back to its shelf: they never meet.
+    if (r.which + 1 < r.results.length) {
+      const m = marblesOf(this.puzzle)[r.which];
+      if (!res.hit) this.marbles[r.which].position.set(m.start.x, m.start.y);
+      r.which++;
+      r.t = 0;
+      r.played = new Set();
+      return;
+    }
+    this.endRun(r.results);
   }
 
-  private endRun(res: RunResult) {
+  private popBalloon(i: number) {
+    const g = marblesOf(this.puzzle)[i].goal;
+    sfx.pop(9);
+    sfx.sparkle();
+    this.ctx.particles.burst(this.board.x + g.x, this.board.y + g.y, {
+      colors: [swatch.yellow.fill, swatch.orange.fill, swatch.pink.fill, swatch.blue.fill],
+      count: 30,
+    });
+    this.balloons[i].visible = false;
+    this.marbles[i].visible = false;
+  }
+
+  private endRun(results: RunResult[]) {
     this.run = null;
-    if (res.hit) {
+    if (results.every((r) => r.hit)) {
       void this.solved();
       return;
     }
-    this.drawTrail(res.path);
+    const missed = results.flatMap((r, i) => (r.hit ? [] : [i]));
+    for (const i of missed) this.drawTrail(results[i].path, results.length > 1 ? this.colors[i] : null);
     sfx.boing();
     this.fails++;
-    const hitFixed = res.firstTouch.slice(1, this.puzzle.fixed.length).some((t) => t >= 0);
+    // One marble of two missed: name it. Otherwise say why the (first) missed marble missed.
+    const first = missed[0];
+    const res = results[first];
+    const hitFixed = res.firstTouch.slice(0, this.puzzle.fixed.length).some((t, k) => k !== first && t >= 0);
     void this.ctx.say(
-      res.reason === 'stalled'
-        ? 'draw-a-ramp.stalled'
-        : hitFixed
-          ? 'draw-a-ramp.blocked'
-          : 'draw-a-ramp.short',
+      missed.length === 1 && results.length > 1
+        ? MISSED[this.colors[first]]
+        : res.reason === 'stalled'
+          ? 'draw-a-ramp.stalled'
+          : hitFixed
+            ? 'draw-a-ramp.blocked'
+            : 'draw-a-ramp.short',
     );
-    // The marble hops back to the chute; a missed run is a free experiment, never a miss.
+    // A missed marble hops back to its shelf (an earlier one already has); a popped balloon stays popped until she
+    // changes the ramps. A missed run is a free experiment, never a miss.
     void this.ctx.tw.wait(0.5).then(() => {
       if (!this.ctx.alive || this.run || this.busy) return;
-      this.marble.position.set(this.puzzle.start.x, this.puzzle.start.y);
+      const marbles = marblesOf(this.puzzle);
+      for (const i of missed) this.marbles[i].position.set(marbles[i].start.x, marbles[i].start.y);
     });
     if (this.fails >= HINT_AFTER && !this.hintShown) {
       const h = nextHintStroke(this.puzzle, this.strokes);
@@ -393,26 +453,21 @@ class Round implements Game {
     }
   }
 
-  private drawTrail(path: Point[]) {
-    const g = this.trailG.clear();
+  /** A missed marble's dotted trail, in its own colour when two marbles roll. */
+  private drawTrail(path: Point[], color: ColorName | null) {
+    const g = this.trailG;
     path.forEach((p, i) => {
-      if (i % 3 === 0) g.circle(p.x, p.y, 4).fill({ color: ink, alpha: 0.28 });
+      if (i % 3 !== 0) return;
+      if (color) g.circle(p.x, p.y, 5).fill({ color: swatch[color].line, alpha: 0.5 });
+      else g.circle(p.x, p.y, 4).fill({ color: ink, alpha: 0.28 });
     });
   }
 
+  /** Every balloon popped during the run (`popBalloon`); celebrate and move on. */
   private async solved() {
     this.busy = true;
     this.trailG.clear();
-    const g = this.puzzle.goal;
-    sfx.pop(9);
-    sfx.sparkle();
-    this.ctx.particles.burst(this.board.x + g.x, this.board.y + g.y, {
-      colors: [swatch.yellow.fill, swatch.orange.fill, swatch.pink.fill, swatch.blue.fill],
-      count: 30,
-    });
-    this.balloon.visible = false;
-    this.marble.visible = false;
-    void this.ctx.say('draw-a-ramp.pop');
+    void this.ctx.say(this.marbles.length > 1 ? 'draw-a-ramp.both' : 'draw-a-ramp.pop');
     await this.ctx.tw.wait(1.6);
     if (!this.ctx.alive) return;
     if (this.index + 1 >= this.puzzles.length) {
@@ -441,17 +496,17 @@ class Round implements Game {
     this.rampsG.clear();
     const f = this.fixedG.clear();
     p.fixed.forEach((s) => plank(f, s));
-    this.balloon.position.set(p.goal.x, p.goal.y);
-    this.balloon.visible = true;
-    this.marble.visible = true;
-    this.marble.position.set(p.start.x, p.start.y);
+    marblesOf(p).forEach((m, i) => this.balloons[i].position.set(m.goal.x, m.goal.y));
+    this.resetMarbles();
   }
 
   // ---- Frame and layout ----
 
   update(dt: number) {
     this.clock += dt;
-    this.balloon.y = this.puzzle.goal.y + Math.sin(this.clock * 2) * 4;
+    marblesOf(this.puzzle).forEach(
+      (m, i) => (this.balloons[i].y = m.goal.y + Math.sin(this.clock * 2 + i) * 4),
+    );
     this.stepRun(dt);
     if (this.hintStroke) {
       this.hintAlpha += dt * 2.5;

@@ -18,7 +18,8 @@ export function marbleArt(color: ColorName = 'red'): Container {
   return c;
 }
 
-export function balloonArt(): Container {
+/** The star balloon; level 4 rings each one in its own marble's colour. */
+export function balloonArt(ring?: ColorName): Container {
   const c = new Container();
   const ribbon = new Graphics().moveTo(0, GOAL_R - 8).quadraticCurveTo(14, GOAL_R + 24, -4, GOAL_R + 50);
   ribbon.stroke({ width: 4, color: swatch.purple.line });
@@ -30,6 +31,14 @@ export function balloonArt(): Container {
     .fill(swatch.orange.fill)
     .stroke({ width: 3, color: swatch.orange.line });
   c.addChild(ribbon, body);
+  if (ring)
+    c.addChild(
+      new Graphics()
+        .circle(0, 0, GOAL_R + 7)
+        .stroke({ width: 10, color: swatch[ring].fill })
+        .circle(0, 0, GOAL_R + 12)
+        .stroke({ width: 3, color: swatch[ring].line }),
+    );
   return c;
 }
 
