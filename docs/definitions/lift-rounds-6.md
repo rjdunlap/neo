@@ -1,5 +1,7 @@
 # Lift Rounds level 6, *Two lifts* (definition)
 
+**Built:** level 6 ([PR #3145](https://github.com/rjdunlap/neo/pull/3145)). The [Lift Rounds game page](../games/lift-rounds.md) covers the shared-landing arrow added during the build.
+
 Documentation packet, 2026-12-10, branch `claude/define-lift-rounds-6`, [PR #3142](https://github.com/rjdunlap/neo/pull/3142). From the [Lift Rounds definition](lift-rounds.md#build-batches)'s later proposals: "two lifts in two shafts sharing the riders, which needs its own layout check." This packet is that layout check, a search check and the level they lead to. Build batch: `lift-rounds 4`, one level.
 
 ## What you do
