@@ -544,11 +544,11 @@ describe('level 5, guess first', () => {
 
   it('has every level 5 line in voice.ts', () => {
     for (const id of [
-      'pollenguess.ask',
-      'pollenguess.set',
-      'pollenguess.hint',
-      'pollenguess.same',
-      'pollenguess.other',
+      'pollen.guess.ask',
+      'pollen.guess.set',
+      'pollen.guess.hint',
+      'pollen.guess.same',
+      'pollen.guess.other',
     ])
       expect(VOICE).toHaveProperty([id]);
   });
