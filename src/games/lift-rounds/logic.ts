@@ -43,9 +43,7 @@ export interface Position {
   at?: number[];
 }
 export type Action =
-  | { kind: 'ride'; stop: number }
-  | { kind: 'on'; rider: number }
-  | { kind: 'wait'; rider: number };
+  { kind: 'ride'; stop: number } | { kind: 'on'; rider: number } | { kind: 'wait'; rider: number };
 
 export const start = (c: Case): Position =>
   c.stepOff
@@ -56,7 +54,8 @@ export const waitingAt = (c: Case, p: Position, rider: number) => p.at?.[rider] 
 export const onBoard = (p: Position) => p.riders.filter((s) => s === RIDING).length;
 export const finished = (p: Position) => p.riders.every((s) => s === DELIVERED);
 export const crossesWater = (r: Rider) => Math.sign(r.from) * Math.sign(r.to) < 0;
-export const positionKey = (p: Position) => `${p.lift}:${p.riders.join('')}${p.at ? `:${p.at.join(',')}` : ''}`;
+export const positionKey = (p: Position) =>
+  `${p.lift}:${p.riders.join('')}${p.at ? `:${p.at.join(',')}` : ''}`;
 
 /** Whether a waiting rider is on the lift's landing and a seat is free. */
 export function canGetOn(c: Case, p: Position, rider: number): boolean {

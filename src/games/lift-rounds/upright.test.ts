@@ -52,9 +52,9 @@ describe.each(Object.entries(views))('Lift Rounds level 5 on %s', (_, view) => {
         expect(Math.abs(b.x - l.shaftX) + b.w / 2).toBeLessThanOrEqual(l.car.w / 2);
         expect(b.y + b.h / 2).toBeLessThanOrEqual(l.stopY(stop) + l.landings.get(stop)!.h / 2);
       }
-      expect(uprightProblems(view, [...targets(seats, `seat ${stop} `), ...landings(l), ...buttons(l)], 64)).toEqual(
-        [],
-      );
+      expect(
+        uprightProblems(view, [...targets(seats, `seat ${stop} `), ...landings(l), ...buttons(l)], 64),
+      ).toEqual([]);
     }
     const nearest = Math.min(...[...l.landings.values()].map((b) => Math.abs(b.x - l.shaftX) - b.w / 2));
     expect(nearest).toBeGreaterThanOrEqual(l.car.w / 2);

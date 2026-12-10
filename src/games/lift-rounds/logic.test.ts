@@ -485,7 +485,9 @@ describe('level 5, Step off to wait', () => {
     expect(atWater.riders[1]).toBe(RIDING);
     expect(canWait(c, atWater, 1)).toBe(false);
     expect(allowed(c, atWater, step(1))).toBe(false);
-    expect(canWait(plain(c), apply(plain(c), apply(plain(c), start(plain(c)), rideTo(-3)), board(1)), 1)).toBe(false);
+    expect(
+      canWait(plain(c), apply(plain(c), apply(plain(c), start(plain(c)), rideTo(-3)), board(1)), 1),
+    ).toBe(false);
   });
 
   it('matches the worked example: 12 with stepping off, 14 without, 10 with a seat for everyone', () => {

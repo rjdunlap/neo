@@ -52,7 +52,12 @@ export const carFloor = (l: Layout, stop: number) => l.stopY(stop) + l.landings.
 /** Seat `i` of the car at a stop, as a tap target the height of the car. */
 export function seatBox(l: Layout, stop: number, i: number): Box {
   const step = (l.car.w - 20) / l.car.seats;
-  return box(l.shaftX - l.car.w / 2 + 10 + step * (i + 0.5), carFloor(l, stop) - l.car.h / 2, step - 4, l.car.h - 4);
+  return box(
+    l.shaftX - l.car.w / 2 + 10 + step * (i + 0.5),
+    carFloor(l, stop) - l.car.h / 2,
+    step - 4,
+    l.car.h - 4,
+  );
 }
 
 function shaft(

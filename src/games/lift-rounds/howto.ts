@@ -15,7 +15,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 5,
       to: 5,
-      text: 'Tap a rider in the lift to let them step off and wait on that landing. Tap them there later to let them back on.',
+      text: 'Tap a rider in the lift to let them step off and wait on that landing. When the lift comes back, tap them to let them on again.',
     },
   ],
   finish:
