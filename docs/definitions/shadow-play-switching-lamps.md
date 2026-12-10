@@ -4,6 +4,8 @@
 
 **Built:** level 8 (PR #3127); no further level of this definition is open.
 
+**Voice clips:** level 8’s instruction, hop explanation and twelve mark hints were rendered with Kokoro in [PR #3135](https://github.com/rjdunlap/neo/pull/3135). Wrong Light reuses the existing rendered rail comparisons.
+
 **Fun action and purpose:** the same two lamps as level 5 stand side by side at the end of the table, but tonight they **take turns**: the left lamp glows, fades, then the right lamp glows, over and over while the show is lit. Each lamp throws one plain shadow, exactly like the single lamp at level 3, so she never has to pull a dark core and a pale edge apart. What she sees instead is the shadow **hop sideways** each time the lamps change over. The hop is the new thing to read: a cut-out at mark *d* hops 24 ÷ *d* − 2 squares, so **10 squares at mark 2, 6 at mark 3, 4 at mark 4 and 2 at mark 6**. The nearer the cut-out is to the lamps, the bigger the hop. The learning goal is **one cut-out, two lights, two shadows in two places, and the distance between them grows nearer the light**. This is straight-line light and similar triangles again, now read sideways as well as up. It is the same geometry as holding up a thumb and closing one eye, then the other.
 
 ## Why it sits before level 5
@@ -71,7 +73,7 @@ As at level 5, except the mark hint reads the hop:
 
 **Ghost finger:** as at level 5, following the hint order, then Light.
 
-**Voice.** `shadow` is a rendered clip prefix and `shadowtwo` is level 5's, so the new lines use their own unrendered prefix, `shadowhop.*`, and play on device speech:
+**Voice.** Level 8 uses rendered `shadowhop.*` lines:
 
 - `shadowhop.start`: "Two lamps that take turns. Watch each shadow hop. Set the marks and turns, then tap Light."
 - `shadowhop.mark.{rail}.{mark}`: twelve lines, one per rail and mark, in the form of the hint above. The hop and the sum are fixed for each mark (10 and 12, 6 and 8, 4 and 6, 2 and 4).

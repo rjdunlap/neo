@@ -265,6 +265,7 @@ export const PREFIXES = [
   'book',
   'bridge',
   'shadow',
+  'shadowhop',
   'key',
   'jarclues',
   'lamp',
