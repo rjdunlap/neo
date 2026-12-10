@@ -92,55 +92,54 @@ export const VOICE = {
   'sm.help.installed': ['I put in the sensor the sign asks for. Tap Check to try every friend.'],
   'sm.help.send.both': ['Try this friend, and watch what each sensor reads.'],
   'sm.help.installed.gate': ['I put in the gate the sign asks for. Tap Check to try every friend.'],
-  // Level 5 (No hat needed): one line per sensor property, so device speech never fills a template. The smnot prefix
-  // marks lines still waiting for rendered clips; a voice pass renames them into sm.*.
-  'smnot.instruct.hat': [
+  // Level 5 (No hat needed): one line per sensor property, so device speech never fills a template.
+  'sm.not.instruct.hat': [
     'The sign says friends with no hat may come in. Pick the part that goes after the sensor, then Check every friend.',
   ],
-  'smnot.instruct.whiskers': [
+  'sm.not.instruct.whiskers': [
     'The sign says friends with no whiskers may come in. Pick the part that goes after the sensor, then Check every friend.',
   ],
-  'smnot.instruct.boots': [
+  'sm.not.instruct.boots': [
     'The sign says friends with no boots may come in. Pick the part that goes after the sensor, then Check every friend.',
   ],
-  'smnot.check-fail.hat': [
+  'sm.not.check-fail.hat': [
     "That door doesn't match the sign. This friend has no hat, so the sensor read no, but the sign says friends with no hat may come in. Look at what the part after the sensor did.",
   ],
-  'smnot.check-fail.whiskers': [
+  'sm.not.check-fail.whiskers': [
     "That door doesn't match the sign. This friend has no whiskers, so the sensor read no, but the sign says friends with no whiskers may come in. Look at what the part after the sensor did.",
   ],
-  'smnot.check-fail.boots': [
+  'sm.not.check-fail.boots': [
     "That door doesn't match the sign. This friend has no boots, so the sensor read no, but the sign says friends with no boots may come in. Look at what the part after the sensor did.",
   ],
-  'smnot.check-pass.hat': [
+  'sm.not.check-pass.hat': [
     'Every friend got the door the sign wants. The sensor said no hat, and not turned that no into yes.',
   ],
-  'smnot.check-pass.whiskers': [
+  'sm.not.check-pass.whiskers': [
     'Every friend got the door the sign wants. The sensor said no whiskers, and not turned that no into yes.',
   ],
-  'smnot.check-pass.boots': [
+  'sm.not.check-pass.boots': [
     'Every friend got the door the sign wants. The sensor said no boots, and not turned that no into yes.',
   ],
-  'smnot.help.send.hat': [
+  'sm.not.help.send.hat': [
     'Try this friend with no hat, and watch what the sensor reads and what the door does.',
   ],
-  'smnot.help.send.whiskers': [
+  'sm.not.help.send.whiskers': [
     'Try this friend with no whiskers, and watch what the sensor reads and what the door does.',
   ],
-  'smnot.help.send.boots': [
+  'sm.not.help.send.boots': [
     'Try this friend with no boots, and watch what the sensor reads and what the door does.',
   ],
-  'smnot.help.installed': ['I put in the part the sign asks for. Tap Check to try every friend.'],
-  'smnot.pick-first': ['Pick a part first. Tap the empty slot.'],
-  'smnot.picked.same': [
+  'sm.not.help.installed': ['I put in the part the sign asks for. Tap Check to try every friend.'],
+  'sm.not.pick-first': ['Pick a part first. Tap the empty slot.'],
+  'sm.not.picked.same': [
     "The same part is in. It passes the sensor's answer straight to the door. Send a friend to try it, or tap Check.",
   ],
-  'smnot.picked.not': [
+  'sm.not.picked.not': [
     "The not part is in. It flips the sensor's answer: no becomes yes, and yes becomes no. Send a friend to try it, or tap Check.",
   ],
-  'smnot.part-true': ['A star after the part: the door will open.'],
-  'smnot.part-false': ['A ring after the part: the door will stay shut.'],
-  'smnot.part-incomplete': ['A question mark: the machine has no part after the sensor yet.'],
+  'sm.not.part-true': ['A star after the part: the door will open.'],
+  'sm.not.part-false': ['A ring after the part: the door will stay shut.'],
+  'sm.not.part-incomplete': ['A question mark: the machine has no part after the sensor yet.'],
   // Festival Signals (levels 8–9): one line per pair wherever a badge is named, so device speech never fills a template.
   'sm.fs.instruct.8.hat-whiskers': [
     'Build a machine that lights the lantern for a friend with just one badge: a hat or whiskers, but not both. Tap a slot to choose its part.',

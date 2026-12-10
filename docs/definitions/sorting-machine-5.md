@@ -1,6 +1,6 @@
 # Sorting Machine, level 5: No hat needed (definition)
 
-**Defined:** 2026-12-09, school band (and the grown-up warm-up). **Built:** level 5 (PR #3082, 2026-12-09); the `smnot.` voice lines are unrendered and wait for a voice pass. One change from this page: `flat.test.ts`'s range test names the new grown-up order, so it was updated rather than passing unchanged. Level 5 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 4](sorting-machine-4.md) *Either badge*. It keeps the tree machine of levels 1–4 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and adds one new kind of part: a **one-input** part that sits between a single fixed sensor and the door. The build is one new-level slice (see [Check tier](#check-tier)).
+**Defined:** 2026-12-09, school band (and the grown-up warm-up). **Built:** level 5 (PR #3082, 2026-12-09); its voice lines, first written as `smnot.*`, were renamed to `sm.not.*` and rendered as clips (PR #3094, 2026-12-09). One change from this page: `flat.test.ts`'s range test names the new grown-up order, so it was updated rather than passing unchanged. Level 5 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 4](sorting-machine-4.md) *Either badge*. It keeps the tree machine of levels 1–4 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and adds one new kind of part: a **one-input** part that sits between a single fixed sensor and the door. The build is one new-level slice (see [Check tier](#check-tier)).
 
 ## Why this rung
 
@@ -53,15 +53,15 @@ The learning goal is unchanged from levels 2–4: a machine is right only if eve
 
 New lines in `voice.ts`, one per sensor property so device speech never fills a template (rendered clips wait for a voice pass; device speech is the fallback until then):
 
-- `smnot.instruct.hat`: "The sign says friends with no hat may come in. Pick the part that goes after the sensor, then Check every friend." Likewise `.whiskers` ("no whiskers") and `.boots` ("no boots").
-- `smnot.check-fail.<prop>`: "That door doesn't match the sign. This friend has no hat, so the sensor read no, but the sign says friends with no hat may come in. Look at what the part after the sensor did." It names the reading and the requested door, never the part.
-- `smnot.check-pass.<prop>`: "Every friend got the door the sign wants. The sensor said no hat, and not turned that no into yes."
-- `smnot.help.send.<prop>`: "Try this friend with no hat, and watch what the sensor reads and what the door does."
-- `smnot.help.installed`: "I put in the part the sign asks for. Tap Check to try every friend."
-- `smnot.pick-first`: "Pick a part first. Tap the empty slot."
-- `smnot.picked.same`: "The same part is in. It passes the sensor's answer straight to the door. Send a friend to try it, or tap Check."
-- `smnot.picked.not`: "The not part is in. It flips the sensor's answer: no becomes yes, and yes becomes no. Send a friend to try it, or tap Check."
-- `smnot.part-true`: "A star after the part: the door will open." `smnot.part-false`: "A ring after the part: the door will stay shut." `smnot.part-incomplete`: "A question mark: the machine has no part after the sensor yet."
+- `sm.not.instruct.hat`: "The sign says friends with no hat may come in. Pick the part that goes after the sensor, then Check every friend." Likewise `.whiskers` ("no whiskers") and `.boots` ("no boots").
+- `sm.not.check-fail.<prop>`: "That door doesn't match the sign. This friend has no hat, so the sensor read no, but the sign says friends with no hat may come in. Look at what the part after the sensor did." It names the reading and the requested door, never the part.
+- `sm.not.check-pass.<prop>`: "Every friend got the door the sign wants. The sensor said no hat, and not turned that no into yes."
+- `sm.not.help.send.<prop>`: "Try this friend with no hat, and watch what the sensor reads and what the door does."
+- `sm.not.help.installed`: "I put in the part the sign asks for. Tap Check to try every friend."
+- `sm.not.pick-first`: "Pick a part first. Tap the empty slot."
+- `sm.not.picked.same`: "The same part is in. It passes the sensor's answer straight to the door. Send a friend to try it, or tap Check."
+- `sm.not.picked.not`: "The not part is in. It flips the sensor's answer: no becomes yes, and yes becomes no. Send a friend to try it, or tap Check."
+- `sm.not.part-true`: "A star after the part: the door will open." `sm.not.part-false`: "A ring after the part: the door will stay shut." `sm.not.part-incomplete`: "A question mark: the machine has no part after the sensor yet."
 - Reused unchanged: `sm.pick-friend`, `sm.value-true`, `sm.value-false` (the sensor's own reading in a slow run).
 
 How-to card (`howto.ts`): "Tap a friend, then Send…" becomes `{ from: 1, to: 5 }`; a new step `{ from: 5, to: 5 }` "Tap the slot to choose the part after the sensor: same keeps its answer, not flips it."; finish "Every friend gets the answer the sign wants." `{ from: 2, to: 5 }`; note "Sending is never counted…" `{ from: 2, to: 5 }`. Run `node scripts/content-barrels.mjs` after the voice and how-to edits, and `npm run game-docs` for the generated block.
