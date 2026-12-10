@@ -8,6 +8,7 @@ import {
   PROPS,
   TUPLES,
   Tally,
+  UNARY_OPS,
   briefFor,
   candidateGraphs,
   check,
@@ -26,6 +27,8 @@ import {
   setSlot,
   slots,
   solutions,
+  traceRow,
+  isFlat,
   type Bit,
   type Brief,
   type Fixture,
@@ -333,7 +336,7 @@ describe('level 3, Both badges', () => {
   const mixed = (f: Fixture) => f.p !== f.q;
 
   it('is the school rung before Either badge, named Both badges', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 4 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 5 });
     expect(planFor(3).name).toBe('Both badges');
     expect(planFor(2).name).toBe('Choose the sensor');
   });
@@ -439,9 +442,9 @@ describe('level 4, Either badge', () => {
   const oneBadge = (f: Fixture) => f.p !== f.q;
   const gateOf = (b: Brief, op: 'AND' | 'OR' | null) => setSlot(b.graph, 0, op);
 
-  it('is named Either badge and is the top school rung', () => {
+  it('is named Either badge, the school rung before No hat needed', () => {
     expect(planFor(4).name).toBe('Either badge');
-    expect(LEVELS.school?.max).toBe(4);
+    expect(LEVELS.school?.max).toBe(5);
   });
 
   it('has level 4, two fixed sensors and one empty gate slot offering AND and OR', () => {
@@ -571,6 +574,170 @@ describe('level 4, Either badge', () => {
       expect(four.target).toMatchObject({ kind: 'gate', op: 'OR' });
       expect(four.props).toEqual(b.props);
       expect(four.fixtures).toEqual(b.fixtures);
+    }
+  });
+});
+
+describe('level 5, No hat needed', () => {
+  const briefs = SEEDS.map((seed) => briefFor(5, new Rng(seed)));
+  const partOf = (b: Brief, op: 'NOT' | 'SAME' | null) => setSlot(b.graph, 0, op);
+  const noP = (b: Brief, i: number) => b.fixtures[i].p === 0;
+
+  it('is named No hat needed, tops the school range and warms grown-ups up before the festival', () => {
+    expect(planFor(5).name).toBe('No hat needed');
+    expect(LEVELS.school).toEqual({ min: 1, max: 5 });
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 9, order: [3, 4, 5, 9, 8] });
+    expect(isFlat(5)).toBe(false);
+    // The reserved 6–7 read as level 5 now; no range offers them.
+    expect(planFor(6).level).toBe(5);
+    expect(planFor(7).level).toBe(5);
+    expect(isFlat(8)).toBe(true);
+  });
+
+  it('has one fixed sensor reading P under one empty one-input slot offering same, then not', () => {
+    for (const b of briefs) {
+      expect(b.level).toBe(5);
+      const list = slots(b.graph);
+      expect(list).toEqual([{ index: 0, kind: 'unary', value: null }]);
+      expect(choicesFor(b, list[0])).toEqual(['SAME', 'NOT']);
+      expect(UNARY_OPS).toEqual(['SAME', 'NOT']);
+      expect(b.graph).toEqual({
+        kind: 'unary',
+        op: null,
+        a: { kind: 'sensor', prop: b.props[0], fixed: true },
+      });
+      expect(b.target).toEqual({
+        kind: 'unary',
+        op: 'NOT',
+        a: { kind: 'sensor', prop: b.props[0], fixed: true },
+      });
+      // Exactly one input: a unary node never carries a second arm.
+      expect(Object.keys(b.graph).sort()).toEqual(['a', 'kind', 'op']);
+      expect(Object.keys(partOf(b, 'NOT')).sort()).toEqual(['a', 'kind', 'op']);
+    }
+  });
+
+  it('has four fixtures, one per tuple, with distinct species and colors', () => {
+    for (const b of briefs) {
+      expect(b.fixtures.map((f) => `${f.p}${f.q}`).sort()).toEqual(['00', '01', '10', '11']);
+      expect(new Set(b.fixtures.map((f) => f.species)).size).toBe(4);
+      expect(new Set(b.fixtures.map((f) => f.color)).size).toBe(4);
+    }
+  });
+
+  it('the same seed gives the same brief, and seeds cover all three sensors and six briefs', () => {
+    expect(briefFor(5, new Rng(7))).toEqual(briefFor(5, new Rng(7)));
+    expect(new Set(briefs.map((b) => b.props[0]))).toEqual(new Set(PROPS));
+    expect(new Set(briefs.map((b) => b.props.join('-'))).size).toBe(6);
+  });
+
+  it('wants friends without P whatever Q is: 00 and 01 open, 10 and 11 shut', () => {
+    for (const b of briefs) {
+      for (const f of b.fixtures) expect(wanted(f, b)).toBe(f.p === 0);
+      // The two Q-only rows on their own: Q never changes the door.
+      const q01 = b.fixtures.find((f) => f.p === 0 && f.q === 1)!;
+      const q11 = b.fixtures.find((f) => f.p === 1 && f.q === 1)!;
+      expect(wanted(q01, b)).toBe(true);
+      expect(wanted(q11, b)).toBe(false);
+    }
+  });
+
+  it('NOT and SAME over a fixed sensor give not-p and p; over an empty sensor slot they stay incomplete', () => {
+    const b = briefs[0];
+    for (const f of b.fixtures) {
+      expect(evaluate(partOf(b, 'NOT'), f, b)).toBe(f.p === 0);
+      expect(evaluate(partOf(b, 'SAME'), f, b)).toBe(f.p === 1);
+      expect(evaluate(b.graph, f, b)).toBe('incomplete');
+    }
+    // Rung 6 will put the part over a choosable sensor: NOT must never turn an empty socket into a yes.
+    for (const op of ['NOT', 'SAME'] as const) {
+      const overEmpty: Node = { kind: 'unary', op, a: sensor(null) };
+      for (const f of [fx(0, 0), fx(0, 1), fx(1, 0), fx(1, 1)])
+        expect(evaluate(overEmpty, f, b)).toBe('incomplete');
+      expect(slots(overEmpty)).toEqual([
+        { index: 0, kind: 'unary', value: op },
+        { index: 1, kind: 'sensor', value: null },
+      ]);
+      expect(check(overEmpty, b)).toEqual({ status: 'incomplete', slot: 1 });
+    }
+  });
+
+  it('accepts exactly the NOT filling; SAME fails all four rows; incomplete comes before fail', () => {
+    for (const b of briefs) {
+      expect(candidateGraphs(b)).toHaveLength(2);
+      expect(solutions(b)).toEqual([partOf(b, 'NOT')]);
+      expect(check(partOf(b, 'SAME'), b)).toEqual({ status: 'fail', rows: [0, 1, 2, 3] });
+      expect(check(b.graph, b)).toEqual({ status: 'incomplete', slot: 0 });
+      expect(complete(partOf(b, 'NOT'))).toBe(true);
+    }
+  });
+
+  it('a failed Check traces a friend whose sensor reads no, in every seeded order', () => {
+    for (const b of briefs) {
+      const v = check(partOf(b, 'SAME'), b);
+      if (v.status !== 'fail') throw new Error('SAME should fail');
+      const i = traceRow(b, v);
+      expect(noP(b, i)).toBe(true);
+      expect(i).toBe(b.fixtures.findIndex((f) => f.p === 0));
+    }
+  });
+
+  it('traceRow at levels 2–4 is the first failing row', () => {
+    for (const level of [2, 3, 4]) {
+      for (const seed of SEEDS.slice(0, 40)) {
+        const b = briefFor(level, new Rng(seed));
+        for (const g of candidateGraphs(b)) {
+          const v = check(g, b);
+          if (v.status === 'fail') expect(traceRow(b, v)).toBe(v.rows[0]);
+        }
+      }
+    }
+  });
+
+  it('Help press 1 runs the first no-P friend from every state; press 2 installs a passing machine', () => {
+    for (const b of briefs) {
+      const first = b.fixtures.findIndex((f) => f.p === 0);
+      for (const g of [b.graph, partOf(b, 'SAME'), partOf(b, 'NOT')]) {
+        expect(helpFor(g, b, 1)).toEqual({ kind: 'run', fixture: first });
+        const h = helpFor(g, b, 2);
+        expect(h.kind).toBe('install');
+        if (h.kind === 'install') expect(check(h.graph, b).status).toBe('pass');
+      }
+    }
+  });
+
+  it('the ghost finger sends a no-P friend, picks NOT and reaches a passing Check', () => {
+    for (const b of briefs.slice(0, 80)) {
+      const none = b.fixtures.map(() => false);
+      const m1 = nextMove(b, b.graph, none);
+      expect(m1).toHaveProperty('send');
+      if (!('send' in m1)) continue;
+      expect(noP(b, m1.send)).toBe(true);
+      const sent = none.map((_, i) => i === m1.send);
+      expect(nextMove(b, b.graph, sent)).toEqual({ pick: 'NOT' });
+      const filled = partOf(b, 'NOT');
+      expect(nextMove(b, filled, sent)).toEqual({ check: true });
+      expect(check(filled, b).status).toBe('pass');
+    }
+  });
+
+  it('lays out one fixed sensor, centred over the slot, in the level 3 box', () => {
+    for (const [w, h] of [
+      [1366, 1024],
+      [1024, 1366],
+      [1920, 1080],
+    ]) {
+      const v = computeView(w, h);
+      const five = machineLayout(5, v);
+      const three = machineLayout(3, v);
+      expect(five).not.toBeNull();
+      if (!five || !three) continue;
+      expect(five.sensors).toHaveLength(1);
+      const s = five.sensors[0];
+      expect(s.x + s.w / 2).toBeCloseTo(five.slot!.x + five.slot!.w / 2);
+      expect(five.slot).toEqual(three.slot);
+      expect(five.machine).toEqual(three.machine);
+      expect(five.picks).toEqual(three.picks);
     }
   });
 });
