@@ -32,15 +32,21 @@ import {
   move,
   nearestRow,
   petCorner,
+  pieceSpan,
+  pieceY,
+  plainAnswer,
   PICTURES,
   problems,
   ROW_H,
   roundState,
+  rowCount,
   rowY,
   shellButtons,
   SLOT_H,
   SLOT_W,
+  splitStories,
   story,
+  THICK_LAYOUTS,
   ties,
   valid,
   type Case,
@@ -468,4 +474,222 @@ describe('level 3: a third cliff', () => {
         expect(c.looks).toEqual(r.shuffle([...LOOKS]));
       }
   });
+});
+
+describe('level 4: a thick plain piece', () => {
+  const L4 = cases(4);
+  const FITS: Placement[] = [
+    [1, 3, 7],
+    [1, 4, 7],
+  ];
+  const withLayout = (layout: Case['layout']): Case => ({ ...authored(4), layout });
+
+  it('covers every picture role and all five layouts, deterministically', () => {
+    const roles = [new Set<string>(), new Set<string>(), new Set<string>()];
+    const rows = new Set<number>();
+    for (const c of L4) {
+      expect(c.level).toBe(4);
+      expect(new Set(c.pictures).size).toBe(3);
+      c.pictures.forEach((p, i) => roles[i].add(p));
+      expect(THICK_LAYOUTS).toContain(c.layout);
+      rows.add(lostRow(c));
+      expect(c.looks).toEqual([]);
+    }
+    for (const r of roles) expect(r).toEqual(new Set(PICTURES));
+    expect(rows).toEqual(new Set([2, 3, 4, 5, 6]));
+    expect(makeCase(4, new Rng(42))).toEqual(makeCase(4, new Rng(42)));
+    expect(authored(4).layout).toBe('middle-mud');
+    expect(lostRow(authored(4))).toBe(4);
+    expect(makeCase(4, new Rng(1), true)).toEqual(authored(4));
+    expect(makeCase(4, new Rng(99), true)).toEqual(authored(4));
+  });
+
+  it('gives Gull Cliff seven rows and the plain piece two rows', () => {
+    expect(rowCount(4)).toBe(7);
+    for (const l of [1, 2, 3]) expect(rowCount(l)).toBe(6);
+    for (const c of L4) {
+      const g = gull(c);
+      expect(g).toHaveLength(7);
+      expect(g[0].picture).toBe(c.pictures[0]);
+      expect(g[6].picture).toBe(c.pictures[2]);
+      expect(g[lostRow(c) - 1].picture).toBe(c.pictures[1]);
+      expect(g.filter((l) => l.picture)).toHaveLength(3);
+      expect(cove(c).map((l) => l.picture)).toEqual([c.pictures[0], null, c.pictures[2]]);
+      expect(pieceSpan(c, 1)).toBe(2);
+      expect(pieceSpan(c, 0)).toBe(1);
+      expect(pieceSpan(c, 2)).toBe(1);
+    }
+    for (const l of [1, 2, 3]) for (let i = 0; i < 3; i++) expect(pieceSpan(authored(l), i)).toBe(1);
+  });
+
+  it('has exactly two fits, and the squeezed neighbours are red', () => {
+    for (const c of L4) {
+      expect(alignments(c)).toEqual(FITS);
+      for (const r of [2, 5]) expect(problems(c, [1, r, 7]).map((p) => p.reason)).toEqual(['wavy-squeezed']);
+    }
+  });
+
+  it('valid agrees with all-green ties across every placement', () => {
+    for (const layout of THICK_LAYOUTS) {
+      const c = withLayout(layout);
+      let n = 0;
+      for (let a = 1; a <= 7; a++)
+        for (let b = 1; b <= 6; b++)
+          for (let d = 1; d <= 7; d++) {
+            const p: Placement = [a, b, d];
+            n++;
+            expect(valid(c, p), `${layout} ${p}`).toBe(allGreen(ties(c, p)));
+          }
+      expect(n).toBe(294);
+    }
+  });
+
+  it("tells each layout's stories", () => {
+    const want: Record<string, [string, string]> = {
+      'low-gap': ['washed-away', 'washed-away'],
+      'low-split': ['in-the-mud', 'washed-away'],
+      'middle-mud': ['in-the-mud', 'in-the-mud'],
+      'high-split': ['washed-away', 'in-the-mud'],
+      'high-gap': ['washed-away', 'washed-away'],
+    };
+    const answer: Record<string, string> = {
+      'low-gap': 'washed-away',
+      'low-split': 'cant-tell',
+      'middle-mud': 'in-the-mud',
+      'high-split': 'cant-tell',
+      'high-gap': 'washed-away',
+    };
+    for (const layout of THICK_LAYOUTS) {
+      const c = withLayout(layout);
+      expect(FITS.map((p) => story(c, p))).toEqual(want[layout]);
+      expect(plainAnswer(c)).toBe(answer[layout]);
+      expect(splitStories(c)).toBe(answer[layout] === 'cant-tell');
+    }
+  });
+
+  it("starts on the lower red fit and counts free moves, repeats and early Can't tell as no miss", () => {
+    const s = roundState(authored(4));
+    expect(s.rows).toEqual([1, 2, 7]);
+    expect(currentStep(s)).toBe('arrange');
+    put(s, [1, 3, 7]);
+    expect(fits(s)).toMatchObject({ kind: 'stamped', story: 'in-the-mud', index: 0 });
+    expect(fits(s).kind).toBe('already');
+    expect(claim(s, 'cant-tell').kind).toBe('maybe');
+    expect(s.misses).toBe(0);
+  });
+
+  it('scripted authored round gives misses 2, hints 0', () => {
+    const s = roundState(authored(4));
+    fits(s); // red on row 2
+    put(s, [1, 3, 7]);
+    fits(s);
+    put(s, [1, 4, 7]);
+    fits(s);
+    claim(s, 'cant-tell');
+    expect(claim(s, 'in-the-mud').kind).toBe('right');
+    expect({ misses: s.misses, hints: s.hints, done: s.done }).toEqual({ misses: 2, hints: 0, done: true });
+  });
+
+  const stamped = (c: Case): RoundState => {
+    const s = roundState(c);
+    for (const p of FITS) {
+      put(s, p);
+      expect(fits(s).kind).toBe('stamped');
+    }
+    return s;
+  };
+
+  it("same-story Can't tell is a miss on the gap and mud layouts, and the story wins", () => {
+    for (const [layout, win] of [
+      ['low-gap', 'washed-away'],
+      ['high-gap', 'washed-away'],
+      ['middle-mud', 'in-the-mud'],
+    ] as const) {
+      const s = stamped(withLayout(layout));
+      expect(claim(s, 'cant-tell')).toMatchObject({ kind: 'same-story' });
+      expect(s.misses).toBe(1);
+      expect(s.done).toBe(false);
+      expect(claim(s, win)).toEqual({ kind: 'right', claim: win });
+    }
+  });
+
+  it("a story card on a split layout is both-fit and Can't tell wins", () => {
+    for (const layout of ['low-split', 'high-split'] as const) {
+      const s = stamped(withLayout(layout));
+      expect(claim(s, 'in-the-mud')).toMatchObject({ kind: 'both-fit' });
+      expect(claim(s, 'washed-away')).toMatchObject({ kind: 'both-fit', glow: true });
+      expect(s.misses).toBe(2);
+      expect(s.hints).toBe(1);
+      expect(glowing(s)).toEqual({ kind: 'claim', claim: 'cant-tell' });
+      expect(claim(s, 'cant-tell')).toEqual({ kind: 'right', claim: 'cant-tell' });
+    }
+  });
+
+  it('the glow walk finishes every case with no misses', () => {
+    for (const c of [...L4, ...THICK_LAYOUTS.map(withLayout), authored(4)]) {
+      const s = roundState(c);
+      for (let guard = 0; guard < 6 && currentStep(s) === 'arrange'; guard++) {
+        const t = glowTarget(s);
+        expect(t?.kind).toBe('fit');
+        if (t?.kind !== 'fit') break;
+        put(s, t.placement);
+        expect(fits(s).kind).toBe('stamped');
+      }
+      expect(currentStep(s)).toBe('claim');
+      const t = glowTarget(s);
+      expect(t?.kind).toBe('claim');
+      if (t?.kind !== 'claim') continue;
+      expect(claim(s, t.claim).kind).toBe('right');
+      expect(s).toMatchObject({ misses: 0, hints: 0, done: true });
+    }
+  });
+
+  it('keeps the thick piece inside the column and the layout maths consistent', () => {
+    const s = roundState(authored(4));
+    move(s, 1, 7);
+    expect(s.rows[1]).toBe(6);
+    move(s, 1, 0);
+    expect(s.rows[1]).toBe(1);
+    const L = layersLayout(VIEWS.landscape, 4);
+    expect(L.rows).toBe(7);
+    for (let r = 1; r <= 6; r++) {
+      expect(pieceY(L, r, 2)).toBe(L.bottom - (r + 0) * ROW_H);
+      expect(nearestRow(L, pieceY(L, r, 2), 2)).toBe(r);
+      expect(nearestRow(L, pieceY(L, r, 2) + 30, 2)).toBe(r);
+    }
+    for (let r = 1; r <= 7; r++) expect(nearestRow(L, rowY(L, r) + 30)).toBe(r);
+    expect(pieceY(L, 3, 1)).toBe(rowY(L, 3));
+  });
+
+  for (const [name, v] of Object.entries(VIEWS)) {
+    it(`lays out level 4 on ${name}`, () => {
+      const L = layersLayout(v, 4);
+      const top = L.bottom - 7 * ROW_H;
+      const box = (p: { x: number; y: number }, w: number, h: number): Rect => ({
+        x: p.x - w / 2,
+        y: p.y - h / 2,
+        w,
+        h,
+      });
+      const overlap = (a: Rect, b: Rect) =>
+        a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      const all: [string, Rect][] = [
+        ['gull', { x: L.gullX, y: top, w: COL_W, h: 7 * ROW_H }],
+        ['cove', { x: L.coveX, y: top, w: COL_W, h: 7 * ROW_H }],
+        ['action', box(L.action, BTN_W, BTN_H)],
+        ['cant', box(L.cantTell, BTN_W, BTN_H)],
+        ...L.cards.map((c, i): [string, Rect] => [`card${i}`, box(c, CARD_W, CARD_H)]),
+      ];
+      for (const [n, r] of all) {
+        expect(r.x >= 0 && r.y >= 0 && r.x + r.w <= v.w && r.y + r.h <= v.h, `${n} inside`).toBe(true);
+        for (const f of [petCorner(v), ...shellButtons(v)])
+          expect(overlap(r, f), `${n} vs shell`).toBe(false);
+        expect(Math.min(r.w, r.h), n).toBeGreaterThanOrEqual(100);
+      }
+      for (let i = 0; i < all.length; i++)
+        for (let j = i + 1; j < all.length; j++)
+          expect(overlap(all[i][1], all[j][1]), `${all[i][0]} vs ${all[j][0]}`).toBe(false);
+      expect(L.coveX - (L.gullX + COL_W)).toBeGreaterThanOrEqual(60);
+    });
+  }
 });

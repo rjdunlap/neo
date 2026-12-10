@@ -76,6 +76,68 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         return { x: L.coveX + 90, y: L.bottom - (r - 0.5) * 100 };
       }, r);
 
+    // Level 4: the thick plain piece. The authored round (fan fern on row 4, both fits in the mud): a red It fits, both
+    // fits, a red upper wavy line on row 5, a wrong Can't tell, a requested hint, then the shared story wins. Then the bot
+    // plays a drawn level-4 round.
+    const thickAt = (r) =>
+      page.evaluate((r) => {
+        const L = neo.scene.game.L;
+        return { x: L.coveX + 90, y: L.bottom - r * 100 };
+      }, r);
+    const level4 = async () => {
+      await launch('lost-layers', 4);
+      await idle();
+      let n = await page.evaluate(() => kit.store.data.stickers.length);
+      let st = await state();
+      assert.equal(st.rows, '1,2,7', 'the thick mud starts on rows 2-3, squeezing the lower wavy line');
+      await tapNode('g.actionBtn');
+      await idle();
+      st = await state();
+      assert.deepEqual([st.misses, st.stamped], [1, 0], 'It fits with a red band is one miss');
+      for (const r of [3, 4]) {
+        await dragNode('g.pieces[1].node', await thickAt(r));
+        await page.waitForTimeout(700);
+        assert.equal((await state()).rows, `1,${r},7`, `the thick mud snaps to rows ${r}-${r + 1}`);
+        await tapNode('g.actionBtn');
+        await idle();
+      }
+      assert.equal((await state()).stamped, 2, 'both fits stamp');
+      await screenshot('lost-layers-4-both-fits');
+      await dragNode('g.pieces[1].node', await thickAt(5));
+      await page.waitForTimeout(700);
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.state.rows.join(',')),
+        '1,5,7',
+        'the thick mud slides to rows 5-6',
+      );
+      await tapNode('g.cantTellBtn');
+      await idle();
+      st = await state();
+      assert.equal(st.misses, 2, "Can't tell when both fits put the fern in the mud is a miss");
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(150);
+      assert.equal((await state()).hints, 1, 'a requested hint counts once');
+      await tapNode('g.cards[1].node');
+      await sticker(n);
+      st = await state();
+      assert.deepEqual([st.misses, st.hints], [2, 1], 'the shared story wins');
+
+      await launch('lost-layers', 4);
+      await idle();
+      n = await page.evaluate(() => kit.store.data.stickers.length);
+      await playOut(n);
+      st = await state();
+      assert.deepEqual([st.misses, st.hints], [0, 0], 'the bot finishes a drawn level-4 round cleanly');
+    };
+    if (process.env.LOSTLAYERS_ONLY === '4') {
+      await level4();
+      assert.deepEqual(errors, [], 'page errors');
+      log(
+        "Lost Layers: level 4 authored round with a red It fits, a wrong Can't tell and a hint, and a bot round",
+      );
+      return;
+    }
+
     // Level 1: the authored round. It fits with the lower wavy line squeezed, then row 3, then claim that story while the other still fits.
     await launch('lost-layers', 1);
     await idle();
@@ -184,6 +246,8 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     st = await state();
     assert.deepEqual([st.misses, st.hints, st.looked], [2, 1, true]);
 
+    await level4();
+
     // Level 2 upright, the lens open on the mud.
     await page.setViewportSize({ width: 768, height: 1024 });
     await launch('lost-layers', 2);
@@ -196,7 +260,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      'Lost Layers: level 1 with a red It fits, a one-story claim and a requested hint, level 2 with an uninformative look, level 3 with a floating cliff and a hint, level 2 upright with the lens',
+      "Lost Layers: level 1 with a red It fits, a one-story claim and a requested hint, level 2 with an uninformative look, level 3 with a floating cliff and a hint, level 4 with a wrong Can't tell, level 2 upright with the lens",
     );
   }
 

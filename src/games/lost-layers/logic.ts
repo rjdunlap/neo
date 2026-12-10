@@ -14,7 +14,9 @@ import type { BandLevels } from '../../progress/difficulty';
  * 4. (Level 2) The dark stripe fell on the whole island in one day, so it marks one time wherever it is.
  * 5. (Level 3) No wavy line, no lost layers: a cliff with no wavy line kept every layer, row for row with Gull Cliff.
  *
- * Rows are numbered 1–6 from the bottom; Shell Cove's pieces are 0 (bottom), 1 (the plain middle) and 2 (top).
+ * Rows are numbered 1–6 from the bottom (1–7 at level 4); Shell Cove's pieces are 0 (bottom), 1 (the plain middle) and 2
+ * (top). At level 4 the plain middle piece is two layers thick: a placement stores each piece's bottom row, and the order
+ * and wavy-line checks read from a piece's top row to the next piece's bottom row.
  */
 
 export const PICTURES = ['curl', 'fan', 'ribbon', 'dot'] as const;
@@ -32,8 +34,20 @@ export interface Layer {
   picture: Picture | null;
   stripe?: boolean;
 }
-/** Levels 1–2: the lost fossil on row 3 (`low`) or 4 (`high`). Level 3: `p2` on row 2 (`early`) or 5 (`late`). */
-export type Layout = 'low' | 'high' | 'early' | 'late';
+/**
+ * Levels 1–2: the lost fossil on row 3 (`low`) or 4 (`high`). Level 3: `p2` on row 2 (`early`) or 5 (`late`). Level 4: `p2`
+ * on row 2 (`low-gap`), 3 (`low-split`), 4 (`middle-mud`), 5 (`high-split`) or 6 (`high-gap`).
+ */
+export type Layout =
+  'low' | 'high' | 'early' | 'late' | 'low-gap' | 'low-split' | 'middle-mud' | 'high-split' | 'high-gap';
+/** Level 4's five rows for the lost fossil, rows 2–6 in order. */
+export const THICK_LAYOUTS: readonly Layout[] = [
+  'low-gap',
+  'low-split',
+  'middle-mud',
+  'high-split',
+  'high-gap',
+];
 export type Placement = readonly [number, number, number];
 /** Levels 1–2: where the lost fossil's time went. Level 3: the row the new creature's piece sits on. */
 export type Story = 'in-the-mud' | 'washed-away' | 'row-3' | 'row-4';
@@ -68,17 +82,36 @@ export const ROWS = 6;
 /** Shell Cove's wavy lines: above piece 0 and above piece 1. */
 export const GAPS = [0, 1] as const;
 
-/** Gull Cliff's row (1–6) of the lost fossil (`p2`). */
-export const lostRow = (c: Case): number =>
-  c.layout === 'low' ? 3 : c.layout === 'high' ? 4 : c.layout === 'early' ? 2 : 5;
+/** Gull Cliff's layer count: seven at level 4 (room for the thick piece to fit two ways), six before. */
+export const rowCount = (c: Case | number): number => ((typeof c === 'number' ? c : c.level) >= 4 ? 7 : ROWS);
+
+/** How many rows Shell Cove's piece covers: the plain middle piece is two layers thick at level 4. */
+export const pieceSpan = (c: Case | number, index: number): number =>
+  (typeof c === 'number' ? c : c.level) >= 4 && index === 1 ? 2 : 1;
+
+/** The top row a piece covers in a placement. */
+export const topRow = (c: Case | number, rows: Placement, index: number): number =>
+  rows[index] + pieceSpan(c, index) - 1;
+
+/** Whether the wavy line above piece `g` is squeezed: fewer than one whole row between its top and the next piece. */
+const squeezed = (c: Case | number, rows: Placement, g: number): boolean =>
+  rows[g + 1] - topRow(c, rows, g) < 2;
+
+/** Gull Cliff's row of the lost fossil (`p2`). */
+export function lostRow(c: Case): number {
+  const thick = THICK_LAYOUTS.indexOf(c.layout);
+  if (thick >= 0) return thick + 2;
+  return c.layout === 'low' ? 3 : c.layout === 'high' ? 4 : c.layout === 'early' ? 2 : 5;
+}
 
 /** Gull Cliff, bottom to top. */
 export function gull(c: Case): Layer[] {
   const [p1, p2, p3] = c.pictures;
-  const rows: Layer[] = Array.from({ length: ROWS }, () => ({ picture: null }));
+  const n = rowCount(c);
+  const rows: Layer[] = Array.from({ length: n }, () => ({ picture: null }));
   rows[0] = { picture: p1 };
   rows[lostRow(c) - 1] = { picture: p2, stripe: c.level === 2 || undefined };
-  rows[5] = { picture: p3 };
+  rows[n - 1] = { picture: p3 };
   return rows;
 }
 
@@ -86,7 +119,7 @@ export function gull(c: Case): Layer[] {
 export function cove(c: Case): Layer[] {
   return [
     { picture: c.pictures[0] },
-    { picture: c.level >= 3 ? (c.q ?? null) : null, stripe: c.level === 2 ? c.stripe : undefined },
+    { picture: c.level === 3 ? (c.q ?? null) : null, stripe: c.level === 2 ? c.stripe : undefined },
     { picture: c.pictures[2] },
   ];
 }
@@ -97,7 +130,7 @@ export const twinRow = (c: Case, p: Picture): number => gull(c).findIndex((l) =>
 export type Reason = 'out-of-order' | 'picture-off-twin' | 'wavy-squeezed' | 'stripe' | 'cliff-tie';
 
 /** Whether Shell Cove's piece `i` carries the level-3 creature Gull Cliff never kept (it has no twin row). */
-const isNew = (c: Case, i: number): boolean => c.level >= 3 && i === 1;
+const isNew = (c: Case, i: number): boolean => c.level === 3 && i === 1;
 
 /**
  * What is red about a placement, first reason first: the order, then a picture off its twin, then a squeezed wavy line,
@@ -110,14 +143,15 @@ export function problems(
 ): { reason: Reason; piece?: number; gap?: number }[] {
   const out: { reason: Reason; piece?: number; gap?: number }[] = [];
   const pieces = cove(c);
-  for (let i = 0; i < 2; i++) if (rows[i + 1] <= rows[i]) out.push({ reason: 'out-of-order', piece: i + 1 });
+  for (let i = 0; i < 2; i++)
+    if (rows[i + 1] <= topRow(c, rows, i)) out.push({ reason: 'out-of-order', piece: i + 1 });
   pieces.forEach((p, i) => {
     if (p.picture && !isNew(c, i) && rows[i] !== twinRow(c, p.picture))
       out.push({ reason: 'picture-off-twin', piece: i });
   });
-  for (const g of GAPS) if (rows[g + 1] - rows[g] < 2) out.push({ reason: 'wavy-squeezed', gap: g });
+  for (const g of GAPS) if (squeezed(c, rows, g)) out.push({ reason: 'wavy-squeezed', gap: g });
   // Level 3: once Driftwood Point is laid (`looked`), the new creature's piece belongs beside its row.
-  if (looked && c.level >= 3 && rows[1] !== c.qRow) out.push({ reason: 'cliff-tie', piece: 1 });
+  if (looked && c.level === 3 && rows[1] !== c.qRow) out.push({ reason: 'cliff-tie', piece: 1 });
   if (looked && c.level === 2) {
     const striped = lostRow(c);
     if (c.stripe !== (rows[1] === striped)) out.push({ reason: 'stripe', piece: 1 });
@@ -129,21 +163,40 @@ export function problems(
 export const valid = (c: Case, rows: Placement, looked = false): boolean =>
   problems(c, rows, looked).length === 0;
 
-/** Every valid placement, over the 20 ways to choose three rows of six. */
+/** Every valid placement, over the ways to choose three rows of six (seven at level 4, the thick piece fully inside). */
 export function alignments(c: Case, looked = false): Placement[] {
   const out: Placement[] = [];
-  for (let a = 1; a <= ROWS; a++)
-    for (let b = a + 1; b <= ROWS; b++)
-      for (let d = b + 1; d <= ROWS; d++) {
+  const n = rowCount(c);
+  for (let a = 1; a <= n; a++)
+    for (let b = a + 1; b <= n - pieceSpan(c, 1) + 1; b++)
+      for (let d = b + 1; d <= n; d++) {
         const p: Placement = [a, b, d];
         if (valid(c, p, looked)) out.push(p);
       }
   return out;
 }
 
-/** Where the lost fossil's time went at Shell Cove: into the plain mud piece, or into the rock the sea took. Level 3: the new creature's row. */
+/**
+ * Where the lost fossil's time went at Shell Cove: into the plain mud piece (any row it covers), or into the rock the sea
+ * took. Level 3: the new creature's row.
+ */
 export const story = (c: Case, rows: Placement): Story =>
-  c.level >= 3 ? (rows[1] === 3 ? 'row-3' : 'row-4') : rows[1] === lostRow(c) ? 'in-the-mud' : 'washed-away';
+  c.level === 3
+    ? rows[1] === 3
+      ? 'row-3'
+      : 'row-4'
+    : lostRow(c) >= rows[1] && lostRow(c) <= topRow(c, rows, 1)
+      ? 'in-the-mud'
+      : 'washed-away';
+
+/** Level 4: whether the two fits tell different stories (so the answer is Can't tell). Levels 1: always. */
+export const splitStories = (c: Case): boolean => new Set(alignments(c).map((p) => story(c, p))).size > 1;
+
+/** The answer levels 1 and 4 support once every fit is stamped: Can't tell when the fits disagree, else their story. */
+export const plainAnswer = (c: Case): Claim => (splitStories(c) ? 'cant-tell' : story(c, alignments(c)[0]));
+
+/** Levels 1 and 4 share level 1's screen and steps: arrange every fit, then claim. */
+export const plainLevel = (level: number): boolean => level < 2 || level >= 4;
 
 /** The placement that tells a story (the two fits differ only in the plain piece's row). */
 export function placementFor(c: Case, s: Story, looked = false): Placement | null {
@@ -156,8 +209,8 @@ export function placementFor(c: Case, s: Story, looked = false): Placement | nul
 
 /** Whether a look's result changes which placements fit. Only looking inside the plain mud can; at level 3 only Driftwood Point. */
 export function informative(c: Case, look: LookId): boolean {
-  if (c.level < 2) return false;
-  if (c.level >= 3) return look === 'cliff-both';
+  if (plainLevel(c.level)) return false;
+  if (c.level === 3) return look === 'cliff-both';
   if (look !== 'lens-mud') return false;
   return alignments(c, true).length !== alignments(c, false).length;
 }
@@ -200,7 +253,7 @@ export function ties(c: Case, rows: Placement, looked = false): Ties {
     const to = twinRow(c, p.picture);
     out.push({ piece: i, from: rows[i], to, green: rows[i] === to });
   });
-  const bands = GAPS.map((g) => ({ gap: g, red: rows[g + 1] - rows[g] < 2 }));
+  const bands = GAPS.map((g) => ({ gap: g, red: squeezed(c, rows, g) }));
   let stripe: Tie | null = null;
   if (looked && c.level === 2) {
     const striped = lostRow(c);
@@ -250,6 +303,8 @@ export const cliffCreatures = (c: Case, id: CliffId): Picture[] =>
 
 /** Each level's first round, as the definition describes it. */
 export function authored(level: number): Case {
+  if (level >= 4)
+    return { level: 4, pictures: ['curl', 'fan', 'ribbon'], layout: 'middle-mud', stripe: false, looks: [] };
   if (level >= 3)
     return {
       level: 3,
@@ -272,8 +327,18 @@ export function authored(level: number): Case {
 }
 
 export function makeCase(level: number, rng: Rng, first = false): Case {
-  const lv = Math.max(1, Math.min(3, level));
+  const lv = Math.max(1, Math.min(4, level));
   if (first) return authored(lv);
+  if (lv === 4) {
+    const pool = rng.shuffle([...PICTURES]);
+    return {
+      level: 4,
+      pictures: [pool[0], pool[1], pool[2]],
+      layout: rng.pick(THICK_LAYOUTS),
+      stripe: false,
+      looks: [],
+    };
+  }
   if (lv === 3) {
     const pool = rng.shuffle([...PICTURES]);
     return {
@@ -319,7 +384,7 @@ export function roundState(c: Case): RoundState {
   const s: RoundState = {
     c,
     level: c.level,
-    rows: [1, 2, 6],
+    rows: [1, 2, rowCount(c)],
     stamped: [],
     looked: false,
     misses: 0,
@@ -337,7 +402,7 @@ export function roundState(c: Case): RoundState {
 
 /** The step the round is on: arranging (level 1 until both stories are stamped), looking (level 2 until the stripe look), then claiming. */
 export function currentStep(s: RoundState): Step {
-  if (s.level >= 3) return s.stamped.length < 2 ? 'arrange' : s.looked ? 'claim' : 'look';
+  if (s.level === 3) return s.stamped.length < 2 ? 'arrange' : s.looked ? 'claim' : 'look';
   if (s.level === 2) return s.looked ? 'claim' : 'look';
   return s.stamped.length < 2 ? 'arrange' : 'claim';
 }
@@ -354,10 +419,10 @@ function miss(s: RoundState, step: Step): boolean {
   return false;
 }
 
-/** Move a piece to a row (always free). Another piece already on that row swaps nothing: rows can coincide, which is red. */
+/** Move a piece's bottom to a row (always free), keeping a thick piece inside the column. Rows can coincide, which is red. */
 export function move(s: RoundState, piece: number, row: number) {
   if (s.done) return;
-  s.rows[piece] = Math.max(1, Math.min(ROWS, Math.round(row)));
+  s.rows[piece] = Math.max(1, Math.min(rowCount(s.c) - pieceSpan(s.c, piece) + 1, Math.round(row)));
 }
 
 export type FitsResult =
@@ -366,9 +431,9 @@ export type FitsResult =
   | { kind: 'already'; index: number }
   | { kind: 'stamped'; story: Story; index: number };
 
-/** It fits (levels 1 and 3): stamp a story card when nothing is red, a miss when something is. */
+/** It fits (levels 1, 3 and 4): stamp a story card when nothing is red, a miss when something is. */
 export function fits(s: RoundState): FitsResult {
-  if (s.done || s.level === 2 || (s.level >= 3 && s.stamped.length >= 2)) return { kind: 'ignored' };
+  if (s.done || s.level === 2 || s.stamped.length >= 2) return { kind: 'ignored' };
   const p = problems(s.c, s.rows);
   if (p.length) return { kind: 'red', reason: p[0].reason, glow: miss(s, 'arrange') };
   const index = s.stamped.findIndex((x) => samePlacement(x, s.rows));
@@ -387,8 +452,10 @@ export type ClaimResult =
   | { kind: 'tied-now'; glow: boolean }
   /** Level 1, a story claimed with one card: the other fit is shown and stamped with help. A miss. */
   | { kind: 'other-fits'; placement: Placement; glow: boolean }
-  /** Level 1, a story claimed when both are stamped. A miss. */
+  /** Level 1, a story claimed when both are stamped; level 4, the same when the two fits disagree. A miss. */
   | { kind: 'both-fit'; glow: boolean }
+  /** Level 4, Can't tell when both fits tell the same story. A miss. */
+  | { kind: 'same-story'; glow: boolean }
   /** Level 2 after the look: Can't tell, or the story it ruled out. A miss; the piece shows that story's red. */
   | { kind: 'ruled-out'; placement: Placement; glow: boolean }
   | { kind: 'right'; claim: Claim };
@@ -396,14 +463,20 @@ export type ClaimResult =
 /** Claim what the rocks can tell. */
 export function claim(s: RoundState, what: Claim): ClaimResult {
   if (s.done) return { kind: 'ignored' };
-  if (s.level < 2) {
+  if (plainLevel(s.level)) {
     if (s.stamped.length === 0) return { kind: 'ignored' };
+    const answer = plainAnswer(s.c);
     if (what === 'cant-tell') {
       if (s.stamped.length < 2) return { kind: 'maybe' };
+      if (answer !== 'cant-tell') return { kind: 'same-story', glow: miss(s, 'claim') };
       s.done = true;
       return { kind: 'right', claim: what };
     }
     if (!s.stamped.some((p) => story(s.c, p) === what)) return { kind: 'ignored' };
+    if (s.stamped.length >= 2 && what === answer) {
+      s.done = true;
+      return { kind: 'right', claim: what };
+    }
     const glow = miss(s, 'claim');
     if (s.stamped.length < 2) {
       const other = alignments(s.c).find((p) => !s.stamped.some((x) => samePlacement(x, p)))!;
@@ -413,7 +486,7 @@ export function claim(s: RoundState, what: Claim): ClaimResult {
     }
     return { kind: 'both-fit', glow };
   }
-  if (s.level >= 3) {
+  if (s.level === 3) {
     if (s.stamped.length === 0) return { kind: 'ignored' };
     if (s.stamped.length < 2) return what === 'cant-tell' ? { kind: 'maybe' } : { kind: 'ignored' };
     if (!s.looked) return { kind: 'not-yet' };
@@ -427,7 +500,7 @@ export function claim(s: RoundState, what: Claim): ClaimResult {
   const glow = miss(s, 'claim');
   // Can't tell or the wrong story: show the ruled-out story's placement, the one with the red stripe (or cliff) tie.
   const other: Story =
-    s.level >= 3
+    s.level === 3
       ? survivor === 'row-3'
         ? 'row-4'
         : 'row-3'
@@ -446,7 +519,7 @@ export type LookResult =
 
 /** Commit a look (level 2) or lay a cliff (level 3). Only the look inside the plain mud, or Driftwood Point, can tell the stories apart; another is a miss. */
 export function commitLook(s: RoundState, look: LookId): LookResult {
-  if (s.done || s.level < 2 || s.looked || currentStep(s) !== 'look') return { kind: 'ignored' };
+  if (s.done || plainLevel(s.level) || s.looked || currentStep(s) !== 'look') return { kind: 'ignored' };
   if (informative(s.c, look)) {
     s.looked = true;
     return { kind: 'informative', stripe: s.c.stripe };
@@ -475,8 +548,8 @@ export function glowTarget(s: RoundState, step: Step = currentStep(s)): GlowTarg
     return p ? { kind: 'fit', placement: p } : null;
   }
   if (step === 'look')
-    return s.looked ? null : { kind: 'look', look: s.level >= 3 ? 'cliff-both' : 'lens-mud' };
-  if (s.level < 2) return { kind: 'claim', claim: 'cant-tell' };
+    return s.looked ? null : { kind: 'look', look: s.level === 3 ? 'cliff-both' : 'lens-mud' };
+  if (plainLevel(s.level)) return { kind: 'claim', claim: plainAnswer(s.c) };
   return { kind: 'claim', claim: story(s.c, alignments(s.c, true)[0]) };
 }
 
@@ -499,9 +572,13 @@ export const PLANS: readonly Plan[] = [
     name: 'One more look: pick the look that tells two stories apart, then the story that still fits',
   },
   { id: 3, name: 'A third cliff: a creature Gull Cliff never kept, and the cliff that can tie it in' },
+  {
+    id: 4,
+    name: 'A thick plain piece: a two-row mud piece leaves two fits, and sometimes both tell the same story',
+  },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } };
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 /* Layout ----------------------------------------------------------------------------------------- */
@@ -531,6 +608,8 @@ export const LENS_R = 150;
 
 export interface LayersLayout {
   portrait: boolean;
+  /** Gull Cliff's layer count (7 at level 4, else 6). */
+  rows: number;
   /** The two columns' left edges and the bottom of row 1. */
   gullX: number;
   coveX: number;
@@ -556,15 +635,25 @@ export const shellButtons = (v: View): Rect[] => [
   { x: v.w - 130, y: 0, w: 130, h: 130 },
 ];
 
-/** The centre of a row (1–6, bottom to top). */
+/** The centre of a row (1–6, or 1–7 at level 4, bottom to top). */
 export const rowY = (L: LayersLayout, row: number): number => L.bottom - (row - 0.5) * ROW_H;
 
-/** The nearest row to a height, clamped to the column. */
-export const nearestRow = (L: LayersLayout, y: number): number =>
-  Math.max(1, Math.min(ROWS, Math.round((L.bottom - y) / ROW_H + 0.5)));
+/** The centre of a piece whose bottom sits on `row` and that covers `span` rows. */
+export const pieceY = (L: LayersLayout, row: number, span = 1): number =>
+  L.bottom - (row - 1 + span / 2) * ROW_H;
+
+/** The bottom row for a piece covering `span` rows whose centre is at a height, clamped so it stays in the column. */
+export const nearestRow = (L: LayersLayout, y: number, span = 1): number =>
+  Math.max(
+    1,
+    Math.min(L.rows - span + 1, Math.round((L.bottom - (y + ((span - 1) * ROW_H) / 2)) / ROW_H + 0.5)),
+  );
 
 export function layersLayout(v: View, level: number): LayersLayout {
   const portrait = v.h > v.w;
+  const rows = rowCount(level);
+  // Levels 2 and 3 have look or cliff cards; levels 1 and 4 share level 1's plain screen.
+  const cards = level === 2 || level === 3;
   if (portrait) {
     // Held upright (768 wide, tall): the buttons and cards stand up from the bottom edge where a thumb rests, the two
     // columns sit right above them. Level 2 pushes the columns to the right edge so the look cards and the slot wait
@@ -573,12 +662,13 @@ export function layersLayout(v: View, level: number): LayersLayout {
     const t2 = v.h - 24 - CARD_H / 2;
     const t1 = t2 - CARD_H / 2 - 20 - BTN_H / 2;
     const bottom = t1 - BTN_H / 2 - 30;
-    const top = bottom - ROWS * ROW_H;
-    const coveX = level >= 2 ? v.w - 24 - COL_W : mid + 40;
+    const top = bottom - rows * ROW_H;
+    const coveX = cards ? v.w - 24 - COL_W : mid + 40;
     const gullX = coveX - 80 - COL_W;
     const lx = 195;
     return {
       portrait,
+      rows,
       gullX,
       coveX,
       bottom,
@@ -596,16 +686,17 @@ export function layersLayout(v: View, level: number): LayersLayout {
   }
   const ox = Math.max(0, (v.w - 1024) / 2);
   // Level 3 shifts both columns 40 right so the laid cliff fits between the cards' strip and Gull Cliff.
-  const shift = level >= 3 ? 40 : 0;
+  const shift = level === 3 ? 40 : 0;
   const gullX = ox + 300 + shift,
     coveX = ox + 560 + shift;
-  const bottom = 80 + ROWS * ROW_H;
+  const bottom = (level >= 4 ? 50 : 80) + rows * ROW_H;
   const rx = Math.min(v.w - 30 - BTN_W / 2, ox + 900);
   const lx = ox + 50 + LOOK_W / 2;
   // Level 2 stacks the slot and Look above the cards in the right column; the look cards wait on the left, above the pet.
-  const y0 = level >= 2 ? 145 + SLOT_H + 10 : 145;
+  const y0 = cards ? 145 + SLOT_H + 10 : 145;
   return {
     portrait,
+    rows,
     gullX,
     coveX,
     bottom,
