@@ -370,7 +370,8 @@ class TrackwayTales implements Game {
       const art = cant ? cantTellArt() : miniPrints(id);
       art.y = cant ? -40 : -80;
       const label = new Text({
-        text: cant ? "Can't tell" : SHORT[id],
+        // At level 4 the walk that does not turn says so, beside the turn cards.
+        text: cant ? "Can't tell" : id === 'walk' && this.lanes === 2 ? 'walked straight on' : SHORT[id],
         style: {
           fontFamily: FONT,
           fontSize: 18,
