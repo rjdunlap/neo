@@ -27,7 +27,7 @@ export const game: GameModule = {
   region: 'story-grove',
   challenge: 'logic',
   skills: ['following a key', 'reading a reference page', 'ruling things out'],
-  bands: ['grownup'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,

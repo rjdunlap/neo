@@ -4,7 +4,7 @@ import { TAP_TRAVEL } from '../../engine/drag';
 import { palmOnGlass } from '../../engine/input';
 import type { LifetimeContext } from '../../engine/lifetime';
 import { label } from '../../ui/text';
-import { ROW, maxScroll, type Box, type Layout } from './layout';
+import { maxScroll, type Box, type Layout } from './layout';
 
 /**
  * A page of rows in the guide (the Key and the Table), scrolling inside its panel when it is taller than the page. A touch
@@ -82,9 +82,9 @@ export abstract class ScrollRows<T> extends Container {
 
   /** Slide so row `i` is wholly in view, if it is not. */
   reveal(i: number) {
-    const top = i * ROW - this.scroll;
-    if (top < 0) this.setScroll(i * ROW - 6);
-    else if (top + ROW > this.l.page.h) this.setScroll((i + 1) * ROW - this.l.page.h + 6);
+    const top = i * this.l.row - this.scroll;
+    if (top < 0) this.setScroll(i * this.l.row - 6);
+    else if (top + this.l.row > this.l.page.h) this.setScroll((i + 1) * this.l.row - this.l.page.h + 6);
   }
 
   /** A target's box in the panel's own coordinates, as it is now scrolled. */

@@ -24,9 +24,31 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'The guide has twelve names for nine sketches, so three names are never used: settle each sketch from what it shows, its notes and the names already taken.',
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Four sketches show every part. Choose one, open the Key and answer each question from the drawing: a tail that is not fanned but curled leads to Lurkin.',
+    },
     { text: 'Tap a name plate to lift its name off; a name given again moves from the sketch it was on.' },
   ],
-  finish:
-    'Three right names at once are stamped together; the round ends when every sketch is stamped; one sticker.',
-  note: 'Choosing, following the key and moving names are free. A full page that does not hold is a miss (once per page; swapping an unused name onto a full page is not judged): the note says which shown part rules a name out. The second brings a worked hint, and Help gives one at any time.',
+  finish: [
+    {
+      from: 5,
+      to: 5,
+      text: 'Two right names at once are stamped together; two stampings name all four; one sticker.',
+    },
+    {
+      text: 'Three right names at once are stamped together; the round ends when every sketch is stamped; one sticker.',
+    },
+  ],
+  note: [
+    {
+      from: 5,
+      to: 5,
+      text: 'Choosing, following the key and moving names are free. A full page that does not hold is a miss (once per page): the note says which shown part rules a name out. The second brings a worked hint, and Help gives one at any time.',
+    },
+    {
+      text: 'Choosing, following the key and moving names are free. A full page that does not hold is a miss (once per page; swapping an unused name onto a full page is not judged): the note says which shown part rules a name out. The second brings a worked hint, and Help gives one at any time.',
+    },
+  ],
 };

@@ -10,7 +10,8 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is round state built from the seeded rng: nothing is saved.
  */
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+/** Levels 1–4 are the grown-up ladder; level 5, *Four sketches*, is the school form (docs/definitions/key-it-out.md#level-5-four-sketches-school). */
+export const LEVELS: BandLevels = { school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } };
 
 export const PARTS = ['head', 'coat', 'tail', 'feet'] as const;
 export type Part = (typeof PARTS)[number];
@@ -75,6 +76,10 @@ export interface Plan {
   open: number;
   /** Sketches whose note must rule out a name the key left open. */
   needTable: number;
+  /** How many right names at once the warden stamps together: three, or two on the school level's four sketches. */
+  stampAt: number;
+  /** The school form: bigger targets, two-by-two sketches and three key rows. */
+  school?: boolean;
 }
 
 /** Levels 1–2 are batch `key-it-out 1`; 3–4 add habits, notes and the table (batch 2). */
@@ -89,6 +94,7 @@ export const PLANS: readonly Plan[] = [
     longest: 4,
     open: 0,
     needTable: 0,
+    stampAt: 3,
   },
   {
     level: 2,
@@ -100,6 +106,7 @@ export const PLANS: readonly Plan[] = [
     longest: 5,
     open: 3,
     needTable: 0,
+    stampAt: 3,
   },
   {
     level: 3,
@@ -111,6 +118,7 @@ export const PLANS: readonly Plan[] = [
     longest: 5,
     open: 3,
     needTable: 3,
+    stampAt: 3,
   },
   {
     level: 4,
@@ -122,6 +130,20 @@ export const PLANS: readonly Plan[] = [
     longest: 6,
     open: 3,
     needTable: 3,
+    stampAt: 3,
+  },
+  {
+    level: 5,
+    name: 'Four sketches',
+    guide: 4,
+    sketches: 4,
+    hidden: 0,
+    notes: [0, 0],
+    longest: 3,
+    open: 0,
+    needTable: 0,
+    stampAt: 2,
+    school: true,
   },
 ];
 /** Whether the level's guide has a habits table and its sketches margin notes. */
@@ -133,6 +155,7 @@ const DESCRIBE = [
   'Unfinished sketches: nine sketches, four with a hidden part, so the key leaves names open',
   'Margin notes: every sketch hides a part and carries a note; the habits table settles names the key leaves open',
   'Twelve in the guide: nine sketches and twelve names, so each sketch is settled from its own evidence',
+  'Four sketches: follow a three-question yes-or-no key to name four sketched creatures',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -389,6 +412,34 @@ export function draw(level: number, rng: Rng): Board {
   };
 }
 
+/**
+ * The school level's worked example from the definition, for the how-to and the rule tests: four looks in part order
+ * head, coat, tail and feet, and a key that asks about the fanned tail first. Yes asks whether the coat is spotted
+ * (Fennow, else Dabbin); No asks whether the tail is curled (Lurkin, else Mollin). `order` lays the sketches out on the page.
+ */
+export function exampleBoard(order: readonly number[] = [0, 1, 2, 3]): Board {
+  const n = (name: string) => NAMES.indexOf(name as (typeof NAMES)[number]);
+  const guide: Creature[] = [
+    { name: n('Dabbin'), look: [0, 0, 0, 0] },
+    { name: n('Fennow'), look: [1, 1, 0, 1] },
+    { name: n('Lurkin'), look: [2, 2, 1, 2] },
+    { name: n('Mollin'), look: [0, 1, 2, 1] },
+  ];
+  const key: Question[] = [
+    { part: P('tail'), value: 0, yes: { q: 1 }, no: { q: 2 } },
+    { part: P('coat'), value: 1, yes: { name: n('Fennow') }, no: { name: n('Dabbin') } },
+    { part: P('tail'), value: 1, yes: { name: n('Lurkin') }, no: { name: n('Mollin') } },
+  ];
+  return {
+    level: 5,
+    guide,
+    key,
+    sketches: order.map((i) => ({ name: guide[i].name, look: guide[i].look, hidden: [], notes: [] })),
+    paths: keyPaths(key),
+    table: null,
+  };
+}
+
 /** Redraw until the level's filter keeps a board; the tests check one is found within 200 draws. */
 export function makeBoard(level: number, rng: Rng): Board {
   for (let i = 0; i < 199; i++) {
@@ -442,10 +493,13 @@ export function lift(page: Page, i: number): Page | null {
 export const rightOpen = (board: Board, page: Page) =>
   page.names.flatMap((_, i) => (!page.stamped[i] && right(board, page, i) ? [i] : []));
 
-/** After a naming: when three unstamped sketches carry their right names, stamp exactly those three. */
+/**
+ * After a naming: when the plan's number of unstamped sketches (three, or two at level 5) carry their right names, stamp
+ * exactly those. A naming makes at most one more sketch right, so a stamping never takes more than that number.
+ */
 export function stamp(board: Board, page: Page): { page: Page; stamped: number[] } {
   const open = rightOpen(board, page);
-  if (open.length < 3) return { page, stamped: [] };
+  if (open.length < planFor(board.level).stampAt) return { page, stamped: [] };
   const stamped = page.stamped.slice();
   for (const i of open) stamped[i] = true;
   return { page: { names: page.names, stamped }, stamped: open };
