@@ -263,6 +263,7 @@ export const SHARED = {
   'mix.reset': ['Back to Little surprises.'],
   'couch.how.gem-swap': ['Move to a gem and choose it, then choose its neighbour. Make a line of three matching shapes. The gems above fall into the gaps. Clear the tray. The left button takes a swap back.'],
   'couch.how.tile-pairs': ['Move between the free tiles. Choose two with the same picture to remove them. A tile needs a clear top and an open left or right side. Clear the stack.'],
+  'couch.how.crossword': ['Move to a square and press the bottom button to open the letter wheel. Turn it to a letter and press again to write it. On a keyboard, just type.'],
   'couch.island': ['This puzzle plays with a keyboard or a controller.'],
   'couch.next': ['Another lantern is lit! What shall we play next?'],
   'couch.done': ['Six lanterns! We made a whole trip together.'],

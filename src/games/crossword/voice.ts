@@ -16,12 +16,9 @@ export const VOICE = {
   'cw.six': [
     'A little crossword: every letter is in two words. Tap a square and type the answer to its clue.',
   ],
-  // Couch lines stay on device speech (a prefix the clip set does not cover) until their voice pass renames and renders them.
-  'cwc.how': [
-    'Move to a square and press the bottom button to open the letter wheel. Turn it to a letter and press again to write it. On a keyboard, just type.',
-  ],
-  'cwc.five': ['Move to a square and write the answer to its clue.'],
-  'cwc.six': [
+  // Couch wording for levels 5 and 6 (COUCH_INFO.crossword.lines); the how-to goal is couch.how.crossword in voice-script.ts.
+  'cw.five.couch': ['Move to a square and write the answer to its clue.'],
+  'cw.six.couch': [
     'A little crossword: every letter is in two words. Move to a square and write the answer to its clue.',
   ],
   'cw.clue': ['{clue}'],
