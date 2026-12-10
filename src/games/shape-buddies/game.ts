@@ -194,7 +194,7 @@ class ShapeBuddies implements Game {
           .fill(cream)
           .stroke({ width: 3, color: swatch[this.colors[i]].line }),
       );
-      const text = label('Park', 18);
+      const text = label('Park', 22);
       text.y = 73;
       p.addChild(text);
       p.eventMode = 'none';
