@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 5 },
+  school: { min: 2, max: 6 },
 };
 
 const LEVEL_NAMES = [
@@ -14,15 +14,16 @@ const LEVEL_NAMES = [
   'Two bees, two plans',
   'None here',
   'Guess first',
+  'Three kinds at once',
 ] as const;
-type Level = 1 | 2 | 3 | 4 | 5;
+type Level = 1 | 2 | 3 | 4 | 5 | 6;
 const levelFor = (level: number): Level =>
-  level === 5 ? 5 : level === 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1;
+  level === 6 ? 6 : level === 5 ? 5 : level === 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1;
 export const describeLevel = (level: number) => LEVEL_NAMES[levelFor(level) - 1];
 
 /** The kinds levels 1–3 and 5 deal from (and the sticker picks from). */
 export const FLOWER_KINDS = ['star', 'bell', 'cup'] as const;
-/** Level 4 alone adds `heart`, so every patch can hold three flowers of three different kinds without the bee's. */
+/** Levels 4 and 6 add `heart`, so every patch can hold three flowers of three different kinds without the bee's. */
 export const ALL_KINDS = [...FLOWER_KINDS, 'heart'] as const;
 export type FlowerKind = (typeof ALL_KINDS)[number];
 
@@ -65,6 +66,38 @@ export function dealPatches(rng: Rng): Patch[] {
     return { beeKind, flowers, partner };
   });
 }
+
+/**
+ * One level 6 patch. `flowers[0..2]` are the three sources next door (the bee's three carried kinds, never drawn or
+ * tappable); `flowers[3..5]` are the patch, three different kinds: all three carried kinds, or two of them and `left`.
+ */
+export interface KindsPatch {
+  beeKinds: readonly FlowerKind[];
+  /** The one kind the bee does not carry in this patch. */
+  left: FlowerKind;
+  flowers: readonly Flower[];
+  /** The patch flowers the bee can help (every one not of the `left` kind). */
+  fitting: readonly number[];
+}
+
+/** Level 6's three patches: one or two where every flower fits, and the left-out kind changes between patches. */
+export function dealKindsPatches(rng: Rng): KindsPatch[] {
+  const allFit = rng.chance(0.5) ? 1 : 2;
+  const types = rng.shuffle([true, true, true].map((_, i) => i < allFit));
+  let previous: FlowerKind | undefined;
+  return types.map((everyFits) => {
+    const left = rng.pick(ALL_KINDS.filter((kind) => kind !== previous));
+    previous = left;
+    const beeKinds = ALL_KINDS.filter((kind) => kind !== left);
+    const patch = rng.shuffle(everyFits ? [...beeKinds] : [left, ...rng.shuffle([...beeKinds]).slice(0, 2)]);
+    const flowers = [...beeKinds, ...patch].map((kind, id) => ({ id, kind }));
+    const fitting = flowers.filter(({ id, kind }) => id >= 3 && kind !== left).map(({ id }) => id);
+    return { beeKinds, left, flowers, fitting };
+  });
+}
+
+/** Level 6's first patch flower id (ids 0–2 are the sources next door). */
+export const KINDS_PATCH_START = 3;
 
 export interface VisitResult {
   flower: Flower;
@@ -112,12 +145,16 @@ export type PollinatorHint =
   | { type: 'compare'; index: PlanIndex }
   /** Level 5's guess step: both bees glow; free, never counted. */
   | { type: 'guess' }
-  | { type: 'flyon'; kind: FlowerKind };
+  | { type: 'flyon'; kind: FlowerKind }
+  /** Level 6: the bee's three key rows, then the next unhelped fitting flower (or the leaf arrow when `id` is absent). */
+  | { type: 'kinds'; kinds: readonly FlowerKind[]; id?: number };
 
 export class PollinatorRound {
   readonly level: Level;
   /** Level 4's three patches, in order; empty at levels 1–3. */
   readonly patches: readonly Patch[] = [];
+  /** Level 6's three patches, in order; empty at other levels. */
+  readonly kindsPatches: readonly KindsPatch[] = [];
   readonly plans: readonly (readonly number[])[];
   readonly winningPlan?: PlanIndex;
   readonly counts = newTally();
@@ -144,6 +181,13 @@ export class PollinatorRound {
     this.level = levelFor(level);
     if (this.level === 4) {
       this.patches = dealPatches(rng);
+      this.dealt = [];
+      this.plans = [];
+      this.enterPatch(0);
+      return;
+    }
+    if (this.level === 6) {
+      this.kindsPatches = dealKindsPatches(rng);
       this.dealt = [];
       this.plans = [];
       this.enterPatch(0);
@@ -216,7 +260,27 @@ export class PollinatorRound {
     return this.dealtPartner;
   }
 
-  /** Level 4: the patch on screen, 0–2 (3 once all three are done). */
+  /** Levels 4 and 6 play three patches with a leaf arrow to fly on. */
+  get patchLevel(): boolean {
+    return this.level === 4 || this.level === 6;
+  }
+
+  /** Level 6: the bee's three pollen kinds in this patch. */
+  get beeKinds(): readonly FlowerKind[] {
+    return this.level === 6 ? (this.kindsPatches[this.patchIndex]?.beeKinds ?? []) : [];
+  }
+
+  /** Level 6: the patch flowers the bee can help. */
+  get fitting(): readonly number[] {
+    return this.level === 6 ? (this.kindsPatches[this.patchIndex]?.fitting ?? []) : [];
+  }
+
+  /** Level 6: the first fitting flower not yet helped, in patch order; undefined once every one is helped. */
+  get nextFitting(): number | undefined {
+    return this.fitting.find((id) => !this.trip.helped.includes(id));
+  }
+
+  /** Levels 4 and 6: the patch on screen, 0–2 (3 once all three are done). */
   get patch(): number {
     return this.patchIndex;
   }
@@ -228,6 +292,21 @@ export class PollinatorRound {
 
   private enterPatch(index: number) {
     this.patchIndex = index;
+    if (this.level === 6) {
+      const patch = this.kindsPatches[index];
+      if (!patch) {
+        // Every patch is done: the later picture is the third patch as it stands.
+        this.accepted = true;
+        return;
+      }
+      this.dealt = patch.flowers;
+      this.dealtSource = this.dealtPartner = undefined;
+      this.currentTrip = patch.beeKinds.reduce(
+        (trip, _, id) => visit(trip, this.dealt, this.dealt[id]),
+        EMPTY_TRIP,
+      );
+      return;
+    }
     const patch = this.patches[index];
     if (patch) {
       this.dealt = patch.flowers;
@@ -274,6 +353,7 @@ export class PollinatorRound {
     const flower = this.flowers[id];
     if (!flower || this.complete || this.accepted) return;
     if (this.level === 4 && (id === 0 || this.patchEnded)) return;
+    if (this.level === 6 && (id < KINDS_PATCH_START || this.patchEnded)) return;
     if (this.comparing) {
       const plan = this.currentPlan;
       if (plan === undefined || this.plans[plan][this.trip.load.length] !== id) return;
@@ -287,11 +367,11 @@ export class PollinatorRound {
       this.ended = true;
       this.helpedKinds.push(flower.kind);
     }
-    const missed =
-      (this.level === 2 || this.level === 4) &&
-      id !== this.source &&
-      id !== this.partner &&
-      !this.wrongFlowers.has(this.wrongKey(id));
+    const wrong =
+      this.level === 6
+        ? flower.kind === this.kindsPatches[this.patchIndex].left
+        : (this.level === 2 || this.level === 4) && id !== this.source && id !== this.partner;
+    const missed = wrong && !this.wrongFlowers.has(this.wrongKey(id));
     let showHint = false;
     if (missed) {
       this.wrongFlowers.add(this.wrongKey(id));
@@ -301,23 +381,27 @@ export class PollinatorRound {
     return { flower, newlyHelped, newPollen, missed, showHint, endsPatch: this.patchEnded };
   }
 
-  /** A wrong flower counts once: per round at level 2, per patch at level 4 (kept across Start again). */
+  /** A wrong flower counts once: per round at level 2, per patch at levels 4 and 6 (kept across Start again). */
   private wrongKey(id: number) {
     return this.patchIndex * 10 + id;
   }
 
-  /** Level 4's patch has been answered (the partner helped, or fly on with none here); `nextPatch` moves on. */
+  /**
+   * The patch has been answered (level 4: the partner helped, or fly on with none here; level 6: fly on once every
+   * fitting flower is helped); `nextPatch` moves on.
+   */
   get patchEnded(): boolean {
     return this.ended;
   }
 
   /**
-   * Level 4's fly on button. It ends a patch with no flower of the bee's kind; in a partner patch the bee stays, and the
-   * first such tap in that patch counts a miss.
+   * The fly on button (levels 4 and 6). It ends a patch with nothing left to help (level 4: no flower of the bee's
+   * kind; level 6: every fitting flower helped); otherwise the bee stays, every ring stays, and the first such tap in
+   * that patch counts a miss.
    */
   flyOn(): { ended: boolean; missed: boolean; showHint: boolean } | undefined {
-    if (this.level !== 4 || this.complete || this.accepted || this.patchEnded) return;
-    if (this.partner === undefined) {
+    if (!this.patchLevel || this.complete || this.accepted || this.patchEnded) return;
+    if (this.level === 6 ? this.nextFitting === undefined : this.partner === undefined) {
       this.ended = true;
       return { ended: true, missed: false, showHint: false };
     }
@@ -331,9 +415,9 @@ export class PollinatorRound {
     return { ended: false, missed, showHint };
   }
 
-  /** Level 4: after an answered patch, deal in the next one (or, after the third, make the round ready to finish). */
+  /** Levels 4 and 6: after an answered patch, deal in the next one (or, after the third, make the round ready to finish). */
   nextPatch(): boolean {
-    if (this.level !== 4 || !this.patchEnded || this.complete) return false;
+    if (!this.patchLevel || !this.patchEnded || this.complete) return false;
     this.ended = false;
     this.enterPatch(this.patchIndex + 1);
     return true;
@@ -391,6 +475,7 @@ export class PollinatorRound {
       const kind = this.beeKind!;
       return this.partner === undefined ? { type: 'flyon', kind } : { type: 'key', kind, id: this.partner };
     }
+    if (this.level === 6) return { type: 'kinds', kinds: this.beeKinds, id: this.nextFitting };
     if (this.partner !== undefined) {
       return { type: 'key', kind: this.flowers[this.partner].kind, id: this.partner };
     }
@@ -403,7 +488,7 @@ export class PollinatorRound {
   /** Restart today's same deal before completion. The difficulty record still describes the whole attempt. */
   reset(): void {
     if (this.complete) return;
-    if (this.level === 4) {
+    if (this.patchLevel) {
       // The same three patches from the first; counts and the wrong taps already counted are kept.
       this.helpedKinds.length = 0;
       this.ended = false;
