@@ -27,7 +27,7 @@ None was played; pages and documents were read. The deep-time study's [similar-g
 - **Critter Sort** owns sorting many things by a rule. Fossil Dig compares one find against two references on one stated feature; it never sorts a tray.
 - **Stamp Studio's** proposed *Trace Prints* (deep-time D3) makes fresh marks; Fossil Dig only uncovers a made one. **Story Steps** owns ordering a process; the pet's one sentence about mud and stone is spoken, never a strip to order.
 - **Sand Table** (E1–E4) reshapes loose grains; the dust here is a mask over a stone, not a material that moves or piles.
-- **Seesaw Balance** files a journal discovery; Fossil Dig files none in this build ([decision 5](#open-decisions)). **Outcrop Detective** and *Lost Layers* own layers and relative order; level 3 of the study's ladder (sites and layers) is theirs to reconcile later, not this slice.
+- **Seesaw Balance** files a journal discovery; Fossil Dig files none in this build ([decision 5](#open-decisions)). **Outcrop Detective** and *Lost Layers* own layers and relative order; level 3 of the study's ladder (sites and layers) was reconciled with them in [its own definition](fossil-dig-3.md#overlap-the-outcrop-detective-audit) and built as level 3 (school).
 - No shipped game asks "where was it found?" or compares a find to a reference by a named visible feature. A later shell, bark or feather print is Fossil Dig content, never a new registration.
 
 ## The model
@@ -74,7 +74,7 @@ None was played; pages and documents were read. The deep-time study's [similar-g
 | 1 | **A leaf left a clue** | pre-K | Where to brush, which flag marks the find's square, and which reference's **outline** (lobed or not) matches | One record card in the notebook: Where stamped and a supported Check |
 | 2 | **Look more closely** | pre-K | The above, plus which edge to magnify and which reference's **edge** (toothed or smooth) matches when both outlines are the same | One record card with Where, Like and the edge stamp |
 
-The study's plans 3 (*A place, not just a picture*, two layers and relative order) and 4 (*What can this tell us?*) are school-and-up follow-ups with their own definition after this build and the Outcrop Detective audit; they would append above 2. Plan 3 is [defined](fossil-dig-3.md) (2026-12-10) as level 3, *A place, not just a picture*. A preschool opening is [decision 1](#open-decisions).
+The study's plans 3 (*A place, not just a picture*, two layers and relative order) and 4 (*What can this tell us?*) are school-and-up follow-ups with their own definition after this build and the Outcrop Detective audit; they would append above 2. Plan 3 is [defined](fossil-dig-3.md) and built (2026-12-10, PR #3111) as level 3, *A place, not just a picture*, a school 3–3 window. A preschool opening is [decision 1](#open-decisions).
 
 ### First rounds
 
@@ -125,7 +125,7 @@ Device checks stay open: whether a four-year-old reads the dusty stone as "rub m
 
 Each has a default the build uses. None blocks it. The deep-time study's decisions 2 (shared ownership: this is the one definition, and the audit above finds the Where flag and the feature comparison are decisions Splish Splash and Puzzle Pals never ask) and 5 (exploration and support: no persistence, supported finish as above) are settled here as defaults; its decision 1 (a content reviewer) is not needed for invented leaves and stays open for real species.
 
-1. **Bands.** Default pre-K 1–2 only, as the studies' "K first" asks. Alternatives: preschool 1 with the Where flag stamped automatically when Shown (so its only decision is the outline), and a one-level school window at 2 until plans 3–4 are defined.
+1. **Bands.** Default pre-K 1–2 only, as the studies' "K first" asks (school now plays level 3, [defined separately](fossil-dig-3.md)). Alternatives: preschool 1 with the Where flag stamped automatically when Shown (so its only decision is the outline), and a one-level school window at 2 until plans 3–4 are defined.
 2. **Home land.** Default Tinker Lab (14th game; the land test decides whether it still fits at every band). Alternative: Bubble Beach, the study's trace-play backdrop. Either way the stone's cliff is drawn in the game, not in the land.
 3. **Where accounting.** Default: a wrong flag is a miss (it is a fact in plain view). Alternative: location never counts and only Check does, if a four-year-old turns out to tap flags to see them wave.
 4. **Region (subject).** Default `tinker-lab`. `REGION_IDS` has no earth-science subject and this slice adds none.

@@ -702,8 +702,10 @@ class FossilDig implements Game {
           ? 'fossil-dig.match-toothed'
           : 'fossil-dig.match-smooth';
     if (this.plan.id === 2) this.showStamp(find.margin === 'toothed');
+    // Start again during the match line stops this continuation; the restarted round goes on by itself.
+    const epoch = this.epoch;
     await this.ctx.say(line, { leaf: leafOf(answer(c)).name });
-    if (this.destroyed) return;
+    if (this.destroyed || epoch !== this.epoch) return;
     await this.file();
   }
 
