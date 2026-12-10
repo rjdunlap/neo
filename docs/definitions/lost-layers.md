@@ -73,7 +73,7 @@ Rules are stated as **the island's rules**, in the pet's voice, on the how-to ca
 | 1 | **Two stories** | school | Where the loose piece fits (every fit, not one), and whether the rocks can tell where the lost fossil's time went | Both story cards stamped and **Can't tell** claimed |
 | 2 | **One more look** | school | Which look could tell the two stories apart, and which story still fits after it | The look made and the surviving story claimed |
 
-Later cases (a plain piece that is thick, a 13+ case with more pieces) are separate definitions after this build and would append above 2. A third cliff and a creature Gull Cliff lacks are [defined as level 3](lost-layers-3.md) (2026-12-05), not built yet; see [decision 1](#open-decisions) for the 13+ entry.
+Later cases: a third cliff and a creature Gull Cliff lacks are [defined as level 3](lost-layers-3.md) (2026-12-05) and built; a plain piece that is thick is [defined as level 4](lost-layers-4.md) (2026-12-10), not built yet; a 13+ case with more pieces stays a separate later definition. See [decision 1](#open-decisions) for the 13+ entry.
 
 ### First rounds
 
