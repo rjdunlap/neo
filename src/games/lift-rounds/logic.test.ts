@@ -9,6 +9,7 @@ import {
   allowed,
   apply,
   canGetOn,
+  canWait,
   choiceSpread,
   cost,
   crowded,
@@ -28,11 +29,12 @@ import {
   solve,
   start,
   valid,
+  waitingAt,
   type Action,
   type Case,
   type Position,
 } from './logic';
-import { LEVEL_3_POOL } from './pool';
+import { LEVEL_3_POOL, LEVEL_5_POOL } from './pool';
 import { VOICE } from './voice';
 
 const BOARD_STOPS: readonly number[] = STOPS;
@@ -268,6 +270,7 @@ function playerActions(c: Case, p: Position): Action[] {
   return [
     ...STOPS.map((stop): Action => ({ kind: 'ride', stop })),
     ...c.riders.map((_, rider): Action => ({ kind: 'on', rider })),
+    ...c.riders.map((_, rider): Action => ({ kind: 'wait', rider })),
   ].filter((action) => allowed(c, p, action));
 }
 
@@ -450,5 +453,95 @@ describe('Going my way', () => {
       expect(canFinish.size).toBeGreaterThan(c.riders.length * 10);
       expect(canFinish).toEqual(seen);
     }
+  });
+});
+
+describe('level 5, Step off to wait', () => {
+  const c = AUTHORED[5]; // 0: 1>2, 1: -3>4, 2: -3>3, two seats
+  const plain = (k: Case): Case => ({ riders: k.riders, seats: k.seats });
+  const step = (rider: number): Action => ({ kind: 'wait', rider });
+
+  it('a rider in the car steps off at a landing, waits there and gets back on', () => {
+    let p = apply(c, start(c), rideTo(-3));
+    p = apply(c, apply(c, p, board(1)), board(2));
+    p = apply(c, p, rideTo(1));
+    expect(canWait(c, p, 1)).toBe(true);
+    expect(canWait(c, p, 0)).toBe(false); // waiting, not on board
+    const waited = apply(c, p, step(1));
+    expect(cost(p, step(1))).toBe(0);
+    expect(waited.riders).toEqual([WAITING, WAITING, RIDING]);
+    expect(waitingAt(c, waited, 1)).toBe(1);
+    expect(canGetOn(c, waited, 1)).toBe(true);
+    expect(apply(c, waited, board(1))).toEqual(p);
+    // Two positions that differ only by where a rider waits are told apart.
+    const elsewhere = { ...waited, at: [1, -3, -3] };
+    expect(positionKey(elsewhere)).not.toBe(positionKey(waited));
+  });
+
+  it('refuses stepping off at the water and on levels 1–4', () => {
+    let p = apply(c, start(c), rideTo(-3));
+    p = apply(c, p, board(1));
+    const atWater = apply(c, p, rideTo(0));
+    expect(atWater.riders[1]).toBe(RIDING);
+    expect(canWait(c, atWater, 1)).toBe(false);
+    expect(allowed(c, atWater, step(1))).toBe(false);
+    expect(canWait(plain(c), apply(plain(c), apply(plain(c), start(plain(c)), rideTo(-3)), board(1)), 1)).toBe(false);
+  });
+
+  it('matches the worked example: 12 with stepping off, 14 without, 10 with a seat for everyone', () => {
+    expect(fewest(c)).toBe(12);
+    expect(fewest(plain(c))).toBe(14);
+    expect(fewestRoomy(c)).toBe(10);
+    expect(valid(5, c)).toBe(true);
+    expect(valid(1, c)).toBe(false);
+    expect(valid(5, plain(c))).toBe(false);
+  });
+
+  it('every pooled case meets its row, and event-stop and every-stop search agree', () => {
+    expect(LEVEL_5_POOL.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(LEVEL_5_POOL.map((k) => JSON.stringify(k.riders))).size).toBe(LEVEL_5_POOL.length);
+    for (const k of LEVEL_5_POOL) {
+      expect(k.stepOff).toBe(true);
+      expect(valid(5, k)).toBe(true);
+      expect(valid(1, plain(k))).toBe(true);
+      const best = fewest(k);
+      expect(best).toBeGreaterThanOrEqual(11);
+      expect(best).toBeLessThanOrEqual(20);
+      expect(fewest(plain(k)) - best).toBeGreaterThanOrEqual(2);
+      expect(solve(k, start(k), true).stops).toBe(best);
+    }
+    for (const seed of SEEDS.slice(0, 20)) expect(LEVEL_5_POOL).toContain(generate(5, new Rng(seed)));
+  });
+
+  it('following hints from sampled positions finishes in exactly fewest, stepping riders off on the way', () => {
+    let waits = 0;
+    LEVEL_5_POOL.forEach((k, n) => {
+      const rng = new Rng(n + 7000);
+      for (let sample = 0; sample < 4; sample++) {
+        let p = randomPosition(k, rng, rng.int(0, 8));
+        const expected = fewest(k, p);
+        expect(solve(k, p, true).stops).toBe(expected);
+        let total = 0;
+        for (let guard = 0; guard < 60 && !finished(p); guard++) {
+          const hint = hintFor(k, p)!;
+          expect(allowed(k, p, hint)).toBe(true);
+          if (hint.kind === 'wait') {
+            waits++;
+            const words = hintWords(k, hint);
+            expect(words.line).toBe('lift-rounds.hint.wait');
+            expect(VOICE[words.line][0]).toContain('{stop}');
+          }
+          total += cost(p, hint);
+          p = apply(k, p, hint);
+        }
+        expect(finished(p)).toBe(true);
+        expect(total).toBe(expected);
+      }
+    });
+    expect(waits).toBeGreaterThan(0);
+  });
+
+  it('nearest-first never steps off and is never shorter than the fewest', () => {
+    for (const k of LEVEL_5_POOL) expect(nearestFirst(k)).toBeGreaterThanOrEqual(fewest(k));
   });
 });
