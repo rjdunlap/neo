@@ -210,6 +210,10 @@ export const VOICE = {
     'Try the friend with boots and no whiskers: the only friend the sign lets in.',
   ],
   'smwo.pick-first': ['Fill both slots first. Tap a slot with a question mark.'],
+  // Level 6 Slow: the part's answer goes into the gate, not to the door, so these lines don't promise a door.
+  'smwo.part-true': ['A star after the part: it goes into the gate.'],
+  'smwo.part-false': ['A ring after the part: it goes into the gate.'],
+  'smwo.part-incomplete': ['A question mark: the machine has no part in that slot yet.'],
   'smwo.help.installed.one': ['I changed one part for you. Send a friend to see what it does, or tap Check.'],
   'smwo.help.installed.two': ['I put in both parts the sign asks for. Tap Check to try every friend.'],
   // Festival Signals (levels 8–9): one line per pair wherever a badge is named, so device speech never fills a template.

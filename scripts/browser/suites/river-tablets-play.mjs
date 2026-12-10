@@ -219,7 +219,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       const h = await page.evaluate(async (logic) => {
         const { tensHint } = await import(logic);
         const g = neo.scene.game;
-        return g.tensNow.done ? null : tensHint(g.tensNow);
+        // Only the first cart: once its Hand in lands the yard moves on, and the second cart is played the long way below.
+        return g.cartIndex !== 0 || g.tensNow.done ? null : tensHint(g.tensNow);
       }, logic);
       if (h === null) break;
       const node = {
