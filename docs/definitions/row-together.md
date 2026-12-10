@@ -116,7 +116,7 @@ From a throwaway script of the model above while writing this page (the build's 
 
 3. **Built: [Follow the picture](#follow-the-picture-pre-k-level-5), pre-K level 5** ([PR #2931](https://github.com/rjdunlap/neo/pull/2931); new levels on an existing interaction): the island fork, the authored picture trips, the wrong-channel drift and the level-5 how-to card and ghost finger.
 
-The school counted load is [defined as level 6, *Just enough*](row-together-6.md) (2026-12-08). The loop is [defined as level 7, *The loop*](row-together-7.md) (2026-12-10). Later, as a proposal only (it needs its own definition): the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
+The school builds are [level 6, *Just enough*](row-together-6.md), and [level 7, *The loop*](row-together-7.md). Later, as a proposal only (it needs its own definition): the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
 
 ## Lily pads (preschool level 4)
 
