@@ -1,0 +1,1 @@
+**`species-comeback` level 5 voice clips** (voice pass; needs a Mac): rename the unrendered `comebacktwo.*` lines in `src/games/species-comeback/voice.ts` (instruction, resident, homeless nest, release, wrong site, brood home, hint) into `comeback.*` keys, update `game.ts`, and render the clips; they play on device speech today; [game page](../../games/species-comeback.md).

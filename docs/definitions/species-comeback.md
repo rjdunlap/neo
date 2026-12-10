@@ -1,6 +1,6 @@
 # Species Comeback, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PRs #733, #1767). Level 5, *Two release sites*, is [defined](species-comeback-5.md) (2026-12-10), not built yet. To extend it, read “Built 2026-11-17: level 4 as it differs from this definition”, then “Levels”.
+**Built:** levels 1–5 (PRs #733, #1767, #3120); level 5, *Two release sites*, was built 2026-12-10 from [its definition](species-comeback-5.md). To extend it, read “Built 2026-11-17: level 4 as it differs from this definition”, then “Levels”.
 
 Defined 2026-10-19 as slice **Z7** of the [zoo-animals study](../deep-dives/subjects/zoo-animals.md#build-slices-in-order), from its [audience table](../deep-dives/subjects/zoo-animals.md#an-answer-for-every-audience) (the U, M and G rungs), its [candidates row](../deep-dives/subjects/zoo-animals.md#candidates), its [overlap boundary](../deep-dives/subjects/zoo-animals.md#overlap-boundaries) with Meadow Plans and the [IDEAS row](../IDEAS.md#candidates). Levels 1–3 were built 2026-10-24 and level 4 on 2026-11-17 (see [Built 2026-11-17](#built-2026-11-17-level-4-as-it-differs-from-this-definition)); the ladder is complete. The calls below kept the defaults their sections name unless that note says otherwise. The one review the study asks for before anything ships is [decision 1](#open-decisions): the needs card and every spoken line about recovery are checked by a named person, because this game says things about real animals' care even though its island turtles are invented.
 
