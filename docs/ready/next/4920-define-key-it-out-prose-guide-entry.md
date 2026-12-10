@@ -1,0 +1,1 @@
+**Define `key-it-out` prose guide entry** (docs only; school; named in [Key It Out](../../definitions/key-it-out.md#build-batches)'s later proposals): a guide entry written in prose ("the smaller of the two crested creatures") beside the key, for a harder second reading; say which level it is, how a prose entry is checked against the sketches, and how a wrong name is explained.
