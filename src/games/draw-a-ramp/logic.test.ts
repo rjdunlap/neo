@@ -32,26 +32,26 @@ import {
 const pt = (x: number, y: number): Point => ({ x, y });
 const round = (level: number, seed: number) => makeRound(planFor(level), new Rng(seed));
 /** Every authored layout of every level and its mirror. */
-const everyBoard = () => [1, 2, 3, 4].flatMap((level) => LAYOUTS[level].flatMap((p) => [p, mirrored(p)]));
+const everyBoard = () => [1, 2, 3, 4, 5].flatMap((level) => LAYOUTS[level].flatMap((p) => [p, mirrored(p)]));
 const nudge = (strokes: Stroke[], si: number, end: number, dx: number, dy: number) =>
   strokes.map((s, i) =>
     i === si ? s.map((p, j) => (j === (end ? s.length - 1 : 0) ? pt(p.x + dx, p.y + dy) : p)) : s,
   );
 
 describe('Draw a Ramp rules', () => {
-  it('has a described ladder per band, 1 to 3 and level 4 at school only', () => {
+  it('has a described ladder per band, 1 to 3 and levels 4–5 at school only', () => {
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
-    expect(LEVELS.school).toEqual({ min: 2, max: 4 });
-    const described = [1, 2, 3, 4].map(describeLevel);
+    expect(LEVELS.school).toEqual({ min: 2, max: 5 });
+    const described = [1, 2, 3, 4, 5].map(describeLevel);
     for (const d of described) expect(d.length).toBeGreaterThan(20);
-    expect(new Set(described).size).toBe(4);
-    expect([1, 2, 3, 4].map((l) => planFor(l).maxStrokes)).toEqual([1, 2, 3, 3]);
+    expect(new Set(described).size).toBe(5);
+    expect([1, 2, 3, 4, 5].map((l) => planFor(l).maxStrokes)).toEqual([1, 2, 3, 3, 2]);
   });
 
   it('runs are deterministic and finite', () => {
     for (let seed = 1; seed <= 500; seed++)
-      for (const level of [1, 2, 3, 4]) {
+      for (const level of [1, 2, 3, 4, 5]) {
         const p = round(level, seed)[0];
         const raw = [pt((seed * 37) % 700, (seed * 53) % 500), pt((seed * 91) % 700, (seed * 17) % 500)];
         const s = sampleStroke(raw, p);
@@ -84,7 +84,7 @@ describe('Draw a Ramp rules', () => {
   });
 
   it('has three layouts per level (one at level 4), and a round is one of them and its mirror, each reached by some seed', () => {
-    for (const level of [1, 2, 3, 4]) {
+    for (const level of [1, 2, 3, 4, 5]) {
       expect(LAYOUTS[level]).toHaveLength(level === 4 ? 1 : 3);
       const seen = new Set<number>();
       for (let seed = 1; seed <= 60; seed++) {
@@ -109,7 +109,7 @@ describe('Draw a Ramp rules', () => {
 
   it('solves every round: the reference pops the balloon, nothing at all does not', () => {
     for (let seed = 1; seed <= 500; seed++)
-      for (const level of [1, 2, 3, 4]) {
+      for (const level of [1, 2, 3, 4, 5]) {
         const puzzles = round(level, seed);
         expect(puzzles).toHaveLength(2);
         for (const p of puzzles) {
@@ -176,8 +176,8 @@ describe('Draw a Ramp rules', () => {
     expect(miss.path.length).toBeGreaterThan(2);
   });
 
-  it('levels 1 to 3 roll one marble, and simulate rolls the first marble by default', () => {
-    for (const p of everyBoard().filter((b) => b.level <= 3)) {
+  it('levels 1 to 3 and 5 roll one marble, and simulate rolls the first marble by default', () => {
+    for (const p of everyBoard().filter((b) => b.level <= 3 || b.level === 5)) {
       expect(p.second).toBeUndefined();
       expect(marblesOf(p)).toHaveLength(1);
       expect(simulateAll(p, referenceStrokes(p))).toEqual([simulate(p, referenceStrokes(p))]);
@@ -242,6 +242,57 @@ describe('Draw a Ramp two marbles (level 4)', () => {
         expect(sampleStroke([m.start, pt(m.start.x + 10, m.start.y + 10)], p)).toBeNull();
         expect(sampleStroke([m.goal, pt(m.goal.x + 12, m.goal.y + 12)], p)).toBeNull();
       }
+  });
+});
+
+describe('Draw a Ramp up and over (level 5)', () => {
+  const boards = () => everyBoard().filter((b) => b.level === 5);
+
+  it('places every balloon at least 60 units below the start and above the bottom of the pit', () => {
+    for (const p of boards()) {
+      expect(p.goal.y - p.start.y).toBeGreaterThanOrEqual(60);
+      const pitBottom = Math.max(...p.fixed.map((s) => Math.max(s.ay, s.by)));
+      expect(p.goal.y).toBeLessThan(pitBottom);
+    }
+  });
+
+  it('never lets the marble rise above its start across 500 seeded random strokes', () => {
+    const rng = new Rng(505);
+    const level5 = boards();
+    for (let i = 0; i < 500; i++) {
+      const p = level5[i % level5.length];
+      const raw = Array.from({ length: 4 }, () =>
+        pt(rng.range(30, BOARD_W - 30), rng.range(30, BOARD_H - 30)),
+      );
+      const s = sampleStroke(raw, p);
+      const run = simulate(p, s ? [s] : []);
+      for (const q of run.path) expect(q.y).toBeGreaterThanOrEqual(p.start.y);
+    }
+  });
+
+  it('reference ramp dives below the balloon and climbs back up to pop it', () => {
+    for (const p of boards()) {
+      const run = simulate(p, referenceStrokes(p));
+      expect(run.hit).toBe(true);
+      expect(Math.max(...run.path.map((q) => q.y))).toBeGreaterThan(p.goal.y + 100);
+    }
+  });
+
+  it('a ramp starting too low falls short on the way up and settles in the dip', () => {
+    for (const p of boards()) {
+      const midX = (p.start.x + p.goal.x) / 2;
+      const lowA = sampleStroke(
+        [pt(p.start.x + Math.sign(p.goal.x - p.start.x) * 65, p.start.y + 180), pt(midX, 440)],
+        p,
+      )!;
+      const lowB = sampleStroke(
+        [pt(midX, 440), pt(p.goal.x - Math.sign(p.goal.x - p.start.x) * 75, p.goal.y + 30)],
+        p,
+      )!;
+      const run = simulate(p, [lowA, lowB]);
+      expect(run.hit).toBe(false);
+      expect(run.reason).toBe('stalled');
+    }
   });
 });
 

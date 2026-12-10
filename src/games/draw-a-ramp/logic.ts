@@ -71,7 +71,7 @@ export interface Puzzle {
   ref: Stroke[];
 }
 
-export type RampMode = 'bridge' | 'over' | 'turn' | 'two';
+export type RampMode = 'bridge' | 'over' | 'turn' | 'two' | 'climb';
 export interface RampPlan {
   id: number;
   maxStrokes: number;
@@ -82,7 +82,7 @@ export interface RampPlan {
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
-  school: { min: 2, max: 4 },
+  school: { min: 2, max: 5 },
 };
 
 const PLANS: Record<number, RampPlan> = {
@@ -90,18 +90,21 @@ const PLANS: Record<number, RampPlan> = {
   2: { id: 2, maxStrokes: 2, puzzlesPerRound: 2, mode: 'over' },
   3: { id: 3, maxStrokes: 3, puzzlesPerRound: 2, mode: 'turn' },
   4: { id: 4, maxStrokes: 3, puzzlesPerRound: 2, mode: 'two' },
+  5: { id: 5, maxStrokes: 2, puzzlesPerRound: 2, mode: 'climb' },
 };
 
 export const planFor = (level: number): RampPlan => PLANS[level] ?? PLANS[1];
 
 export const describeLevel = (level: number) =>
-  level === 4
-    ? 'Two marbles: one set of ramps that rolls an orange marble and a blue marble, one after the other, each to its own balloon'
-    : level === 2
-      ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
-      : level === 3
-        ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
-        : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
+  level === 5
+    ? 'Up and over: dive into the pit and climb back up to the balloon on its post'
+    : level === 4
+      ? 'Two marbles: one set of ramps that rolls an orange marble and a blue marble, one after the other, each to its own balloon'
+      : level === 2
+        ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
+        : level === 3
+          ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
+          : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
 
 // ---- Puzzles ----
 
@@ -119,6 +122,16 @@ function shelfLeft(sx: number, sy: number): Segment {
 
 const pt = (x: number, y: number): Point => ({ x, y });
 
+const quadArc = (a: Point, c: Point, b: Point, steps = 10): Stroke =>
+  Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const u = 1 - t;
+    return pt(
+      Math.round(u * u * a.x + 2 * u * t * c.x + t * t * b.x),
+      Math.round(u * u * a.y + 2 * u * t * c.y + t * t * b.y),
+    );
+  });
+
 const start = (x: number, y: number): Start => ({ x, y, vx: 0, vy: 0 });
 
 /** A layout: the marble's spot (its shelf follows), the balloon, any hurdles and the reference ramps. */
@@ -134,7 +147,7 @@ function layout(
 }
 
 /**
- * Three authored layouts per level 1–3 and one crossed layout at level 4; a round plays one and its mirror. Reference strokes were found by a grid search over
+ * Three authored layouts per level 1–3 and 5, and one crossed layout at level 4; a round plays one and its mirror. Reference strokes were found by a grid search over
  * ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks every layout and its
  * mirror against the dive's filters).
  */
@@ -207,6 +220,35 @@ export const LAYOUTS: Record<number, readonly Puzzle[]> = {
         [pt(550, 210), pt(430, 270)],
       ],
     },
+  ],
+  5: [
+    // A deep V pit across the middle of the floor and the balloon on a post on the right, below the start.
+    layout(
+      5,
+      110,
+      90,
+      pt(600, 210),
+      [seg(280, 330, 390, 500), seg(390, 500, 500, 330), seg(600, 275, 600, 500)],
+      [quadArc(pt(175, 145), pt(350, 540), pt(525, 245))],
+    ),
+    // A narrower pit shifted left, with the balloon higher on its post.
+    layout(
+      5,
+      100,
+      100,
+      pt(570, 195),
+      [seg(265, 320, 360, 500), seg(360, 500, 455, 320), seg(570, 260, 570, 500)],
+      [quadArc(pt(165, 155), pt(340, 500), pt(505, 240))],
+    ),
+    // A wider pit and a lower balloon further to the right.
+    layout(
+      5,
+      120,
+      80,
+      pt(620, 230),
+      [seg(300, 340, 415, 500), seg(415, 500, 530, 340), seg(620, 295, 620, 500)],
+      [quadArc(pt(175, 135), pt(360, 540), pt(545, 255))],
+    ),
   ],
 };
 
@@ -366,6 +408,7 @@ export function simulate(puzzle: Puzzle, strokes: readonly Stroke[], which = 0):
   const segs = [...puzzle.fixed, ...strokeSegments(strokes)];
   const touched = segs.map(() => -1);
   const b: Ball = { x: s0.x, y: s0.y, vx: s0.vx, vy: s0.vy };
+  const e0 = 0.5 * (s0.vx * s0.vx + s0.vy * s0.vy) - GRAVITY * s0.y;
   const path: Point[] = [pt(b.x, b.y)];
   const reach = BALL_R + GOAL_R;
   const steps = Math.round(MAX_SECONDS / SUBSTEP);
@@ -376,19 +419,36 @@ export function simulate(puzzle: Puzzle, strokes: readonly Stroke[], which = 0):
     b.vy += GRAVITY * SUBSTEP;
     b.x += b.vx * SUBSTEP;
     b.y += b.vy * SUBSTEP;
+    let hitContact = false;
     for (let k = 0; k < segs.length; k++) {
-      if (collide(b, segs[k], SUBSTEP) && touched[k] < 0) touched[k] = path.length;
+      if (collide(b, segs[k], SUBSTEP)) {
+        hitContact = true;
+        if (touched[k] < 0) touched[k] = path.length;
+      }
     }
     if (b.x - BALL_R < WALL_L) {
       b.x = WALL_L + BALL_R;
       if (b.vx < 0) b.vx = -b.vx * WALL_BOUNCE;
+      hitContact = true;
     } else if (b.x + BALL_R > WALL_R) {
       b.x = WALL_R - BALL_R;
       if (b.vx > 0) b.vx = -b.vx * WALL_BOUNCE;
+      hitContact = true;
     }
     if (b.y - BALL_R < WALL_T) {
       b.y = WALL_T + BALL_R;
       if (b.vy < 0) b.vy = -b.vy * WALL_BOUNCE;
+      hitContact = true;
+    }
+    if (hitContact) {
+      // Cap speed after a contact so collision push-out never adds energy above what the marble started with.
+      const maxV2 = Math.max(0, 2 * (e0 + GRAVITY * b.y));
+      const v2 = b.vx * b.vx + b.vy * b.vy;
+      if (v2 > maxV2) {
+        const scale = Math.sqrt(maxV2 / v2);
+        b.vx *= scale;
+        b.vy *= scale;
+      }
     }
     if (i % every === 0) path.push(pt(b.x, b.y));
     if (Math.hypot(b.x - goal.x, b.y - goal.y) <= reach) {
