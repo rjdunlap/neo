@@ -103,39 +103,72 @@ function shelf(sx: number, sy: number): Segment {
 
 const pt = (x: number, y: number): Point => ({ x, y });
 
-/** The authored first puzzle of each level. Reference strokes were found by a grid search over ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks it). */
-function authored(level: number): Puzzle {
-  if (level === 2) {
-    const start = { x: 120, y: 120, vx: 0, vy: 0 };
-    return {
-      level,
-      start,
-      goal: pt(580, 400),
-      fixed: [shelf(start.x, start.y), seg(360, 250, 360, 500)],
-      ref: [[pt(160, 180), pt(380, 220)]],
-    };
-  }
-  if (level === 3) {
-    const start = { x: 130, y: 110, vx: 0, vy: 0 };
-    return {
-      level,
-      start,
+interface Layout {
+  start: Point;
+  goal: Point;
+  /** Wooden pieces besides the starter shelf: level 2's block, level 3's shelf. */
+  pieces: Segment[];
+  ref: Stroke[];
+}
+const line = (...xy: number[]): Stroke => [pt(xy[0], xy[1]), pt(xy[2], xy[3])];
+
+/**
+ * The authored layouts of each level (docs/deep-dives/draw-a-ramp.md, slice 1); a round plays one of them and its mirror.
+ * Reference strokes were found by a grid search over ramps and verified to still pop the balloon when either end moves 15
+ * units, to keep clear of the chute's and the balloon's circles, and to pass the level's filters (`logic.test.ts` checks it).
+ */
+const LAYOUTS: Record<number, Layout[]> = {
+  1: [
+    { start: pt(120, 140), goal: pt(560, 340), pieces: [], ref: [line(160, 200, 380, 260)] },
+    // The balloon high and near.
+    { start: pt(140, 120), goal: pt(430, 250), pieces: [], ref: [line(160, 200, 320, 240)] },
+    // The balloon low and far.
+    { start: pt(100, 100), goal: pt(600, 440), pieces: [], ref: [line(120, 180, 360, 260)] },
+  ],
+  2: [
+    { start: pt(120, 120), goal: pt(580, 400), pieces: [seg(360, 250, 360, 500)], ref: [line(160, 180, 380, 220)] },
+    // A tall block close to the balloon: one long, gentle ramp carries the marble over it.
+    { start: pt(110, 100), goal: pt(610, 400), pieces: [seg(480, 220, 480, 500)], ref: [line(140, 180, 600, 220)] },
+    // A block nearer the shelf and the balloon low in the far corner.
+    { start: pt(110, 90), goal: pt(620, 460), pieces: [seg(320, 220, 320, 500)], ref: [line(140, 160, 400, 220)] },
+  ],
+  3: [
+    {
+      start: pt(130, 110),
       goal: pt(180, 410),
-      fixed: [shelf(start.x, start.y), seg(80, 290, 440, 290)],
-      ref: [
-        [pt(180, 170), pt(400, 190)],
-        [pt(560, 320), pt(240, 440)],
-      ],
+      pieces: [seg(80, 290, 440, 290)],
+      ref: [line(180, 170, 400, 190), line(560, 320, 240, 440)],
+    },
+    // A shorter, higher shelf with the balloon under its near end.
+    {
+      start: pt(130, 100),
+      goal: pt(130, 420),
+      pieces: [seg(60, 250, 380, 250)],
+      ref: [line(160, 160, 320, 200), line(160, 480, 560, 240)],
+    },
+    // A long shelf with the balloon tucked under its middle.
+    {
+      start: pt(120, 90),
+      goal: pt(260, 430),
+      pieces: [seg(60, 270, 480, 270)],
+      ref: [line(160, 160, 320, 200), line(320, 400, 680, 280)],
+    },
+  ],
+};
+
+/** Every authored puzzle of a level, unmirrored (tests walk them all). */
+export function layoutsFor(level: number): Puzzle[] {
+  const id = LAYOUTS[level] ? level : 1;
+  return LAYOUTS[id].map((l) => {
+    const start = { ...l.start, vx: 0, vy: 0 };
+    return {
+      level: id,
+      start,
+      goal: { ...l.goal },
+      fixed: [shelf(start.x, start.y), ...l.pieces.map((s) => ({ ...s }))],
+      ref: l.ref.map((s) => s.map((q) => ({ ...q }))),
     };
-  }
-  const start = { x: 120, y: 140, vx: 0, vy: 0 };
-  return {
-    level: 1,
-    start,
-    goal: pt(560, 340),
-    fixed: [shelf(start.x, start.y)],
-    ref: [[pt(160, 200), pt(380, 260)]],
-  };
+  });
 }
 
 const mirrorPoint = (p: Point): Point => ({ x: BOARD_W - p.x, y: p.y });
@@ -152,9 +185,9 @@ export function mirrored(p: Puzzle): Puzzle {
   };
 }
 
-/** A round: the authored puzzle and its mirror, in an order the seed picks. */
+/** A round: one authored layout the seed picks and its mirror, in an order the seed picks, so a replay is a new board. */
 export function makeRound(plan: RampPlan, rng: Rng): Puzzle[] {
-  const first = authored(plan.id);
+  const first = rng.pick(layoutsFor(plan.id));
   const pair = [first, mirrored(first)];
   if (rng.chance(0.5)) pair.reverse();
   return pair.slice(0, plan.puzzlesPerRound);
