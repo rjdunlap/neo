@@ -45,6 +45,8 @@ function fewestByBruteForce(size: number): Uint8Array {
   }
   return table;
 }
+/** Levels 1 to 9: the two-step ponds (level 10's half-lit lanterns are tested on their own). */
+const TWO_STEP = PLANS.filter((p) => !p.steps);
 const bitsOf = (board: readonly boolean[]) => board.reduce((m, on, i) => (on ? m | (1 << i) : m), 0);
 
 describe('lantern pressing', () => {
@@ -151,6 +153,8 @@ describe('lantern ponds', () => {
   it('makes every level of the ladder: its size, a board that can be lit, and a par inside the plan', () => {
     PLANS.forEach((plan, i) => {
       expect(planFor(i + 1)).toBe(plan);
+      // Level 10's three-step ponds have their own tests below.
+      if (plan.steps) return;
       for (let s = 1; s <= 30; s++) {
         const pond = makePond(plan, new Rng(s * 977 + i));
         const label = `${plan.name} seed ${s}`;
@@ -177,9 +181,9 @@ describe('lantern ponds', () => {
   });
 
   it('climbs: bigger or harder ponds as the levels rise', () => {
-    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5]);
+    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5, 4]);
     for (const size of [3, 4, 5, 6] as const) {
-      const rungs = PLANS.filter((p) => p.size === size && !p.shapes);
+      const rungs = PLANS.filter((p) => p.size === size && !p.shapes && !p.steps);
       expect(rungs[1].scramble).toBeGreaterThan(rungs[0].scramble);
     }
   });
@@ -217,7 +221,7 @@ describe('lantern ponds', () => {
 describe('lantern hints', () => {
   it('always lead somewhere: pressing the hinted lantern brings the fewest down by exactly one', () => {
     const rng = new Rng(99);
-    for (const plan of PLANS)
+    for (const plan of TWO_STEP)
       for (let t = 0; t < 8; t++) {
         const pond = makePond(plan, rng, plan.shapes?.[t % plan.shapes.length]),
           m = pond.mask;
@@ -253,7 +257,7 @@ describe('named hints', () => {
   it('names one way when the pond has exactly one fewest set, and several when it has more, pointing at the same lantern as before', () => {
     const rng = new Rng(41);
     const seen = new Set<string>();
-    for (const plan of PLANS)
+    for (const plan of TWO_STEP)
       for (let t = 0; t < 12; t++) {
         const { board, mask } = makePond(plan, rng, plan.shapes?.[t % plan.shapes.length]);
         const s = solve(board, plan.size, mask)!,
@@ -282,6 +286,7 @@ describe('show me a short way', () => {
     for (let level = 1; level <= PLANS.length; level++) {
       const rng = new Rng(500 + level),
         plan = planFor(level);
+      if (plan.steps) continue;
       for (const pond of makePonds(plan, rng)) {
         const way = shortWay(pond.board, pond.size, pond.mask)!;
         expect(way.length, plan.name).toBe(pond.par);
