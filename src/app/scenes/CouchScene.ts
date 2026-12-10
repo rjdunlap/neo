@@ -1375,6 +1375,8 @@ export class CouchScene extends Scene {
     this.stage.eventMode = 'none';
     // A typing game reads the letter keys themselves, but only while its round is on screen (not the pause menu).
     this.input.typing = () => !!mod.typing && this.screen === 'game';
+    // A game that takes letters (the crossword) gets the A–Z keys the same way, with every other key as usual.
+    this.input.letters = () => !!mod.couchLetters && this.screen === 'game';
     this.game.resize(this.view);
     music.play(mod.music);
     this.game.start();

@@ -116,4 +116,32 @@ describe('the typed-letter channel', () => {
     expect(input.poll().typed).toEqual([]);
     input.destroy();
   });
+
+  it('hands a letters game (the crossword) A–Z only: W is a letter, Backspace still erases, nothing else is typed', () => {
+    const input = new CouchInput(
+      () => {},
+      () => {},
+    );
+    let on = true;
+    input.letters = () => on;
+    input.poll();
+    const w = key('keydown', 'W', 'KeyW');
+    key('keydown', 'e', 'KeyE');
+    key('keydown', 'e', 'KeyE', { repeat: true });
+    key('keydown', 'Backspace', 'Backspace');
+    key('keydown', '1', 'Digit1');
+    key('keydown', ' ', 'Space');
+    expect(w.defaultPrevented).toBe(true);
+    const out = input.poll();
+    expect(out.typed).toEqual(['W', 'e']);
+    expect(out.players[1].direction).toBe(-1);
+    expect(out.players[0].undo).toBe(true);
+    expect(out.players[0].action).toBe(true);
+    key('keyup', 'Backspace', 'Backspace');
+    key('keyup', ' ', 'Space');
+    on = false;
+    key('keydown', 'q', 'KeyQ');
+    expect(input.poll().typed).toEqual([]);
+    input.destroy();
+  });
 });
