@@ -28,14 +28,14 @@ Mint's paints and target are new to the game (level 2's vats are red/yellow/whit
 
 ## What you do
 
-1. The sample card shows the recipe as now. The note reads "Fill an order of 12 drops that matches the sample." The vat's meter is drawn as at level 2 with the line at the top, labelled "Order: {drops} of 12 drops" instead of "Room left".
+1. The sample card shows the recipe as now. The note reads "Fill an order of 12 drops that matches the sample." The vat’s meter is drawn as at level 2 with the line at the top, labelled "Order: {drops} of 12 drops" instead of "Room left".
 2. She pours whole jars (tap), takes back the last (Undo) or all (Empty), exactly as at level 2. A jar that would overflow stays on the shelf with the level 2 line; that is free.
-3. She taps Check. An empty vat: "Pour a jar first", no miss. Finished: the round ends. A short match: one miss, a gentle boing, the meter's empty part pulses and "That's the right colour, but the order is 12 drops. You have 4." (if no fitting addition can finish it, the existing "Nothing left fits to fix it. Try Undo." follows instead). Anything else: one miss and the existing share line.
+3. She taps Check. An empty vat: "Pour a jar first", no miss. Finished: the round ends. A short match: one miss, a gentle boing, the meter’s empty part pulses and "That’s the right colour, but the order is 12 drops. You have 4." Anything else: one miss and the existing share line. Whenever no fitting addition can finish the vat, the existing "Nothing left fits to fix it. Try Undo." is said in place of the short or share line, as levels 1–2 already do.
 4. The finish says the jar count and the par, informational only: "You filled the order in 3 jars, the fewest for this order." or "You filled the order in 4 jars. Fewest for this order is 3." Same sticker either way, and with help.
 
 ### First round, played
 
-Peach. She taps F, the sample copy: the vat shows 1 red, 2 yellow, 1 white, 4 of 12. She taps Check: boing, "That's the right colour, but the order is 12 drops. You have 4." One miss. She pours B: 2 red, 3 yellow, 4 white, now 9 of 12. Check: "There's a bigger share of white in your vat." Second miss, so the guided sequence starts and counts one hint: B can be in no finish, so Undo glows ("Take the last jar back with Undo."). She undoes; the glow moves to A (the smallest finishing addition to F is A+E, lowest letters first). She pours A, then E as it glows: 3, 6, 3 and 12 of 12, and Check glows: "That matches. Tap Check." Finish: "You filled the order in 3 jars, the fewest for this order." Two misses, one hint, one sticker.
+Peach. She taps F, the sample copy: the vat shows 1 red, 2 yellow, 1 white, 4 of 12. She taps Check: boing, "That’s the right colour, but the order is 12 drops. You have 4." One miss. She pours B: 2 red, 3 yellow, 4 white, now 9 of 12. Check: boing, "Nothing left fits to fix it. Try Undo." (B is in no finishing set, so no addition can reach the order.) Second miss, so the guided sequence starts and counts one hint, and Undo glows. She undoes; the glow moves to A (the smallest finishing addition to F is A+E, lowest letters first). She pours A, then E as it glows: 3, 6, 3 and 12 of 12, and Check glows: "That matches. Tap Check." Finish: "You filled the order in 3 jars, the fewest for this order." Two misses, one hint, one sticker.
 
 ## Accounting and help
 
@@ -47,12 +47,12 @@ New lines in `voice.ts`, all under the unrendered `mixing-room.*` prefix with ev
 
 | ID | Line |
 | --- | --- |
-| `mixing-room.start.order` | "Pour whole jars to match the sample. Fill the order: exactly {order} drops. Tap Check when you're ready." |
-| `mixing-room.short` | "That's the right colour, but the order is {order} drops. You have {drops}." |
+| `mixing-room.start.order` | "Pour whole jars to match the sample. Fill the order: exactly {order} drops. Tap Check when you’re ready." |
+| `mixing-room.short` | "That’s the right colour, but the order is {order} drops. You have {drops}." |
 | `mixing-room.order.best` | "You filled the order in {n} jars, the fewest for this order." |
 | `mixing-room.order.more-jars` | "You filled the order in {n} jars. Fewest for this order is {par}." |
 
-The how-to card gains `{ from: 3, text: 'The order says how many drops: Check needs the sample's proportions and exactly that many.' }`; the ghost finger keeps following the glow, so at level 3 it pours a finishing set and Checks only when the order is full. The level 3 description: "Fill the order: Six jars, three paints and an order for an exact number of drops: match the sample at three times its size." The `skills` list gains "Scale a recipe to an exact size". The layout is level 2's, unchanged (six jars in two rows of three upright, the meter in the vat panel); only the meter's label and the note text differ, and the upright test runs at level 3 as well.
+The how-to card gains `{ from: 3, text: 'The order says how many drops: Check needs the sample’s proportions and exactly that many.' }`; the ghost finger keeps following the glow, so at level 3 it pours a finishing set and Checks only when the order is full. The level 3 name is "Fill the order" and its description "Six jars, three paints and an order for an exact number of drops: match the sample at three times its size." (`describeLevel` joins them) The `skills` list gains "Scale a recipe to an exact size". The layout is level 2’s, unchanged (six jars in two rows of three upright, the meter in the vat panel); only the meter’s label and the note text differ, and the upright test runs at level 3 as well.
 
 ## Build proof
 
