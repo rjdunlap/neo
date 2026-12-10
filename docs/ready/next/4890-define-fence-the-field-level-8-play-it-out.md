@@ -1,0 +1,1 @@
+**Define `fence-the-field` level 8, *Play it out*** (docs only; grown-up; named in [Fence the Field](../../definitions/fence-the-field.md#build-batches)'s later proposals): play from an empty field against a pet that sometimes misses a leave-two, completing on any finish.
