@@ -538,7 +538,8 @@ class Round implements Game {
     if (this.tipMode) {
       // Any tip down pops the balloon, so a miss means the plank was flat or tipped up: the marble sat or rolled back.
       void this.ctx.say('draw-a-ramp.tip-down');
-      this.pulse(this.handle);
+      // The art inside the handle pulses, so the drag's own lift-and-settle scale is left alone.
+      this.pulse(this.handle.children[0] as Container);
       void this.ctx.tw.wait(0.6).then(() => {
         if (!this.ctx.alive || this.run || this.busy) return;
         this.resetMarbles();
@@ -588,6 +589,8 @@ class Round implements Game {
   /** Every balloon popped during the run (`popBalloon`); celebrate and move on. */
   private async solved() {
     this.busy = true;
+    // The handle rests through the celebration: tipping it now would bring the popped balloon back.
+    if (this.handleDrag) this.handleDrag.enabled = false;
     this.trailG.clear();
     void this.ctx.say(this.marbles.length > 1 ? 'draw-a-ramp.both' : 'draw-a-ramp.pop');
     await this.ctx.tw.wait(1.6);
@@ -618,6 +621,7 @@ class Round implements Game {
     this.rampsG.clear();
     this.tilt = 0;
     this.easeTo = null;
+    if (this.handleDrag) this.handleDrag.enabled = true;
     const f = this.fixedG.clear();
     p.fixed.forEach((s) => plank(f, s));
     if (p.tip) this.drawPlank();
