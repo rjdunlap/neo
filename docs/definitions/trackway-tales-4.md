@@ -29,7 +29,7 @@ Nothing new is claimed about real animals. A turning trackway is a real thing ic
 
   Why `L4-far` is ambiguous: turning at the fern (out L0 … L6, back R6 L5 R4 …) and at the rock (out L0 … R7, back L7 R6 L5 R4 …) put the same foot on every column from 4 down to 0 on the way back, so with columns 5–7 under water the visible marks are identical (10 marks each). Why `L4-near` is not: the stick is in view, and the way out stops there. Can't tell is right in exactly one level-4 case and wrong in the other, as at level 3.
 - **Rounds.** One of the two cases by seed, cards shuffled with Can't tell last; the session's first round is authored: `L4-near` with cards `walk`, `turn-shell`, `turn-stick`, and the magnifier starting on lane 1's column 0 mark (toes left: "this row came back"). `makeRound`'s pre-magnified mark at level 4 is always a lane 1 mark, so the toes that say "back" are shown once.
-- **Accounting** is level 3's, unchanged: a non-fitting card is a miss; Can't tell with one fit is a miss; Checking a fitting card while another fits is never a miss (the pet replays the other fit and Can't tell wiggles, with `trackturn.both-fit`); two misses light the glow and count one hint; Show a hint plays the lowest spot in path order where the remaining cards differ (`informativeSpot`), counted once per round.
+- **Accounting** is level 3's, unchanged: a non-fitting card is a miss; Can't tell with one fit is a miss; Checking a fitting card while another fits is never a miss (the pet replays the other fit and Can't tell wiggles, with `trackway-tales.both-fit-turn`); two misses light the glow and count one hint; Show a hint plays the lowest spot in path order where the remaining cards differ (`informativeSpot`), counted once per round.
 
 ## Ranges and saved levels
 
@@ -44,14 +44,14 @@ Nothing new is claimed about real animals. A turning trackway is a real thing ic
 
 ## Voice and how-to
 
-New lines under the unrendered prefix `trackturn.*`, each given a voice slot in the same build (clips.test flags unslotted lines), clips rendered in a later voice pass:
+Six new lines, first built under the unrendered prefix `trackturn.*` on device speech, then renamed into `trackway-tales.*` and given clips in the voice pass (PR #3116):
 
-- `trackturn.instruct`: "It walked out and came back. Where did it turn round? Tap Play on each card."
-- `trackturn.back-row`: "These toes point back. This row is the way home."
-- `trackturn.fits-turn`: "Out along the top, round, and back along the bottom. Every mark fits!"
-- `trackturn.both-fit`: "This one fits. But look, this one fits too. The puddle hides where it turned. Can we tell which?"
-- `trackturn.cant-tell-wrong`: "Look past the puddle. The way out stops before it, so the marks can tell."
-- `trackturn.fits-cant-tell`: "It turned somewhere under the puddle. We can't tell where, and that's a real answer."
+- `trackway-tales.instruct-turn`: "It walked out and came back. Where did it turn round? Tap Play on each card."
+- `trackway-tales.back-row`: "These toes point back. This row is the way home."
+- `trackway-tales.fits-turn`: "Out along the top, round, and back along the bottom. Every mark fits!"
+- `trackway-tales.both-fit-turn`: "This one fits. But look, this one fits too. The puddle hides where it turned. Can we tell which?"
+- `trackway-tales.cant-tell-wrong-turn`: "Look past the puddle. The way out stops before it, so the marks can tell."
+- `trackway-tales.fits-cant-tell-turn`: "It turned somewhere under the puddle. We can't tell where, and that's a real answer."
 
 The existing `extra-mark`, `missing-mark`, `wrong-toe`, `empty-slot`, `hint-look-here` and `done` lines are reused. How-to (`howto.ts`): extend the step `{ from: 3, to: 3 }` to `{ from: 3, to: 4 }` and add `{ from: 4, to: 4, text: 'Some walkers turned round: the upper row of prints is the way out, the lower row the way back. Tap the card that turns where the mud does.' }`; extend both general notes to `to: 4` and the puddle note to `{ from: 3, to: 4 }` with "or where it turned".
 
