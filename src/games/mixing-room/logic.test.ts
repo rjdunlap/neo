@@ -5,12 +5,14 @@ import {
   CASES,
   check,
   drops,
+  finished,
   hintFor,
   LEVELS,
   matches,
   par,
   pickCase,
   pour,
+  room,
   smallestAddition,
   totals,
   undo,
@@ -53,7 +55,7 @@ function followHints(c: Case, start: Pours): number {
   let p = start;
   for (let step = 0; step < 20; step++) {
     const h = hintFor(c, p);
-    if (h.kind === 'check') return vatMatches(c, p) ? step : -1;
+    if (h.kind === 'check') return finished(c, p) ? step : -1;
     if (h.kind === 'undo') p = undo(p);
     else {
       const r = pour(c, p, h.jar);
@@ -65,23 +67,33 @@ function followHints(c: Case, start: Pours): number {
 }
 
 describe('Mixing Room ladder', () => {
-  it('is grown-up levels 1 and 2', () => {
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 2 });
+  it('is grown-up levels 1 to 3', () => {
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 3 });
   });
 
-  it('has the authored cases: four jars and two paints at level 1, six jars and three paints with a limit at level 2', () => {
+  it('has the authored cases: four jars and two paints at level 1, six jars and three paints with a limit at levels 2 and 3', () => {
     for (const c of CASES[1]) {
       expect(c.jars).toHaveLength(4);
       expect(c.pots).toHaveLength(2);
       expect(c.limited).toBe(false);
+      expect(c.order).toBeUndefined();
       expect(c.capacity).toBe(c.jars.flat().reduce((a, b) => a + b, 0));
     }
     for (const c of CASES[2]) {
       expect(c.jars).toHaveLength(6);
       expect(c.pots).toHaveLength(3);
       expect(c.limited).toBe(true);
+      expect(c.order).toBeUndefined();
     }
     expect(CASES[2].map((c) => c.capacity)).toEqual([8, 10]);
+    for (const c of CASES[3]) {
+      expect(c.jars).toHaveLength(6);
+      expect(c.pots).toHaveLength(3);
+      expect(c.limited).toBe(true);
+      expect(c.order).toBe(12);
+      expect(c.capacity).toBe(12);
+    }
+    expect(CASES[3].map((c) => c.name)).toEqual(['peach', 'mint']);
   });
 
   it('chooses a seeded case, the same for the same seed, and both cases over seeds', () => {
@@ -90,6 +102,9 @@ describe('Mixing Room ladder', () => {
       const seen = new Set(Array.from({ length: 30 }, (_, s) => pickCase(level, new Rng(s)).name));
       expect(seen.size).toBe(2);
     }
+    expect(pickCase(3, new Rng(5))).toBe(pickCase(3, new Rng(5)));
+    const seen3 = new Set(Array.from({ length: 500 }, (_, s) => pickCase(3, new Rng(s)).name));
+    expect(seen3).toEqual(new Set(['peach', 'mint']));
   });
 });
 
@@ -214,6 +229,114 @@ describe('Mixing Room Check and help', () => {
         if (h.kind === 'pour') expect(pour(c, p, h.jar).kind).toBe('poured');
         if (h.kind === 'undo') expect(p.length).toBeGreaterThan(0);
       }
+  });
+});
+
+describe('Mixing Room level 3: Fill the order', () => {
+  const specs = [
+    {
+      c: CASES[3][0],
+      finishing: ['AEF', 'CDEF'],
+      short: ['F', 'AE', 'CDE'],
+      fullWrong: ['ACD', 'ACE', 'ADF'],
+      neverNeeded: 1,
+    },
+    {
+      c: CASES[3][1],
+      finishing: ['ACD', 'BCDF'],
+      short: ['C', 'AD', 'BDF'],
+      fullWrong: ['ADE', 'ABF', 'BDEF'],
+      neverNeeded: 4,
+    },
+  ];
+
+  const word = (mask: number) =>
+    [0, 1, 2, 3, 4, 5]
+      .filter((j) => mask & (1 << j))
+      .map((j) => String.fromCharCode(65 + j))
+      .join('');
+
+  it('has par 3 and exactly the documented finishing, short-match and full-wrong subsets', () => {
+    for (const { c, finishing, short, fullWrong, neverNeeded } of specs) {
+      expect(par(c)).toBe(3);
+      const foundFinish: string[] = [];
+      const foundShort: string[] = [];
+      for (let mask = 1; mask < 64; mask++) {
+        const w = word(mask);
+        const set = letters(w);
+        const total = drops(c, set);
+        const match = vatMatches(c, set);
+        if (match && total === c.order) {
+          foundFinish.push(w);
+          expect(finished(c, set), w).toBe(true);
+          expect(check(c, set), w).toEqual({ kind: 'match' });
+          expect(hintFor(c, set), w).toEqual({ kind: 'check' });
+          expect(set.includes(neverNeeded), `${w} should not use never-needed`).toBe(false);
+        } else if (match && total < c.order!) {
+          foundShort.push(w);
+          expect(finished(c, set), w).toBe(false);
+          const v = check(c, set);
+          expect(v, w).toEqual({ kind: 'short', drops: total, order: 12, stuck: false });
+          expect(hintFor(c, set).kind, w).toBe('pour');
+        } else if (total === c.order && !match) {
+          expect(finished(c, set), w).toBe(false);
+          expect(check(c, set), w).toMatchObject({ kind: 'miss', stuck: true });
+        }
+      }
+      expect(foundFinish.sort()).toEqual([...finishing].sort());
+      expect(foundShort.sort()).toEqual([...short].sort());
+      for (const w of fullWrong) {
+        const set = letters(w);
+        expect(drops(c, set), w).toBe(12);
+        expect(vatMatches(c, set), w).toBe(false);
+        expect(check(c, set), w).toMatchObject({ kind: 'miss', stuck: true });
+      }
+    }
+  });
+
+  it('strands the vat on a first pour of the never-needed jar so hintFor says Undo', () => {
+    for (const { c, neverNeeded } of specs) {
+      const p = [neverNeeded];
+      expect(smallestAddition(c, p)).toBeNull();
+      expect(hintFor(c, p)).toEqual({ kind: 'undo' });
+      expect(check(c, p)).toMatchObject({ kind: 'miss', stuck: true });
+    }
+  });
+
+  it('refuses overflow without changing the vat and accepts finishing sets in any order', () => {
+    for (const { c, finishing, neverNeeded } of specs) {
+      const base = pourAll(c, 'AF');
+      const left = room(c, base);
+      const tooBig = c.jars.findIndex((j, idx) => !base.includes(idx) && j.reduce((a, b) => a + b, 0) > left);
+      expect(tooBig).toBeGreaterThanOrEqual(0);
+      const r = pour(c, base, tooBig);
+      expect(r.kind).toBe('full');
+      if (r.kind === 'full') expect(r.needs).toBeGreaterThan(r.left);
+      expect(base).toEqual(letters('AF'));
+      expect(neverNeeded).toBeGreaterThanOrEqual(0);
+
+      for (const w of finishing) {
+        const rev = [...w].reverse().join('');
+        expect(finished(c, pourAll(c, rev))).toBe(true);
+        expect(check(c, pourAll(c, rev))).toEqual({ kind: 'match' });
+      }
+    }
+  });
+
+  it('following the glow reaches a finished vat from every legal pour history and never cues Check on a short match', () => {
+    for (const c of CASES[3]) {
+      const all = histories(c);
+      expect(all.length).toBeGreaterThan(50);
+      for (const p of all) {
+        if (vatMatches(c, p) && drops(c, p) < c.order!) {
+          expect(hintFor(c, p).kind, `${c.name} ${p.join('')}`).not.toBe('check');
+        }
+        expect(followHints(c, p), `${c.name} ${p.join('')}`).toBeGreaterThanOrEqual(0);
+        const h = hintFor(c, p);
+        if (h.kind === 'pour') expect(pour(c, p, h.jar).kind).toBe('poured');
+        if (h.kind === 'undo') expect(p.length).toBeGreaterThan(0);
+      }
+    }
   });
 });
 

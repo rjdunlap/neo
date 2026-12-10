@@ -1,6 +1,6 @@
 # Mixing Room, level 3: Fill the order (definition)
 
-**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 3 }`). **Not built.** Level 3 is the second grown-up rung that [Mixing Room](mixing-room.md)'s Next ten line asked for, still slice 6 of the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order). It keeps the workbench, the lettered jars, whole pours, Undo, Empty, Check, the drop meter, the guided glow and the phone layout of levels 1–2, and changes one thing: **the vat takes an order for an exact number of drops**, so the mix must keep the sample's proportions *and* come to exactly that size.
+**Defined:** 2026-12-10, one new `grownup` rung (`grownup: { min: 1, max: 3 }`). **Built:** 2026-12-10 in [PR #3108](https://github.com/rjdunlap/neo/pull/3108) ([game page](../games/mixing-room.md)). Level 3 is the second grown-up rung that [Mixing Room](mixing-room.md)'s Next ten line asked for, still slice 6 of the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order). It keeps the workbench, the lettered jars, whole pours, Undo, Empty, Check, the drop meter, the guided glow and the phone layout of levels 1–2, and changes one thing: **the vat takes an order for an exact number of drops**, so the mix must keep the sample's proportions *and* come to exactly that size.
 
 ## Why this rung
 

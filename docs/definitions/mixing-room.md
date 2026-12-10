@@ -1,6 +1,6 @@
 # Mixing Room
 
-Built 2026-12-03 in [PR #2701](https://github.com/rjdunlap/neo/pull/2701) ([game page](../games/mixing-room.md)). Level 3 *Fill the order* is defined in [mixing-room-3.md](mixing-room-3.md) (not built); it adds an exact drop count to the finish, a level 3 carve-out from the volume sentence below. Defined 2026-12-03 in [PR #2693](https://github.com/rjdunlap/neo/pull/2693), slice 6 (RP4) of the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order). Paint Mixer 1–4 is built and the [Lantern Lake capacity decision](../archive/DECISIONS-2026-11-17.md#games) is settled. Build one new touch game, `mixing-room`, in Lantern Lake, with `grownup: { min: 1, max: 2 }`. Levels 1–2 are one batch.
+Built 2026-12-03 in [PR #2701](https://github.com/rjdunlap/neo/pull/2701) ([game page](../games/mixing-room.md)). Level 3 *Fill the order* is built in [PR #3108](https://github.com/rjdunlap/neo/pull/3108) ([level 3 definition](mixing-room-3.md)); it adds an exact drop count to the finish, a level 3 carve-out from the volume sentence below. Defined 2026-12-03 in [PR #2693](https://github.com/rjdunlap/neo/pull/2693), slice 6 (RP4) of the [ratio and proportion study](../deep-dives/subjects/ratio-proportion.md#build-slices-in-order). Paint Mixer 1–4 is built and the [Lantern Lake capacity decision](../archive/DECISIONS-2026-11-17.md#games) is settled. Build one new touch game, `mixing-room`, in Lantern Lake, with `grownup: { min: 1, max: 2 }`. Levels 1–2 are one batch.
 
 ## The workbench
 

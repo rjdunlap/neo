@@ -90,6 +90,7 @@ class Round implements Game {
   private pours: Pours = [];
   /** The guided sequence: on after two misses or a Help press, it lights the next step after every edit. */
   private guided = false;
+  private meterEmpty: Graphics | null = null;
   private noteText: string;
   private done = false;
 
@@ -111,10 +112,17 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct(this.case.limited ? 'mixing-room.start.room' : 'mixing-room.start');
+    if (this.case.order !== undefined) {
+      void this.ctx.instruct('mixing-room.start.order', { order: String(this.case.order) });
+    } else {
+      void this.ctx.instruct(this.case.limited ? 'mixing-room.start.room' : 'mixing-room.start');
+    }
   }
 
   private idleNote() {
+    if (this.case.order !== undefined) {
+      return `Fill an order of ${this.case.order} drops that matches the sample.`;
+    }
     return this.case.limited
       ? `Match the sample in a vat that holds ${this.case.capacity} drops.`
       : 'Pour whole jars to match the sample.';
@@ -177,17 +185,32 @@ class Round implements Game {
     }
     if (v.kind === 'match') return void this.finishRound();
     sfx.boing();
-    const paint = this.case.pots[v.paint];
     const due = missOnRequest(this.score);
     if (due && !this.guided) this.startGuide();
     if (v.stuck) {
       this.noteText = 'Nothing left fits to fix it. Try Undo.';
       void this.ctx.say('mixing-room.stuck');
+    } else if (v.kind === 'short') {
+      this.noteText = `That’s the right colour, but the order is ${v.order} drops. You have ${v.drops}.`;
+      void this.ctx.say('mixing-room.short', { order: String(v.order), drops: String(v.drops) });
     } else {
+      const paint = this.case.pots[v.paint];
       this.noteText = `There’s a ${v.more ? 'bigger' : 'smaller'} share of ${paint} in your vat.`;
       void this.ctx.say(v.more ? 'mixing-room.more' : 'mixing-room.less', { paint });
     }
     this.draw();
+    if (v.kind === 'short') void this.pulseMeterEmpty();
+  }
+
+  private async pulseMeterEmpty() {
+    const empty = this.meterEmpty;
+    if (!empty || empty.destroyed) return;
+    for (let i = 0; i < 2; i++) {
+      await this.ctx.tw.to(empty.scale, { x: 1.05, y: 1.45 }, { duration: 0.14 });
+      if (!this.ctx.alive || empty.destroyed) return;
+      await this.ctx.tw.to(empty.scale, { x: 1, y: 1 }, { duration: 0.14 });
+      if (!this.ctx.alive || empty.destroyed) return;
+    }
   }
 
   /** Light the next step and count one hint for the whole guided sequence. */
@@ -222,17 +245,27 @@ class Round implements Game {
     this.done = true;
     const n = this.pours.length;
     const best = n <= this.par;
-    this.noteText = best
-      ? `You matched it in ${n} jars, the fewest for this recipe.`
-      : `You matched it in ${n} jars. Fewest for this recipe is ${this.par}.`;
+    const order = this.case.order !== undefined;
+    this.noteText = order
+      ? best
+        ? `You filled the order in ${n} jars, the fewest for this order.`
+        : `You filled the order in ${n} jars. Fewest for this order is ${this.par}.`
+      : best
+        ? `You matched it in ${n} jars, the fewest for this recipe.`
+        : `You matched it in ${n} jars. Fewest for this recipe is ${this.par}.`;
     this.draw();
     sfx.bell(4, 0.28);
     await this.ctx.tw.wait(0.2);
     if (!this.ctx.alive) return;
     sfx.bell(7, 0.28);
-    await (best
-      ? this.ctx.say('mixing-room.best', { n: String(n) })
-      : this.ctx.say('mixing-room.more-jars', { n: String(n), par: String(this.par) }));
+    const line = order
+      ? best
+        ? 'mixing-room.order.best'
+        : 'mixing-room.order.more-jars'
+      : best
+        ? 'mixing-room.best'
+        : 'mixing-room.more-jars';
+    await this.ctx.say(line, best ? { n: String(n) } : { n: String(n), par: String(this.par) });
     if (!this.ctx.alive) return;
     this.ctx.pet.cheer();
     this.ctx.finish(tally(this.score));
@@ -289,11 +322,20 @@ class Round implements Game {
       ),
       at(countsRow(c.pots, counts, 28), vb.w * 0.15, -4),
     ];
+    if (this.meterEmpty) {
+      this.ctx.tw.kill(this.meterEmpty.scale);
+      this.meterEmpty = null;
+    }
     if (c.limited) {
-      vatParts.push(
-        at(meterArt(used, c.capacity, vb.w - 40), 0, vb.h / 2 - 46),
-        at(label(`Room left ${room(c, this.pours)} of ${c.capacity}`, 22, ink, '500'), 0, vb.h / 2 - 20),
-      );
+      const meter = meterArt(used, c.capacity, vb.w - 40);
+      this.meterEmpty = meter.empty;
+      const meterText =
+        c.order !== undefined
+          ? `Order: ${used} of ${c.order} drops`
+          : `Room left ${room(c, this.pours)} of ${c.capacity}`;
+      const meterLabel = at(label(meterText, 22, ink, '500'), 0, vb.h / 2 - 20);
+      if (meterLabel.width > vb.w - 20) meterLabel.scale.set((vb.w - 20) / meterLabel.width);
+      vatParts.push(at(meter.node, 0, vb.h / 2 - 46), meterLabel);
     }
     this.vat.position.set(vb.x, vb.y);
     replace(this.vat, ...vatParts);
@@ -360,6 +402,10 @@ class Round implements Game {
   }
 
   destroy() {
+    if (this.meterEmpty) {
+      this.ctx.tw.kill(this.meterEmpty.scale);
+      this.meterEmpty = null;
+    }
     this.root.destroy({ children: true });
   }
 }
