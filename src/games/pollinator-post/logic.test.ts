@@ -77,7 +77,7 @@ describe('the patch model', () => {
     const levels = Object.keys(LEVELS).flatMap((band) =>
       levelsInOrder(rangeFor(LEVELS, band as keyof typeof LEVELS)),
     );
-    expect(levels).toEqual([1, 1, 2, 2, 3, 4, 5]);
+    expect(levels).toEqual([1, 1, 2, 2, 3, 4, 5, 6]);
     for (const level of new Set(levels)) {
       expect(describeLevel(level)).toBeTruthy();
       for (const seed of SEEDS) {
@@ -420,11 +420,13 @@ describe('level 4, none here', () => {
 
 /** Level 4's patches over seeds 0–199, recorded on main before the level 5 change (2026-12-09). */
 const BEFORE_LEVEL_5 = 'bcb15e46';
+/** Levels 1, 2, 3 and 5 over seeds 0–199, recorded on main before the level 6 change (2026-12-09). */
+const BEFORE_LEVEL_6 = 'e005acd4';
 
 describe('level 5, guess first', () => {
   it('names the level and opens it to school only', () => {
     expect(describeLevel(5)).toBe('Guess first');
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 5 });
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 6 });
     expect(rangeFor(LEVELS, 'prek').max).toBe(2);
     expect(rangeFor(LEVELS, 'preschool').max).toBe(1);
   });
@@ -551,5 +553,176 @@ describe('level 5, guess first', () => {
       'pollen.guess.other',
     ])
       expect(VOICE).toHaveProperty([id]);
+  });
+});
+
+describe('level 6, three kinds at once', () => {
+  const left = (round: PollinatorRound) => round.kindsPatches[round.patch].left;
+  const patchIds = [3, 4, 5];
+
+  it('deals three patches of three different kinds, one or two where every flower fits, the left-out kind changing', () => {
+    expect(describeLevel(6)).toBe('Three kinds at once');
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 6 });
+    const allFitCounts = new Set<number>();
+    for (const seed of SEEDS) {
+      const round = deal(6, seed);
+      expect(round.kindsPatches).toHaveLength(3);
+      const allFit = round.kindsPatches.filter(({ fitting }) => fitting.length === 3).length;
+      expect([1, 2]).toContain(allFit);
+      allFitCounts.add(allFit);
+      round.kindsPatches.forEach((patch, i) => {
+        expect(patch.flowers.map(({ id }) => id)).toEqual([0, 1, 2, 3, 4, 5]);
+        expect(patch.beeKinds).toHaveLength(3);
+        expect(new Set(patch.beeKinds).size).toBe(3);
+        expect(patch.beeKinds).not.toContain(patch.left);
+        expect(patch.flowers.slice(0, 3).map(({ kind }) => kind)).toEqual(patch.beeKinds);
+        const kinds = patch.flowers.slice(3).map(({ kind }) => kind);
+        expect(new Set(kinds).size).toBe(3);
+        expect(patch.fitting).toEqual(
+          patch.flowers.filter(({ id, kind }) => id >= 3 && kind !== patch.left).map(({ id }) => id),
+        );
+        expect([2, 3]).toContain(patch.fitting.length);
+        if (i) expect(patch.left).not.toBe(round.kindsPatches[i - 1].left);
+      });
+    }
+    expect(allFitCounts).toEqual(new Set([1, 2]));
+    expect(new Set(SEEDS.flatMap((seed) => deal(6, seed).kindsPatches.map((p) => p.left)))).toEqual(
+      new Set(ALL_KINDS),
+    );
+  });
+
+  it('helps exactly the fitting flowers in any order of taps, never the left-out one', () => {
+    const failed: string[] = [];
+    for (const seed of SEEDS.slice(0, 40)) {
+      for (let p = 0; p < 3; p++) {
+        const patch = deal(6, seed).kindsPatches[p];
+        for (const size of [1, 2, 3]) {
+          for (const taps of orders(patchIds).map((o) => o.slice(0, size))) {
+            let trip = patch.beeKinds.reduce(
+              (t: Trip, _, id) => visit(t, patch.flowers, patch.flowers[id]),
+              empty(),
+            );
+            for (const id of taps) trip = visit(trip, patch.flowers, patch.flowers[id]);
+            const helpable = patch.fitting.filter((id) => !trip.helped.includes(id));
+            const together = [...trip.helped, ...helpable].sort();
+            if (together.join() !== [...patch.fitting].sort().join()) failed.push(`${seed}/${p}/${taps}`);
+            if (trip.helped.some((id) => patch.flowers[id].kind === patch.left))
+              failed.push(`left ${seed}/${p}`);
+          }
+        }
+      }
+    }
+    expect(failed).toEqual([]);
+  });
+
+  it('ends a patch only on the leaf arrow once every fitting flower is helped, keeping every ring', () => {
+    for (const seed of SEEDS) {
+      const round = deal(6, seed);
+      for (const id of [0, 1, 2]) expect(round.visit(id)).toBeUndefined();
+      for (let p = 0; p < 3; p++) {
+        expect(round.patch).toBe(p);
+        const { fitting } = round.kindsPatches[p];
+        expect(round.visit(fitting[0])).toMatchObject({ newlyHelped: true, endsPatch: false });
+        expect(round.flyOn()).toMatchObject({ ended: false });
+        expect(round.patchEnded).toBe(false);
+        expect(round.trip.helped).toEqual([fitting[0]]);
+        for (const id of fitting.slice(1)) expect(round.visit(id)?.endsPatch).toBe(false);
+        expect(round.nextFitting).toBeUndefined();
+        expect(round.flyOn()).toEqual({ ended: true, missed: false, showHint: false });
+        expect(round.patchEnded).toBe(true);
+        expect(round.visit(3)).toBeUndefined();
+        expect(round.readyToFinish).toBe(false);
+        expect(round.nextPatch()).toBe(true);
+      }
+      expect(round.readyToFinish).toBe(true);
+      // The later picture is the third patch as it stands.
+      expect([...round.trip.helped].sort()).toEqual([...round.kindsPatches[2].fitting].sort());
+      expect(round.finish()).toBeTruthy();
+      expect(round.finish()).toBeUndefined();
+    }
+  });
+
+  it('counts the left-out flower and an early leaf arrow once per patch; repeats, sips and Start again keep counts', () => {
+    for (const seed of SEEDS) {
+      const round = deal(6, seed);
+      let expected = 0;
+      for (let p = 0; p < 3; p++) {
+        const { fitting, flowers } = round.kindsPatches[p];
+        const wrong = flowers.find(({ id, kind }) => id >= 3 && kind === left(round))?.id;
+        expect(round.flyOn()?.missed).toBe(true);
+        expected++;
+        expect(round.flyOn()?.missed).toBe(false);
+        if (wrong !== undefined) {
+          expect(round.visit(wrong)).toMatchObject({ missed: true, newlyHelped: false, endsPatch: false });
+          expected++;
+          expect(round.visit(wrong)?.missed).toBe(false);
+        }
+        for (const id of fitting) round.visit(id);
+        expect(round.visit(fitting[0])).toMatchObject({ missed: false, newlyHelped: false });
+        expect(round.counts.misses).toBe(expected);
+        if (p === 1) {
+          const before = { ...round.counts };
+          round.reset();
+          expect(round.patch).toBe(0);
+          expect(round.counts).toEqual(before);
+          // The taps already counted in patches 0 and 1 stay counted.
+          for (let q = 0; q < 2; q++) {
+            const patch = round.kindsPatches[q];
+            expect(round.flyOn()?.missed).toBe(false);
+            const w = patch.flowers.find(({ id, kind }) => id >= 3 && kind === patch.left)?.id;
+            if (w !== undefined) expect(round.visit(w)?.missed).toBe(false);
+            for (const id of patch.fitting) round.visit(id);
+            expect(round.flyOn()?.ended).toBe(true);
+            round.nextPatch();
+          }
+          expect(round.counts).toEqual(before);
+          break;
+        }
+        expect(round.flyOn()?.ended).toBe(true);
+        round.nextPatch();
+      }
+    }
+  });
+
+  it('ends any patch within four hint requests, each counted once, and finishes once', () => {
+    for (const seed of SEEDS) {
+      const round = deal(6, seed);
+      for (let p = 0; p < 3; p++) {
+        let requests = 0;
+        while (!round.patchEnded) {
+          const move = round.hint();
+          requests++;
+          expect(move?.type).toBe('kinds');
+          if (move?.type !== 'kinds') break;
+          expect(move.kinds).toEqual(round.kindsPatches[p].beeKinds);
+          if (move.id === undefined) expect(round.flyOn()?.ended).toBe(true);
+          else expect(round.visit(move.id)?.newlyHelped).toBe(true);
+        }
+        expect(requests).toBeLessThanOrEqual(4);
+        expect(requests).toBe(round.kindsPatches[p].fitting.length + 1);
+        expect(round.hint()).toBeUndefined();
+        round.nextPatch();
+      }
+      expect(round.counts.hints).toBe(
+        round.kindsPatches.reduce((n, { fitting }) => n + fitting.length + 1, 0),
+      );
+      expect(round.finish()).toBeTruthy();
+      expect(round.finish()).toBeUndefined();
+    }
+  });
+
+  it('keeps levels 1, 2, 3 and 5 dealing exactly as before level 6 existed', () => {
+    const out = [1, 2, 3, 5].map((level) =>
+      SEEDS.map((seed) => {
+        const r = deal(level, seed);
+        return [r.flowers, r.plans, r.winningPlan, r.source, r.partner];
+      }),
+    );
+    expect(fingerprint(JSON.stringify(out))).toBe(BEFORE_LEVEL_6);
+  });
+
+  it('has every level 6 line in voice.ts', () => {
+    for (const id of ['ask', 'bee', 'miss-kind', 'miss-flyon', 'flyon', 'done'])
+      expect(VOICE).toHaveProperty([`pollenthree.${id}`]);
   });
 });
