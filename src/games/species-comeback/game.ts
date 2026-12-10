@@ -284,7 +284,7 @@ class SpeciesComeback implements Game {
   }
 
   private sayResident(i: number) {
-    void this.ctx.say('comebacktwo.resident', {
+    void this.ctx.say('comeback.two.resident', {
       who: byId(this.round.tree, this.residents[i]).name,
       site: this.round.sites[i].name,
     });
@@ -347,7 +347,7 @@ class SpeciesComeback implements Game {
   private instructPair() {
     void this.ctx.instruct(
       this.residents.length
-        ? 'comebacktwo.instruct'
+        ? 'comeback.two.instruct'
         : this.depth === 2
           ? 'comeback.instruct-pair-cousins'
           : 'comeback.instruct-pair',
@@ -749,7 +749,7 @@ class SpeciesComeback implements Game {
       if (rel && sibling !== undefined) this.lightPath(rel.id, [sibling, r], true);
     });
     const [r1, r2] = this.residents;
-    void this.ctx.say('comebacktwo.homeless', {
+    void this.ctx.say('comeback.two.homeless', {
       a: name(a),
       b: name(b),
       r1: name(r1),
@@ -1016,7 +1016,7 @@ class SpeciesComeback implements Game {
     this.broodLayer.visible = true;
     this.phase = 'release';
     this.layoutSites();
-    void this.ctx.instruct('comebacktwo.release');
+    void this.ctx.instruct('comeback.two.release');
   }
 
   /** Lifting and putting down a brood is free; a brood already home does nothing. */
@@ -1056,7 +1056,7 @@ class SpeciesComeback implements Game {
       .then(() => this.ctx.tw.to(card, { x: x - 10 }, { duration: 0.1 }))
       .then(() => this.ctx.tw.to(card, { x }, { duration: 0.08 }));
     if (rel)
-      void this.ctx.say('comebacktwo.site-kin', {
+      void this.ctx.say('comeback.two.site-kin', {
         who: byId(tree, r).name,
         site: this.round.sites[site].name,
         rel: byId(tree, rel.id).name,
@@ -1085,7 +1085,7 @@ class SpeciesComeback implements Game {
     this.clearGlow();
     brood.set('placed');
     sfx.sparkle();
-    void this.ctx.say('comebacktwo.brood-ok', { site: this.round.sites[site].name });
+    void this.ctx.say('comeback.two.brood-ok', { site: this.round.sites[site].name });
     const from = this.ctx.stage.toLocal(brood.getGlobalPosition());
     const hatchlings = this.hatchlings.filter(
       (t) => t.parents?.[0] === brood.pair[0] && t.parents?.[1] === brood.pair[1],
@@ -1175,7 +1175,7 @@ class SpeciesComeback implements Game {
         if (this.broodLifted >= 0 && this.broodLifted !== i) this.broods[this.broodLifted].set('normal');
         if (this.broodLifted !== i) this.broods[i].set('lit');
       }
-      if (speak) void this.ctx.say('comebacktwo.hint-home');
+      if (speak) void this.ctx.say('comeback.two.hint-home');
     } else {
       this.glowing.sites = this.sites.map((c, i) => (suits(c.site) ? i : -1)).filter((i) => i >= 0);
       if (speak) void this.ctx.say('comeback.hint-site');
@@ -1230,7 +1230,7 @@ class SpeciesComeback implements Game {
         this.glowing.sites.length ||
         this.glowing.choice)
     ) {
-      if (this.phase === 'release') return void this.ctx.instruct('comebacktwo.release');
+      if (this.phase === 'release') return void this.ctx.instruct('comeback.two.release');
       if (step === 'pair') this.instructPair();
       else if (step === 'plan') this.instructPlan();
       else if (step === 'reason') void this.ctx.instruct('comeback.reason-ask');
