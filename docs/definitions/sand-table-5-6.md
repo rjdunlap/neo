@@ -192,4 +192,4 @@ Each has a default the build uses. None blocks it.
 1. **Bands.** Default: school `{ min: 3, max: 6 }`. Alternatives: add grownup `{ min: 4, max: 6 }` (the study marks rung 6 for older players), or school stopping at 5 with 6 grown-up only.
 2. **Misses at level 6.** Default: the first failed test of each distinct two-piece plan is one miss. Alternative: every test is free and only requested help counts, which makes most rounds read as smooth.
 3. **More level 6 setups.** Default: the one hill, both directions. A new setup must pass the same search: no single piece succeeds, at least one two-piece plan does, every failing pair has a one-change repair, every spot in its own quarter and none on the path.
-4. **A partial mat at 5.** Default: top and lee mats (one hop or a tie). Alternative: add a mat giving two hops, for a closer comparison.
+4. **A partial mat at 5.** Default: top and lee mats (one hop or a tie). The mat giving two hops is defined as its own level instead, leaving level 5 unchanged: [level 7, *Just one fewer*](sand-table-7.md) (2026-12-10).

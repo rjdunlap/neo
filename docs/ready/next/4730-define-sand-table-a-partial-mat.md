@@ -1,1 +1,0 @@
-**Define `sand-table` *A partial mat*** (claimed 2026-12-10, branch `claude/define-sand-table-partial-mat`; docs only; school; from [Sand Table 5–6](../../definitions/sand-table-5-6.md#open-decisions)'s later notes): a mat added to level 5 giving two hops for a closer comparison against the plain run; levels 1–6 unchanged.
