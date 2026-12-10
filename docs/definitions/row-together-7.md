@@ -73,7 +73,7 @@ A trip is one delivery. It may take several passes: one round of the loop for ea
 
 - If `aboard + crate === want`, the right choice is the jetty.
 - If `aboard + crate < want`, the right choice is the loop.
-- Once aboard plus the crate is more than the order, there is no right choice. The trip is already wrong, and the next pass is carried (below).
+- Once aboard plus the crate is more than the order, there is no right choice. The trip is already wrong, and the next pass is carried (below). A carried pass still sets `goal` to the jetty side, so `step` runs the island and the raft goes up the jetty channel past the crate and docks directly. Only `carried`, which drops her strokes, marks it as a pass without a choice.
 
 The scene builds each pass's `Trip` with that `goal`, `berth` on the jetty side and the loop side. This keeps `farSide`, `forkMiss` and `island` reading `trip.goal` as they do at level 6.
 
@@ -132,15 +132,15 @@ Without these `logic.ts` changes, the current code would do the wrong thing at l
 - **The trip and pass types.**
   - `Trip` gains `loop?: { have: number; want: number; tree: number; crate: number; laps: number; side: Side }` and `carried?: boolean`.
   - A pure `loopTrip(round, index, loopSide)` gives the trip.
-  - A pure `loopPass(trip, aboard)` returns that pass's `Trip`: `berth` on the jetty side, the `goal` from `passGoal`, and `carried` set when aboard plus the crate is already more than the order.
+  - A pure `loopPass(trip, aboard)` returns that pass's `Trip`: `berth` on the jetty side, an `aboard` field with the apples aboard on this pass (which `delivered` and the `{have}` slot of `loop-instruct` read; `loop.have` stays the trip's starting load), the `goal` from `passGoal`, and `carried` set when aboard plus the crate is already more than the order. A carried pass's `goal` is the jetty side.
 - **`newTrip`** gains a level 7 branch. Today any level other than 3–6 falls through to a null-berth trip with no crates.
 - **`step` and `island`.**
   - `step`'s fork selection reads `trip.goal` at level 7 as at level 6. Today the `plan.level === 6` test drops level 7 to no island.
   - `step` drops player strokes while `trip.carried` is set.
   - `step` sets the new `looped` phase on the first frame a raft in the loop channel reaches `TIP_Y`. The phase is terminal for the pass, like `docked`.
 - **Per-pass state.** Each pass starts from `initialState()`, so `channel`, `rowed` and `rowedAtFork` reset per pass. Misses are judged per pass but scored at most once per trip, because a miss ends the choosing.
-- **`outcome`** gains the level 7 branch: `miss` when `forkMiss`, `loop` when the phase is `looped`, otherwise `direct`. Today it falls through to `drift`.
-- **`delivered(trip, channel)`** reads `trip.loop` at level 7: what is aboard, plus the crate when the channel is the jetty's.
+- **`outcome`** gains the level 7 branch, with the two misses told apart because they end differently: `early` when `forkMiss` and the raft docked (short, the jetty correction), `extra` when `forkMiss` and the phase is `looped` (the loop ride, then the carried pass), `loop` for a right loop pass, otherwise `direct`. Both `early` and `extra` count as one miss. Today it falls through to `drift`.
+- **`delivered(trip, channel)`** reads the pass at level 7: its `aboard`, plus the crate when the channel is the jetty's.
 
 The arches, sandbar, tree card, bank arrows, loop ride, fade and the carried pass all live in `game.ts` and `art.ts`. Check their `level === 5` and `level === 6` branches too: the island, the crates, the slot row, the dock arrow on every pass and the glow. Level 7 needs the island, one crate, the slot row and the arrow, but not the board, the signs or the second crate.
 
@@ -177,7 +177,7 @@ These come from a throwaway probe that used the shipped `Rng` and `step` with th
 - **Pass times** (shipped level 5 physics):
   - A watched loop pass reaches the tip in 8.8 s, and a watched jetty pass docks in 10.0 s.
   - With the steering strokes at 0.5, 1.3 and 2.1 s, these are 6.75 s and 7.95 s.
-- **Round time.** A clean round has 8 passes: 4 laps and 4 deliveries. That is about 69 s of river time with steering and about 85 s watched, including four 2.5-second loop rides, plus however long she counts at the dock. The worst case, with two extra laps and carried passes, adds about 25 s. This is about twice level 6's round, which is why laps are capped at 2.
+- **Round time.** A clean round has 8 passes: 4 laps and 4 deliveries. That is about 69 s of river time with steering and about 85 s watched, including four 2.5-second loop rides, plus however long she counts at the dock. Help after two misses does not stop further misses, so the worst case is an extra lap on every trip: each adds one more loop pass and ride, about 11 s (the carried pass takes the place of the trip's delivery), so about 45 s in all. This is about twice level 6's round, which is why laps are capped at 2.
 
 ## Phone playtest questions
 
