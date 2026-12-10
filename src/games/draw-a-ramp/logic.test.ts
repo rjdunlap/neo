@@ -5,6 +5,7 @@ import {
   BOARD_H,
   BOARD_W,
   BUTTON_SIZE,
+  LAYOUTS,
   LEVELS,
   MAX_SEGS_PER_STROKE,
   R_KEEP_GOAL,
@@ -13,6 +14,7 @@ import {
   SEG_R,
   describeLevel,
   makeRound,
+  mirrored,
   nextHintStroke,
   planFor,
   rampLayout,
@@ -26,6 +28,8 @@ import {
 
 const pt = (x: number, y: number): Point => ({ x, y });
 const round = (level: number, seed: number) => makeRound(planFor(level), new Rng(seed));
+/** Every authored layout of every level and its mirror. */
+const everyBoard = () => [1, 2, 3].flatMap((level) => LAYOUTS[level].flatMap((p) => [p, mirrored(p)]));
 const nudge = (strokes: Stroke[], si: number, end: number, dx: number, dy: number) =>
   strokes.map((s, i) =>
     i === si ? s.map((p, j) => (j === (end ? s.length - 1 : 0) ? pt(p.x + dx, p.y + dy) : p)) : s,
@@ -73,6 +77,30 @@ describe('Draw a Ramp rules', () => {
     }
   });
 
+  it('has three layouts per level, and a round is one of them and its mirror, each layout reached by some seed', () => {
+    for (const level of [1, 2, 3]) {
+      expect(LAYOUTS[level]).toHaveLength(3);
+      const seen = new Set<number>();
+      for (let seed = 1; seed <= 60; seed++) {
+        const [a, b] = round(level, seed);
+        const i = LAYOUTS[level].findIndex((p) => p === a || p === b);
+        expect(i).toBeGreaterThanOrEqual(0);
+        const other = a === LAYOUTS[level][i] ? b : a;
+        expect(other).toEqual(mirrored(LAYOUTS[level][i]));
+        seen.add(i);
+      }
+      expect(seen.size).toBe(3);
+    }
+  });
+
+  it('every layout and its mirror: the reference pops the balloon, nothing at all lands on the grass', () => {
+    for (const p of everyBoard()) {
+      expect(simulate(p, referenceStrokes(p)).hit).toBe(true);
+      expect(simulate(p, []).reason).toBe('floor');
+      expect(referenceStrokes(p).length).toBeLessThanOrEqual(planFor(p.level).maxStrokes);
+    }
+  });
+
   it('solves every round: the reference pops the balloon, nothing at all does not', () => {
     for (let seed = 1; seed <= 500; seed++)
       for (const level of [1, 2, 3]) {
@@ -88,52 +116,49 @@ describe('Draw a Ramp rules', () => {
   });
 
   it('keeps the reference ramps on the board, outside the keep-out circles, and in the sampler as drawn', () => {
-    for (const level of [1, 2, 3])
-      for (const p of round(level, 3)) {
-        for (const s of referenceStrokes(p)) {
-          for (const q of s) {
-            expect(q.x).toBeGreaterThan(0);
-            expect(q.x).toBeLessThan(BOARD_W);
-            expect(q.y).toBeLessThan(BOARD_H);
-            expect(Math.hypot(q.x - p.start.x, q.y - p.start.y)).toBeGreaterThanOrEqual(R_KEEP_START);
-            expect(Math.hypot(q.x - p.goal.x, q.y - p.goal.y)).toBeGreaterThanOrEqual(R_KEEP_GOAL);
-          }
-          const sampled = sampleStroke(s, p);
-          expect(sampled).not.toBeNull();
-          expect(
-            simulate(
-              p,
-              referenceStrokes(p).map((r) => (r === s ? sampled! : r)),
-            ).hit,
-          ).toBe(true);
+    for (const p of everyBoard()) {
+      for (const s of referenceStrokes(p)) {
+        for (const q of s) {
+          expect(q.x).toBeGreaterThan(0);
+          expect(q.x).toBeLessThan(BOARD_W);
+          expect(q.y).toBeLessThan(BOARD_H);
+          expect(Math.hypot(q.x - p.start.x, q.y - p.start.y)).toBeGreaterThanOrEqual(R_KEEP_START);
+          expect(Math.hypot(q.x - p.goal.x, q.y - p.goal.y)).toBeGreaterThanOrEqual(R_KEEP_GOAL);
         }
+        const sampled = sampleStroke(s, p);
+        expect(sampled).not.toBeNull();
+        expect(
+          simulate(
+            p,
+            referenceStrokes(p).map((r) => (r === s ? sampled! : r)),
+          ).hit,
+        ).toBe(true);
       }
+    }
   });
 
   it('still pops the balloon when a reference ramp end is off by up to 15 units', () => {
-    for (const level of [1, 2, 3])
-      for (const p of round(level, 5)) {
-        const ref = referenceStrokes(p);
-        for (let si = 0; si < ref.length; si++)
-          for (const end of [0, 1])
-            for (const [dx, dy] of [
-              [15, 0],
-              [-15, 0],
-              [0, 15],
-              [0, -15],
-            ])
-              expect(simulate(p, nudge(ref, si, end, dx, dy)).hit).toBe(true);
-      }
+    for (const p of everyBoard()) {
+      const ref = referenceStrokes(p);
+      for (let si = 0; si < ref.length; si++)
+        for (const end of [0, 1])
+          for (const [dx, dy] of [
+            [15, 0],
+            [-15, 0],
+            [0, 15],
+            [0, -15],
+          ])
+            expect(simulate(p, nudge(ref, si, end, dx, dy)).hit).toBe(true);
+    }
   });
 
   it('blocks one straight ramp from the chute to the balloon on levels 2 and 3', () => {
-    for (const level of [2, 3])
-      for (const p of round(level, 9)) {
-        const exit = pt(p.start.x + (p.start.x < 360 ? 60 : -60), p.start.y + 50);
-        const direct = sampleStroke([exit, p.goal], p);
-        expect(direct).not.toBeNull();
-        expect(simulate(p, [direct!]).hit).toBe(false);
-      }
+    for (const p of everyBoard().filter((b) => b.level >= 2)) {
+      const exit = pt(p.start.x + (p.start.x < 360 ? 60 : -60), p.start.y + 50);
+      const direct = sampleStroke([exit, p.goal], p);
+      expect(direct).not.toBeNull();
+      expect(simulate(p, [direct!]).hit).toBe(false);
+    }
   });
 
   it('a missed run ends on the grass, in a dip or out of time, never by popping', () => {
@@ -152,7 +177,7 @@ describe('Draw a Ramp rules', () => {
 });
 
 describe('Draw a Ramp strokes', () => {
-  const p = round(1, 1)[0];
+  const p = LAYOUTS[1][0];
   it('drops points inside the chute and balloon circles and thins the rest', () => {
     const s = sampleStroke([p.start, pt(p.start.x + 200, p.start.y + 80), p.goal], p)!;
     expect(s).not.toBeNull();
@@ -177,17 +202,16 @@ describe('Draw a Ramp strokes', () => {
 
 describe('Draw a Ramp hints', () => {
   it('lead somewhere: adding each hint ramp in turn pops the balloon, and a solved board needs none', () => {
-    for (const level of [1, 2, 3])
-      for (const p of round(level, 11)) {
-        const drawn: Stroke[] = [];
-        for (let guard = 0; guard < 4; guard++) {
-          const h = nextHintStroke(p, drawn);
-          if (!h) break;
-          drawn.push(h);
-        }
-        expect(simulate(p, drawn).hit).toBe(true);
-        expect(nextHintStroke(p, drawn)).toBeNull();
+    for (const p of everyBoard()) {
+      const drawn: Stroke[] = [];
+      for (let guard = 0; guard < 4; guard++) {
+        const h = nextHintStroke(p, drawn);
+        if (!h) break;
+        drawn.push(h);
       }
+      expect(simulate(p, drawn).hit).toBe(true);
+      expect(nextHintStroke(p, drawn)).toBeNull();
+    }
   });
   it('skips a ramp she already drew near the reference', () => {
     const p = round(3, 2)[0];
