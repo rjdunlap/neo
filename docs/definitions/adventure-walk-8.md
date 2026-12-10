@@ -1,5 +1,7 @@
 # Adventure Walk, level 8: The friend's wish (definition)
 
+**Built:** 2026-12-10 (PR [#3138](https://github.com/rjdunlap/neo/pull/3138)); as built, a ruled-out way plays the gentle boing rather than a muffled copy of its own sound, and the six lines use their own `walkwish` prefix (`walkwish.dry`, `walkwish.no-dry`, `walkwish.thanks-dry` and the kite three) until a voice pass renders them.
+
 **Defined 2026-12-10.** School level 8, *The friend's wish*, from [level 7's open decision 2](adventure-walk-7.md#open-decisions) ("the friend's wish … where several trails are right and she draws one", named there as a later checked rung). Level 8 is the next free level ID, so no saved level or pin moves. The [game page](../games/adventure-walk.md) records what levels 1–7 ship; [level 6's definition](adventure-walk-6.md) owns the five-place map and [level 7's](adventure-walk-7.md) owns drawing a trail on it. Neither is repeated here.
 
 ## Why this rung

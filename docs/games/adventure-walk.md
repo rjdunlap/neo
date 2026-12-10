@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–4 |
-| school | 3, 4, 5, 7, 6 |
+| school | 3, 4, 5, 7, 6, 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -22,12 +22,13 @@
 | 5 | Pick the drawn trail the friend describes, there and back |
 | 6 | Follow the friend’s calls along a longer map, five places in two parts |
 | 7 | Draw a trail past five places; the friend calls it back |
+| 8 | Draw a trail past five places that keeps the friend’s wish |
 
 <!-- end generated -->
 
 **Starts as:** tap one of two glowing ways (over or under, through, across, around) past each landmark on the companion's walk to a friend's picnic, then follow the friend's call
 
-**Grows into:** level 1 free choices past three landmarks with a duck, cow or pig waiting; level 2 follows one spoken way, level 3 two calls at once, with a badge to replay them; level 4 walks out freely, then leads the way home on a map; level 5 picks among three drawn trails the friend calls, there and back; level 6 lays all five landmarks on one long map, with the ways tapped on the map tiles and the friend's second call arriving mid-walk; level 7 lets her draw a trail past all five places and change any way until the last, then hears the friend call it back and watches the pet walk it; a wrong tap is a miss, two at one stop light the asked way and a hint shows it
+**Grows into:** level 1 free choices past three landmarks with a duck, cow or pig waiting; level 2 follows one spoken way, level 3 two calls at once, with a badge to replay them; level 4 walks out freely, then leads the way home on a map; level 5 picks among three drawn trails the friend calls, there and back; level 6 lays all five landmarks on one long map, with the ways tapped on the map tiles and the friend's second call arriving mid-walk; level 7 lets her draw a trail past all five places and change any way until the last, then hears the friend call it back and watches the pet walk it; level 8 adds the friend's wish (stay dry, or keep a tall kite from catching), so at two places only one way keeps it; a wrong tap is a miss, two at one stop light the asked way and a hint shows it
 
 ## Design notes
 
@@ -40,3 +41,5 @@
 **Level 6, *A longer map* (built 2026-12-04; [definition](../definitions/adventure-walk-6.md)).** Five landmark tiles along one winding path; each tile shows its two ways, tapped on the map, and an out-of-order tile is free. Two calls: three ways, then the last two mid-walk. The ghost finger's two tap halves sit at each way's centre (not the shared tile origin), with the entry direction on level rows. `walk.follow` is slotted ("Follow the path to {place}.") and plays on device speech. The tall map's y range is `205 + p.y·(h − 485)` so tile 1 clears Home/help on short upright phones. Levels 1–5 start the walk exactly as before.
 
 **Level 7, *My trail* (built 2026-12-04, PR #2809; [definition](../definitions/adventure-walk-7.md)).** School sits at `3, 4, 5, 7, 6` so level 7 introduces the five-place map before level 6 asks her to follow calls on it. She taps one half of each tile in path order to draw her ribbon (one of level 5's trail styles, chosen by seed) and may move a drawn tile to its other half until the fifth is drawn; nothing is counted (always 0 misses, 0 hints). Once the fifth is drawn, the friend calls her trail back in two parts (`walk.call.three`, `walk.call.two`) while the tiles pulse, and the companion walks her trail with footprints to the picnic. No new voice lines.
+
+**Level 8, *The friend's wish* (built 2026-12-10; [definition](../definitions/adventure-walk-8.md)).** Level 7's drawn trail with a wish said first: `dry` rules out *across the stones* and *across the puddle* (the two splash ways), `kite` *under the log* and *through the reeds*, so 8 of 32 trails are right. The friend holds a paper umbrella or kite on the blanket and in the badge (`wishProp` in `art.ts`); the badge says the wish again until the call. A way that breaks the wish is a miss: the tile wiggles with a boing, nothing is drawn, and the friend says the wish's no-line; two at one tile glow the way that keeps it (one hint), as Show a hint does there; where both ways keep it, Show a hint says the wish again, free. A redraw that breaks the wish counts a miss and keeps the drawn way. The thanks line comes before `walk.arrive`. As built, the miss plays the gentle boing rather than a muffled copy of the way's own sound (the shared sound effects take no volume). The six wish lines (`walkwish.*`, their own prefix so the clip test stays green) play on device speech until a voice pass adds the prefix to `scripts/voice-clips/clips.mjs` and renders them. School order is `3, 4, 5, 7, 6, 8`.

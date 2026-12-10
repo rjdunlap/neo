@@ -99,6 +99,8 @@ export interface Plan {
   long?: boolean;
   /** She draws a way past each place in path order, then the friend calls her trail back (level 7). */
   draw?: boolean;
+  /** The friend says a wish first that rules out one way at two places; a drawn way that breaks it is a miss (level 8). */
+  wish?: boolean;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -130,13 +132,26 @@ export const PLANS: readonly Plan[] = [
     long: true,
     draw: true,
   },
+  {
+    level: 8,
+    name: "The friend's wish",
+    calls: false,
+    groups: [
+      [0, 1, 2],
+      [3, 4],
+    ],
+    stops: 5,
+    long: true,
+    draw: true,
+    wish: true,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 7, order: [3, 4, 5, 7, 6] },
+  school: { min: 3, max: 8, order: [3, 4, 5, 7, 6, 8] },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.max(1, Math.min(PLANS.length, level)) - 1];
@@ -151,11 +166,28 @@ export interface Stop {
   asked: 0 | 1 | null;
 }
 
+export type WishId = 'dry' | 'kite';
+export const WISH_IDS: readonly WishId[] = ['dry', 'kite'];
+/**
+ * Level 8's wishes, each ruling out one way (by key) at each of two places: `dry` the two ways whose step is a splash,
+ * `kite` the two where a tall kite would catch. Every round then has 8 right trails of 32.
+ */
+export const WISHES: Record<WishId, readonly [string, string]> = {
+  dry: ['brook.across', 'puddle.across'],
+  kite: ['log.under', 'reeds.through'],
+};
+
 export interface Route {
   level: number;
   friend: FriendId;
   stops: readonly Stop[];
+  /** Level 8: the friend's wish; absent at the other levels. */
+  wish?: WishId;
 }
+
+/** The one check at level 8: does this way keep the route's wish? Every way does where there is no wish. */
+export const keepsWish = (route: Route, way: Way): boolean =>
+  !route.wish || !WISHES[route.wish].includes(way.key);
 
 const shuffle = <T>(rng: Rng, items: readonly T[]): T[] => {
   const a = [...items];
@@ -182,6 +214,13 @@ export function longFair(route: Route): boolean {
  * both sides over the round, and level 6 asks for more of both (`longFair`).
  */
 export function makeRoute(level: number, rng: Rng): Route {
+  const route = makeWalkRoute(level, rng);
+  // Drawn after the route, and only at level 8, so levels 1-7 keep their seeded rounds.
+  if (planFor(level).wish) return { ...route, wish: WISH_IDS[Math.floor(rng.next() * WISH_IDS.length)] };
+  return route;
+}
+
+function makeWalkRoute(level: number, rng: Rng): Route {
   const plan = planFor(level);
   const lands = shuffle(rng, LANDMARKS).slice(0, stopsFor(level));
   const friend = FRIENDS[Math.floor(rng.next() * FRIENDS.length)];
@@ -368,6 +407,8 @@ export function tapTile(s: WalkState, stop: number, slot: 0 | 1): TileStep {
 
 export type DrawStep =
   | { kind: 'drew'; stop: number; way: Way }
+  /** Level 8: a way that breaks the wish, a miss; nothing is drawn. `glow` when the other way lights up (a hint). */
+  | { kind: 'wish'; stop: number; way: Way; glow: boolean }
   | { kind: 'redrew'; stop: number; way: Way }
   | { kind: 'again'; stop: number }
   | { kind: 'follow'; next: number }
@@ -383,9 +424,26 @@ export function drawWay(s: WalkState, stop: number, slot: 0 | 1): DrawStep {
   if (stop > s.stop) return { kind: 'follow', next: s.stop };
   const which = wayInSlot(s.route.stops[stop], slot);
   const way = waysAt(s.route.stops[stop])[which];
+  if (!keepsWish(s.route, way)) {
+    s.misses++;
+    // Counted at the tile tapped: a redraw's miss starts that tile's own count.
+    if (stop !== s.stop) return { kind: 'wish', stop, way, glow: false };
+    s.stopMisses++;
+    let glow = false;
+    if (s.stopMisses >= 2 && !s.hinted) {
+      s.hinted = true;
+      s.hints++;
+      s.glow = true;
+      glow = true;
+    }
+    return { kind: 'wish', stop, way, glow };
+  }
   if (stop === s.stop) {
     s.drawn[stop] = which;
     s.stop++;
+    s.stopMisses = 0;
+    s.hinted = false;
+    s.glow = false;
     return { kind: 'drew', stop, way };
   }
   if (s.drawn[stop] === which) return { kind: 'again', stop };
@@ -401,8 +459,33 @@ export function drawnRoute(s: WalkState): Route {
   };
 }
 
+/** Level 8: the way that keeps the wish on stop `i`, when only one does there; null where both are right. */
+export function wishWay(route: Route, i: number): 0 | 1 | null {
+  if (!route.wish) return null;
+  const ways = waysAt(route.stops[i]);
+  const keeps = ways.map((w) => keepsWish(route, w));
+  return keeps[0] && keeps[1] ? null : keeps[0] ? 0 : 1;
+}
+
+/** The drawn slot that glows at the live stop: the asked way, or at level 8 the way that keeps the wish. */
+export function glowSlot(s: WalkState): 0 | 1 | null {
+  if (s.stop >= s.route.stops.length) return null;
+  const stop = s.route.stops[s.stop];
+  const which = s.route.wish ? wishWay(s.route, s.stop) : stop.asked;
+  return which === null ? null : which === stop.first ? 0 : 1;
+}
+
 /** Show a hint: light the asked way (a hint, once per stop); asked again at that stop, say the request again. */
 export function askHint(s: WalkState): 'glow' | 'repeat' | 'none' {
+  if (s.route.wish) {
+    // Level 8 before the call: light the way that keeps the wish where only one does; elsewhere either way is right.
+    if (s.stop >= s.route.stops.length) return 'none';
+    if (wishWay(s.route, s.stop) === null || s.hinted) return 'repeat';
+    s.hinted = true;
+    s.hints++;
+    s.glow = true;
+    return 'glow';
+  }
   if (planFor(s.route.level).trails) {
     if (!onTrails(s)) return 'none';
     if (s.pickHinted) return 'repeat';
@@ -892,5 +975,7 @@ export function describeWalk(level: number): string {
             ? 'Pick the drawn trail the friend describes, there and back'
             : level === 6
               ? 'Follow the friend’s calls along a longer map, five places in two parts'
-              : 'Draw a trail past five places; the friend calls it back';
+              : level === 7
+                ? 'Draw a trail past five places; the friend calls it back'
+                : 'Draw a trail past five places that keeps the friend’s wish';
 }
