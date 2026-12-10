@@ -20,4 +20,10 @@ export const VOICE = {
   'walk.came': ['We came that way.'],
   'walk.home-other': ['Home again, by a different way!'],
   'walk.follow': ['Follow the path to {place}.'],
+  'walkwish.dry': ['I want to stay dry! No splashing, please.'],
+  'walkwish.kite': ["I've got my big kite! Let's not get it stuck."],
+  'walkwish.no-dry': ["Splash! I'd get wet. Another way?"],
+  'walkwish.no-kite': ['Oh no, my kite would get stuck! Another way?'],
+  'walkwish.thanks-dry': ['I stayed dry. Thank you!'],
+  'walkwish.thanks-kite': ['My kite made it. Thank you!'],
 } satisfies Record<string, string[]>;

@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
 import { swatch, wood } from '../../art/palette';
-import type { FriendId, LandmarkId } from './logic';
+import type { FriendId, LandmarkId, WishId } from './logic';
 
 const stroke = (color: number, width = 5) => ({
   width,
@@ -214,7 +214,7 @@ export function wayPicture(key: string, prints = false): Container {
 }
 
 /** The friend, as a badge picture that speaks the request. */
-export function friendBadge(friend: FriendId, size: number): Container {
+export function friendBadge(friend: FriendId, size: number, wish?: WishId): Container {
   const c = new Container();
   c.addChild(
     new Graphics()
@@ -227,7 +227,54 @@ export function friendBadge(friend: FriendId, size: number): Container {
   pet.scale.set((size * 0.78) / 250);
   pet.position.set(0, size * 0.42);
   c.addChild(pet);
+  if (wish) {
+    // Level 8: the friend holds the wish's picture in the badge's top corner.
+    const prop = wishProp(wish);
+    prop.scale.set(size / 260);
+    prop.position.set(size * 0.3, -size * 0.18);
+    c.addChild(prop);
+  }
   return c;
+}
+
+/**
+ * Level 8's wish as a small paper prop, about 120 high with its handle or string at the bottom: a little umbrella (stay
+ * dry) or a tall kite on a short string (don't get it stuck).
+ */
+export function wishProp(wish: WishId): Graphics {
+  const g = new Graphics();
+  if (wish === 'dry') {
+    g.moveTo(0, -30).lineTo(0, 46).arc(-10, 46, 10, 0, Math.PI).stroke(stroke(swatch.brown.line, 6));
+    g.moveTo(-52, -20)
+      .quadraticCurveTo(0, -78, 52, -20)
+      .quadraticCurveTo(39, -30, 26, -20)
+      .quadraticCurveTo(13, -30, 0, -20)
+      .quadraticCurveTo(-13, -30, -26, -20)
+      .quadraticCurveTo(-39, -30, -52, -20)
+      .closePath()
+      .fill(swatch.blue.fill)
+      .stroke(stroke(swatch.blue.line, 4));
+    g.moveTo(0, -60).lineTo(0, -20).stroke(stroke(swatch.blue.line, 3));
+    return g;
+  }
+  g.moveTo(0, -70)
+    .lineTo(30, -20)
+    .lineTo(0, 20)
+    .lineTo(-30, -20)
+    .closePath()
+    .fill(swatch.red.fill)
+    .stroke(stroke(swatch.red.line, 4));
+  g.moveTo(0, -70).lineTo(0, 20).moveTo(-30, -20).lineTo(30, -20).stroke(stroke(swatch.red.line, 2));
+  g.moveTo(0, 20)
+    .quadraticCurveTo(14, 34, 0, 46)
+    .quadraticCurveTo(-14, 58, 0, 66)
+    .stroke(stroke(swatch.brown.line, 3));
+  for (const [x, y] of [
+    [10, 34],
+    [-10, 54],
+  ])
+    g.circle(x, y, 5).fill(swatch.yellow.fill).stroke(stroke(swatch.yellow.line, 2));
+  return g;
 }
 
 /** The picnic blanket where the walk ends. */

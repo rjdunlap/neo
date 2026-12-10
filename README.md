@@ -123,7 +123,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Orchard Rows](docs/games/orchard-rows.md) | school–grown-up | Barnyard | 11 | plant equal rows and count by groups |
 | [Bolt Boards](docs/games/bolt-boards.md) | lap–school | Barnyard | 10 | tap anywhere in the play area to turn one big bolt, drop the board and send the fruit into the basket |
 | [Look It Up](docs/games/look-it-up.md) | toddler–school | Barnyard | 7 | touch a picture label to hear it, or tap an animal's face on the guide's tabs and give it the food its page shows |
-| [Adventure Walk](docs/games/adventure-walk.md) | toddler–school | Barnyard | 7 | tap one of two glowing ways (over or under, through, across, around) past each landmark on the companion's walk to a friend's picnic, then follow the friend's call |
+| [Adventure Walk](docs/games/adventure-walk.md) | toddler–school | Barnyard | 8 | tap one of two glowing ways (over or under, through, across, around) past each landmark on the companion's walk to a friend's picnic, then follow the friend's call |
 | [Ready for Adventure](docs/games/ready-for-adventure.md) | toddler–school | Barnyard | 5 | get pretend parade props ready (ribbon on the pole, beater with the drum), pack them in the bag and watch the companion pull them in a parade |
 | [Who Am I?](docs/games/who-am-i.md) | pre-K–school | Barnyard | 8 | a clue in words and a picture sign ("I have feathers"); level 1 taps the friend it fits, later levels turn over every friend the clue rules out until one jumps out |
 | [Timeline Trail](docs/games/timeline-trail.md) | preschool–school | Barnyard | 9 | hang pictures of one island place on the pet's clothesline between a long-ago post and a now post, then watch the place grow as a flipbook |

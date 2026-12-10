@@ -21,6 +21,7 @@ import {
   trailFlag,
   turnedMark,
   wayPicture,
+  wishProp,
   type TrailStyle,
 } from './art';
 import {
@@ -38,6 +39,7 @@ import {
   calledTrail,
   drawWay,
   drawnRoute,
+  glowSlot,
   groupOf,
   laneX,
   mapLayout,
@@ -58,6 +60,7 @@ import {
   tapTile,
   trailWays,
   walkedThere,
+  wishWay,
   waysAt,
   type MapLayout,
   type Plan,
@@ -158,7 +161,7 @@ class AdventureWalk implements Game {
       this.scene.addChild(node);
     }
     if (this.plan.calls || this.plan.trails || this.plan.draw) {
-      this.badgeNode = friendBadge(this.state.route.friend, BADGE);
+      this.badgeNode = friendBadge(this.state.route.friend, BADGE, this.state.route.wish);
       this.badgeNode.eventMode = 'static';
       onTap(this.badgeNode, () => this.replay(), { cooldown: 400 });
       ctx.stage.addChild(this.badgeNode);
@@ -183,7 +186,8 @@ class AdventureWalk implements Game {
       void this.ctx.tw.wait(2.6).then(() => {
         if (!this.gone && !this.busy && !this.finished && this.state.pick === 0) void this.sayTrailCall();
       });
-    } else if (!this.plan.calls) void this.ctx.instruct('walk.instruct-pick', { friend });
+    } else if (this.plan.wish) void this.sayWish(this.ctx.instruct('walk.instruct-pick', { friend }));
+    else if (!this.plan.calls) void this.ctx.instruct('walk.instruct-pick', { friend });
     else {
       void this.ctx.instruct('walk.instruct-follow', { friend });
       void this.ctx.tw.wait(2.6).then(() => {
@@ -261,7 +265,7 @@ class AdventureWalk implements Game {
       this.tileGlow.visible = lit;
       if (lit && this.mapLay) {
         const t = this.mapLay.tiles[this.state.stop];
-        const x = askedSlot(this.stopAt(this.state.stop)) === 0 ? t.x : t.x + t.w / 2;
+        const x = glowSlot(this.state) === 0 ? t.x : t.x + t.w / 2;
         this.tileGlow
           .clear()
           .roundRect(x - 6, t.y - 8, t.w / 2 + 12, t.h + 16, 26)
@@ -342,12 +346,23 @@ class AdventureWalk implements Game {
     }
   }
 
+  /** Level 8: after `first` (the walk's invitation), the friend says the wish. */
+  private async sayWish(first?: Promise<void>) {
+    if (first) await first;
+    const wish = this.state.route.wish;
+    if (this.gone || !wish) return;
+    this.friend?.poke();
+    await this.ctx.say(`walkwish.${wish}` as const);
+  }
+
   /** Say what to do now again: the map's question, the friend's call, or (where nobody calls) the walk's invitation. */
   private replay() {
     if (this.finished) return;
     if (this.plan.draw) {
       if (this.busy) return;
       if (this.state.stop < this.n) {
+        // Level 8: the badge says the wish again.
+        if (this.plan.wish) void this.sayWish();
         if (this.badgeNode) {
           sfx.tick();
           this.ctx.tw.kill(this.badgeNode.scale);
@@ -477,6 +492,13 @@ class AdventureWalk implements Game {
     friend.scale.set(0.6);
     friend.position.set(60, -10);
     pic.addChild(cloth, friend);
+    if (this.state.route.wish) {
+      // Level 8: the friend holds the wish's picture the whole round.
+      const prop = wishProp(this.state.route.wish);
+      prop.scale.set(0.9);
+      prop.position.set(140, -90);
+      pic.addChild(prop);
+    }
     pic.eventMode = 'none';
     this.ctx.track(friend);
     this.picnic = pic;
@@ -1101,6 +1123,10 @@ class AdventureWalk implements Game {
         this.followNext(this.tileNodes[i], res.next);
         return;
       }
+      if (res.kind === 'wish') {
+        this.breaksWish(i, res.glow);
+        return;
+      }
       if (res.kind === 'again') {
         const way = waysAt(this.stopAt(i))[this.state.drawn[i]!];
         sfx[way.sound]();
@@ -1127,6 +1153,22 @@ class AdventureWalk implements Game {
     this.busy = true;
     if (res.kind === 'other') void this.wrongHalf(i, slot, res.took.phrase, res.asked.phrase, res.glow);
     else if (res.kind === 'go') void this.walkHalf(i, slot, res.way, res.arrived);
+  }
+
+  /** Level 8: a way that breaks the wish. The tile wiggles, nothing is drawn, and the friend says why. */
+  private breaksWish(i: number, glow: boolean) {
+    const node = this.tileNodes[i];
+    sfx.boing();
+    this.ctx.tw.kill(node);
+    node.rotation = -0.08;
+    void this.ctx.tw.to(node, { rotation: 0.06 }, { duration: 0.12, ease: ease.inOutSine }).then(() => {
+      if (!this.gone) void this.ctx.tw.to(node, { rotation: 0 }, { duration: 0.25, ease: ease.outBack });
+    });
+    this.friend?.poke();
+    const wish = this.state.route.wish!;
+    void this.ctx.say(`walkwish.no-${wish}` as const).then(() => {
+      if (glow && !this.gone) void this.ctx.say('walk.hint-glow');
+    });
   }
 
   private nudgeTile(i: number) {
@@ -1291,6 +1333,10 @@ class AdventureWalk implements Game {
     });
     this.friend?.setMood('happy');
     this.walker.cheer();
+    if (this.state.route.wish) {
+      await this.ctx.say(`walkwish.thanks-${this.state.route.wish}` as const);
+      if (this.gone) return;
+    }
     await this.ctx.say('walk.arrive', { friend: FRIEND_NAMES[this.state.route.friend] });
     if (this.gone) return;
     sfx.tada();
@@ -1304,6 +1350,12 @@ class AdventureWalk implements Game {
   /** The pause sheet's Show a hint: light the asked way (a hint, once per stop); asked again, say the request. */
   askForHint() {
     if (this.finished || this.busy) return;
+    if (this.plan.wish && this.state.stop < this.n) {
+      // The way that keeps the wish glows where only one does (once per tile); where both do, the wish again.
+      if (askHint(this.state) === 'glow') void this.ctx.say('walk.hint-glow');
+      else void this.sayWish();
+      return;
+    }
     if (this.plan.draw) {
       if (this.state.stop < this.n) {
         this.shimmer(this.state.stop);
@@ -1347,9 +1399,12 @@ class AdventureWalk implements Game {
       this.demoChanged = false;
       for (let i = 0; i < this.n; i++) this.drawTileArt(i);
       this.layoutMap();
-      if (this.plan.draw)
-        void this.ctx.instruct('walk.instruct-pick', { friend: FRIEND_NAMES[this.state.route.friend] });
-      else void this.sayCall(0);
+      if (this.plan.draw) {
+        const said = this.ctx.instruct('walk.instruct-pick', {
+          friend: FRIEND_NAMES[this.state.route.friend],
+        });
+        if (this.plan.wish) void this.sayWish(said);
+      } else void this.sayCall(0);
       return;
     }
     if (this.plan.trails) {
@@ -1381,6 +1436,19 @@ class AdventureWalk implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy) return null;
+    if (this.plan.wish) {
+      // Level 8: the way that breaks the wish on the first tile with one (the wiggle), then a way that keeps it at each place.
+      if (this.state.stop >= this.n) return null;
+      const keep = wishWay(this.state.route, this.state.stop);
+      const stop = this.stopAt(this.state.stop);
+      const slotOf = (which: 0 | 1) => (which === stop.first ? 0 : 1);
+      if (keep !== null && !this.demoChanged) {
+        this.demoChanged = true;
+        return { tap: { on: this.halfNodes[this.state.stop][slotOf((1 - keep) as 0 | 1)] } };
+      }
+      const slot = keep === null ? ((this.state.stop % 2) as 0 | 1) : slotOf(keep);
+      return { tap: { on: this.halfNodes[this.state.stop][slot] } };
+    }
     if (this.plan.draw) {
       if (this.state.stop >= this.n) return null;
       if (this.state.stop === 4 && !this.demoChanged) {

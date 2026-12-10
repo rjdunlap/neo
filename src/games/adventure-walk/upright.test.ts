@@ -47,7 +47,7 @@ const all = Array.from(
 );
 
 describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
-  it('covers levels 1 to 7', () => expect(all).toEqual([1, 2, 3, 4, 5, 6, 7]));
+  it('covers levels 1 to 8', () => expect(all).toEqual([1, 2, 3, 4, 5, 6, 7, 8]));
 
   it.each(all.filter((l) => !planFor(l).trails && !planFor(l).long))(
     'level %i, a stop: the two ways, the friend’s picture and the companion stand apart',
@@ -102,7 +102,7 @@ describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
       );
   });
 
-  it.each([6, 7])(
+  it.each([6, 7, 8])(
     'level %i: both halves of the five tiles, the friend’s picture and the companion wherever it stands',
     (level) => {
       const l = mapLayout(v, level, 'sweep');

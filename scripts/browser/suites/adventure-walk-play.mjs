@@ -224,9 +224,60 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     await half(4, 0);
     await finished('adventure-walk');
     assert.deepEqual(await score(), [0, 0]);
+    // Level 8 on an upright phone, The friend's wish: a way that breaks the wish twice on the first tile with one (two
+    // misses, the glow as one hint), then a trail that keeps it, the call back, the thanks and the picnic.
+    await launch('adventure-walk', 8);
+    await page.waitForTimeout(800);
+    const plan = await page.evaluate(() => {
+      const g = neo.scene.game;
+      const r = g.state.route;
+      // The drawn slot that keeps the wish at each stop (null where both do), read from the glow helper's rule.
+      const ruled = { dry: ['brook.across', 'puddle.across'], kite: ['log.under', 'reeds.through'] }[r.wish];
+      const keys = {
+        brook: ['brook.over', 'brook.across'],
+        reeds: ['reeds.through', 'reeds.around'],
+        log: ['log.under', 'log.over'],
+        boulder: ['boulder.around', 'boulder.over'],
+        puddle: ['puddle.across', 'puddle.around'],
+      };
+      return {
+        wish: r.wish,
+        slots: r.stops.map((st) => {
+          const k = keys[st.landmark];
+          const bad = k.findIndex((key) => ruled.includes(key));
+          if (bad < 0) return null;
+          const good = 1 - bad;
+          return good === st.first ? 0 : 1;
+        }),
+      };
+    });
+    assert.ok(['dry', 'kite'].includes(plan.wish));
+    assert.equal(plan.slots.filter((x) => x !== null).length, 2);
+    const firstRuled = plan.slots.findIndex((x) => x !== null);
+    for (let i = 0; i < 5; i++) {
+      if (i === firstRuled) {
+        await half(i, 1 - plan.slots[i]);
+        await page.waitForTimeout(250);
+        a = await drawn();
+        assert.deepEqual([a.stop, a.misses, a.hints, a.drawn[i]], [i, 1, 0, null]);
+        await half(i, 1 - plan.slots[i]);
+        await page.waitForTimeout(250);
+        a = await page.evaluate(() => {
+          const s = neo.scene.game.state;
+          return { misses: s.misses, hints: s.hints, glow: s.glow, visible: neo.scene.game.tileGlow.visible };
+        });
+        assert.deepEqual(a, { misses: 2, hints: 1, glow: true, visible: true });
+        await screenshot('adventure-walk-8-phone-portrait-glow');
+      }
+      await half(i, plan.slots[i] ?? i % 2);
+      await page.waitForTimeout(200);
+      if (i === 3) await screenshot('adventure-walk-8-phone-portrait');
+    }
+    await finished('adventure-walk');
+    assert.deepEqual(await score(), [2, 1]);
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Adventure Walk 1, 3, 4, 5, 6 and 7: free choices, wrong way, replay, requested hint, calls followed, portrait, the way home on the hook map (wrong tile, requested hint, passed tile), which trail (a look, a wrong trail turned back, its reason free, the called trail, the way she came, a requested hint, a different way home), a longer map (a tile out of order free, a wrong way, a requested hint, the second call, the picnic), my trail (out-of-order tile free, upright phone drawn trail, changed way, call back, picnic), saved scores passed',
+      'Adventure Walk 1, 3, 4, 5, 6, 7 and 8: free choices, wrong way, replay, requested hint, calls followed, portrait, the way home on the hook map (wrong tile, requested hint, passed tile), which trail (a look, a wrong trail turned back, its reason free, the called trail, the way she came, a requested hint, a different way home), a longer map (a tile out of order free, a wrong way, a requested hint, the second call, the picnic), my trail (out-of-order tile free, upright phone drawn trail, changed way, call back, picnic), the friend’s wish (two ruled-out taps, the glow as one hint, a trail that keeps the wish, the thanks), saved scores passed',
     );
   }
 

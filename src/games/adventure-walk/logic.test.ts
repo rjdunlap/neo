@@ -55,6 +55,11 @@ import {
   type Rect,
   type TrailSet,
   type WalkState,
+  WISHES,
+  WISH_IDS,
+  glowSlot,
+  keepsWish,
+  wishWay,
 } from './logic';
 
 const seeds = Array.from({ length: 500 }, (_, i) => i + 1);
@@ -313,12 +318,12 @@ describe('Adventure Walk: the way home (level 4)', () => {
     for (const slot of slots) step(s, slot);
     return s;
   };
-  it('bands: pre-K 2-4 and school 3-7 (order 3, 4, 5, 7, 6), toddler and preschool unchanged', () => {
+  it('bands: pre-K 2-4 and school 3-8 (order 3, 4, 5, 7, 6, 8), toddler and preschool unchanged', () => {
     expect(LEVELS.toddler).toEqual({ min: 1, max: 1 });
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 2, max: 4 });
-    expect(LEVELS.school).toEqual({ min: 3, max: 7, order: [3, 4, 5, 7, 6] });
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6]);
+    expect(LEVELS.school).toEqual({ min: 3, max: 8, order: [3, 4, 5, 7, 6, 8] });
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6, 8]);
   });
   it('the walk out counts nothing whatever is tapped, and records the ways taken', () => {
     for (const seed of seeds) {
@@ -874,7 +879,7 @@ describe('Adventure Walk: my trail (level 7)', () => {
     });
     expect(describeWalk(6)).toBe('Follow the friend’s calls along a longer map, five places in two parts');
     expect(describeWalk(7)).toBe('Draw a trail past five places; the friend calls it back');
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6, 8]);
   });
 
   it('a fixed seed gives the same round at levels 1-6 as before level 7', () => {
@@ -978,6 +983,174 @@ describe('Adventure Walk: my trail (level 7)', () => {
   for (const [name, view] of Object.entries(VIEWS)) {
     it(`mapLayout(view, 7) equals mapLayout(view, 6) in ${name}`, () => {
       expect(mapLayout(view, 7, 'sweep')).toEqual(mapLayout(view, 6, 'sweep'));
+    });
+  }
+});
+
+describe("Adventure Walk: the friend's wish (level 8)", () => {
+  const ALL_WAYS = LANDMARKS.flatMap((l) => l.ways);
+  /** Draw `which[i]` (a way index) at each stop in order, returning the state. */
+  const drawAll = (s: ReturnType<typeof startWalk>, which: (0 | 1)[]) => {
+    which.forEach((w, i) => drawWay(s, i, (w === s.route.stops[i].first ? 0 : 1) as 0 | 1));
+    return s;
+  };
+  const keeping = (s: ReturnType<typeof startWalk>) =>
+    s.route.stops.map((_, i) => wishWay(s.route, i) ?? 0) as (0 | 1)[];
+
+  it('the plan, the description, and the wishes rule out real ways', () => {
+    expect(planFor(8)).toMatchObject({
+      level: 8,
+      name: "The friend's wish",
+      calls: false,
+      stops: 5,
+      long: true,
+      draw: true,
+      wish: true,
+    });
+    expect(describeWalk(7)).toBe('Draw a trail past five places; the friend calls it back');
+    expect(describeWalk(8)).toBe('Draw a trail past five places that keeps the friend’s wish');
+    for (const wish of WISH_IDS) {
+      const keys = WISHES[wish];
+      expect(keys.every((k) => ALL_WAYS.some((w) => w.key === k))).toBe(true);
+      // Two different landmarks, never both ways of one.
+      expect(new Set(keys.map((k) => k.split('.')[0])).size).toBe(2);
+    }
+    // Stay dry rules out exactly the ways that splash.
+    expect([...WISHES.dry].sort()).toEqual(
+      ALL_WAYS.filter((w) => w.sound === 'splash')
+        .map((w) => w.key)
+        .sort(),
+    );
+  });
+
+  it('a fixed seed gives the same round at levels 1-7 as before level 8, and levels 1-7 have no wish', () => {
+    const pins: Record<number, string> = {
+      1: 'boulder 0 -, reeds 0 -, log 0 -',
+      2: 'boulder 0 0, reeds 0 1, log 1 0',
+      3: 'boulder 0 0, reeds 0 1, log 1 0',
+      4: 'boulder 0 -, reeds 0 -, log 0 -',
+      5: 'boulder 0 -, reeds 0 -, log 0 -',
+      6: 'boulder 0 0, reeds 1 0, log 1 0, puddle 1 0, brook 0 0',
+    };
+    for (const level of [1, 2, 3, 4, 5, 6, 7]) {
+      const r = startWalk(level, new Rng(7)).route;
+      expect(r.wish).toBeUndefined();
+      if (pins[level])
+        expect(r.stops.map((s) => `${s.landmark} ${s.first} ${s.asked ?? '-'}`).join(', ')).toBe(pins[level]);
+    }
+    // Level 8 is level 7's route plus a wish.
+    for (const seed of seeds) {
+      const r7 = startWalk(7, new Rng(seed)).route;
+      const r8 = startWalk(8, new Rng(seed)).route;
+      expect(r8.stops).toEqual(r7.stops);
+      expect(r8.friend).toBe(r7.friend);
+    }
+  });
+
+  it('over 500 seeds: five landmarks, a wish, both wishes used, and exactly 8 of 32 trails keep it', () => {
+    const seen = new Set<string>();
+    for (const seed of seeds) {
+      const s = startWalk(8, new Rng(seed));
+      expect(new Set(s.route.stops.map((st) => st.landmark)).size).toBe(5);
+      expect(WISH_IDS).toContain(s.route.wish);
+      seen.add(s.route.wish!);
+      const ruledOut = s.route.stops.filter((_, i) => wishWay(s.route, i) !== null);
+      expect(ruledOut).toHaveLength(2);
+      let right = 0;
+      for (let mask = 0; mask < 32; mask++) {
+        const ok = s.route.stops.every((st, i) => keepsWish(s.route, waysAt(st)[(mask >> i) & 1]));
+        if (ok) right++;
+      }
+      expect(right).toBe(8);
+    }
+    expect([...seen].sort()).toEqual(['dry', 'kite']);
+  });
+
+  it('a ruled-out tap is a miss that draws nothing; the second at one tile glows the other way once, one hint', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(8, new Rng(seed));
+      const first = s.route.stops.findIndex((_, i) => wishWay(s.route, i) !== null);
+      const keep = keeping(s);
+      // Draw right up to that tile.
+      for (let i = 0; i < first; i++) drawWay(s, i, (keep[i] === s.route.stops[i].first ? 0 : 1) as 0 | 1);
+      const stop = s.route.stops[first];
+      const badSlot = (keep[first] === stop.first ? 1 : 0) as 0 | 1;
+      const r1 = drawWay(s, first, badSlot);
+      expect(r1).toMatchObject({ kind: 'wish', stop: first, glow: false });
+      expect([s.stop, s.drawn[first], s.misses, s.hints]).toEqual([first, null, 1, 0]);
+      expect(glowSlot(s)).toBe(1 - badSlot);
+      const r2 = drawWay(s, first, badSlot);
+      expect(r2).toMatchObject({ kind: 'wish', glow: true });
+      expect([s.misses, s.hints, s.glow]).toEqual([2, 1, true]);
+      const r3 = drawWay(s, first, badSlot);
+      expect(r3).toMatchObject({ kind: 'wish', glow: false });
+      expect([s.misses, s.hints]).toEqual([3, 1]);
+      // The hint is spent on this tile; the right way draws and clears the glow.
+      expect(askHint(s)).toBe('repeat');
+      expect(drawWay(s, first, (1 - badSlot) as 0 | 1).kind).toBe('drew');
+      expect([s.stop, s.glow, s.stopMisses]).toEqual([first + 1, false, 0]);
+    }
+  });
+
+  it('a redraw to a ruled-out way keeps the drawn way and counts a miss', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(8, new Rng(seed));
+      const keep = keeping(s);
+      const i = s.route.stops.findIndex((_, k) => wishWay(s.route, k) !== null);
+      drawAll(s, keep.slice(0, i + 1));
+      const before = [...s.drawn];
+      const bad = (keep[i] === s.route.stops[i].first ? 1 : 0) as 0 | 1;
+      expect(drawWay(s, i, bad)).toMatchObject({ kind: 'wish', stop: i, glow: false });
+      expect(s.drawn).toEqual(before);
+      expect([s.misses, s.hints]).toEqual([1, 0]);
+    }
+  });
+
+  it('every right trail finishes with no misses or hints, and the call names her ways', () => {
+    for (const seed of seeds.slice(0, 60)) {
+      for (let mask = 0; mask < 32; mask++) {
+        const s = startWalk(8, new Rng(seed));
+        const which = s.route.stops.map((_, i) => ((mask >> i) & 1) as 0 | 1);
+        if (!s.route.stops.every((st, i) => keepsWish(s.route, waysAt(st)[which[i]]))) continue;
+        drawAll(s, which);
+        expect([s.stop, s.misses, s.hints]).toEqual([5, 0, 0]);
+        const r = drawnRoute(s);
+        expect(r.stops.map((st) => st.asked)).toEqual(which);
+      }
+    }
+  });
+
+  it('Show a hint glows only on tiles with a ruled-out way, once per tile', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(8, new Rng(seed));
+      const keep = keeping(s);
+      for (let i = 0; i < 5; i++) {
+        const only = wishWay(s.route, i) !== null;
+        expect(askHint(s)).toBe(only ? 'glow' : 'repeat');
+        expect(glowSlot(s)).toBe(only ? (keep[i] === s.route.stops[i].first ? 0 : 1) : null);
+        if (only) expect(askHint(s)).toBe('repeat');
+        drawWay(s, i, (keep[i] === s.route.stops[i].first ? 0 : 1) as 0 | 1);
+      }
+      expect(s.hints).toBe(2);
+      expect(askHint(s)).toBe('none');
+    }
+  });
+
+  it('start again keeps the route and wish, clears drawn, keeps misses', () => {
+    const s = startWalk(8, new Rng(19));
+    const route = JSON.stringify(s.route);
+    const i = s.route.stops.findIndex((_, k) => wishWay(s.route, k) !== null);
+    drawAll(s, keeping(s).slice(0, i));
+    drawWay(s, i, (keeping(s)[i] === s.route.stops[i].first ? 1 : 0) as 0 | 1);
+    restart(s);
+    expect(JSON.stringify(s.route)).toBe(route);
+    expect([s.stop, s.misses]).toEqual([0, 1]);
+    expect(s.drawn).toEqual([null, null, null, null, null]);
+  });
+
+  for (const [name, view] of Object.entries(VIEWS)) {
+    it(`mapLayout(view, 8) equals mapLayout(view, 6) in ${name}`, () => {
+      expect(mapLayout(view, 8, 'sweep')).toEqual(mapLayout(view, 6, 'sweep'));
     });
   }
 });

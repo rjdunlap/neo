@@ -23,7 +23,12 @@ export const HOW_TO: GameHowTo = {
       to: 7,
       text: 'Tap a way past each place along the path to draw a trail; the friend calls it back.',
     },
-    { from: 5, to: 7, text: "Tap the friend's picture to hear the way again." },
+    {
+      from: 8,
+      to: 8,
+      text: 'The friend says a wish first. Draw a trail that keeps it: at some places only one way does.',
+    },
+    { from: 5, to: 8, text: "Tap the friend's picture to hear the way again." },
     {
       from: 4,
       to: 4,
@@ -33,7 +38,7 @@ export const HOW_TO: GameHowTo = {
   finish: [
     { from: 4, to: 5, text: 'The pet walks back to its door.' },
     { from: 1, to: 3, text: 'The friends sit down together on the picnic blanket.' },
-    { from: 6, to: 7, text: 'The pet sits down at the picnic.' },
+    { from: 6, to: 8, text: 'The pet sits down at the picnic.' },
   ],
   note: [
     {
@@ -65,6 +70,11 @@ export const HOW_TO: GameHowTo = {
       from: 7,
       to: 7,
       text: 'Every way is right, and a drawn way can be changed until the last place. Nothing is counted. Nobody is asked to move: the pet does the walking.',
+    },
+    {
+      from: 8,
+      to: 8,
+      text: 'A way that breaks the wish is a miss; after two at one place the way that keeps it glows, which counts as a hint. Where both ways keep it, either is right.',
     },
   ],
 };
