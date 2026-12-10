@@ -19,13 +19,18 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: "Three lamps sit on the shelf. Lamp 1's finding card says which lever sets its light; tap a lamp to bring it to the bench.",
+    },
+    {
+      from: 5,
+      text: 'Two levers and four notes: each single lever, Both up, and Either up. Mark every note fits and tap Check.',
     },
     {
       to: 1,
       text: 'Mark each note fits or ruled out and tap Check. Both notes fit those two records, so they cannot tell.',
     },
-    { from: 2, text: 'Mark every note fits and tap Check: all three fit those two records.' },
+    { from: 2, to: 3, text: 'Mark every note fits and tap Check: all three fit those two records.' },
     {
       to: 1,
       text: 'Then the levers unlock. Set one lever up and the other down, and tap Try it. The lamp lights and a new record joins the bench.',
@@ -42,7 +47,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Lamps 2 and 3 start with records both notes fit. Set one lever up and the other down and tap Try it to test a lamp.',
+    },
+    {
+      from: 5,
+      text: 'Set one lever up and the other down and tap Try it. One mixed test rules out two notes and leaves two that fit.',
     },
     { to: 2, text: 'Mark the note that fits every record, rule out the others, and tap Check.' },
     {
@@ -52,7 +62,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Tap Not every lamp once a record rules the finding out in a lamp; Every lamp needs a deciding record in lamps 2 and 3.',
+    },
+    {
+      from: 5,
+      text: 'Mark what fits, then test the other mix too: both mixed tests are needed to tell a single lever from Both up or Either up.',
     },
   ],
   finish: [
@@ -67,7 +82,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'The case closes on the answer the records on this bench support.',
+    },
+    {
+      from: 5,
+      text: 'The case closes when the one note that fits every record is marked fits and the other three are ruled out.',
     },
   ],
   note: [
@@ -77,7 +97,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Tries, repeats and moving between lamps are free. A wrong answer shows the record that decides it; Help shows the next step.',
+    },
+    {
+      from: 5,
+      text: 'Tries, repeats and marks are free. A wrong Check shows the record that decides it; Help shows the next step.',
     },
   ],
 };

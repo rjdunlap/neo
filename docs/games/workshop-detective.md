@@ -4,11 +4,11 @@
 
 **ID:** `workshop-detective` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** deciding what two records can show, choosing a test that tells two explanations apart, claiming only what the records support, whether a finding from one lamp holds in every lamp on the bench
+**Skills:** deciding what two records can show, choosing a test that tells two explanations apart, claiming only what the records support, whether a finding from one lamp holds in every lamp on the bench, telling whether one lever or both together set the light
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,12 +16,13 @@
 | 2 | Three notes, three levers: one test rules a note out, a second tells the last two apart |
 | 3 | Two levers joined: decide when no test can tell the notes apart |
 | 4 | Three lamps on the bench: does one lamp's finding hold in every lamp? |
+| 5 | Two levers together: test whether one lever sets the light, or both work together |
 
 <!-- end generated -->
 
 **Starts as:** mark two notes about a made-up bench lamp against two records, then try the lever setting that tells them apart.
 
-**Grows into:** level 2 (grown-up), the three-note case: three levers, where one test can rule out one note and leave two, so a second test tells those apart ([definition](../definitions/workshop-detective-2.md)); and level 3 (grown-up), *We cannot tell*: on some lamps a wooden peg joins two neighbouring levers so they move together, and when only the joined pair still fits, only pressing **We cannot tell** closes the case ([definition](../definitions/workshop-detective-3.md)). Level 4 (grown-up), *Every lamp?* ([definition](../definitions/workshop-detective-4.md), built 2026-12-09): three lamps on the bench, lamp 1's finding, and *Every lamp* or *Not every lamp* judged on which lamps have a deciding record. Still a later proposal, needing its own definition: a lever interaction. See [the definition](../definitions/workshop-detective.md).
+**Grows into:** level 2 (grown-up), the three-note case: three levers, where one test can rule out one note and leave two, so a second test tells those apart ([definition](../definitions/workshop-detective-2.md)); level 3 (grown-up), *We cannot tell*: on some lamps a wooden peg joins two neighbouring levers so they move together, and when only the joined pair still fits, only pressing **We cannot tell** closes the case ([definition](../definitions/workshop-detective-3.md)); level 4 (grown-up), *Every lamp?* ([definition](../definitions/workshop-detective-4.md), built 2026-12-09): three lamps on the bench, lamp 1's finding, and *Every lamp* or *Not every lamp* judged on which lamps have a deciding record; and level 5 (grown-up), *Two levers together* ([definition](../definitions/workshop-detective-5.md), built 2026-12-09): two freely moving levers with four candidate notes (*[P] lever*, *[Q] lever*, *Both up*, *Either up*), where one mixed test rules out two notes and leaves two, so both mixed tests are required to decide. See [the definition](../definitions/workshop-detective.md).
 
 ## Design notes
 

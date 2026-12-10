@@ -193,3 +193,66 @@ export const targetsScope = (l: BenchLayoutScope) => [
   { ...l.not, what: 'Not every lamp', min: 64 },
   { ...l.every, what: 'Every lamp', min: 64 },
 ];
+
+/**
+ * Level 5's bench (docs/definitions/workshop-detective-5.md): two levers, four records and four candidate notes
+ * (P, Q, Both up, Either up). Upright places all four notes in one row; sideways lays them out as a 2 x 2 grid.
+ */
+export function benchLayout5({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>) {
+  if (upright) {
+    const d = Math.min(220, Math.max(0, (h - 1240) / 2));
+    const cx = w / 2;
+    const grow = Math.min(22, d / 5);
+    const noteXs = [-279, -93, 93, 279].map((dx) => cx + dx);
+    return {
+      lamp: box(cx, 135 + d * 0.2, 190, 210),
+      levers: [box(cx - 190, 145 + d * 0.2, 130, 160), box(cx + 190, 145 + d * 0.2, 130, 160)],
+      tryIt: box(cx, 300 + d * 0.35, 260, 100),
+      status: { x: cx, y: 382 + d * 0.45, wrap: 700, size: 22 },
+      records: [0, 1, 2, 3].map((i) => box(cx + (i - 1.5) * 172, 452 + d * 0.58, 160, 90)),
+      notes: noteXs.map((x) => box(x, 550 + d * 0.72, 178, 92)),
+      toggles: noteXs.map((x) => [
+        box(x - 45, 642 + d * 0.85, 84, 68 + grow),
+        box(x + 45, 642 + d * 0.85, 84, 68 + grow),
+      ]),
+      help: box(cx - 150, 736 + d, 230, 72 + grow),
+      check: box(cx + 150, 736 + d, 290, 72 + grow),
+      text: 22,
+    };
+  }
+  const left = Math.max(0, (w - 1024) / 2);
+  const cx = left + 832;
+  const noteCenters = [
+    [cx - 94, 194],
+    [cx + 94, 194],
+    [cx - 94, 362],
+    [cx + 94, 362],
+  ] as const;
+  return {
+    lamp: box(left + 330, 135, 170, 210),
+    levers: [box(left + 175, 150, 120, 160), box(left + 485, 150, 120, 160)],
+    tryIt: box(left + 330, 290, 240, 100),
+    status: { x: cx, y: 604, wrap: 360, size: 20 },
+    records: [0, 1, 2, 3].map((i) => box(cx + (i - 1.5) * 90, 80, 84, 100)),
+    notes: noteCenters.map(([x, y]) => box(x, y, 178, 84)),
+    toggles: noteCenters.map(([x, y]) => [box(x - 45, y + 84, 84, 66), box(x + 45, y + 84, 84, 66)]),
+    help: box(cx - 92, 534, 170, 96),
+    check: box(cx + 92, 534, 170, 96),
+    text: 18,
+  };
+}
+
+export type BenchLayout5 = ReturnType<typeof benchLayout5>;
+
+export const targets5 = (l: BenchLayout5) => [
+  { ...l.lamp, what: 'lamp', min: 64 },
+  ...l.levers.map((b, i) => ({ ...b, what: `lever ${i}`, min: 100 })),
+  { ...l.tryIt, what: 'Try it', min: 100 },
+  ...l.records.map((b, i) => ({ ...b, what: `record ${i + 1}`, min: 64 })),
+  ...l.notes.map((b, i) => ({ ...b, what: `note ${i}`, min: 64 })),
+  ...l.toggles.flatMap((pair, i) =>
+    pair.map((b, j) => ({ ...b, what: `note ${i} ${j ? 'ruled out' : 'fits'}`, min: 64 })),
+  ),
+  { ...l.help, what: 'Help', min: 64 },
+  { ...l.check, what: 'Check', min: 64 },
+];

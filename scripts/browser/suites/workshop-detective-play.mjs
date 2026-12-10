@@ -485,10 +485,150 @@ export function createSuite({ page, ready, scene, finished, screenshot, log, lau
       'workshop detective level 4: every-lamp misses on an open and a ruled-out lamp, assisted hint, not every lamp closed with one sticker',
     );
   }
+  /**
+   * Level 5, Two levers together, at 390 × 844 with captions: opening Check, first mixed test [1, 0], a wrong
+   * single-lever-only miss (leaving out the joint rule), the narrowed Check, Help for the second mixed test [0, 1],
+   * and close with one sticker.
+   */
+  async function workshopDetectiveFivePlay() {
+    const id = 'workshop-detective';
+    const game = 'neo.scene.game';
+    const tap = (expression) =>
+      page
+        .evaluate((expression) => kit.tapOn(Function(`return (${expression})`)()), expression)
+        .then(() => page.waitForTimeout(145));
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        const shades = ['blue', 'pink', 'green', 'orange'];
+        const rules = ['P', 'Q', 'BOTH', 'EITHER'];
+        const offset = (g.look.pair === 'star' ? 2 : 0) + (g.look.pLeft ? 0 : 1);
+        const truth = rules[(shades.indexOf(g.look.shade) + offset) % 4];
+        const order = g.look.pLeft ? ['P', 'Q', 'BOTH', 'EITHER'] : ['Q', 'P', 'BOTH', 'EITHER'];
+        return {
+          counts: { misses: g.counts.misses, hints: g.counts.hints },
+          marks: { ...g.marks },
+          records: g.records.map((r) => r.join('')),
+          setting: g.setting.join(''),
+          opened: g.opened,
+          hint: g.hint,
+          status: g.status.text,
+          truth,
+          order,
+          pLeft: g.look.pLeft,
+        };
+      });
+    const setMarks = async (want) => {
+      const s = await state();
+      for (let slot = 0; slot < 4; slot++) {
+        const note = s.order[slot];
+        if (s.marks[note] !== want[note])
+          await tap(`${game}.toggles[${slot}][${want[note] === 'fits' ? 0 : 1}].node`);
+      }
+      assert.deepEqual((await state()).marks, want);
+    };
+    const setLevers = async (want) => {
+      const s = await state();
+      const leftLever = s.pLeft ? 0 : 1;
+      const rightLever = 1 - leftLever;
+      if (s.setting[leftLever] !== want[leftLever]) await tap(`${game}.levers[0].node`);
+      if (s.setting[rightLever] !== want[rightLever]) await tap(`${game}.levers[1].node`);
+      assert.equal((await state()).setting, want);
+    };
+    const check = () => tap(`${game}.checkButton.node`);
+    const stickers = () =>
+      page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
+
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+      kit.store.data.settings.showWords = true;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const before = await stickers();
+    await launch(id, 5, 'Mia', 'grownup');
+    await page.waitForFunction(() => neo.scene.game?.records?.length === 2);
+
+    let s = await state();
+    assert.deepEqual(s.records, ['00', '11']);
+    // Opening Check passes.
+    await setMarks({ P: 'fits', Q: 'fits', BOTH: 'fits', EITHER: 'fits' });
+    await check();
+    s = await state();
+    assert.equal(s.opened, true);
+    assert.match(s.status, /^All four notes fit/);
+
+    // First mixed test: P up, Q down ('10').
+    await setLevers('10');
+    await tap(`${game}.tryButton.node`);
+    s = await state();
+    assert.deepEqual(s.records, ['00', '11', '10']);
+
+    // Predicts bright for P and EITHER; dim for Q and BOTH.
+    const bright10 = s.truth === 'P' || s.truth === 'EITHER';
+    const singleFit = bright10 ? 'P' : 'Q';
+    const jointFit = bright10 ? 'EITHER' : 'BOTH';
+    // Wrong single-lever-only miss: mark only singleFit fits and rule out jointFit.
+    await setMarks({
+      P: singleFit === 'P' ? 'fits' : 'out',
+      Q: singleFit === 'Q' ? 'fits' : 'out',
+      BOTH: 'out',
+      EITHER: 'out',
+    });
+    await check();
+    s = await state();
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    assert.match(s.status, /fits every record so far/);
+
+    // Mark both fitting notes fits and Check (narrowed).
+    await setMarks({
+      P: singleFit === 'P' ? 'fits' : 'out',
+      Q: singleFit === 'Q' ? 'fits' : 'out',
+      BOTH: jointFit === 'BOTH' ? 'fits' : 'out',
+      EITHER: jointFit === 'EITHER' ? 'fits' : 'out',
+    });
+    await check();
+    s = await state();
+    assert.match(s.status, /Two notes still fit every record: .* Test the other mix\./);
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    await screenshot('workshop-detective-two-levers-upright');
+
+    // Help: step 4 asks for the untried mix [0, 1].
+    await tap(`${game}.helpButton.node`);
+    s = await state();
+    assert.equal(s.hint.step, 4);
+    assert.deepEqual(s.hint.setup, [0, 1]);
+    assert.deepEqual(s.counts, { misses: 1, hints: 1 });
+
+    // Second mixed test [0, 1].
+    await setLevers('01');
+    await tap(`${game}.tryButton.node`);
+    s = await state();
+    assert.deepEqual(s.records, ['00', '11', '10', '01']);
+
+    // Mark only truth fits and Check to close.
+    await setMarks({
+      P: s.truth === 'P' ? 'fits' : 'out',
+      Q: s.truth === 'Q' ? 'fits' : 'out',
+      BOTH: s.truth === 'BOTH' ? 'fits' : 'out',
+      EITHER: s.truth === 'EITHER' ? 'fits' : 'out',
+    });
+    await check();
+    await finished(id);
+    assert.equal(await stickers(), before + 1);
+    const last = await page.evaluate((id) => {
+      const { misses, hints, level } = kit.store.stats(id).history.at(-1);
+      return { misses, hints, level };
+    }, id);
+    assert.deepEqual(last, { misses: 1, hints: 1, level: 5 });
+    log(
+      'workshop detective level 5: single-lever miss, narrowed Check, second mixed test, hint, closed with one sticker',
+    );
+  }
   return {
     workshopDetectivePlay,
     workshopDetectiveThreePlay,
     workshopDetectiveFourPlay,
     workshopDetectiveScopePlay,
+    workshopDetectiveFivePlay,
   };
 }

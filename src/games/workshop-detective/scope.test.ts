@@ -68,7 +68,7 @@ const answers: Answer[] = ['every', 'not'];
 
 describe('Workshop Detective level 4, every lamp?', () => {
   it('is grown-up level 4', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 5 } });
   });
 
   it('draws one pair, three distinct looks, lamp 1 as the finding, and lamps that match the kind', () => {
