@@ -423,7 +423,7 @@ class LanternLights implements Game {
     }
     if (this.steps && !this.toldSteps) {
       this.toldSteps = true;
-      await this.ctx.say('halflit.three');
+      await this.ctx.say('lantern.three');
     }
   }
 
@@ -704,7 +704,7 @@ class LanternLights implements Game {
     // The line says whether this is the only short way or one of a few.
     void this.ctx.say(
       hint.kind === 'twice'
-        ? 'halflit.hint-twice'
+        ? 'lantern.hint-twice'
         : hint.kind === 'one'
           ? 'lantern.hint-one'
           : 'lantern.hint-many',
