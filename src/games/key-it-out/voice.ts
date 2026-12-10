@@ -23,8 +23,8 @@ const fixed = {
   'game.key-it-out': ['Key It Out'],
   'key.start': ['Name every sketch from the guide.'],
   'key.stamped': ['Three right. The warden stamps them.'],
-  // Level 5 stamps in pairs. Not yet rendered as a clip (a later voice pass renames it into the key.* lines); it plays on device speech.
-  'keypair.stamped': ['Two right. The warden stamps them.'],
+  // Level 5 stamps in pairs.
+  'key.stamped-pair': ['Two right. The warden stamps them.'],
   'key.locked': ['That one is stamped already.'],
   'key.done': ['Every sketch has its name.'],
   'key.hint.one-name': ['Only one name still fits this sketch.'],
