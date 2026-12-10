@@ -20,7 +20,7 @@ export const VOICE = {
   ],
   // Level 10's lines sit under an unrendered prefix and play on device speech until a voice pass renders them.
   'halflit.three': [
-    'These lanterns have three steps: dark, half lit, then lit. A press moves a lantern and the four beside it one step on, and a lit one goes dark.',
+    'These lanterns have three steps: dark, half lit, then lit. A press moves a lantern and the lanterns beside it one step on, and a lit one goes dark.',
   ],
   'halflit.hint-twice': ['Try the glowing lantern. The short way presses it twice.'],
   'lantern.after': ['Tap the green arrow to go on, or the purple button to watch a short way.'],
