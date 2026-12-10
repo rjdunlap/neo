@@ -7,13 +7,14 @@ import type { Pot } from '../paint-mixer/logic';
  * sample's proportions. Every comparison is whole-number cross-multiplication; swatches are only a picture. No Pixi here.
  */
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 3 } };
 
-const NAMES = ['', 'Match the sample', 'Room in the vat'];
+const NAMES = ['', 'Match the sample', 'Room in the vat', 'Fill the order'];
 const DESCRIPTIONS = [
   '',
   'Four jars, two paints: pour whole jars until the vat keeps the sample’s proportions.',
   'Six jars, three paints and a vat that holds only so many drops: find jars that match and fit.',
+  'Six jars, three paints and an order for an exact number of drops: match the sample at three times its size.',
 ];
 export const describeLevel = (level: number) => `${NAMES[level] ?? NAMES[1]}: ${DESCRIPTIONS[level] ?? ''}`;
 
@@ -30,8 +31,10 @@ export interface Case {
   jars: readonly (readonly number[])[];
   /** The vat's room in drops; level 1's is every jar together, so nothing overflows. */
   capacity: number;
-  /** Whether the vat's room is shown (level 2). */
+  /** Whether the vat's room is shown (levels 2–3). */
   limited: boolean;
+  /** Exact drop count required to finish (level 3); when unset, any matching volume finishes. */
+  order?: number;
 }
 
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -98,10 +101,44 @@ export const CASES: Record<number, readonly Case[]> = {
       limited: true,
     },
   ],
+  3: [
+    {
+      name: 'peach',
+      pots: ['red', 'yellow', 'white'],
+      target: [1, 2, 1],
+      jars: [
+        [2, 2, 2],
+        [1, 1, 3],
+        [1, 1, 2],
+        [1, 1, 0],
+        [0, 2, 0],
+        [1, 2, 1],
+      ],
+      capacity: 12,
+      limited: true,
+      order: 12,
+    },
+    {
+      name: 'mint',
+      pots: ['yellow', 'blue', 'white'],
+      target: [2, 1, 1],
+      jars: [
+        [3, 2, 1],
+        [1, 1, 1],
+        [2, 1, 1],
+        [1, 0, 1],
+        [2, 2, 0],
+        [2, 1, 0],
+      ],
+      capacity: 12,
+      limited: true,
+      order: 12,
+    },
+  ],
 };
 
 export function casesFor(level: number): readonly Case[] {
-  return CASES[Math.min(2, Math.max(1, Math.round(level)))];
+  return CASES[Math.min(3, Math.max(1, Math.round(level)))];
 }
 
 /** One seeded authored case for the round. */
@@ -135,6 +172,10 @@ export function matches(target: readonly number[], counts: readonly number[]): b
 
 export const vatMatches = (c: Case, pours: Pours) => matches(c.target, totals(c, pours));
 
+/** Whether the vat matches the sample and, when an order is set, holds exactly that many drops. */
+export const finished = (c: Case, pours: Pours) =>
+  vatMatches(c, pours) && (c.order === undefined || drops(c, pours) === c.order);
+
 export type PourResult =
   { kind: 'poured'; pours: Pours } | { kind: 'spent' } | { kind: 'full'; needs: number; left: number };
 
@@ -150,13 +191,14 @@ export function pour(c: Case, pours: Pours, jar: number): PourResult {
 export const undo = (pours: Pours): Pours => pours.slice(0, -1);
 
 /**
- * The smallest set of unused jars that fits the room left and makes the vat match, ties broken by the ordered letters
- * (a set of lower letters first). Empty when the vat already matches; null when no fitting addition exists.
+ * The smallest set of unused jars that fits the room left and finishes the vat, ties broken by the ordered letters
+ * (a set of lower letters first). Empty when already finished; null when no fitting addition exists.
  */
 export function smallestAddition(c: Case, pours: Pours): number[] | null {
-  if (vatMatches(c, pours)) return [];
+  if (finished(c, pours)) return [];
   const free = c.jars.map((_, j) => j).filter((j) => !pours.includes(j));
   const base = totals(c, pours);
+  const baseDrops = sum(base);
   const left = room(c, pours);
   let best: number[] | null = null;
   for (let mask = 1; mask < 1 << free.length; mask++) {
@@ -169,6 +211,7 @@ export function smallestAddition(c: Case, pours: Pours): number[] | null {
       v += volume(c, j);
     }
     if (v > left || !matches(c.target, counts)) continue;
+    if (c.order !== undefined && baseDrops + v !== c.order) continue;
     if (!best || set.length < best.length || earlier(set, best)) best = set;
   }
   return best;
@@ -193,21 +236,28 @@ export function hintFor(c: Case, pours: Pours): Hint {
 }
 
 export type Verdict =
-  { kind: 'empty' } | { kind: 'match' } | { kind: 'miss'; paint: number; more: boolean; stuck: boolean };
+  | { kind: 'empty' }
+  | { kind: 'match' }
+  | { kind: 'short'; drops: number; order: number; stuck: boolean }
+  | { kind: 'miss'; paint: number; more: boolean; stuck: boolean };
 
 /**
- * Check: an empty vat is no attempt; a match finishes; otherwise one paint whose share is off. `more` is true when the
- * vat has a bigger share of it than the sample (count × T > target × V); the first such paint is named, else the first short.
- * `stuck` is true when no fitting addition can reach a match, so Undo is the way on.
+ * Check: an empty vat is no attempt; a finished vat wins; a matching vat below `order` is `short`; otherwise one paint
+ * whose share is off. `more` is true when the vat has a bigger share of it than the sample (count × T > target × V);
+ * the first such paint is named, else the first short. `stuck` is true when no fitting addition can finish the vat,
+ * so Undo is the way on.
  */
 export function check(c: Case, pours: Pours): Verdict {
   if (!pours.length) return { kind: 'empty' };
   const counts = totals(c, pours);
-  if (matches(c.target, counts)) return { kind: 'match' };
+  const used = sum(counts);
+  if (matches(c.target, counts)) {
+    if (c.order === undefined || used === c.order) return { kind: 'match' };
+    return { kind: 'short', drops: used, order: c.order, stuck: smallestAddition(c, pours) === null };
+  }
   const T = sum(c.target);
-  const V = sum(counts);
-  const over = counts.findIndex((n, i) => n * T > c.target[i] * V);
-  const paint = over >= 0 ? over : counts.findIndex((n, i) => n * T < c.target[i] * V);
+  const over = counts.findIndex((n, i) => n * T > c.target[i] * used);
+  const paint = over >= 0 ? over : counts.findIndex((n, i) => n * T < c.target[i] * used);
   return { kind: 'miss', paint, more: over >= 0, stuck: smallestAddition(c, pours) === null };
 }
 

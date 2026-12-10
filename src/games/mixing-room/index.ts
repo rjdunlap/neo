@@ -16,6 +16,7 @@ export const game: GameModule = {
   skills: [
     'Combine whole jars so the totals keep a recipe’s proportions at a bigger size',
     'Compare ratios exactly, and fit a mix within a limited space',
+    'Scale a recipe to an exact size',
   ],
   bands: ['grownup'],
   levels: (band) => rangeFor(LEVELS, band),

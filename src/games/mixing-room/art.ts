@@ -78,15 +78,33 @@ export function vatArt(color: number | undefined, fill: number, size: number): G
     .stroke({ width: 4, color: TIN_LINE });
 }
 
-/** A short drop meter `w` wide: `used` of `capacity` cells filled. */
-export function meterArt(used: number, capacity: number, w: number): Graphics {
-  const g = new Graphics();
+/**
+ * A short drop meter `w` wide: `used` of `capacity` cells filled, with `empty` centred on the unfilled part so it can
+ * pulse when a matching mix is still short of an order.
+ */
+export function meterArt(used: number, capacity: number, w: number): { node: Container; empty: Graphics } {
+  const node = new Container();
+  const filled = new Graphics();
+  const empty = new Graphics();
   const cell = w / capacity;
-  for (let i = 0; i < capacity; i++)
-    g.roundRect(-w / 2 + i * cell + 2, -10, cell - 4, 20, 5)
-      .fill(i < used ? swatch.teal.fill : cream)
-      .stroke({ width: 2, color: swatch.teal.line });
-  return g;
+  const midX = (used * cell) / 2;
+  empty.position.set(midX, 0);
+  for (let i = 0; i < capacity; i++) {
+    const x = -w / 2 + i * cell + 2;
+    if (i < used) {
+      filled
+        .roundRect(x, -10, cell - 4, 20, 5)
+        .fill(swatch.teal.fill)
+        .stroke({ width: 2, color: swatch.teal.line });
+    } else {
+      empty
+        .roundRect(x - midX, -10, cell - 4, 20, 5)
+        .fill(cream)
+        .stroke({ width: 2, color: swatch.teal.line });
+    }
+  }
+  node.addChild(filled, empty);
+  return { node, empty };
 }
 
 /** The counter the room stands on: a cut-paper wall and a wooden worktop. */

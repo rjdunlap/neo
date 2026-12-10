@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 
-// Mixing Room levels 1–2 on Lantern Lake, upright at 390 × 625 with captions: level 1 with an empty Check, a counted
+// Mixing Room levels 1–3 on Lantern Lake, upright at 390 × 625 with captions: level 1 with an empty Check, a counted
 // wrong Check and a four-jar (longer than par) exact finish; level 2 with a refused overflow, a stranded vat whose second
-// miss lights Undo, then the glow followed to the finish through a rotation. One sticker per round.
+// miss lights Undo, then the glow followed to the finish through a rotation; level 3 with a short-match Check, a guided
+// Undo after the never-needed jar and the non-par four-jar finish. One sticker per round.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'mixing-room';
   const portrait = { width: 390, height: 625 };
@@ -159,6 +160,41 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await finished(id);
     assert.deepEqual(await lastRound(), { misses: 2, hints: 1, level: 2 });
     assert.equal(await stickers(), before + 2);
+    await leave();
+
+    // Level 3: Fill the order (12 drops): short-match Check, never-needed jar -> guided Undo, four-jar finish.
+    await open(3);
+    s = await state();
+    const orderPlan =
+      s.name === 'peach'
+        ? { sampleJar: 5, neverJar: 1, rest: [2, 3, 4] }
+        : { sampleJar: 2, neverJar: 4, rest: [1, 3, 5] };
+    await jar(orderPlan.sampleJar);
+    await check();
+    s = await state();
+    assert.equal(s.score.misses, 1, 'short-match Check counts one miss');
+    assert.match(s.note, /right colour, but the order is 12 drops\. You have 4/);
+    await screenshot('mixing-room-3-portrait');
+    await jar(orderPlan.neverJar);
+    await check();
+    s = await state();
+    assert.equal(s.score.misses, 2);
+    assert.match(s.note, /Try Undo/);
+    assert.equal(s.guided, true, 'second miss starts the glow');
+    assert.deepEqual(s.hint, { kind: 'undo' });
+    assert.equal(s.score.hints, 1);
+    await undo();
+    for (const j of orderPlan.rest) await jar(j);
+    s = await state();
+    assert.deepEqual(s.hint, { kind: 'check' });
+    await check();
+    s = await state();
+    assert.ok(s.done);
+    assert.match(s.note, /filled the order in 4 jars\. Fewest for this order is 3/);
+    log(`level 3 ${s.name}: ${s.note}`);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 2, hints: 1, level: 3 });
+    assert.equal(await stickers(), before + 3);
     await leave();
   }
   return { mixingRoomPlay };

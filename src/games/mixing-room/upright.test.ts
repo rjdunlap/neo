@@ -3,6 +3,7 @@ import { computeView } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { thumbPx, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
 import { layout, type Box, type Layout } from './layout';
+import { CASES } from './logic';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -36,8 +37,10 @@ describe.each(Object.entries(views))('Mixing Room on %s', (_, view) => {
   });
 });
 
-it('gives every jar and button at least 44 CSS px at 390 × 844', () => {
-  const l = layout(UPRIGHT_VIEWS.phone, 6);
-  const smallest = Math.min(...all(l).map((b) => Math.min(b.w, b.h)));
-  expect(thumbPx(smallest)).toBe(48.8);
+it('gives every jar and button at least 44 CSS px at 390 × 844 across levels 1–3', () => {
+  for (const level of [1, 2, 3]) {
+    const l = layout(UPRIGHT_VIEWS.phone, CASES[level][0].jars.length);
+    const smallest = Math.min(...all(l).map((b) => Math.min(b.w, b.h)));
+    expect(thumbPx(smallest)).toBe(48.8);
+  }
 });
