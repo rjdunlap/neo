@@ -112,6 +112,7 @@ export const PREFIXES = [
   'slice',
   'around',
   'walk',
+  'walkwish',
   'block-garden',
   'bondbeads',
   'brain',

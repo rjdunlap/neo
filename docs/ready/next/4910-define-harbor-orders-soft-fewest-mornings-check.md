@@ -1,0 +1,1 @@
+**Define `harbor-orders` soft fewest-mornings check** (docs only; grown-up; named in [Harbor Orders](../../definitions/harbor-orders.md#build-batches)'s later proposals): design whether a filled plan that took more mornings offers a soft "could it take fewer mornings?" prompt in place of a counted miss, and at which levels.
