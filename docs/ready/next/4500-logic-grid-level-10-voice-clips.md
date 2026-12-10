@@ -1,0 +1,1 @@
+**`logic-grid` level 10 voice clips** (voice pass; needs a Mac): render the six unrendered lines with the `lgten.` prefix (`lgten.intro`, `lgten.before`, `lgten.after`, `lgten.not`, `lgten.event`, `lgten.reveal`) in `src/games/logic-grid/voice.ts`, which play on device speech today; [definition](../../definitions/logic-grid-10.md).
