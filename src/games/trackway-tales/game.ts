@@ -16,17 +16,26 @@ import {
   CHECK_H,
   CHECK_W,
   colX,
+  columnDiff,
   contacts,
   glowing,
   help,
-  informativeColumn,
+  informativeSpot,
   inPuddle,
+  LANDMARKS,
+  landmarkOf,
+  LANE_PAD,
+  lanesFor,
   LENS_R,
   makeRound,
+  markY,
   MOVEMENTS,
   nearestCol,
   observed,
-  orderedCols,
+  orderedSpots,
+  pathEnd,
+  pathK,
+  pathPoint,
   planFor,
   PLAY_R,
   remaining,
@@ -46,9 +55,10 @@ import {
   type Rect,
   type Round,
   type RoundState,
+  type Spot,
   type TrackLayout,
 } from './logic';
-import { MUD, MUD_DARK, MUD_LINE, GHOST, drawPad, drawWalker } from './common';
+import { MUD, MUD_DARK, MUD_LINE, GHOST, drawLandmark, drawPad, drawWalker } from './common';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
@@ -66,10 +76,17 @@ const SHORT: Record<MoveId, string> = {
   'hop-back': 'hopped back',
   'walk-stand-walk': 'walked, stopped',
   'walk-then-hop': 'walked, hopped',
+  'turn-shell': 'turned at the shell',
+  'turn-stick': 'turned at the stick',
+  'turn-fern': 'turned at the fern',
+  'turn-rock': 'turned at the rock',
 };
+const spotKey = (s: Spot) => `${s.lane}:${s.col}`;
 
 /** A card's little picture: the movement's prints on a short strip, with an arrow the way it went. */
 function miniPrints(id: MoveId): Graphics {
+  const lm = landmarkOf(id);
+  if (lm) return miniTurn(lm);
   const g = new Graphics();
   const m = MOVEMENTS[id];
   const cols = id === 'walk-then-hop' ? 8 : 6;
@@ -91,6 +108,28 @@ function miniPrints(id: MoveId): Graphics {
     .lineTo(24 * h, ay)
     .stroke({ width: 4, color: 0xffffff, alpha: 0.85, cap: 'round' });
   g.poly([22 * h, ay - 7, 32 * h, ay, 22 * h, ay + 7]).fill({ color: 0xffffff, alpha: 0.85 });
+  return g;
+}
+
+/** A turn card's little picture: a U of four prints out along the top and back along the bottom, round its landmark. */
+function miniTurn(lm: NonNullable<ReturnType<typeof landmarkOf>>): Graphics {
+  const g = new Graphics();
+  g.roundRect(-64, -34, 128, 68, 10).fill(MUD);
+  for (const [x, y, h] of [
+    [-44, -16, 1],
+    [-14, -16, 1],
+    [-14, 14, -1],
+    [-44, 14, -1],
+  ] as const)
+    drawPad(g, x, y, h, MUD_DARK, 1, 0.38);
+  // The way it went: out along the top, round, and back along the bottom.
+  g.moveTo(-40, -5)
+    .lineTo(4, -5)
+    .arc(4, 0, 5, -Math.PI / 2, Math.PI / 2)
+    .lineTo(-22, 5)
+    .stroke({ width: 3, color: 0xffffff, alpha: 0.85, cap: 'round', join: 'round' });
+  g.poly([-20, 0, -30, 5, -20, 10]).fill({ color: 0xffffff, alpha: 0.85 });
+  drawLandmark(g, lm, 40, 14, 0.85);
   return g;
 }
 
@@ -148,6 +187,10 @@ const MOVE_LINE: Record<MoveId, LineId> = {
   'walk-back': 'trackway-tales.fits-back',
   'hop-back': 'trackway-tales.fits-back',
   'walk-then-hop': 'trackway-tales.fits-switch',
+  'turn-shell': 'trackturn.fits-turn',
+  'turn-stick': 'trackturn.fits-turn',
+  'turn-fern': 'trackturn.fits-turn',
+  'turn-rock': 'trackturn.fits-turn',
 };
 const MISMATCH_LINE: Record<Mismatch, LineId> = {
   extra: 'trackway-tales.extra-mark',
@@ -172,10 +215,12 @@ class TrackwayTales implements Game {
   readonly played = new Set<MoveId>();
   /** The mark in the magnifier. */
   open: Mark | null = null;
-  /** Green and orange columns on the mud after a Check. */
-  private marksLit = new Map<number, 'green' | 'orange'>();
-  /** The column the hint rings on both strips. */
-  ring: number | null = null;
+  /** Green and orange spots on the mud after a Check, keyed lane:col. */
+  private marksLit = new Map<string, { spot: Spot; kind: 'green' | 'orange' }>();
+  /** The spot the hint rings on both strips. */
+  ring: Spot | null = null;
+  /** Level 4's strips hold two lanes: the way out above, the way back below. */
+  readonly lanes: 1 | 2;
   private stampText = '';
   private readonly bow = { v: 0 };
 
@@ -187,6 +232,7 @@ class TrackwayTales implements Game {
   private readonly overlay = new Graphics();
   private readonly lit = new Graphics();
   private readonly puddles = new Graphics();
+  private readonly landmarks = new Graphics();
   private readonly walker = new Graphics();
   readonly scrubArea = new Container();
   readonly mudArea = new Container();
@@ -226,6 +272,7 @@ class TrackwayTales implements Game {
     this.o = observed(this.round.c);
     this.state = roundState(this.round);
     this.L = trackLayout(ctx.view, level);
+    this.lanes = lanesFor(level);
 
     const s = ctx.stage;
     this.bg.eventMode = 'static';
@@ -236,6 +283,7 @@ class TrackwayTales implements Game {
       this.overlay,
       this.lit,
       this.puddles,
+      this.landmarks,
       this.walker,
       this.glow,
     ])
@@ -259,6 +307,7 @@ class TrackwayTales implements Game {
       this.ghostPrints,
       this.overlay,
       this.puddles,
+      this.landmarks,
       this.walker,
       this.scrubArea,
       this.mudArea,
@@ -285,6 +334,14 @@ class TrackwayTales implements Game {
   }
 
   start() {
+    if (this.lanes === 2) {
+      // The magnifier starts on a way-back mark: say once that those toes point home.
+      void this.ctx.instruct('trackturn.instruct').then(() => {
+        if (!this.destroyed && this.open) void this.ctx.say('trackturn.back-row');
+      });
+      this.busy = false;
+      return;
+    }
     const line: LineId =
       this.level >= 3
         ? 'trackway-tales.instruct-puddle'
@@ -442,7 +499,18 @@ class TrackwayTales implements Game {
         .lineTo(x, L.practice.y + L.practice.h - 10)
         .stroke({ width: 1.5, color: 0xd8d0bc });
     }
-    for (const m of this.o.marks) drawPad(g, colX(L, m.col), rowY(L.mud, m.row), m.heading, MUD_DARK);
+    // Level 4: a faint dashed line splits each strip into the way out (above) and the way back (below).
+    if (this.lanes === 2)
+      for (const [r, color] of [
+        [L.practice, 0xc9c2b0],
+        [L.mud, MUD_LINE],
+      ] as const)
+        for (let x = r.x + 6; x < r.x + r.w - 6; x += 22)
+          g.moveTo(x, r.y + r.h / 2)
+            .lineTo(Math.min(x + 12, r.x + r.w - 6), r.y + r.h / 2)
+            .stroke({ width: 2.5, color, alpha: 0.8, cap: 'round' });
+    for (const m of this.o.marks)
+      drawPad(g, colX(L, m.col), markY(L.mud, m, this.lanes), m.heading, MUD_DARK, 1, this.padScale);
     const p = this.puddles.clear();
     if (c.puddle) {
       const x0 = L.mud.x + c.puddle.from * L.colW,
@@ -454,6 +522,16 @@ class TrackwayTales implements Game {
         p.ellipse((x0 + x1) / 2 - 20, r.y + r.h / 2 - 22, 30, 8).fill({ color: 0xffffff, alpha: 0.5 });
       }
     }
+    // Level 4's landmarks stand on the top edge of both strips, above any puddle, so a hidden turn still has its name.
+    const lg = this.landmarks.clear();
+    if (this.lanes === 2)
+      for (const lm of LANDMARKS)
+        for (const r of [L.practice, L.mud]) drawLandmark(lg, lm.id, colX(L, lm.col), r.y + 6);
+  }
+
+  /** A print's scale: smaller at level 4, where four rows share the strip. */
+  private get padScale() {
+    return this.lanes === 2 ? LANE_PAD : 1;
   }
 
   /** The contacts of the shown movement, each with its place in the movement's own order. */
@@ -461,38 +539,53 @@ class TrackwayTales implements Game {
     if (!this.shown) return [];
     const m = MOVEMENTS[this.shown],
       cols = this.round.c.cols;
-    return contacts(m, cols).map((c) => ({ k: m.heading === 1 ? c.col : cols - 1 - c.col, c }));
+    return contacts(m, cols).map((c) => ({
+      k: pathK(m, cols, { lane: c.marks[0]?.lane ?? 0, col: c.col }),
+      c,
+    }));
+  }
+
+  private ghostPad(g: Graphics, m: Mark) {
+    drawPad(
+      g,
+      colX(this.L, m.col),
+      markY(this.L.practice, m, this.lanes),
+      m.heading,
+      GHOST,
+      0.75,
+      this.padScale,
+    );
   }
 
   private drawGhost() {
     const L = this.L,
       g = this.ghostPrints.clear();
     const cols = this.round.c.cols;
-    const heading: Heading = this.shown ? MOVEMENTS[this.shown].heading : 1;
-    const along = (k: number) => (heading === 1 ? k : cols - 1 - k);
-    if (this.replay) {
-      const n = Math.floor(this.replay.t / this.step);
-      this.shownContacts()
-        .slice(0, n + 1)
-        .forEach(({ c }) =>
-          c.marks.forEach((m) => drawPad(g, colX(L, m.col), rowY(L.practice, m.row), m.heading, GHOST, 0.75)),
-        );
-    } else {
-      for (const { k, c } of this.shownContacts())
-        if (k <= this.pos + 0.5)
-          c.marks.forEach((m) => drawPad(g, colX(L, m.col), rowY(L.practice, m.row), m.heading, GHOST, 0.75));
-    }
-    // The walker stands at its place along the strip, or waits at the start.
+    const m = MOVEMENTS[this.shown ?? 'walk'];
+    const list = this.shownContacts();
+    const n = this.replay ? Math.floor(this.replay.t / this.step) : -1;
+    if (this.replay) list.slice(0, n + 1).forEach(({ c }) => c.marks.forEach((mk) => this.ghostPad(g, mk)));
+    else for (const { k, c } of list) if (k <= this.pos + 0.5) c.marks.forEach((mk) => this.ghostPad(g, mk));
+    // The walker stands at its place along the path, or waits at the start.
     const k = this.pos < 0 ? -0.55 : this.pos;
-    const x = L.mud.x + (along(k) + 0.5) * L.colW;
-    const hop = this.replay
-      ? this.shownContacts()[Math.floor(this.replay.t / this.step)]?.c.gait === 'hop'
-      : false;
-    const lift = hop ? Math.sin(((this.replay!.t % this.step) / this.step) * Math.PI) * 26 : 0;
+    const at = pathPoint(m, cols, k);
+    const x = L.mud.x + (at.col + 0.5) * L.colW;
+    // A hop lifts it; so does the swing round from the way out onto the way back.
+    const now = this.replay ? list[n]?.c : undefined;
+    const swing = !!now && now.marks[0]?.lane === 1 && list[n - 1]?.c.marks[0]?.lane === 0;
+    const lift =
+      now && (now.gait === 'hop' || swing)
+        ? Math.sin(((this.replay!.t % this.step) / this.step) * Math.PI) * 26
+        : 0;
+    const feet =
+      this.lanes === 2
+        ? L.practice.y + (L.practice.h / 2) * (1 + at.lane) - 10
+        : L.practice.y + L.practice.h - 14;
+    const heading: Heading = at.heading;
     drawWalker(this.walker, heading, lift);
     this.walker.position.set(
       Math.max(L.practice.x + 20, Math.min(L.practice.x + L.practice.w - 20, x)),
-      L.practice.y + L.practice.h - 14,
+      feet,
     );
     this.walker.rotation = this.bow.v > 0 ? Math.sin(this.bow.v * Math.PI) * 0.35 * heading : 0;
   }
@@ -504,21 +597,31 @@ class TrackwayTales implements Game {
   private drawLit() {
     const L = this.L,
       g = this.lit.clear();
-    for (const [col, kind] of this.marksLit) {
+    for (const { spot, kind } of this.marksLit.values()) {
       const color = kind === 'green' ? swatch.green.fill : swatch.orange.fill;
-      g.roundRect(colX(L, col) - L.colW / 2 + 6, L.mud.y + 8, L.colW - 12, L.mud.h - 16, 14)
+      const b = this.spotBand(L.mud, spot, 8);
+      g.roundRect(colX(L, spot.col) - L.colW / 2 + 6, b.y, L.colW - 12, b.h, 14)
         .fill({ color, alpha: 0.55 })
         .stroke({ width: 5, color: kind === 'green' ? swatch.green.line : swatch.orange.line });
     }
     if (this.ring !== null) {
       const a = 0.55 + 0.35 * Math.sin(this.t * 5);
-      for (const r of [L.practice, L.mud])
-        g.roundRect(colX(L, this.ring) - L.colW / 2 + 2, r.y + 2, L.colW - 4, r.h - 4, 14).stroke({
+      for (const r of [L.practice, L.mud]) {
+        const b = this.spotBand(r, this.ring, 2);
+        g.roundRect(colX(L, this.ring.col) - L.colW / 2 + 2, b.y, L.colW - 4, b.h, 14).stroke({
           width: 8,
           color: swatch.yellow.fill,
           alpha: a,
         });
+      }
     }
+  }
+
+  /** The band of a strip a spot covers: the whole height with one lane, its half with two. */
+  private spotBand(r: Rect, s: Spot, inset: number): { y: number; h: number } {
+    if (this.lanes === 1) return { y: r.y + inset, h: r.h - 2 * inset };
+    const h = r.h / 2;
+    return { y: r.y + s.lane * h + inset / 2, h: h - inset };
   }
 
   private drawCards() {
@@ -595,7 +698,7 @@ class TrackwayTales implements Game {
     }
     if (n >= list.length) {
       this.replay = null;
-      this.pos = this.round.c.cols - 1;
+      this.pos = pathEnd(MOVEMENTS[r.id], this.round.c.cols);
       const firstTime = !this.played.has(r.id);
       this.played.add(r.id);
       if (firstTime && this.played.size === 1 && !this.busy)
@@ -626,11 +729,16 @@ class TrackwayTales implements Game {
     const p = this.ctx.stage.toLocal(e.global);
     if (!Number.isFinite(p.x)) return;
     const cols = this.round.c.cols;
+    const m = MOVEMENTS[this.shown];
     const along = (p.x - this.L.mud.x) / this.L.colW - 0.5;
-    const k = Math.max(
-      -0.5,
-      Math.min(cols - 1, MOVEMENTS[this.shown].heading === 1 ? along : cols - 1 - along),
-    );
+    let k: number;
+    if (m.turnAt !== undefined) {
+      // A turning walk: the upper half of the strip is the way out, the lower half the way back.
+      const t = Math.min(m.turnAt, cols - 1);
+      const back = p.y >= this.L.practice.y + this.L.practice.h / 2;
+      const col = Math.max(back ? 0 : -0.5, Math.min(t, along));
+      k = back ? 2 * t + 1 - col : col;
+    } else k = Math.max(-0.5, Math.min(cols - 1, m.heading === 1 ? along : cols - 1 - along));
     const before = Math.round(this.pos);
     this.pos = k;
     if (Math.round(k) !== before) sfx.drum(0.2);
@@ -651,13 +759,21 @@ class TrackwayTales implements Game {
     return this.ctx.say(id);
   }
 
-  /** Slide a movement's prints down onto the mud and light its columns in its order, up to the first that differs. */
-  private async sweep(id: MoveId, fast = false): Promise<number | null> {
+  /** Slide a movement's prints down onto the mud and light its spots in path order, up to the first that differs. */
+  private async sweep(id: MoveId, fast = false): Promise<Spot | null> {
     const L = this.L;
     const g = this.overlay.clear();
     for (const m of stamp(MOVEMENTS[id], this.round.c.cols))
       if (!inPuddle(m.col, this.round.c.puddle))
-        drawPad(g, colX(L, m.col), rowY(L.practice, m.row), m.heading, 0xffffff, 0.75);
+        drawPad(
+          g,
+          colX(L, m.col),
+          markY(L.practice, m, this.lanes),
+          m.heading,
+          0xffffff,
+          0.75,
+          this.padScale,
+        );
     this.overlay.y = 0;
     await this.ctx.tw.to(
       this.overlay,
@@ -666,36 +782,26 @@ class TrackwayTales implements Game {
     );
     if (this.destroyed) return null;
     let i = 0;
-    for (const col of orderedCols(MOVEMENTS[id], this.o)) {
-      const diff = this.columnDiffers(id, col);
-      if (diff) {
-        this.marksLit.set(col, 'orange');
+    for (const spot of orderedSpots(MOVEMENTS[id], this.o)) {
+      // At level 4 an empty spot on both strips is passed over: only places with prints light.
+      const stamped = stamp(MOVEMENTS[id], this.round.c.cols).some(
+        (m) => m.lane === spot.lane && m.col === spot.col,
+      );
+      const seen = this.o.marks.some((m) => m.lane === spot.lane && m.col === spot.col);
+      if (this.lanes === 2 && !stamped && !seen) continue;
+      if (columnDiff(MOVEMENTS[id], this.o, spot)) {
+        this.marksLit.set(spotKey(spot), { spot, kind: 'orange' });
         this.drawLit();
         sfx.knock();
-        return col;
+        return spot;
       }
-      this.marksLit.set(col, 'green');
+      this.marksLit.set(spotKey(spot), { spot, kind: 'green' });
       this.drawLit();
       sfx.pluck(STEPS[Math.min(STEPS.length - 1, i++)]);
       await this.ctx.tw.wait(fast ? 0.08 : 0.16);
       if (this.destroyed) return null;
     }
     return null;
-  }
-
-  private columnDiffers(id: MoveId, col: number): boolean {
-    const key = (m: Mark) => `${m.row}${m.heading}`;
-    const a = stamp(MOVEMENTS[id], this.round.c.cols)
-      .filter((m) => m.col === col)
-      .map(key)
-      .sort()
-      .join();
-    const b = this.o.marks
-      .filter((m) => m.col === col)
-      .map(key)
-      .sort()
-      .join();
-    return a !== b;
   }
 
   private clearSweep() {
@@ -737,7 +843,7 @@ class TrackwayTales implements Game {
       await this.sweep(card as MoveId);
       if (this.destroyed) return;
       this.startReplay(r.other);
-      await this.say('trackway-tales.both-fit');
+      await this.say(this.lanes === 2 ? 'trackturn.both-fit' : 'trackway-tales.both-fit');
       if (this.destroyed) return;
       this.clearSweep();
       this.slot = null;
@@ -749,7 +855,7 @@ class TrackwayTales implements Game {
           .then(() => this.ctx.tw.to(ct.node, { rotation: 0 }, { duration: 0.4, ease: ease.outBack }));
     } else {
       sfx.boing();
-      await this.say('trackway-tales.cant-tell-wrong');
+      await this.say(this.lanes === 2 ? 'trackturn.cant-tell-wrong' : 'trackway-tales.cant-tell-wrong');
       if (this.destroyed) return;
       // The clue: each card that does not fit shows where it differs.
       for (const id of this.round.c.cards.filter((x) => !accepted(this.round.c).includes(x))) {
@@ -780,6 +886,7 @@ class TrackwayTales implements Game {
       await this.sweep(fitsBoth[0]);
       this.stampText = "two fit: can't tell";
     } else {
+      this.shown = card as MoveId;
       await this.sweep(card as MoveId);
       this.stampText = 'fits every mark';
     }
@@ -787,12 +894,18 @@ class TrackwayTales implements Game {
     this.drawSlot();
     sfx.tada();
     this.ctx.pet.cheer();
-    this.pos = c.cols - 1;
+    this.pos = pathEnd(MOVEMENTS[this.shown ?? 'walk'], c.cols);
     void this.ctx.tw.to(this.bow, { v: 1 }, { duration: 0.7 }).then(() => {
       this.bow.v = 0;
       this.drawGhost();
     });
-    await this.say(card === 'cant-tell' ? 'trackway-tales.fits-cant-tell' : MOVE_LINE[card]);
+    await this.say(
+      card !== 'cant-tell'
+        ? MOVE_LINE[card]
+        : this.lanes === 2
+          ? 'trackturn.fits-cant-tell'
+          : 'trackway-tales.fits-cant-tell',
+    );
     if (this.destroyed) return;
     await this.say('trackway-tales.done');
     if (this.destroyed) return;
@@ -803,7 +916,7 @@ class TrackwayTales implements Game {
 
   /** Ring the telling column on both strips and replay the glowing card slowly. */
   private async showHint() {
-    this.ring = informativeColumn(this.round.c, remaining(this.state));
+    this.ring = informativeSpot(this.round.c, remaining(this.state));
     const target = answer(this.round.c);
     this.startReplay(target === 'cant-tell' ? accepted(this.round.c)[0] : target, true);
     await this.say('trackway-tales.hint-look-here');
@@ -817,10 +930,10 @@ class TrackwayTales implements Game {
     if (!Number.isFinite(p.x)) return;
     const L = this.L;
     const col = nearestCol(L, p.x, this.round.c.cols);
-    const row = p.y < L.mud.y + L.mud.h / 2 ? 0 : 1;
     const marks = this.o.marks;
     if (!marks.length) return;
-    const dist = (m: Mark) => Math.abs(m.col - col) * 3 + (m.row === row ? 0 : 1);
+    // The nearest mark in both lanes: a column away counts more than a lane, a lane more than a row.
+    const dist = (m: Mark) => Math.abs(m.col - col) * 6 + Math.abs(markY(L.mud, m, this.lanes) - p.y) / 40;
     const best = marks.reduce((a, b) => (dist(b) < dist(a) ? b : a));
     this.openLens(best, true);
   }
@@ -846,7 +959,13 @@ class TrackwayTales implements Game {
       sfx.bell(14, 0.15);
       this.lens.scale.set(0.4);
       void this.ctx.tw.to(this.lens.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
-      void this.say(m.heading === 1 ? 'trackway-tales.toe-right' : 'trackway-tales.toe-left');
+      void this.say(
+        this.lanes === 2 && m.lane === 1
+          ? 'trackturn.back-row'
+          : m.heading === 1
+            ? 'trackway-tales.toe-right'
+            : 'trackway-tales.toe-left',
+      );
     }
   }
 

@@ -8,14 +8,15 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
-| grown-up | 2–3 |
+| school | 1–4 |
+| grown-up | 2–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Walk or hop? Two replays; pick the one whose footprints match the mud |
 | 2 | Which way? Three replays, two that differ only by the way the toes point |
 | 3 | Can we tell? A puddle hides the middle; one card fits, or two leave the same marks and Can't tell is right |
+| 4 | A turn: it walked out and came back; where did it turn round? A puddle can hide the turn |
 
 <!-- end generated -->
 
