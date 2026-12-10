@@ -454,8 +454,8 @@ const MEASURE: Record<string, () => Size[]> = {
     );
   },
   'trackway-tales': () => {
-    // Levels 2–3: the replay and mud strips, the cards and their Play buttons, the study board and Check.
-    return [2, 3].flatMap((level) => {
+    // Levels 2–4: the replay and mud strips, the cards and their Play buttons, the study board and Check.
+    return [2, 3, 4].flatMap((level) => {
       const L = trackLayout(v, level);
       return [
         ['strip', Math.min(L.practice.h, L.mud.h, L.practice.w, L.mud.w)],

@@ -18,7 +18,14 @@ import {
   fits,
   glowing,
   help,
-  informativeColumn,
+  informativeSpot,
+  LANE_PAD,
+  LANE_ROW_OFF,
+  lanesFor,
+  markY,
+  pathEnd,
+  pathK,
+  pathPoint,
   inPuddle,
   LENS_R,
   makeRound,
@@ -127,6 +134,8 @@ describe('the cases', () => {
     'L2-right': ['walk'],
     'L3-pause': ['walk', 'walk-stand-walk'],
     'L3-switch': ['walk-then-hop'],
+    'L4-near': ['turn-stick'],
+    'L4-far': ['turn-fern', 'turn-rock'],
   };
 
   it('accepts exactly the intended cards', () => {
@@ -150,8 +159,11 @@ describe('the cases', () => {
         if (accepted(c).includes(id)) expect(mm).toBeNull();
         else {
           expect(mm, `${c.id} ${id}`).not.toBeNull();
-          expect(mm!.col).toBeGreaterThanOrEqual(lo);
-          expect(mm!.col).toBeLessThanOrEqual(hi);
+          // Levels 1–3 only: at level 4 walking straight on is caught by an extra print past the last mark.
+          if (c.level <= 3) {
+            expect(mm!.col).toBeGreaterThanOrEqual(lo);
+            expect(mm!.col).toBeLessThanOrEqual(hi);
+          }
           expect(inPuddle(mm!.col, c.puddle)).toBe(false);
         }
       }
@@ -161,14 +173,14 @@ describe('the cases', () => {
   it('gives the clue the walkthrough names', () => {
     const at = (cid: string, id: keyof typeof MOVEMENTS) =>
       firstMismatch(MOVEMENTS[id], observed(caseById(cid as Case['id'])));
-    expect(at('L1-walk', 'hop')).toEqual({ col: 0, kind: 'extra' });
-    expect(at('L1-hop', 'walk')).toEqual({ col: 0, kind: 'missing' });
-    expect(at('L2-left', 'walk')).toEqual({ col: 0, kind: 'toe' });
+    expect(at('L1-walk', 'hop')).toEqual({ lane: 0, col: 0, kind: 'extra' });
+    expect(at('L1-hop', 'walk')).toEqual({ lane: 0, col: 0, kind: 'missing' });
+    expect(at('L2-left', 'walk')).toEqual({ lane: 0, col: 0, kind: 'toe' });
     expect(at('L2-left', 'hop-back')!.kind).toBe('extra');
     expect(at('L2-right', 'walk-back')!.kind).toBe('toe');
-    expect(at('L3-pause', 'hop')).toEqual({ col: 0, kind: 'extra' });
-    expect(at('L3-switch', 'walk')).toEqual({ col: 5, kind: 'missing' });
-    expect(at('L3-switch', 'hop')).toEqual({ col: 0, kind: 'extra' });
+    expect(at('L3-pause', 'hop')).toEqual({ lane: 0, col: 0, kind: 'extra' });
+    expect(at('L3-switch', 'walk')).toEqual({ lane: 0, col: 5, kind: 'missing' });
+    expect(at('L3-switch', 'hop')).toEqual({ lane: 0, col: 0, kind: 'extra' });
   });
 
   it('a puddle never removes a card the whole trackway accepted, and L3-pause is ambiguous because standing leaves nothing', () => {
@@ -180,7 +192,10 @@ describe('the cases', () => {
     expect(accepted(noPuddle).sort()).toEqual(['walk', 'walk-stand-walk']);
   });
 
-  it("Can't tell is right in exactly one case and wrong in exactly one", () => {
+  it("Can't tell is right in exactly one case and wrong in exactly one, at level 3 and at level 4", () => {
+    const l4 = CASES.filter((c) => c.level === 4);
+    expect(l4.filter((c) => answer(c) === 'cant-tell').map((c) => c.id)).toEqual(['L4-far']);
+    expect(l4.filter((c) => answer(c) !== 'cant-tell').map((c) => c.id)).toEqual(['L4-near']);
     const l3 = CASES.filter((c) => c.level === 3);
     expect(l3.filter((c) => answer(c) === 'cant-tell').map((c) => c.id)).toEqual(['L3-pause']);
     expect(l3.filter((c) => answer(c) !== 'cant-tell').map((c) => c.id)).toEqual(['L3-switch']);
@@ -275,17 +290,18 @@ describe('hints', () => {
   it('ring a column where a remaining card differs from the mud, ruling it out', () => {
     for (const c of CASES) {
       const o = observed(c);
-      const col = informativeColumn(c, c.cards);
-      expect(col, c.id).not.toBeNull();
-      expect(inPuddle(col!, c.puddle)).toBe(false);
+      const spot = informativeSpot(c, c.cards);
+      expect(spot, c.id).not.toBeNull();
+      expect(inPuddle(spot!.col, c.puddle)).toBe(false);
+      const at = (m: { lane: number; col: number }) => m.lane === spot!.lane && m.col === spot!.col;
       const ruled = c.cards.filter((id) => {
         const s = stamp(MOVEMENTS[id], c.cols)
-          .filter((m) => m.col === col)
+          .filter(at)
           .map((m) => `${m.row}${m.heading}`)
           .sort()
           .join();
         const ob = o.marks
-          .filter((m) => m.col === col)
+          .filter(at)
           .map((m) => `${m.row}${m.heading}`)
           .sort()
           .join();
@@ -323,7 +339,7 @@ describe('layout', () => {
   const inside = (a: Rect, v: { w: number; h: number }) =>
     a.x >= 0 && a.y >= 0 && a.x + a.w <= v.w && a.y + a.h <= v.h;
   for (const [name, v] of Object.entries(VIEWS)) {
-    for (const level of [1, 2, 3]) {
+    for (const level of [1, 2, 3, 4]) {
       it(`fits ${name} at level ${level}`, () => {
         const L = trackLayout(v, level);
         const cols = COLS[level];
@@ -334,7 +350,7 @@ describe('layout', () => {
           ['slot', box(L.slot, SLOT_W, SLOT_H)],
           ['check', box(L.check, CHECK_W, CHECK_H)],
         ];
-        expect(L.cards).toHaveLength(level === 3 ? 4 : level === 2 ? 3 : 2);
+        expect(L.cards).toHaveLength(level >= 3 ? 4 : level === 2 ? 3 : 2);
         const fixed = [petCorner(v), ...shellButtons(v)];
         for (const [n, r] of targets) {
           expect(inside(r, v), `${n} inside`).toBe(true);
@@ -358,9 +374,131 @@ describe('layout', () => {
         expect(L.mud.w).toBeCloseTo(L.colW * cols);
         expect(rowY(L.mud, 0) - MARK / 2).toBeGreaterThanOrEqual(L.mud.y - 1);
         expect(rowY(L.mud, 1) + MARK / 2).toBeLessThanOrEqual(L.mud.y + L.mud.h + 1);
+        // At level 4 the strip holds two lanes of two rows: 40-unit prints, none touching, all inside.
+        if (lanesFor(level) === 2) {
+          const ys = [0, 1].flatMap((lane) =>
+            [0, 1].map((row) => markY(L.mud, { lane: lane as 0 | 1, row: row as 0 | 1 }, 2)),
+          );
+          const half = 19.5 * LANE_PAD;
+          for (let i = 1; i < ys.length; i++) expect(ys[i] - ys[i - 1]).toBeGreaterThanOrEqual(2 * half + 2);
+          expect(ys[0] - half).toBeGreaterThanOrEqual(L.mud.y);
+          expect(ys[3] + half).toBeLessThanOrEqual(L.mud.y + L.mud.h);
+          expect(2 * LANE_ROW_OFF).toBe(40);
+        }
         for (let c = 0; c < cols; c++) expect(nearestCol(L, colX(L, c) + 20, cols)).toBe(c);
         expect(inside(box(L.lens, 2 * LENS_R, 2 * LENS_R), v)).toBe(true);
       });
     }
   }
+});
+
+describe('level 4: a turn', () => {
+  const turns = ['turn-shell', 'turn-stick', 'turn-fern', 'turn-rock'] as const;
+
+  it('every turn stamps lane 0 out to its column and lane 1 back, feet alternating across the turn', () => {
+    for (const id of turns) {
+      const t = MOVEMENTS[id].turnAt!;
+      const m = stamp(MOVEMENTS[id], 8);
+      expect(m.filter((x) => x.lane === 0).map((x) => x.col)).toEqual(
+        Array.from({ length: t + 1 }, (_, i) => i),
+      );
+      expect(m.filter((x) => x.lane === 1).map((x) => x.col)).toEqual(
+        Array.from({ length: t + 1 }, (_, i) => t - i),
+      );
+      for (const x of m) expect(x.heading).toBe(x.lane === 0 ? 1 : -1);
+      // One foot then the other all the way: the left foot is row 0 walking right and row 1 walking left.
+      m.forEach((x, i) => expect(x.row === (x.heading === 1 ? 0 : 1)).toBe(i % 2 === 0));
+    }
+    expect(stamp(MOVEMENTS.walk, 8).every((x) => x.lane === 0)).toBe(true);
+  });
+
+  it('accepts and answers as the definition table says, with the named first mismatches', () => {
+    const near = caseById('L4-near'),
+      far = caseById('L4-far');
+    expect(accepted(near)).toEqual(['turn-stick']);
+    expect(answer(near)).toBe('turn-stick');
+    expect(accepted(far).sort()).toEqual(['turn-fern', 'turn-rock']);
+    expect(answer(far)).toBe('cant-tell');
+    expect(fits(MOVEMENTS[near.observedFrom], observed(near))).toBe(true);
+    expect(fits(MOVEMENTS[far.observedFrom], observed(far))).toBe(true);
+    expect(firstMismatch(MOVEMENTS['turn-shell'], observed(near))).toEqual({
+      lane: 0,
+      col: 5,
+      kind: 'missing',
+    });
+    expect(firstMismatch(MOVEMENTS.walk, observed(near))).toEqual({ lane: 0, col: 6, kind: 'extra' });
+    expect(firstMismatch(MOVEMENTS['turn-shell'], observed(far))).toEqual({
+      lane: 0,
+      col: 4,
+      kind: 'missing',
+    });
+    expect(observed(far).marks).toHaveLength(10);
+  });
+
+  it('L4-far is ambiguous because of the puddle: without it the fern and the rock differ', () => {
+    const dry: Case = { ...caseById('L4-far'), puddle: undefined };
+    expect(accepted(dry)).toEqual(['turn-fern']);
+    expect(fits(MOVEMENTS['turn-rock'], observed(dry))).toBe(false);
+  });
+
+  it("draws both cases with Can't tell last and a visible way-back mark in the magnifier", () => {
+    const ids = new Set<string>(),
+      orders = new Set<string>();
+    for (let i = 1; i <= 500; i++) {
+      const r = makeRound(4, new Rng(i));
+      expect(r.c.level).toBe(4);
+      ids.add(r.c.id);
+      const moves = r.cards.filter((x) => x !== 'cant-tell');
+      expect([...moves].sort()).toEqual([...r.c.cards].sort());
+      orders.add(`${r.c.id}:${moves.join(',')}`);
+      expect(r.cards[r.cards.length - 1]).toBe('cant-tell');
+      expect(r.magnified!.lane).toBe(1);
+      expect(observed(r.c).marks).toContainEqual(r.magnified);
+    }
+    expect(ids).toEqual(new Set(['L4-near', 'L4-far']));
+    expect(orders.size).toBe(12);
+    const first = makeRound(4, new Rng(1), true);
+    expect([first.c.id, first.cards.join(',')]).toEqual(['L4-near', 'walk,turn-shell,turn-stick,cant-tell']);
+    expect(first.magnified).toMatchObject({ lane: 1, col: 0, heading: -1 });
+  });
+
+  it("accounts as level 3: a fitting card then Can't tell is free, a wrong Can't tell is a miss, three wrong Checks one hint", () => {
+    const far = roundState(roundOf(caseById('L4-far')));
+    expect(check(far, 'turn-fern')).toEqual({ kind: 'both-fit', other: 'turn-rock' });
+    expect(check(far, 'cant-tell')).toMatchObject({ kind: 'right' });
+    expect([far.misses, far.hints]).toEqual([0, 0]);
+    const near = roundState(roundOf(caseById('L4-near')));
+    expect(check(near, 'cant-tell')).toEqual({ kind: 'cant-tell-wrong', fit: 'turn-stick', glow: false });
+    expect(near.misses).toBe(1);
+    const s = roundState(roundOf(caseById('L4-near')));
+    expect(check(s, 'turn-shell')).toMatchObject({ kind: 'wrong', lane: 0, col: 5, mismatch: 'missing' });
+    expect(check(s, 'walk')).toMatchObject({ kind: 'wrong', glow: true });
+    check(s, 'cant-tell');
+    expect(check(s, glowing(s))).toMatchObject({ kind: 'right', card: 'turn-stick' });
+    expect([s.misses, s.hints]).toEqual([3, 1]);
+  });
+
+  it('the hint rings a spot outside the puddle that rules a remaining card out', () => {
+    expect(informativeSpot(caseById('L4-near'), ['turn-shell', 'walk'])).toEqual({ lane: 0, col: 5 });
+    expect(informativeSpot(caseById('L4-near'), ['walk'])).toEqual({ lane: 0, col: 6 });
+    expect(informativeSpot(caseById('L4-far'), caseById('L4-far').cards)).toEqual({ lane: 0, col: 4 });
+  });
+
+  it("the walker's path goes out, swings round at the turn and comes back; every mark's place is on it", () => {
+    for (const id of turns) {
+      const m = MOVEMENTS[id],
+        t = m.turnAt!;
+      expect(pathEnd(m, 8)).toBe(2 * t + 1);
+      expect(pathPoint(m, 8, 0)).toEqual({ col: 0, lane: 0, heading: 1 });
+      expect(pathPoint(m, 8, t + 0.5)).toMatchObject({ col: t, lane: 0.5 });
+      expect(pathPoint(m, 8, 2 * t + 1)).toEqual({ col: 0, lane: 1, heading: -1 });
+      contacts(m, 8).forEach((c, i) => {
+        const mk = c.marks[0];
+        expect(pathK(m, 8, mk)).toBe(i);
+        expect(pathPoint(m, 8, i)).toMatchObject({ col: mk.col, lane: mk.lane });
+      });
+    }
+    expect(pathEnd(MOVEMENTS.walk, 8)).toBe(7);
+    expect(pathPoint(MOVEMENTS['walk-back'], 8, 0).col).toBe(7);
+  });
 });

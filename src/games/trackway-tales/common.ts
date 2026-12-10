@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
-import { ink } from '../../art/palette';
-import type { Heading } from './logic';
+import { ink, swatch, wood } from '../../art/palette';
+import type { Heading, Landmark } from './logic';
 
 // What both the listing (`index.ts`) and the gameplay (`game.ts`) draw or read, so neither imports the other.
 
@@ -42,4 +42,52 @@ export function drawWalker(g: Graphics, heading: Heading, lift = 0) {
   g.ellipse(heading * 26, y - 44, 12, 8)
     .fill(GHOST)
     .stroke({ width: 3, color: 0x6f6f80 });
+}
+
+/**
+ * A level 4 landmark, about 36 units across, sitting on (x, y) as on the strip's top edge: paper cut-outs with a
+ * crayon outline, shore things the island already draws.
+ */
+export function drawLandmark(g: Graphics, id: Landmark, x: number, y: number, s = 1) {
+  const line = { width: 3 * s, color: ink, alpha: 0.75, join: 'round' as const, cap: 'round' as const };
+  if (id === 'shell') {
+    g.moveTo(x - 18 * s, y)
+      .arc(x, y, 18 * s, Math.PI, 0)
+      .closePath()
+      .fill(swatch.pink.fill)
+      .stroke(line);
+    for (const a of [-0.75, -0.25, 0.25, 0.75])
+      g.moveTo(x, y)
+        .lineTo(x + Math.sin(a) * 16 * s, y - Math.cos(a) * 16 * s)
+        .stroke({ ...line, width: 2 * s, color: swatch.pink.line, alpha: 1 });
+  } else if (id === 'stick') {
+    g.moveTo(x - 18 * s, y - 4 * s)
+      .lineTo(x + 18 * s, y - 12 * s)
+      .stroke({ ...line, width: 9 * s, color: wood.line, alpha: 1 });
+    g.moveTo(x - 18 * s, y - 4 * s)
+      .lineTo(x + 18 * s, y - 12 * s)
+      .stroke({ ...line, width: 5 * s, color: wood.fill, alpha: 1 });
+    g.moveTo(x + 4 * s, y - 8 * s)
+      .lineTo(x + 10 * s, y - 22 * s)
+      .stroke({ ...line, width: 4 * s, color: wood.line, alpha: 1 });
+  } else if (id === 'fern') {
+    g.moveTo(x, y)
+      .quadraticCurveTo(x + 2 * s, y - 20 * s, x + 8 * s, y - 34 * s)
+      .stroke({ ...line, width: 3 * s, color: swatch.green.line, alpha: 1 });
+    for (let i = 0; i < 4; i++) {
+      const fy = y - 8 * s - i * 7 * s,
+        fx = x + 1.5 * s + i * 1.6 * s,
+        len = (16 - i * 3) * s;
+      g.ellipse(fx - len / 2, fy, len / 2, 3.5 * s).fill(swatch.green.fill);
+      g.ellipse(fx + len / 2, fy - 2 * s, len / 2, 3.5 * s).fill(swatch.green.fill);
+    }
+  } else {
+    g.moveTo(x - 18 * s, y)
+      .quadraticCurveTo(x - 18 * s, y - 22 * s, x - 2 * s, y - 24 * s)
+      .quadraticCurveTo(x + 18 * s, y - 22 * s, x + 18 * s, y)
+      .closePath()
+      .fill(swatch.white.line)
+      .stroke(line);
+    g.ellipse(x - 6 * s, y - 15 * s, 6 * s, 3 * s).fill({ color: 0xffffff, alpha: 0.4 });
+  }
 }
