@@ -1,6 +1,6 @@
 # Sorting Machine, level 5: No hat needed (definition)
 
-**Defined:** 2026-12-09, school band (and the grown-up warm-up), docs only; not built. Level 5 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 4](sorting-machine-4.md) *Either badge*. It keeps the tree machine of levels 1–4 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and adds one new kind of part: a **one-input** part that sits between a single fixed sensor and the door. The build is one new-level slice (see [Check tier](#check-tier)).
+**Defined:** 2026-12-09, school band (and the grown-up warm-up), docs only; not built. **Claimed 2026-12-09** by `claude/sorting-machine-5-no-hat` (build in progress). Level 5 is the next rung of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#first-games-proposed-ladder-sorting-machine)'s draft ladder after [level 4](sorting-machine-4.md) *Either badge*. It keeps the tree machine of levels 1–4 (not the flat four-slot machine of [Festival Signals](festival-signals.md), levels 8–9) and adds one new kind of part: a **one-input** part that sits between a single fixed sensor and the door. The build is one new-level slice (see [Check tier](#check-tier)).
 
 ## Why this rung
 
