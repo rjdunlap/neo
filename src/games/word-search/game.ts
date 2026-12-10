@@ -662,7 +662,7 @@ class WordSearch implements Game {
   /** Touch play's two buttons: Hint and Start over. A button sinks while it is pressed. */
   private paintButtons() {
     const g = this.buttonsG.clear();
-    this.buttonText.removeChildren().forEach((c) => c.destroy());
+    this.buttonText.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.slots.forEach((s, k) => {
       const down = this.pressed?.slot === k && this.clock < this.pressed.until ? 3 : 0;
       this.buttonText.addChild(drawButton(g, s, down));

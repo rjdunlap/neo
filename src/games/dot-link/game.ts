@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi
 import { cream, ink, swatch, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { shapePath } from '../../art/shapes';
+import { toolFace } from '../../art/tool-icons';
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
 import { ease } from '../../engine/tween';
@@ -200,7 +201,7 @@ class DotLink implements Game {
     this.board.addChild(this.lines, this.layer, this.touch);
     ctx.stage.addChild(this.backdrop, this.board, this.sign);
     if (this.garden) {
-      this.undoButton.addChild(tile(UNDO_W, UNDO_H, 'teal'), label('Undo ↶', 26, ink));
+      this.undoButton.addChild(tile(UNDO_W, UNDO_H, 'teal'), toolFace('undo', 'Undo', UNDO_W, UNDO_H, 26));
       this.undoButton.hitArea = new Rectangle(-UNDO_W / 2, -UNDO_H / 2, UNDO_W, UNDO_H);
       onTap(this.undoButton, () => this.undo());
       ctx.stage.addChild(this.undoButton);

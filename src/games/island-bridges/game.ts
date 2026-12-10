@@ -6,6 +6,7 @@ import { onTap } from '../../engine/input';
 import { clampSlide } from '../../engine/slide';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import type { LineId } from '../../content/voice-script';
 import { courseMinimum, courseSeas, isBridgeCourse } from './course';
@@ -334,7 +335,7 @@ class IslandBridges implements Game {
   /** Hint and Start over, each a tile that sinks while it is pressed. */
   private paintButtons() {
     const g = this.buttons.clear();
-    this.buttonText.removeChildren().forEach((c) => c.destroy());
+    this.buttonText.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.slots.forEach((s, k) => {
       const down = this.pressed?.slot === k && this.clock < this.pressed.until ? 3 : 0;
       const sw = s.kind === 'take' ? swatch.red : s.kind === 'hint' ? swatch.blue : swatch.teal;
@@ -344,12 +345,19 @@ class IslandBridges implements Game {
             ? 'Take off: on'
             : 'Take off'
           : s.kind === 'hint'
-            ? 'Hint ◇'
-            : 'Start over ↺';
+            ? 'Hint'
+            : 'Start over';
       g.roundRect(s.x, s.y + 4, s.w, s.h, 14).fill(sw.line);
       g.roundRect(s.x, s.y + down, s.w, s.h, 14)
         .fill(s.kind === 'take' && this.taking ? sw.fill : sw.light)
         .stroke({ width: 3, color: sw.line });
+      if (s.kind !== 'take') {
+        // Hint and Start over carry their cut-paper picture (light bulb, arrow coming round) with the word.
+        const f = toolFace(s.kind, text, s.w, s.h);
+        f.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
+        this.buttonText.addChild(f);
+        return;
+      }
       let t = label(text, 22, ink);
       // A narrow button (sideways phone) breaks its words onto two lines rather than shrinking them past reading.
       if (t.width > s.w - 14 && text.includes(' ')) {

@@ -10,9 +10,10 @@ Games looked at: animal-snack, block-tower, bubble-pop, bumper-garden, bunny-pat
 
 - **Flat icon tiles in Tile Pairs.** Star, heart, square, triangle and circle tiles look like emoji or UI icons rather than cut paper pictures.
 - **Sea Lift's tower.** A bare pipe with plank ledges and a plain blue water column; few details for a game with a big scene.
-- **Glyph helper buttons in the last few games.** Sudoku Garden, Word Search, Island Bridges, Shape Buddies (Undo) and Dot Link (Undo) still label helper buttons with a font glyph (`Hint ◇`, `Undo ↶`, `Start over ↺`). Sudoku Garden, Word Search and Island Bridges redraw their button captions every frame into a text layer, so the picture needs to be added there (destroying it with its children).
 
 ## Done
+
+- 2026-12-09: **Glyph helper buttons in the last five games**, which closes the item: Sudoku Garden and Island Bridges (Hint, Start over), Word Search (Hint, Start over), Shape Buddies (Undo, Help) and Dot Link's garden level (Undo) now use the shared `toolFace` (light bulb, curled orange arrow, green arrow coming round, with the word under it) instead of `Hint ◇`, `Undo ↶`, `Start over ↺`. The three games that redraw captions on each repaint now destroy the face with its children. Same tiles, colours and tap areas; Shape Buddies' Try / Replay button keeps its play glyph. Before/after: [helper-buttons-before-after.png](../screenshots/art-polish-20261209/helper-buttons-before-after.png).
 
 - 2026-12-08: **Glyph helper buttons in ten more games** (new shared `toolFace` in src/art/tool-icons.ts: the `toolIcon` picture with the word under it, or beside it on a wide short button, each shrunk to fit): Mossy Path, Lantern Lights, Number Nook, Snowball Merge, Pyramid Solitaire, Log Roll and Gem Swap (Undo, Hint, Start over or Restart) and Campsite, Sum Crates and Bunny Patches (Hint). The `↶ ◇ ↺` glyphs are gone; each button now shows the curled orange arrow, the yellow light bulb or the green arrow coming round on its cream badge. Same tiles, colours and tap areas. Gem Swap's stuck line no longer names the glyphs. Before/after: [helper-buttons-before-after.png](../screenshots/art-polish-20261208/helper-buttons-before-after.png).
 
