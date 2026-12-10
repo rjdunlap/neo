@@ -5,7 +5,7 @@ import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
-import { LEVELS, describeLevel } from './logic';
+import { LEVELS, TIP_LEVEL, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { marbleArt, balloonArt, rampLine } from './common';
 
@@ -49,15 +49,20 @@ export const game: GameModule = {
   region: 'tinker-lab',
   challenge: 'space',
   skills: ['cause-and-effect', 'prediction', 'planning', 'revision'],
-  bands: ['preschool', 'prek', 'school'],
+  bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  entryLevels: [TIP_LEVEL],
   describeLevel,
   music: STYLES.quiet,
   upright: true,
   touchDemo: true,
-  coplayHint: 'Trace your finger through the air first to guess where the marble will roll before drawing.',
-  offScreen:
-    'Prop a cardboard tube or cereal box lid against books and roll a small ball into a paper cup. Try steeper and gentler slopes.',
+  coplayHint: 'Trace your finger through the air first to guess where the marble will roll before it goes.',
+  offScreen: {
+    all: 'Prop a cardboard tube or cereal box lid against books and roll a small ball into a paper cup. Try steeper and gentler slopes.',
+    // Toddler: a big ball only, and the tipping is the whole game.
+    toddler:
+      'Lean a tray or a big book on a cushion and roll a big soft ball down it together. Tip it flat, then tip it down, and watch it go.',
+  },
   hubIcon: () => new WigglyIcon(picture()),
   sticker: (seed) => picture(seed),
   create: lazyCreate('draw-a-ramp', () => import('./game')),
