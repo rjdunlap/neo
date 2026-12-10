@@ -42,8 +42,9 @@ export const spinnerFair: GameModule = {
   skills: ['counting', 'data', 'graphs', 'comparing'],
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
-  // Level 3 brings chance: more of the wheel is a better chance (docs/definitions/pet-lessons.md).
-  lessons: [3],
+  // Level 2 brings reading the tallest bar, 3 chance (more of the wheel is a better chance) and 4 sure, maybe and no way
+  // (docs/definitions/pet-lessons.md).
+  lessons: [2, 3, 4],
   describeLevel: (l) => planFor(l).name,
   music: STYLES.hub,
   coplayHint:

@@ -77,3 +77,5 @@ Misses and hints (level 11): only a wrong card is a miss; spins and runs are nev
 **Upright on a phone (2026-11-18, upright batch 8):** every level plays upright. Levels 1–2's bar faces are drawn at 110 units upright (64 before; the column taps were already 120 × 390) with the columns 40 apart (`FACE_UP`, `COL_GAP_UP`); hit sizes are constants. Layout test: `upright.test.ts` in the game folder.
 
 **Pet lesson (2026-12-09).** Level 3 has a pet lesson: more of the wheel is a better chance, with a see-why after a wrong pick ([definition](../definitions/pet-lessons.md)).
+
+**Pet lessons (2026-12-10).** Level 2 has a pet lesson: the tallest tower came up most, with a see-why that rings the tapped and the tallest tower. Level 4 has one: sure, maybe and no way are read from how much of the wheel is the favourite, with a see-why on a wrong drop ([definition](../definitions/pet-lessons.md)).

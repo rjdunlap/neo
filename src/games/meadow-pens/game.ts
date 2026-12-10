@@ -40,6 +40,7 @@ import {
   drawnRows,
   FenceHeap,
   FIELDS,
+  cellOf,
   fenceEdges,
   fieldCells,
   flowersOf,
@@ -117,6 +118,7 @@ class MeadowPens implements Game {
     this.plan = planFor(ctx.level);
     this.tasks = makeTasks(this.plan, ctx.rng, ctx.demo ? 1 : this.plan.count);
     this.lay = meadowLayout(ctx.view, this.plan.level)!;
+    if (this.plan.level === 3 && ctx.lesson && !ctx.demo) this.lessonDue = true;
     if (this.plan.level === 2 && ctx.lesson && !ctx.demo) {
       this.lessonDue = true;
       const lesson = FIELDS.find((f) => f.rows === 3 && f.cols === 4)!;
@@ -284,6 +286,13 @@ class MeadowPens implements Game {
       if (!this.alive) return;
       await this.startField();
       return;
+    }
+    if (this.lessonDue) {
+      // Level 3's lesson waits for the last friend's thanks, then asks the request itself.
+      this.lessonDue = false;
+      if (line) await line;
+      if (!this.alive) return;
+      return void this.teachFence();
     }
     this.busy = false;
     if (!line) return void this.askAloud();
@@ -465,7 +474,8 @@ class MeadowPens implements Game {
     if (fence > this.fence) sfx.tick();
     this.fence = fence;
     if (this.plan.level === 1 && this.heap.use(fence)) sfx.whoosh();
-    if (this.tally.glowing && this.task.kind === 'pen') this.hintPen = targetFor(pen, this.request);
+    if (this.tally.glowing && this.task.kind === 'pen' && !this.teaching)
+      this.hintPen = targetFor(pen, this.request);
     this.redraw();
   }
 
@@ -676,11 +686,90 @@ class MeadowPens implements Game {
     void this.nextTask(line);
   }
 
+  // ----- level 3: the same grass, a different fence -----
+
+  /**
+   * School (explain), level 3 (docs/definitions/pet-lessons.md): the fence goes round the outside, so the same grass can
+   * need a different fence. Watch: the pet paints four squares in a line and the fence counts itself (10), then moves two
+   * of them under the others to make a square and it counts again (8): squares packed together share sides. Four squares,
+   * not six, so no answer of the round is shown. Then her six-square pen, with her own painting (if any) back. Nothing in
+   * it is a miss or a hint; her fence miss already counts her fence aloud.
+   */
+  private async teachFence() {
+    const at = this.index;
+    const live = () => this.alive && !this.finished && this.index === at;
+    const kept = this.painted;
+    const hint = this.hintPen;
+    this.teaching = true;
+    this.busy = true;
+    this.unasked = null;
+    this.hintPen = null;
+    this.endStroke();
+    let done = false;
+    const paint = async (c: Cell, on: boolean) => {
+      if (on) this.painted = [...this.painted, c];
+      else this.painted = this.painted.filter((x) => x !== c);
+      if (on) sfx.bell(Math.min(12, 2 + this.painted.length));
+      else sfx.pluck(3);
+      this.changed();
+      void this.flashCell(c);
+      await this.ctx.tw.wait(0.35);
+    };
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      this.painted = [];
+      this.changed();
+      await this.ctx.say('mplesson.fence-look');
+      for (let x = 1; x <= 4; x++) {
+        if (!live()) return;
+        await paint(cellOf(x, 1), true);
+      }
+      if (!live()) return;
+      await this.countFence(fenceEdges(penOf(this.painted)).length);
+      if (!live()) return;
+      await this.ctx.say('mplesson.fence-line', { n: fenceEdges(penOf(this.painted)).length });
+      if (!live()) return;
+      for (const [c, on] of [
+        [cellOf(4, 1), false],
+        [cellOf(1, 2), true],
+        [cellOf(3, 1), false],
+        [cellOf(2, 2), true],
+      ] as const) {
+        if (!live()) return;
+        await paint(c, on);
+      }
+      if (!live()) return;
+      await this.countFence(fenceEdges(penOf(this.painted)).length);
+      if (!live()) return;
+      await this.ctx.say('mplesson.fence-square', { n: fenceEdges(penOf(this.painted)).length });
+      if (!live()) return;
+      this.painted = kept;
+      this.changed();
+      // Her ask: the guide repeats it.
+      await this.ctx.instruct('mplesson.fence-you', { n: this.request.fence! });
+      if (!live()) return;
+      await this.ctx.teach?.(false);
+      done = true;
+    } finally {
+      this.teaching = false;
+      if (this.alive && !this.finished && this.index === at) {
+        if (!done) void this.ctx.teach?.(false);
+        this.painted = kept;
+        this.hintPen = hint;
+        this.changed();
+        this.busy = false;
+      }
+    }
+  }
+
   // ----- level 2: fields and cards -----
 
-  /** The pause sheet's "Show me how" at level 2, while the field waits for her card and she has not tapped a square. */
+  /** The pause sheet's "Show me how": level 3 while her pen is open, level 2 while the field waits for her card and she has not tapped a square. */
   showLesson() {
-    if (this.plan.level !== 2 || this.busy || this.finished || this.teaching || !this.task) return;
+    if (this.busy || this.finished || this.teaching || !this.task) return;
+    if (this.plan.level === 3 && this.task.kind === 'pen' && !this.unasked) return void this.teachFence();
+    if (this.plan.level !== 2) return;
     if (this.task.kind !== 'field' || !this.cardsLive) return;
     const rows = drawnRows(this.field, this.lay.tall);
     if (this.painted.length > rows[0].length + rows.length - 1) return;

@@ -45,3 +45,5 @@
 Built in `factor.ts` (`FactorMeadow`) with its rules in `factor-logic.ts`; levels 1–5 are untouched. The strip and loft use the model grid, the level-2 card lane and the gate, so layout is the existing `meadowLayout`. In portrait the model transposes, so level 6's strip stands up and its "rows" read as columns; this follows the definition ("portrait transposes it") and is a point for the phone playtest, not a settled design. The how-to scopes touching the blanket, the tray and the layer marks as free counts. After a wrong card the blanket (or the stack) goes back, so the next try has to count again; a correct card leaves the answer showing while the friend says thanks.
 
 **Pet lesson (2026-12-09).** Level 2 has a pet lesson: the pet counts the field a row at a time ([definition](../definitions/pet-lessons.md)).
+
+**Pet lesson (2026-12-10).** Level 3 has a pet lesson: the fence goes round the outside, so four packed squares need a shorter fence than four in a line ([definition](../definitions/pet-lessons.md)).

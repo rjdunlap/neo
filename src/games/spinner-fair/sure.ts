@@ -49,6 +49,13 @@ const REASON: Record<Card, 'sf.all-here' | 'sf.some-here' | 'sf.none-here'> = {
   none: 'sf.none-here',
 };
 
+/** The lesson's faded step: the pet places one card and says why it goes there. */
+const PUT: Record<Card, 'sflesson.sure-put-sure' | 'sflesson.sure-put-maybe' | 'sflesson.sure-put-none'> = {
+  sure: 'sflesson.sure-put-sure',
+  maybe: 'sflesson.sure-put-maybe',
+  none: 'sflesson.sure-put-none',
+};
+
 interface CardNode {
   card: Card;
   node: Container;
@@ -76,6 +83,10 @@ export class SureGame implements Game {
   private L: SureLayout;
   private clock = 0;
   private spinningNow = -1;
+  /** The lesson or a see-why: the spinner whose favourite part glows (or, with none, whose rim is ringed) while the pet talks. */
+  private showing: number | null = null;
+  private whySerial = 0;
+  teaching = false;
   private lastWedge = -1;
   private readonly backdrop: Backdrop;
   private readonly spinLayer = new Container();
@@ -137,7 +148,66 @@ export class SureGame implements Game {
   }
 
   start() {
+    if (this.ctx.lesson && !this.ctx.demo) return void this.teachSure();
     void this.instruct();
+  }
+
+  /** The pause sheet's "Show me how", while cards wait in the tray. */
+  showLesson() {
+    if (this.busy || this.finished || this.teaching || this.cards.some((c) => c.drag.dragging)) return;
+    void this.teachSure();
+  }
+
+  /**
+   * School (explain), level 4 (docs/definitions/pet-lessons.md): sure, maybe and no way are read from how much of the
+   * wheel is the favourite. Watch: the pet lights the favourite's part on the all, some and none spinners in turn and says
+   * which word fits and why. Faded: it puts the first card still in the tray on its spinner and she places the rest.
+   * Nothing in it is a miss or a hint.
+   */
+  private async teachSure() {
+    const set = this.setIndex;
+    const live = () => !this.finished && this.setIndex === set;
+    const kind = NAME_OF[this.fav];
+    const order: Card[] = ['sure', 'maybe', 'none'];
+    const LINE = {
+      sure: 'sflesson.sure-all',
+      maybe: 'sflesson.sure-some',
+      none: 'sflesson.sure-none',
+    } as const;
+    this.teaching = true;
+    this.busy = true;
+    this.syncDrags();
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      await this.ctx.say('sflesson.sure-look', { kind });
+      for (const card of order) {
+        if (!live()) return;
+        this.showing = homeOf(this.set, card);
+        await this.ctx.say(LINE[card], { kind });
+      }
+      this.showing = null;
+      if (!live()) return;
+      const open = this.cards.filter((c) => c.placed === null);
+      if (open.length >= 2) {
+        const first = open[0];
+        const i = homeOf(this.set, first.card);
+        this.showing = i;
+        this.place(first, i, true);
+        void first.drag.floatHome();
+        await this.ctx.say(PUT[first.card], { kind });
+        if (!live()) return;
+      }
+      await this.ctx.teach?.(false);
+      if (live()) void this.instruct();
+    } finally {
+      this.teaching = false;
+      this.showing = null;
+      if (!this.finished) {
+        this.busy = false;
+        this.syncDrags();
+      }
+    }
   }
 
   private instruct() {
@@ -228,14 +298,30 @@ export class SureGame implements Game {
       void this.ctx.tw
         .to(s, { rotation: 0.08 }, { duration: 0.08 })
         .then(() => this.ctx.tw.to(s, { rotation: 0 }, { duration: 0.3, ease: ease.outElastic }));
-      void this.hearWrong(REASON[cardFor(wheel, this.fav)]);
+      void this.seeWhy(near.i);
       return false;
     }
     this.place(cn, near.i);
     return false;
   }
 
-  private place(cn: CardNode, i: number) {
+  /** See why: the spinner she tried lights its share of the favourite (or rings, with none) while the pet says what it is. */
+  private async seeWhy(i: number) {
+    const serial = ++this.whySerial;
+    const set = this.setIndex;
+    this.showing = i;
+    await this.ctx.say(REASON[cardFor(this.set.wheels[i], this.fav)], { kind: NAME_OF[this.fav] });
+    if (serial !== this.whySerial || this.teaching) return;
+    this.showing = null;
+    if (this.finished || this.busy || set !== this.setIndex) return;
+    if (this.setMisses >= 2 && !this.glowing) {
+      this.lightHint();
+      await this.ctx.say('sf.help');
+    }
+  }
+
+  /** A card onto spinner `i`. `quiet` (the lesson's own placing) says nothing: the pet says it instead. */
+  private place(cn: CardNode, i: number, quiet = false) {
     cn.placed = i;
     const slot = this.L.slots[i];
     cn.drag.home = { x: slot.x, y: slot.y };
@@ -251,18 +337,9 @@ export class SureGame implements Game {
     });
     if (this.glowing && homeOf(this.set, cn.card) === i) this.glowing = false;
     const said = REASON[cn.card];
+    if (quiet) return;
     if (this.cards.every((c) => c.placed !== null)) void this.showSpins(said);
     else void this.ctx.say(said, { kind: NAME_OF[this.fav] });
-  }
-
-  private async hearWrong(line: 'sf.all-here' | 'sf.some-here' | 'sf.none-here') {
-    const set = this.setIndex;
-    await this.ctx.say(line, { kind: NAME_OF[this.fav] });
-    if (this.finished || this.busy || set !== this.setIndex) return;
-    if (this.setMisses >= 2 && !this.glowing) {
-      this.lightHint();
-      await this.ctx.say('sf.help');
-    }
   }
 
   private lightHint() {
@@ -284,6 +361,8 @@ export class SureGame implements Game {
     const next = this.nextCard;
     if (!next) return;
     if (!this.glowing) {
+      this.showing = null;
+      this.whySerial++;
       this.lightHint();
       void this.ctx.say('sf.help');
       return;
@@ -351,6 +430,8 @@ export class SureGame implements Game {
     }
     await this.ctx.tw.wait(0.4);
     if (this.finished) return;
+    this.showing = null;
+    this.whySerial++;
     this.setIndex++;
     this.setMisses = 0;
     this.hinted = false;
@@ -398,16 +479,14 @@ export class SureGame implements Game {
     }
     this.glowRing.clear();
     for (const s of this.spinners) s.glow.clear();
+    if (this.showing !== null && !this.finished) {
+      this.lightSpinner(this.showing, 7 + 3 * Math.sin(this.clock * 5));
+      return;
+    }
     const next = this.nextCard;
     if (!this.glowing || this.finished || this.busy || !next) return;
     const pulse = 7 + 3 * Math.sin(this.clock * 5);
-    const i = homeOf(this.set, next.card);
-    const s = this.spinners[i];
-    if (cardFor(this.set.wheels[i], this.fav) === 'none')
-      this.glowRing
-        .circle(s.node.x, s.node.y, MID + 8 + pulse)
-        .stroke({ width: 8, color: swatch.yellow.fill });
-    else glowSection(s.glow, this.set.wheels[i], this.fav, MID + pulse, s.wheel.rotation, 9);
+    this.lightSpinner(homeOf(this.set, next.card), pulse);
     if (!next.drag.dragging) {
       const n = next.node;
       this.glowRing
@@ -420,6 +499,17 @@ export class SureGame implements Game {
         )
         .stroke({ width: 7, color: swatch.yellow.fill });
     }
+  }
+
+  /** The favourite's part of spinner `i` glows; a spinner with none of it gets a ring round its rim instead. */
+  private lightSpinner(i: number, pulse: number) {
+    const s = this.spinners[i];
+    if (!s) return;
+    if (cardFor(this.set.wheels[i], this.fav) === 'none')
+      this.glowRing
+        .circle(s.node.x, s.node.y, MID + 8 + pulse)
+        .stroke({ width: 8, color: swatch.yellow.fill });
+    else glowSection(s.glow, this.set.wheels[i], this.fav, MID + pulse, s.wheel.rotation, 9);
   }
 
   /** The ghost finger: each card to the spinner it fits, answered from the picture. */
