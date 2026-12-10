@@ -29,8 +29,11 @@ export interface Layout {
   buttons: Box[];
   shaftX: number;
   pitch: number;
-  /** The car: as wide as its seats, a little taller than a stop. */
-  car: { w: number; h: number };
+  /**
+   * The car: as wide as its seats, a little taller than a stop. Where riders step off (level 5) it is the three-seat width
+   * and a landing's height, so each of its two seats is a tap target.
+   */
+  car: { w: number; h: number; seats: number };
   /** Each landing by stop: even stops left of the shaft, odd stops right, as in Sea Lift. */
   landings: Map<number, Box>;
   /** Where waiting riders stand on a landing, nearest the shaft first; each is a tap target at the lift's landing. */
@@ -40,6 +43,17 @@ export interface Layout {
 }
 
 export const carWidth = (seats: number) => 44 * seats + 36;
+/** The car's width: a car whose riders are tap targets takes the three-seat width for its two seats. */
+const carW = (seats: number, tapSeats: boolean) => carWidth(tapSeats ? Math.max(3, seats) : seats);
+
+/** The car's floor at a stop, level with the landing's floor; the car is drawn up from it. */
+export const carFloor = (l: Layout, stop: number) => l.stopY(stop) + l.landings.get(stop)!.h / 2 - 6;
+
+/** Seat `i` of the car at a stop, as a tap target the height of the car. */
+export function seatBox(l: Layout, stop: number, i: number): Box {
+  const step = (l.car.w - 20) / l.car.seats;
+  return box(l.shaftX - l.car.w / 2 + 10 + step * (i + 0.5), carFloor(l, stop) - l.car.h / 2, step - 4, l.car.h - 4);
+}
 
 function shaft(
   shaftX: number,
@@ -47,9 +61,10 @@ function shaft(
   pitch: number,
   landingW: number,
   seats: number,
+  tapSeats: boolean,
 ): Pick<Layout, 'shaftX' | 'pitch' | 'car' | 'landings' | 'slots' | 'stopY'> {
   const h = Math.min(110, 2 * pitch - 10);
-  const car = { w: carWidth(seats), h: Math.min(110, Math.round(pitch * 1.2)) };
+  const car = { w: carW(seats, tapSeats), h: tapSeats ? h : Math.min(110, Math.round(pitch * 1.2)), seats };
   const stopY = (stop: number) => top + h / 2 + (TOP - stop) * pitch;
   const landings = new Map<number, Box>();
   const slots = new Map<number, Box[]>();
@@ -73,9 +88,10 @@ function shaft(
  * Upright: the bar and the note to the right of Home, the shaft down the middle with landings across the rest of the width,
  * and Back, Start over and Help in a row above the caption. The pitch is Sea Lift's upright 110 when the height allows and
  * shrinks on short screens, never under 40. Sideways: the shaft at the right with the bar, note and buttons in a column on
- * the left above the guide's corner. Null when neither fits, rather than shrink a target.
+ * the left above the guide's corner. Null when neither fits, rather than shrink a target. `tapSeats` (level 5) makes the
+ * riders in the car tap targets.
  */
-export function layout(view: View, seats: number): Layout | null {
+export function layout(view: View, seats: number, tapSeats = false): Layout | null {
   const { w, h, upright } = view;
   if (upright) {
     const caption = captionPlace(view, true);
@@ -88,13 +104,13 @@ export function layout(view: View, seats: number): Layout | null {
     const pitch = Math.floor(Math.min(UPRIGHT_PITCH, room >= 710 ? (room - 110) / 10 : (room + 10) / 12));
     if (pitch >= MIN_PITCH) {
       const cx = w / 2;
-      const landingW = Math.min(330, w / 2 - carWidth(seats) / 2 - 2 * GAP);
+      const landingW = Math.min(330, w / 2 - carW(seats, tapSeats) / 2 - 2 * GAP);
       const right = w - 12;
       return {
         bar: box((130 + right) / 2, 45, right - 130, 70),
         note: box((130 + right) / 2, 128, right - 130, 80),
         buttons: [0, 1, 2].map((i) => box(cx + 80 + (i - 1) * 206, buttonsY, 196, buttonH)),
-        ...shaft(cx, top, pitch, landingW, seats),
+        ...shaft(cx, top, pitch, landingW, seats, tapSeats),
       };
     }
   }
@@ -105,7 +121,7 @@ export function layout(view: View, seats: number): Layout | null {
   const colX = 150 + columnW / 2;
   const left = 150 + columnW + 20;
   const regionW = w - 12 - left;
-  const landingW = Math.min(330, (regionW - carWidth(seats)) / 2 - GAP);
+  const landingW = Math.min(330, (regionW - carW(seats, tapSeats)) / 2 - GAP);
   if (landingW / SLOTS - 4 < 64) return null;
   const shaftX = left + regionW / 2;
   const landingH = Math.min(110, 2 * pitch - 10);
@@ -114,6 +130,6 @@ export function layout(view: View, seats: number): Layout | null {
     bar: box(colX, 160 + 40, columnW, 80),
     note: box(colX, 260 + 90, columnW, 180),
     buttons: [0, 1, 2].map((i) => box(colX, 480 + i * 86, columnW, 76)),
-    ...shaft(shaftX, top, pitch, landingW, seats),
+    ...shaft(shaftX, top, pitch, landingW, seats, tapSeats),
   };
 }

@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { STOPS } from '../sea-lift/logic';
 import { thumbPx, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
-import { layout, type Box, type Layout } from './layout';
+import { layout, seatBox, type Box, type Layout } from './layout';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -41,6 +41,26 @@ describe.each(Object.entries(views))('Lift Rounds on %s', (_, view) => {
   });
 });
 
+describe.each(Object.entries(views))('Lift Rounds level 5 on %s', (_, view) => {
+  it('makes each seat of the two-seat car a target that fits between the landings at every stop', () => {
+    const l = layout(view, 2, true)!;
+    expect(l).not.toBeNull();
+    expect(l.car.w).toBe(168);
+    for (const stop of STOPS) {
+      const seats = [0, 1].map((i) => seatBox(l, stop, i));
+      for (const b of seats) {
+        expect(Math.abs(b.x - l.shaftX) + b.w / 2).toBeLessThanOrEqual(l.car.w / 2);
+        expect(b.y + b.h / 2).toBeLessThanOrEqual(l.stopY(stop) + l.landings.get(stop)!.h / 2);
+      }
+      expect(uprightProblems(view, [...targets(seats, `seat ${stop} `), ...landings(l), ...buttons(l)], 64)).toEqual(
+        [],
+      );
+    }
+    const nearest = Math.min(...[...l.landings.values()].map((b) => Math.abs(b.x - l.shaftX) - b.w / 2));
+    expect(nearest).toBeGreaterThanOrEqual(l.car.w / 2);
+  });
+});
+
 it('keeps the upright plan with Sea Lift’s pitch of 110 on the 390 × 844 phone', () => {
   const l = layout(UPRIGHT_VIEWS.phone, 2)!;
   expect(l.pitch).toBe(110);
@@ -52,4 +72,12 @@ it.each([2, 3])('keeps comfortable targets at 390 × 844 with %i seats', (seats)
   const all = [...l.landings.values(), ...[...l.slots.values()].flat(), ...l.buttons];
   const smallest = Math.min(...all.map((b) => Math.min(b.w, b.h)));
   expect(thumbPx(smallest)).toBe(44.7);
+});
+
+it('keeps comfortable targets at 390 × 844 at level 5, the car seats included', () => {
+  const l = layout(UPRIGHT_VIEWS.phone, 2, true)!;
+  const seats = [0, 1].map((i) => seatBox(l, 0, i));
+  const all = [...l.landings.values(), ...[...l.slots.values()].flat(), ...l.buttons, ...seats];
+  const smallest = Math.min(...all.map((b) => Math.min(b.w, b.h)));
+  expect(thumbPx(smallest)).toBe(35.5);
 });

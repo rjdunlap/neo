@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Who gets on first: four riders, three of them on one landing, and still only two seats. |
 | 3 | Three seats: plan a route for six riders and make room for all of them. |
 | 4 | Going my way: carry riders toward their stops and let off the nearest rider before going farther. |
+| 5 | Step off to wait: a rider may get off to wait so a seat can be lent for a short trip. |
 
 <!-- end generated -->
 
