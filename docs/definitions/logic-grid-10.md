@@ -31,7 +31,7 @@ Level 6's rules, with level 8's order miss: a mark is one miss only when one sho
 
 ## Screen
 
-Level 6's layout unchanged (`narrow(b)` is already true for four friends): the grid is 516 × 516 at 100-unit squares with 4-unit gaps, cards in rows of three under it upright and two wide beside it in landscape, Help beside or under the caption. Six cards fill two rows, as at level 6. Every target stays at 100 units, clear of the pet's corner and the corner buttons, on the upright phone view (390 × 844 at 2×, laid out as 768 wide) and the 768 × 1024 tablet view, and in landscape 1024 × 768. The time headers are not targets.
+Level 6's layout unchanged (`narrow(b)` is already true for four friends): the grid is 516 × 516 at 100-unit squares with 4-unit gaps, cards in rows of three under it upright and two wide beside it in landscape, Help beside or under the caption. Six cards fill two rows, as at level 6. Every target stays at 100 units, clear of the pet's corner and the corner buttons, on the upright phone view (390 × 844 at 2×, laid out on the 768 × 1024 area) and in landscape 1024 × 768. A tablet in either orientation lays out on 1024 × 768 (`src/engine/view.ts` gives the upright area only to an upright phone, the `v.upright` flag), so the landscape check is the tablet check. The time headers are not targets. **Check while there** (added 2026-12-10 from a parallel definition, PR #3086): level 5 starts its grid at y214 on an upright phone because y150 sat under Home and "?"; level 6's grid (and so level 10's) still starts at y150 there, so the build looks at that corner on the 390 × 844 screenshot and, if they overlap, starts both levels at y214 when `v.upright` (not the scene's aspect-based `upright` getter), naming it in the PR.
 
 ## Words
 
