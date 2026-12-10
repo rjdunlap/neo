@@ -27,6 +27,8 @@ it('covers the detailed size, miss and mark lines for levels 1–2 and the schoo
     'shadow.done',
     'shadowtwo.start',
     'shadowtwo.done',
+    'shadowhop.start',
+    'shadowhop.done',
   ]);
   for (const cutout of CUTOUTS) ids.add(sizeLine(cutout));
   // A miss or a hint is about one rail's cut-out, where it stands and where the outline wants it: gather each such
@@ -48,7 +50,8 @@ it('covers the detailed size, miss and mark lines for levels 1–2 and the schoo
   expect([...ids].filter((id) => !(id in VOICE))).toEqual([]);
   expect(
     Object.keys(VOICE).filter(
-      (id) => !/^shadow\.(check|start\.(turn|swap)|hint\.(swap|turn))/.test(id) && !ids.has(id),
+      (id) =>
+        !/^shadowhop\.mark\.|^shadow\.(check|start\.(turn|swap)|hint\.(swap|turn))/.test(id) && !ids.has(id),
     ),
   ).toEqual([]);
   for (const id of ids) expect(SCRIPT[id as keyof typeof SCRIPT]).toBeDefined();
@@ -65,7 +68,7 @@ it('covers turns, swaps and all five mismatch reasons in the new levels', () => 
   const rng = new Rng(82);
   const steps = new Set<string>();
   const faults = new Set<string>();
-  for (const level of [3, 4, 5]) {
+  for (const level of [3, 4, 5, 8]) {
     for (let i = 0; i < 24; i++) {
       const board = boardFor(level, rng);
       for (const start of openArrangements(

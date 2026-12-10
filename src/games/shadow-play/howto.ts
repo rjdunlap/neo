@@ -4,6 +4,7 @@ export const HOW_TO: GameHowTo = {
   goal: 'Fill the outline with the cut-outs’ shadows. Shadow size is cut-out size times 12 divided by its mark.',
   steps: [
     { from: 1, to: 5, text: 'Drag a cut-out along its rail or tap a numbered mark.' },
+    { from: 8, to: 8, text: 'Drag a cut-out along its rail or tap a numbered mark.' },
     { from: 6, to: 7, text: 'Drag a cut-out along its rail, or tap it to step it one mark nearer the lamp.' },
     'Read sizes from the grid. The first touch of a cut-out says its size.',
     { from: 1, to: 2, text: 'Tap the cut-out where it stands to hear its size again.' },
@@ -33,6 +34,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap the cut-out to turn it. Its shadow is half as wide and just as tall. Tap again to turn it back.',
     },
     {
+      from: 8,
+      to: 8,
+      text: 'Tap the cut-out to turn it. Its shadow is half as wide and just as tall. Tap again to turn it back.',
+    },
+    {
       from: 4,
       to: 4,
       text: 'Tap two chips to swap their cut-outs, keeping each mark and turn. Tap a selected chip again to clear it.',
@@ -41,6 +47,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'Two lamps make two shadows of each cut-out: dark where both lamps are blocked, pale where one is. Nearer the lamps, the two shadows sit further apart.',
+    },
+    {
+      from: 8,
+      to: 8,
+      text: 'The lamps take turns, so each shadow hops. Dashed outline: left lamp; dotted: right lamp. A 6-square hop means mark 3: 24 divided by (6 + 2).',
     },
   ],
   finish: [
@@ -59,6 +70,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Tap Light when every cut-out is set. If the shadow fills the outline, the show begins.',
     },
+    {
+      from: 8,
+      to: 8,
+      text: 'Tap Light when every cut-out is set. If both shadows fill their outlines, the show begins.',
+    },
   ],
   note: [
     { from: 1, to: 1, text: 'Sliding is always free. Help works out one rail’s mark.' },
@@ -71,6 +87,11 @@ export const HOW_TO: GameHowTo = {
       from: 2,
       to: 5,
       text: 'Moves are free. Light shows the shadow and names the first differing rail. Help shows one next step.',
+    },
+    {
+      from: 8,
+      to: 8,
+      text: 'Moves are free. Light names the first differing rail. Help shows one next step.',
     },
   ],
 };

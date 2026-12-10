@@ -44,6 +44,7 @@ import {
   sizeLine,
   slide,
   steppingAt,
+  takingTurnsAt,
   swap,
   tappedMark,
   turnCutout,
@@ -59,6 +60,10 @@ import { SHADE, CLOTH, PALE, lamp } from './common';
 
 /** The size, miss and hint ids are computed in `voice.ts`; `voice.test.ts` checks each one the pools produce has a line. */
 const line = (id: string) => id as LineId;
+
+/** Level 8's two lamps, left then right, and the tint of each one's outline (the dash or dot tells them apart too). */
+const LAMP_SIDES = [-1, 1] as const;
+const HOP_TINT = [swatch.teal.line, swatch.purple.line] as const;
 
 /** The board each level showed last, so the next round never repeats it. */
 const lastBoard: Record<number, string | undefined> = {};
@@ -148,6 +153,12 @@ class Round implements Game {
   private readonly rules: number;
   private readonly alwaysLit: boolean;
   private readonly school: boolean;
+  /** Level 8: the two lamps light one at a time while lit, left first (shadow-play-switching-lamps.md). */
+  private readonly taking: boolean;
+  /** Seconds since Light at level 8; each lamp has 1.6 s, the last 0.4 s of it a cross-fade into the other. */
+  private turnClock = 0;
+  /** The redrawn change-over step, so the screen redraws only when the lamps' brightness changes. */
+  private turnStep = -1;
   private hint: Step | null = null;
   private hintedAt: string | null = null;
   private wrong: Wrong | null = null;
@@ -168,6 +179,7 @@ class Round implements Game {
     this.rules = rulesOf(level);
     this.alwaysLit = litAt(level);
     this.school = steppingAt(level);
+    this.taking = takingTurnsAt(level);
     this.layout = shadowLayout(this.view, this.school);
     if (ctx.demo) this.boards = [demoBoard(level)];
     else {
@@ -310,7 +322,9 @@ class Round implements Game {
             ? 'shadow.start.turn'
             : level === 4
               ? 'shadow.start.swap'
-              : 'shadowtwo.start';
+              : this.taking
+                ? 'shadowhop.start'
+                : 'shadowtwo.start';
     void this.ctx.instruct(instruction);
   }
 
@@ -353,6 +367,7 @@ class Round implements Game {
   /** A move puts the lamp out again at the dark levels, and clears the hint and the last explanation. */
   private dark() {
     this.lit = this.alwaysLit;
+    this.turnClock = 0;
     this.hint = null;
     this.wrong = null;
   }
@@ -405,6 +420,7 @@ class Round implements Game {
     this.speechTurn++;
     this.selectedChip = null;
     this.lit = true;
+    this.turnClock = 0;
     if (accepted(this.board, this.arr)) {
       void this.win();
       return;
@@ -454,7 +470,7 @@ class Round implements Game {
       void ctx.say('shadow.next');
       return;
     }
-    await ctx.say(ctx.level === 5 ? 'shadowtwo.done' : 'shadow.done');
+    await ctx.say(this.taking ? 'shadowhop.done' : ctx.level === 5 ? 'shadowtwo.done' : 'shadow.done');
     if (ctx.alive) ctx.finish(tally(this.counts));
   }
 
@@ -478,7 +494,7 @@ class Round implements Game {
       const solved = this.board.solution[this.hint.rail];
       const want = part(solved);
       // With two lamps the part's two shadows sit `spread` squares to each side of its spot.
-      const spread = this.ctx.level === 5 ? lampShift(solved.mark) : 0;
+      const spread = this.rules === 5 ? lampShift(solved.mark) : 0;
       const left = SPOTS[this.hint.rail] - spread - want.w / 2;
       g.rect(px(left), py(want.h), (want.w + spread * 2) * sq, want.h * sq).fill({
         color: swatch.yellow.fill,
@@ -487,12 +503,14 @@ class Round implements Game {
     }
     const now = this.standing();
     const sides = lampsAt(this.ctx.level);
-    const two = sides.length > 1;
+    // Level 8's lamps take turns, so it draws one plain shadow per lamp (`drawHopShadows`), never level 5's core and edge.
+    const two = sides.length > 1 && !this.taking;
     /** Height at `x` of the arrangement's shadow from each lamp: [dark core, whole shadow]. One lamp: both the same. */
     const heights = (arr: Arrangement, x: number) => {
       const hs = sides.map((side) => Math.max(...arr.map((p, rail) => partHeight(p, rail, x, side))));
       return [Math.min(...hs), Math.max(...hs)] as const;
     };
+    if (this.lit && this.taking) this.drawHopShadows(g, now, px, py);
     if (this.lit && !two)
       now.forEach((p, rail) => {
         const { shape, w, h } = part(p);
@@ -520,7 +538,8 @@ class Round implements Game {
 
     const wantBoth = (x: number) => heights(this.board.solution, x);
     const want = (x: number) => (two ? wantBoth(x)[1] : shadowHeight(this.board.solution, x));
-    if (this.lit && this.wrong) {
+    if (this.taking) this.drawHopOutlines(g, now, px, py);
+    else if (this.lit && this.wrong) {
       // Judged on the whole shadow, and with two lamps on the dark core as well.
       for (const edge of two ? [1, 0] : [1]) {
         const got = (x: number) => heights(now, x)[edge];
@@ -551,39 +570,133 @@ class Round implements Game {
         if (strokes) g.stroke({ color: swatch.blue.line, width: 3 });
       }
     }
-    const pts = [{ x: px(0), y: py(0) }];
-    for (let i = 0; i <= GRID_W * 32; i++)
-      pts.push({ x: px(i / 32), y: py(want(Math.min(GRID_W - 1e-9, i / 32))) });
-    pts.push({ x: px(GRID_W), y: py(0) });
-    // A pale edge under the dark dashes keeps the outline readable over cloth and shadow alike.
-    dashed(g, pts, 12, 8);
-    g.stroke({ color: CLOTH, width: 8, cap: 'round' });
-    dashed(g, pts, 12, 8);
-    g.stroke({ color: ink, width: 4, cap: 'round' });
-    if (two) {
-      // The dark core's edge: a dotted line inside the dashed one, drawn only where both lamps are blocked.
-      const runs: { x: number; y: number }[][] = [];
-      let run: { x: number; y: number }[] | null = null;
-      for (let i = 0; i <= GRID_W * 32; i++) {
-        const x = Math.min(GRID_W - 1e-9, i / 32);
-        const core = wantBoth(x)[0];
-        if (core > 1e-6) {
-          if (!run) runs.push((run = [{ x: px(x), y: py(0) }]));
-          run.push({ x: px(x), y: py(core) });
-        } else if (run) {
-          run.push({ x: px(x), y: py(0) });
-          run = null;
+    if (!this.taking) {
+      const pts = [{ x: px(0), y: py(0) }];
+      for (let i = 0; i <= GRID_W * 32; i++)
+        pts.push({ x: px(i / 32), y: py(want(Math.min(GRID_W - 1e-9, i / 32))) });
+      pts.push({ x: px(GRID_W), y: py(0) });
+      // A pale edge under the dark dashes keeps the outline readable over cloth and shadow alike.
+      dashed(g, pts, 12, 8);
+      g.stroke({ color: CLOTH, width: 8, cap: 'round' });
+      dashed(g, pts, 12, 8);
+      g.stroke({ color: ink, width: 4, cap: 'round' });
+      if (two) {
+        // The dark core's edge: a dotted line inside the dashed one, drawn only where both lamps are blocked.
+        const runs: { x: number; y: number }[][] = [];
+        let run: { x: number; y: number }[] | null = null;
+        for (let i = 0; i <= GRID_W * 32; i++) {
+          const x = Math.min(GRID_W - 1e-9, i / 32);
+          const core = wantBoth(x)[0];
+          if (core > 1e-6) {
+            if (!run) runs.push((run = [{ x: px(x), y: py(0) }]));
+            run.push({ x: px(x), y: py(core) });
+          } else if (run) {
+            run.push({ x: px(x), y: py(0) });
+            run = null;
+          }
         }
+        for (const dots of runs) dashed(g, dots, 0.1, 9);
+        if (runs.length) g.stroke({ color: CLOTH, width: 9, cap: 'round' });
+        for (const dots of runs) dashed(g, dots, 0.1, 9);
+        if (runs.length) g.stroke({ color: ink, width: 5, cap: 'round' });
       }
-      for (const dots of runs) dashed(g, dots, 0.1, 9);
-      if (runs.length) g.stroke({ color: CLOTH, width: 9, cap: 'round' });
-      for (const dots of runs) dashed(g, dots, 0.1, 9);
-      if (runs.length) g.stroke({ color: ink, width: 5, cap: 'round' });
     }
     for (let rail = 0; rail < this.windows; rail++) {
       const { h } = part(this.board.solution[rail]);
       const s = Math.max(0.3, Math.min(0.8, h * 0.14)) * sq;
       g.rect(px(SPOTS[rail]) - s / 2, py(h * 0.4) - s / 2, s, s).fill(swatch.yellow.fill);
+    }
+  }
+
+  /** Level 8: each lamp's own plain shadow, as bright as its lamp, so the shadow hops as the lamps change over. */
+  private drawHopShadows(
+    g: Graphics,
+    now: Arrangement,
+    px: (x: number) => number,
+    py: (h: number) => number,
+  ) {
+    const light = this.lampLight();
+    const both = light[0] > 0 && light[1] > 0 && this.busy;
+    LAMP_SIDES.forEach((side, i) => {
+      if (light[i] <= 0) return;
+      const pts = [px(0), py(0)];
+      for (let k = 0; k <= GRID_W * 32; k++) {
+        const x = Math.min(GRID_W - 1e-9, k / 32);
+        pts.push(px(x), py(shadowHeight(now, x, side)));
+      }
+      pts.push(px(GRID_W), py(0));
+      // While the show wins both lamps glow: two half-dark shadows, darker where they overlap.
+      g.poly(pts).fill({ color: SHADE, alpha: both ? 0.6 : light[i] });
+    });
+  }
+
+  /**
+   * Level 8's two outlines, one per lamp: the left lamp's dashed, the right lamp's dotted, each tinted to its lamp and
+   * marked by a small lamp at its top. While a lamp is lit its outline is strong and the other faint, and a wrong
+   * lighting marks where the lit lamp's shadow and outline differ, as at level 3.
+   */
+  private drawHopOutlines(
+    g: Graphics,
+    now: Arrangement,
+    px: (x: number) => number,
+    py: (h: number) => number,
+  ) {
+    const light = this.lampLight();
+    const lit = this.lit && !this.busy;
+    const current = light[0] >= 0.5 ? 0 : 1;
+    const solution = this.board.solution;
+    if (lit && this.wrong) {
+      const side = LAMP_SIDES[current];
+      const got = (x: number) => shadowHeight(now, x, side);
+      const goal = (x: number) => shadowHeight(solution, x, side);
+      let strokes = 0;
+      for (let x = 0.25; x < GRID_W; x += 0.5)
+        if (got(x) > goal(x) + 1e-6) {
+          g.moveTo(px(x), py(goal(x))).lineTo(px(x), py(got(x)));
+          strokes++;
+        }
+      if (strokes) g.stroke({ color: swatch.orange.fill, width: 3 });
+      strokes = 0;
+      for (let h = 0.25; h < GRID_H; h += 0.5) {
+        let from: number | null = null;
+        for (let i = 0; i <= GRID_W * 8; i++) {
+          const x = i / 8;
+          const open = i < GRID_W * 8 && got(x) < h && h < goal(x);
+          if (open && from === null) from = x;
+          if (!open && from !== null) {
+            g.moveTo(px(from), py(h)).lineTo(px(x), py(h));
+            strokes++;
+            from = null;
+          }
+        }
+      }
+      if (strokes) g.stroke({ color: swatch.blue.line, width: 3 });
+    }
+    // The faint one first, so the lit lamp's outline lies on top where they cross.
+    const order = lit && current === 0 ? [1, 0] : [0, 1];
+    for (const i of order) {
+      const side = LAMP_SIDES[i];
+      const strong = !lit || i === current;
+      const pts = [{ x: px(0), y: py(0) }];
+      let top = { x: 0, h: 0 };
+      for (let k = 0; k <= GRID_W * 32; k++) {
+        const x = Math.min(GRID_W - 1e-9, k / 32);
+        const h = shadowHeight(solution, x, side);
+        if (h > top.h + 1e-6) top = { x, h };
+        pts.push({ x: px(x), y: py(h) });
+      }
+      pts.push({ x: px(GRID_W), y: py(0) });
+      const [on, off] = i === 0 ? [12, 8] : [0.1, 9];
+      const alpha = strong ? 1 : 0.35;
+      dashed(g, pts, on, off);
+      g.stroke({ color: CLOTH, width: i === 0 ? 8 : 9, cap: 'round', alpha });
+      dashed(g, pts, on, off);
+      g.stroke({ color: HOP_TINT[i], width: i === 0 ? 4 : 5, cap: 'round', alpha });
+      // A small lamp at the outline's top names its lamp; it sits just inside the screen when the outline is full height.
+      const y = Math.max(py(GRID_H) + 10, py(top.h) - 14);
+      g.circle(px(top.x), y, 9)
+        .fill({ color: strong && lit ? swatch.yellow.fill : CLOTH, alpha })
+        .stroke({ color: HOP_TINT[i], width: 3, alpha });
     }
   }
 
@@ -667,12 +780,14 @@ class Round implements Game {
       const at = this.railLine(r);
       g.moveTo(r.lampX, at.y).lineTo(r.screenX, at.y).stroke({ color: wood.line, width: 5, cap: 'round' });
       g.roundRect(r.screenX - 4, at.y - 50, 8, 56, 3).fill(swatch.lavender.line);
-      if (this.ctx.level === 5) {
+      if (this.rules === 5) {
         // Two lamps side by side, smaller, so the pair fits where the single lamp stands.
         // Sideways the chip ends right at the rail's start, so the pair stands just inside the rail there.
+        // At level 8 only the lamp whose turn it is glows.
         const [a, b] = layout.upright ? [-9, 9] : [5, 19];
-        lamp(g, r.lampX + a, at.y - 10, 0.6, this.lit);
-        lamp(g, r.lampX + b, at.y - 10, 0.6, this.lit);
+        const [left, right] = this.lampLight();
+        lamp(g, r.lampX + a, at.y - 10, 0.6, left >= 0.5);
+        lamp(g, r.lampX + b, at.y - 10, 0.6, right > 0.5);
       } else lamp(g, r.lampX, at.y - 12, 0.8, this.lit);
       MARKS.forEach((mark, i) => {
         const x = markX(r, mark);
@@ -769,7 +884,28 @@ class Round implements Game {
     }
   }
 
-  update() {}
+  /** How bright each lamp is, [left, right]: both at levels 2–5 when lit, by turns at level 8 (both while the show wins). */
+  private lampLight(): readonly [number, number] {
+    if (!this.lit) return [0, 0];
+    if (!this.taking || this.busy) return [1, 1];
+    const t = this.turnClock % 3.2;
+    const left = t < 1.2 ? 1 : t < 1.6 ? (1.6 - t) / 0.4 : t < 2.8 ? 0 : (t - 2.8) / 0.4;
+    return [left, 1 - left];
+  }
+
+  update(dt: number) {
+    if (!this.taking || !this.lit || this.busy) return;
+    this.turnClock += dt;
+    // Redraw in tenths of the cross-fade: under a second between change-overs, only the shadow area changes.
+    const left = this.lampLight()[0];
+    const step = left >= 0.5 ? 10 + Math.round(left * 4) : Math.round(left * 4);
+    if (step === this.turnStep) return;
+    // The lamp whose turn it is changes at the cross-fade's midpoint: the rail lamps and outlines redraw then.
+    const flipped = step >= 10 !== this.turnStep >= 10;
+    this.turnStep = step;
+    if (flipped) this.render();
+    else this.drawScreen();
+  }
 
   resize(view: View) {
     if (this.handlePointer !== null) {
