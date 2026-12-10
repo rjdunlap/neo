@@ -153,6 +153,7 @@ class Round implements Game {
           lift,
           control(this.root, () => this.pickLift(lift)),
         );
+      this.sharedRide = control(this.root, () => this.tapLanding(this.otherStop));
     }
     this.buttons = [
       control(this.root, () => this.back()),
@@ -813,7 +814,7 @@ class Round implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.done) return null;
+    if (this.done || (this.twoLifts && this.busy)) return null;
     const hint = this.hintHere();
     if (!hint) return null;
     const lift = hint.kind === 'wait' ? undefined : hint.lift;

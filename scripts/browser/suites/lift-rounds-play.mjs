@@ -222,39 +222,31 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   }
 
   async function twoLifts(before) {
+    // Fix the round draw so this interaction check always has the worked example's full-car route.
+    await page.evaluate(async () => {
+      const { Rng } = await import('/src/engine/random.ts');
+      const { LEVEL_6_POOL } = await import('/src/games/lift-rounds/pool.ts');
+      const { AUTHORED } = await import('/src/games/lift-rounds/logic.ts');
+      const pick = Rng.prototype.pick;
+      Rng.prototype.pick = function (choices) {
+        if (choices !== LEVEL_6_POOL) return pick.call(this, choices);
+        Rng.prototype.pick = pick;
+        return AUTHORED[6];
+      };
+    });
     await open(6);
     const initial = await state();
-    assert.ok(initial.pos.lift > 0 && initial.pos.right < 0);
+    assert.equal(initial.pos.lift, 4);
+    assert.equal(initial.pos.right, -3);
+    assert.equal(initial.best, 14);
     await screenshot('lift-rounds-two-lifts');
     await pick('right');
     assert.equal((await state()).picked, 'right');
     assert.equal((await state()).meter, 0);
     assert.equal((await state()).moves, 0);
 
-    // Find three pickups where the first two riders stay on board on the way to the third.
-    const pickups = await page.evaluate(async () => {
-      const { apply, onBoard, start } = await import('/src/games/lift-rounds/logic.ts');
-      const { case: c } = neo.scene.game;
-      for (const first of c.riders.keys()) {
-        for (const second of c.riders.keys()) {
-          if (second === first) continue;
-          for (const third of c.riders.keys()) {
-            if (third === first || third === second) continue;
-            const lift = 'right';
-            let p = start(c);
-            for (const rider of [first, second]) {
-              p = apply(c, p, { kind: 'ride', stop: c.riders[rider].from, lift });
-              p = apply(c, p, { kind: 'on', rider, lift });
-            }
-            p = apply(c, p, { kind: 'ride', stop: c.riders[third].from, lift });
-            if (onBoard(p, lift) === 2 && c.riders[second].from !== c.riders[third].from)
-              return [first, second, third];
-          }
-        }
-      }
-      return null;
-    });
-    assert.ok(pickups, 'a three-pickup route reaches a waiting rider while the right lift is full');
+    // The two riders for −5 stay on board on the way back up to the rider at −1.
+    const pickups = [1, 2, 0];
     const shared = initial.riders[pickups[0]].from;
     await play({ kind: 'ride', stop: shared, lift: 'right' });
     await pick('left');
