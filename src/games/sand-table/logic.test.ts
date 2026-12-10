@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { computeView } from '../../engine/view';
 import {
   BATCH,
@@ -49,6 +50,9 @@ import {
   runDune,
   spotQuarter,
   toggleSpot,
+  LEVELS,
+  describeSand,
+  matchCups,
   type FairPad,
   type Rect,
   type SandAction,
@@ -1003,6 +1007,203 @@ describe('Sand Table level 6: keep a path, build a dune', () => {
       const b = startState(6, new Rng(seed));
       expect(a.wind).toBe(b.wind);
       expect(runDune(a, [A, D])).toEqual(runDune(b, [A, D]));
+    }
+  });
+});
+
+describe('Sand Table level 7: just one fewer', () => {
+  const setup = (hill: number, wind: Wind) => {
+    for (const seed of SEEDS) {
+      const s = startState(7, new Rng(seed));
+      if (s.hill === hill && s.wind === wind) return s;
+    }
+    throw new Error(`no seed for hill ${hill} ${wind}`);
+  };
+  const hopList = (r: { events: { kind: string; from?: number; to?: number }[] }) =>
+    r.events.filter((e) => e.kind === 'hop').map((e) => `${e.from}→${e.to}`);
+  const flip = (hop: string) =>
+    hop
+      .split('→')
+      .map((c) => 11 - Number(c))
+      .join('→');
+
+  // The definition's frozen table, breeze from the left (docs/definitions/sand-table-7.md#frozen-table).
+  const TABLE = [
+    {
+      hill: 0,
+      crest: [3, 4],
+      hops: ['2→4', '1→5'],
+      after: [1, 2, 2, 3, 3, 3, 2, 1, 1, 1, 1, 1],
+      lee: [6, 7],
+    },
+    {
+      hill: 1,
+      crest: [3, 4],
+      hops: ['2→4', '1→5'],
+      after: [1, 1, 2, 3, 2, 2, 1, 0, 1, 1, 1, 1],
+      lee: [8, 9],
+    },
+    {
+      hill: 2,
+      crest: [6, 7],
+      hops: ['5→7', '4→8'],
+      after: [1, 1, 1, 1, 2, 2, 3, 3, 3, 2, 1, 1],
+      lee: [9, 10],
+    },
+  ];
+
+  it('level 7 is a close fair test, school only, stepped to between 5 and 6, with its own grown-up line', () => {
+    const p = planFor(7);
+    expect([p.level, p.name, p.breeze, p.close]).toEqual([7, 'Just one fewer', true, true]);
+    expect(planFor(5).close).toBeUndefined();
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6]);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(rangeFor(LEVELS, band))).not.toContain(7);
+    expect(describeSand(7)).toBe('Blow the hill bare, then with a grass mat, and spot one fewer');
+    expect(describeSand(6)).toBe('Place two pieces to keep the path clear and build a dune');
+  });
+
+  it.each(TABLE)('hill $hill: the crest run and the lee run match the frozen table, both breezes', (row) => {
+    for (const wind of ['left', 'right'] as const) {
+      const s = setup(row.hill, wind);
+      const f = s.fair!;
+      const on = (c: readonly number[]) => (wind === 'left' ? [...c] : [...mirrorMat(c as [number, number])]);
+      expect([...f.cards[f.top]]).toEqual(on(row.crest));
+      expect([...f.cards[1 - f.top]]).toEqual(on(row.lee));
+      const plain = fairBreeze(s)!;
+      expect(hops(plain)).toBe(3);
+      expect(plain.after.every((v) => v >= 0) && sum(plain.after)).toBe(sum(s.start));
+      // the crest mat
+      layMat(s, f.top);
+      const crest = fairBreeze(s)!;
+      expect(hopList(crest)).toEqual(wind === 'left' ? row.hops : row.hops.map(flip));
+      expect(crest.after).toEqual(wind === 'left' ? row.after : [...row.after].reverse());
+      expect(sum(crest.after), 'no setup spills').toBe(sum(s.start));
+      expect(fairAccepted(f)).toBe('mat');
+      // the lee mat ties the plain run, hop for hop
+      expect(layMat(s, (1 - f.top) as 0 | 1)).toBe('retry');
+      const lee = fairBreeze(s)!;
+      expect(hopList(lee)).toEqual(hopList(plain));
+      expect(lee.after).toEqual(plain.after);
+      expect(fairAccepted(f)).toBe('same');
+    }
+  });
+
+  it('the crest mat covers exactly one lifted column, the top, so its run keeps every hop but the top one', () => {
+    for (let hill = 0; hill < 3; hill++)
+      for (const wind of ['left', 'right'] as const) {
+        const s = setup(hill, wind);
+        const f = s.fair!;
+        const crest = matCols(f.cards[f.top]);
+        const lifted = liftedColumns(s.start, wind);
+        // the top: the lifted column farthest downwind (a flat top lifts only its downwind end)
+        const top = wind === 'left' ? Math.max(...lifted) : Math.min(...lifted);
+        expect(s.start[top]).toBe(Math.max(...s.start));
+        expect(lifted.filter((c) => crest.includes(c))).toEqual([top]);
+        const plain = hopList(fairBreeze(s)!);
+        layMat(s, f.top);
+        const run = hopList(fairBreeze(s)!);
+        expect(run.length).toBe(plain.length - 1);
+        // the plain run's first hop is the top column's; the crest run keeps the upwind slope's
+        expect(Number(plain[0].split('→')[0])).toBe(top);
+        expect(run.map((h) => h.split('→')[0])).toEqual(plain.slice(1).map((h) => h.split('→')[0]));
+      }
+  });
+
+  it("same size, different place: each crest mat and level 5's top mat are two columns and share only the top", () => {
+    planFor(7).mats!.forEach((pair, hill) => {
+      const top5 = planFor(5).mats![hill].top;
+      expect(pair.lee).toEqual(planFor(5).mats![hill].lee);
+      const a = matCols(pair.top);
+      const b = matCols(top5);
+      expect([a.length, b.length]).toEqual([2, 2]);
+      const top = Math.max(...liftedColumns(PLANS[6].starts[hill], 'left'));
+      expect(a.filter((c) => b.includes(c))).toEqual([top]);
+    });
+  });
+
+  it('answers: crest gives the mat cup, lee gives same; the plain cup is never accepted; each wrong pad its line', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      for (const which of ['crest', 'lee'] as const) {
+        const s = startState(7, new Rng(seed));
+        const f = s.fair!;
+        fairBreeze(s);
+        layMat(s, which === 'crest' ? f.top : ((1 - f.top) as 0 | 1));
+        fairBreeze(s);
+        const accepted: FairPad = which === 'crest' ? 'mat' : 'same';
+        expect(fairAccepted(f)).toBe(accepted);
+        expect(fairAnswer(s, 'plain').wrong).toBe('plain');
+        const other = which === 'crest' ? 'same' : 'mat';
+        expect(fairAnswer(s, other).wrong).toBe(which === 'crest' ? 'same' : 'tie');
+        expect(fairAnswer(s, accepted).right).toBe(true);
+      }
+    }
+  });
+
+  it('the matching hint pairs the smaller cup and leaves the difference over', () => {
+    expect(matchCups(3, 2)).toEqual({ pairs: 2, left: 1 });
+    expect(matchCups(3, 3)).toEqual({ pairs: 3, left: 0 });
+    for (let plain = 0; plain <= 6; plain++)
+      for (let mat = 0; mat <= plain; mat++) {
+        const m = matchCups(plain, mat);
+        expect(m.pairs + m.left).toBe(plain);
+        expect(m.pairs).toBe(mat);
+      }
+  });
+
+  it('accounting: two wrong pads and the glow, then the matching hint: misses 2, hints 2, and nothing more counts', () => {
+    const s = startState(7, new Rng(3));
+    const f = s.fair!;
+    expect(fairHint(s)).toBe('breeze');
+    fairBreeze(s);
+    expect(fairHint(s), 'the hint lays the crest mat').toBe('lay');
+    layMat(s, f.top);
+    expect(fairHint(s)).toBe('breeze');
+    fairBreeze(s);
+    expect(fairAnswer(s, 'plain').glow).toBe(false);
+    expect(fairAnswer(s, 'same').glow).toBe(true);
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 1 });
+    expect(fairHint(s)).toBe('match');
+    expect(fairHint(s)).toBe('glow');
+    expect(fairHint(s)).toBe('glow');
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 2 });
+    // level 5 keeps its counting hint
+    const five = startState(5, new Rng(3));
+    fairBreeze(five);
+    layMat(five, five.fair!.top);
+    fairBreeze(five);
+    expect(fairHint(five)).toBe('count');
+  });
+
+  it('determinism and the ghost finger: the same seed, the same setup and runs; Breeze, crest, Breeze, mat cup', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      const a = startState(7, new Rng(seed));
+      const b = startState(7, new Rng(seed));
+      expect([a.hill, a.wind, a.fair!.cards, a.fair!.top]).toEqual([
+        b.hill,
+        b.wind,
+        b.fair!.cards,
+        b.fair!.top,
+      ]);
+      const steps: string[] = [];
+      for (let k = 0; k < 6; k++) {
+        const st = botStep(a, k);
+        if ('breeze' in st) {
+          steps.push('breeze');
+          fairBreeze(a);
+        } else if ('mat' in st) {
+          steps.push(st.mat === a.fair!.top ? 'crest' : 'lee');
+          layMat(a, st.mat);
+        } else if ('fair' in st) {
+          steps.push(st.fair);
+          expect(fairAnswer(a, st.fair).right).toBe(true);
+          break;
+        } else throw new Error('unexpected step');
+      }
+      expect(steps).toEqual(['breeze', 'crest', 'breeze', 'mat']);
+      restart(a);
+      expect(fairPhase(a.fair!)).toBe('plain');
+      expect(a.h).toEqual([...a.start]);
     }
   });
 });

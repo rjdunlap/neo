@@ -33,6 +33,11 @@ export interface Plan {
    * breeze from the left meets it: the top mat over the top and the column below it on the breeze side, the lee mat behind.
    */
   mats?: readonly { top: Mat; lee: Mat }[];
+  /**
+   * Level 7 (with `mats`): `top` is the crest mat (the top column and the one past it, so one fewer hop than the plain run),
+   * the cups differ by one or tie, and the hint matches the grains one to one instead of counting them aloud.
+   */
+  close?: boolean;
   /** Level 6 (also `breeze`): four piece spots, a path to keep clear and a flag to build a dune at. */
   dune?: DuneSetup;
 }
@@ -158,6 +163,26 @@ export const PLANS: readonly Plan[] = [
       puffs: 2,
     },
   },
+  {
+    level: 7,
+    name: 'Just one fewer',
+    bays: [
+      [0, 3],
+      [4, 7],
+      [8, 11],
+    ],
+    pours: bayPours(3),
+    starts: HILLS,
+    show: false,
+    breeze: true,
+    // the crest mat sits one column past level 5's top mat: the top and its sheltered neighbour, where nothing lifts
+    mats: [
+      { top: [3, 4], lee: [6, 7] },
+      { top: [3, 4], lee: [8, 9] },
+      { top: [6, 7], lee: [9, 10] },
+    ],
+    close: true,
+  },
 ];
 
 export type Wind = 'left' | 'right';
@@ -175,7 +200,8 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 3 },
-  school: { min: 3, max: 6 },
+  // level 7 is a closer level-5 comparison, so it comes before level 6's two-goal design
+  school: { min: 3, max: 7, order: [3, 4, 5, 7, 6] },
 };
 
 export function planFor(level: number): Plan {
@@ -574,7 +600,7 @@ export interface FairTest {
   matRun: BreezeResult | null;
   /** The card the latest mat run used. */
   ran: 0 | 1 | null;
-  /** The counting hint has been counted (once a round). */
+  /** The counting (or, at level 7, matching) hint has been counted (once a round). */
   countCounted: boolean;
 }
 
@@ -678,11 +704,18 @@ export function fairAnswer(s: SandState, pad: FairPad): FairAnswerResult {
   return { right: false, wrong: pad === 'plain' ? 'plain' : pad === 'same' ? 'same' : 'tie', glow };
 }
 
-export type FairHint = 'breeze' | 'lay' | 'count' | 'glow';
+export type FairHint = 'breeze' | 'lay' | 'count' | 'match' | 'glow';
+
+/** Level 7's matching hint: grains paired one to one across the cups, and the plain cup's grains left over. */
+export function matchCups(plain: number, mat: number): { pairs: number; left: number } {
+  const pairs = Math.min(plain, mat);
+  return { pairs, left: plain - pairs };
+}
 
 /**
  * Show a hint at level 5. Running the experiment is free: before the plain run, the breeze; before the mat run, the top mat (or,
- * with it laid, the breeze). After the mat run, counting the cups aloud is one hint, then the glow, counted once. At most two.
+ * with it laid, the breeze). After the mat run, counting the cups aloud (level 7: matching their grains) is one hint, then the
+ * glow, counted once. At most two.
  */
 export function fairHint(s: SandState): FairHint {
   const f = s.fair!;
@@ -692,7 +725,7 @@ export function fairHint(s: SandState): FairHint {
   if (!f.countCounted) {
     f.countCounted = true;
     s.quiz.hints++;
-    return 'count';
+    return s.plan.close ? 'match' : 'count';
   }
   if (!s.quiz.glowCounted) {
     s.quiz.glowCounted = true;
@@ -965,7 +998,7 @@ export function botStep(s: SandState, taken: number): BotStep {
     return { breeze: true };
   }
   if (s.fair) {
-    // level 5: Breeze, the top mat, Breeze, the accepted pad
+    // levels 5 and 7: Breeze, the top (level 7: crest) mat, Breeze, the accepted pad
     const f = s.fair;
     const phase = fairPhase(f);
     if (phase === 'plain') return { breeze: true };
@@ -1076,5 +1109,7 @@ export function describeSand(level: number): string {
           ? 'Watch the breeze and find where the sand landed'
           : level === 5
             ? 'Blow the hill bare, then with a grass mat, and compare'
-            : 'Place two pieces to keep the path clear and build a dune';
+            : level === 6
+              ? 'Place two pieces to keep the path clear and build a dune'
+              : 'Blow the hill bare, then with a grass mat, and spot one fewer';
 }

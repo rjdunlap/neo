@@ -297,15 +297,22 @@ export function matCardArt(heights: readonly number[], mat: readonly [number, nu
 }
 
 /** One cup of blown grains (level 5): a clear jar with `n` tinted grains stacked in it; the first `lit` glow while counted. */
+const CUP_W = 84;
+const CUP_H = 96;
+
+/** The centre of grain `k` in a cup centred at `x, y`: rows of three from the bottom. */
+export function cupGrain(x: number, y: number, k: number): { x: number; y: number } {
+  return { x: x - 22 + (k % 3) * 22, y: y + CUP_H / 2 - 16 - Math.floor(k / 3) * 20 };
+}
+
 export function drawCup(g: Graphics, x: number, y: number, n: number, mat: boolean, lit: number) {
-  const w = 84;
-  const h = 96;
+  const w = CUP_W;
+  const h = CUP_H;
   g.roundRect(x - w / 2, y - h / 2, w, h, 16)
     .fill({ color: 0xffffff, alpha: 0.75 })
     .stroke(stroke(mat ? GRASS.line : SAND_LINE, 5));
   for (let k = 0; k < n; k++) {
-    const gx = x - 22 + (k % 3) * 22;
-    const gy = y + h / 2 - 16 - Math.floor(k / 3) * 20;
+    const { x: gx, y: gy } = cupGrain(x, y, k);
     if (k < lit) g.circle(gx, gy, 14).fill({ color: 0xfff3a0, alpha: 0.9 });
     g.circle(gx, gy, 9)
       .fill(mat ? GRASS.light : MOVED)
@@ -317,6 +324,44 @@ export function drawCup(g: Graphics, x: number, y: number, n: number, mat: boole
     g.roundRect(x - 28, y - h / 2 - 8, 56, 16, 7)
       .fill(SAND)
       .stroke(stroke(SAND_LINE, 3));
+}
+
+/**
+ * Level 7's matching hint: a dotted arc joining grain k of each cup for the first `pairs` grains, and a ring round each
+ * grain left over in the plain cup (`ring` scales it, so the scene can pulse it).
+ */
+export function drawCupMatch(
+  g: Graphics,
+  plain: { x: number; n: number },
+  mat: { x: number; n: number },
+  y: number,
+  pairs: number,
+  ring: number,
+) {
+  for (let k = 0; k < pairs; k++) {
+    const a = cupGrain(plain.x, y, k);
+    const b = cupGrain(mat.x, y, k);
+    // an arc over the cup rims, higher for each pair, so it never runs across another grain
+    const c = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 84 - 16 * k };
+    const dots = Math.max(4, Math.floor((Math.abs(b.x - a.x) + 2 * (a.y - c.y)) / 18));
+    for (let d = 1; d < dots; d++) {
+      const t = d / dots;
+      const u = 1 - t;
+      g.circle(
+        u * u * a.x + 2 * u * t * c.x + t * t * b.x,
+        u * u * a.y + 2 * u * t * c.y + t * t * b.y,
+        4,
+      ).fill({
+        color: 0xfff3a0,
+        alpha: 0.95,
+      });
+    }
+  }
+  if (ring > 0)
+    for (let k = pairs; k < plain.n; k++) {
+      const c = cupGrain(plain.x, y, k);
+      g.circle(c.x, c.y, 13 + 5 * ring).stroke({ color: 0xfff3a0, width: 5, alpha: 0.95 });
+    }
 }
 
 /** A level-5 answer pad: the plain cup, the mat cup, or two equal cups (same). 180 × 100 like a paddle. */

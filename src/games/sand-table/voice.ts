@@ -48,6 +48,16 @@ export const VOICE = {
   'sand.fair.hint-glow': ['Count the grains in each cup, {name}.'],
   'sand.fair.right-mat': ['Yes, {name}! Same hill, same breeze, and the mat held the top grains down.'],
   'sand.fair.right-same': ['Yes, {name}, the same! The breeze lifts sand from the top, not from back there.'],
+  // Level 7: just one fewer. Level 5's lines serve its other steps; these five carry her name, so they stay on device speech.
+  'sand.instruct.7': [
+    'Blow the bare hill, {name}, then lay a grass mat and blow again. Look closely: which cup has fewer?',
+  ],
+  'sand.wrong.close': ['Look again, {name}: the mat cup has one fewer. The grass held the top grain.'],
+  'sand.right.crest': [
+    'Yes, {name}, just one fewer! The mat held the top grain, but the slope in front still blew.',
+  ],
+  'sand.hint.match': ['One left over, {name}. Which cup has fewer?'],
+  'sand.hint.match.tie': ['Every grain has a partner, {name}. They blew the same.'],
   // Level 6: keep a path, build a dune. Each line carries her name, so it stays on device speech until clips are rendered.
   'sand.instruct.6': [
     '{name}, the friends want a dune by the flag, and a clear path to the water. Place two pieces, then test the breeze!',

@@ -16,6 +16,9 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Tap the breeze to blow the bare hill.' },
     { from: 5, to: 5, text: 'Lay a grass mat and blow again.' },
     { from: 5, to: 5, text: 'Tap the run that blew fewer grains, or the same.' },
+    { from: 7, to: 7, text: 'Tap the breeze to blow the bare hill.' },
+    { from: 7, to: 7, text: 'Lay a grass mat and blow again.' },
+    { from: 7, to: 7, text: 'Match the grains to find the cup with fewer, or the same.' },
     { from: 6, to: 6, text: 'Keep the path clear and build a dune at the flag.' },
     { from: 6, to: 6, text: 'Tap two boards to place a fence or grass at their spots.' },
     { from: 6, to: 6, text: 'Tap Test breeze, then change a piece and test again.' },
@@ -33,6 +36,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'The round ends when she picks the run that blew fewer, or the same. Trying the other mat is free.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'The round ends when she picks the cup with one fewer, or the same. Show a hint pairs the grains one to one.',
     },
     {
       from: 6,
@@ -60,6 +68,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'Grass that stops all sand is a made-up toy rule; real grass slows blowing sand. Same hill, same breeze, one change: a fair test.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Grass that stops all sand is a made-up toy rule; real grass slows blowing sand. Here the mat sits past the top, so only the top grain stays: where a cover lies matters.',
     },
     {
       from: 6,
