@@ -724,7 +724,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fossil Dig
 
-*pre-K* · [Fossil Dig](games/fossil-dig.md)
+*pre-K–school* · [Fossil Dig](games/fossil-dig.md)
 
 ### Sense Detective
 

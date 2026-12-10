@@ -50,6 +50,7 @@ import {
   type Round,
 } from './logic';
 import { STONE, DUST, leafArt, flagArt, stoneBase } from './common';
+import { createPlace } from './place-game';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
@@ -701,8 +702,10 @@ class FossilDig implements Game {
           ? 'fossil-dig.match-toothed'
           : 'fossil-dig.match-smooth';
     if (this.plan.id === 2) this.showStamp(find.margin === 'toothed');
+    // Start again during the match line stops this continuation; the restarted round goes on by itself.
+    const epoch = this.epoch;
     await this.ctx.say(line, { leaf: leafOf(answer(c)).name });
-    if (this.destroyed) return;
+    if (this.destroyed || epoch !== this.epoch) return;
     await this.file();
   }
 
@@ -943,4 +946,5 @@ class FossilDig implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new FossilDig(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).id === 3 ? createPlace(ctx) : new FossilDig(ctx);

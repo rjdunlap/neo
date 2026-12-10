@@ -110,7 +110,8 @@ describe('cases', () => {
     }
   });
   it('the answer is not always the same leaf at a level', () => {
-    for (const p of PLANS) expect(new Set(CASES.filter((c) => c.level === p.id).map(answer)).size).toBe(2);
+    for (const p of PLANS.filter((k) => k.feature))
+      expect(new Set(CASES.filter((c) => c.level === p.id).map(answer)).size).toBe(2);
   });
 });
 
