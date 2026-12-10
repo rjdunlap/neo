@@ -37,8 +37,12 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       }
       await page.evaluate(async () => {
         const g = neo.scene.game,
-          { hintFor } = await import('/src/games/lantern-lights/logic.ts');
-        const at = g.center(hintFor(g.lit, g.n, g.cursor, g.mask)),
+          { hintFor, namedStepHint } = await import('/src/games/lantern-lights/logic.ts');
+        const cell = g.steps
+          ? namedStepHint(g.steps, g.n, g.cursor)?.cell
+          : hintFor(g.lit, g.n, g.cursor, g.mask);
+        if (cell == null) return;
+        const at = g.center(cell),
           p = g.board.toGlobal(at);
         kit.tap(p.x, p.y);
       });
@@ -156,6 +160,92 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       log(
         `Lantern Lights level 3: a named hint (${kind}), the pond lit, Show me a short way in ${par} presses counting nothing, Next pond, one sticker passed`,
       );
+      return;
+    }
+    // Level 10 alone under LANTERN_ONLY=10: half-lit lanterns on a 390 by 844 phone. A press steps five lanterns on,
+    // Undo steps them back, a hint (its kind worked out from the pond), a phone screenshot mid-pond, hints to the lit
+    // pond, Show me a short way (with repeats) counting nothing, then to the sticker.
+    if (process.env.LANTERN_ONLY === '10') {
+      await launch('lantern-lights', 10);
+      await idle();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      const before = await page.evaluate(() => kit.store.data.stickers.length);
+      const start = await page.evaluate(() => neo.scene.game.steps.slice());
+      assert.equal(start.length, 16);
+      assert.ok(
+        start.some((s) => s !== 2),
+        'a pond that is not lit',
+      );
+      // A press on the top-left lantern: it and its two neighbours step on.
+      await page.evaluate(() => {
+        const g = neo.scene.game,
+          p = g.board.toGlobal(g.center(0));
+        kit.tap(p.x, p.y);
+      });
+      await page.waitForTimeout(400);
+      const pressed = await page.evaluate(() => neo.scene.game.steps.slice());
+      const want = start.map((s, i) => ([0, 1, 4].includes(i) ? (s + 1) % 3 : s));
+      assert.deepEqual(pressed, want, 'a press steps the lantern and its neighbours on');
+      assert.equal((await state()).presses, 1);
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.lit.slice()),
+        want.map((s) => s === 2),
+        'lit follows the steps',
+      );
+      await tap('neo.scene.game.undoButton');
+      await page.waitForTimeout(400);
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.steps.slice()),
+        start,
+        'Undo steps them back',
+      );
+      await tap('neo.scene.game.hintButton');
+      await page.waitForTimeout(300);
+      const hint = await page.evaluate(async () => {
+        const g = neo.scene.game,
+          { namedStepHint } = await import('/src/games/lantern-lights/logic.ts');
+        return { hinted: g.hinted, hints: g.hints, named: namedStepHint(g.steps, g.n, g.hinted) };
+      });
+      assert.equal(hint.hints, 1);
+      assert.equal(hint.named.cell, hint.hinted, 'the hint rings a lantern in a fewest way');
+      const layout = await page.evaluate(() => {
+        const g = neo.scene.game,
+          a = g.board.toGlobal({ x: 0, y: 0 }),
+          b = g.board.toGlobal({ x: g.n * g.cell, y: g.n * g.cell });
+        return { left: a.x, right: b.x, cell: g.cell, vw: innerWidth };
+      });
+      assert.ok(layout.left >= 0 && layout.right <= layout.vw && layout.cell >= 64, JSON.stringify(layout));
+      await screenshot('lantern-lights-10-phone');
+      // Light the first pond by hints, then watch the short way.
+      for (let guard = 0; guard < 60; guard++) {
+        await idle();
+        // tapNext would tap Next pond on a lit pond: stop there to watch the short way first.
+        if (await page.evaluate(() => neo.scene.game.waiting)) break;
+        await tapNext();
+      }
+      const presses = (await state()).presses;
+      const par = await page.evaluate(() => neo.scene.game.pond.par);
+      await tap('neo.scene.game.shortButton');
+      await page.waitForFunction(() => neo.scene.game.replaying, null, { timeout: 5000 });
+      await page.waitForFunction(() => !neo.scene.game.replaying, null, { timeout: 20000 });
+      const after = await page.evaluate(() => ({
+        lit: neo.scene.game.steps.every((s) => s === 2),
+        presses: neo.scene.game.presses,
+      }));
+      assert.deepEqual(after, { lit: true, presses }, 'the short way lights the pond and counts nothing');
+      await solveAll();
+      await finished('lantern-lights');
+      assert.equal(
+        await page.evaluate(() => kit.store.data.stickers.length),
+        before + 1,
+        'one sticker at level 10',
+      );
+      assert.deepEqual(errors, []);
+      log(
+        `Lantern Lights level 10: a press steps three lanterns on, Undo steps them back, a ${hint.named.kind} hint, the first pond lit in ${presses} (fewest ${par}), the short way counting nothing, one sticker passed`,
+      );
+      await page.setViewportSize({ width: 1024, height: 768 });
       return;
     }
     // Level 9 alone under LANTERN_ONLY=9: lily-pad ponds. The pads are named once; a tap on a pad counts nothing and flips

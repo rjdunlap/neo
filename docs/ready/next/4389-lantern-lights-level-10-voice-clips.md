@@ -1,0 +1,1 @@
+**`lantern-lights` level 10 voice clips** (voice pass; needs a Mac): render the two unrendered lines with the `halflit.` prefix (`halflit.three`, `halflit.hint-twice`) in `src/games/lantern-lights/voice.ts`, which play on device speech today; [definition](../../definitions/lantern-lights-half-lit.md).

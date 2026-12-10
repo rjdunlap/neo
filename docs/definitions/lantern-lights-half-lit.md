@@ -1,6 +1,8 @@
 # Lantern Lights level 10, *Half-lit lanterns* (definition)
 
-Defined 2026-12-03, docs only, branch `claude/nightly-define-three-colour-lanterns`. **Building on branch `claude/nightly-lantern-half-lit`** (2026-12-10). This is slice 5 of the [Lantern Lights dive](../deep-dives/lantern-lights.md#build-slices-in-order), the dive's *Three-colour lanterns* (the rule of the 2000 edition of the handheld Lights Out), whose gate, slices 1–3 built, is met. **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S8: the definition's leans are adopted). The rule is a game rule and the examples were checked with a prototype written for this packet (not committed), so no fact needs a source or a reviewer.
+**Built:** level 10 (PR #3080); nothing left to build here. The voice lines shipped as `halflit.three` and `halflit.hint-twice` (an unrendered prefix, so they play on device speech until the voice pass) instead of `lantern.three` and `lantern.hint-twice`.
+
+Defined 2026-12-03, docs only, branch `claude/nightly-define-three-colour-lanterns`. **Built** 2026-12-10 on branch `claude/nightly-lantern-half-lit` (PR #3080). This is slice 5 of the [Lantern Lights dive](../deep-dives/lantern-lights.md#build-slices-in-order), the dive's *Three-colour lanterns* (the rule of the 2000 edition of the handheld Lights Out), whose gate, slices 1–3 built, is met. **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S8: the definition's leans are adopted). The rule is a game rule and the examples were checked with a prototype written for this packet (not committed), so no fact needs a source or a reviewer.
 
 ## What you do
 

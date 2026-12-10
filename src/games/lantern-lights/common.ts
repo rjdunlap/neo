@@ -17,9 +17,9 @@ export function lanternArt(lit: boolean | 'half', size: number): Container {
     h = size * 0.66,
     half = lit === 'half',
     warm = lit !== false;
-  const body = lit === true ? swatch.orange.fill : half ? swatch.yellow.fill : 0x56648c,
-    line = lit === true ? swatch.orange.line : half ? swatch.yellow.line : 0x39456b,
-    cap = lit === true ? 0xb4561c : half ? 0x9a7a2a : 0x2c3556;
+  const body = lit === true ? swatch.orange.fill : half ? 0xc9a368 : 0x56648c,
+    line = lit === true ? swatch.orange.line : half ? 0x8c6c36 : 0x39456b,
+    cap = lit === true ? 0xb4561c : half ? 0x7a5c2c : 0x2c3556;
   g.moveTo(0, -h / 2 - size * 0.18)
     .lineTo(0, -h / 2)
     .stroke({ width: 3, color: line });
