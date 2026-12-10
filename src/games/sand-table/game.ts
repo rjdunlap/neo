@@ -14,6 +14,7 @@ import {
   cupPad,
   drawBreezeLines,
   drawCup,
+  drawCupMatch,
   drawGrassMat,
   matCardArt,
   spotPad,
@@ -47,6 +48,7 @@ import {
   fairBreeze,
   fairHint,
   fairPhase,
+  matchCups,
   gainedBays,
   laidCols,
   layMat,
@@ -149,6 +151,9 @@ class SandTable implements Game {
   /** Grains drawn in each cup, and how many are lit while the pet counts. */
   readonly cupCount = { plain: 0, mat: 0 };
   private cupLit = { plain: 0, mat: 0 };
+  /** Level 7's matching hint: grains joined across the cups so far, and the leftover ring's pulse (0 hides it). */
+  private cupPairs = 0;
+  private cupRing = 0;
   /** The run the tray shows (its outline and tint) at level 5; null while the authored hill waits for a run. */
   private shown: BreezeResult | null = null;
   // ---- Level 6 (keep a path, build a dune) ----
@@ -375,6 +380,15 @@ class SandTable implements Game {
     const y = this.lay.bucket.y;
     drawCup(g, this.cupX('plain'), y, this.cupCount.plain, false, this.cupLit.plain);
     drawCup(g, this.cupX('mat'), y, this.cupCount.mat, true, this.cupLit.mat);
+    if (this.cupPairs > 0 || this.cupRing > 0)
+      drawCupMatch(
+        g,
+        { x: this.cupX('plain'), n: this.cupCount.plain },
+        { x: this.cupX('mat'), n: this.cupCount.mat },
+        y,
+        this.cupPairs,
+        this.cupRing,
+      );
   }
 
   private colX = (c: number) => columnX(this.lay, c);
@@ -1030,6 +1044,8 @@ class SandTable implements Game {
     this.cupCount.mat = 0;
     if (all) this.cupCount.plain = 0;
     this.cupLit = { plain: 0, mat: 0 };
+    this.cupPairs = 0;
+    this.cupRing = 0;
     for (const pad of this.fairPads) pad.visible = false;
     this.replayNode.visible = false;
     this.otherNode.visible = false;
@@ -1057,7 +1073,9 @@ class SandTable implements Game {
       r.wrong === 'plain'
         ? 'sand.fair.wrong-plain'
         : r.wrong === 'same'
-          ? 'sand.fair.wrong-same'
+          ? this.state.plan.close
+            ? 'sand.wrong.close'
+            : 'sand.fair.wrong-same'
           : 'sand.fair.wrong-tie';
     void this.ctx.say(line).then(() => {
       if (r.glow && !this.gone && !this.finished) void this.ctx.say('sand.fair.hint-glow');
@@ -1114,13 +1132,55 @@ class SandTable implements Game {
     this.playing = false;
   }
 
+  /**
+   * Level 7's matching hint: one grain lights in each cup at a time, joined by a dotted line, until the mat cup runs out; then the
+   * plain cup's leftover grain pulses and the pet asks which cup has fewer (after a tie: every grain has a partner). The pairs stay
+   * drawn until the next run. Pads wait (a tick) while it pairs.
+   */
+  private async matchGrains() {
+    const { tw } = this.ctx;
+    const token = this.run4;
+    const live = () => !this.gone && !this.finished && token === this.run4;
+    const m = matchCups(this.cupCount.plain, this.cupCount.mat);
+    this.playing = true;
+    this.cupPairs = 0;
+    for (let k = 1; k <= m.pairs; k++) {
+      this.cupPairs = k;
+      this.cupLit = { plain: k, mat: k };
+      this.drawCups();
+      sfx.marimba((k - 1) % 5);
+      await tw.wait(0.7);
+      if (!live()) return;
+    }
+    this.cupLit = { plain: 0, mat: 0 };
+    this.drawCups();
+    if (m.left === 0) {
+      this.playing = false;
+      void this.ctx.say('sand.hint.match.tie');
+      return;
+    }
+    void this.ctx.say('sand.hint.match');
+    // three slow pulses, then the ring stays on the leftover grain
+    for (let t = 0; t <= 36; t++) {
+      this.cupRing = 0.6 + 0.4 * Math.cos((t / 12) * Math.PI * 2);
+      this.drawCups();
+      await tw.wait(0.05);
+      if (!live()) return;
+    }
+    this.playing = false;
+  }
+
   private finale5() {
     const accepted = fairAccepted(this.state.fair!)!;
     const p = this.lay.paddles[this.fairKinds.indexOf(accepted)];
     void this.celebrate(
       p.x + p.w / 2,
       p.y,
-      accepted === 'mat' ? 'sand.fair.right-mat' : 'sand.fair.right-same',
+      accepted === 'same'
+        ? 'sand.fair.right-same'
+        : this.state.plan.close
+          ? 'sand.right.crest'
+          : 'sand.fair.right-mat',
     );
   }
 
@@ -1374,6 +1434,7 @@ class SandTable implements Game {
       if (h === 'breeze') this.touchBreeze5();
       else if (h === 'lay') this.touchMatCard(this.state.fair.top);
       else if (h === 'count') void this.countCups();
+      else if (h === 'match') void this.matchGrains();
       else {
         this.glowFair();
         void this.ctx.say('sand.fair.hint-glow');

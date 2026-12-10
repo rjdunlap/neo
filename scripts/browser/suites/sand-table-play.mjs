@@ -47,11 +47,14 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       return;
     }
     // `SAND_TABLE_ONLY=5` (batch `sand-table 3`): level 5 on a phone held upright: the plain run, the top mat, the mat run,
-    // one wrong pad (the plain cup), the counting hint, the right pad; saved 1 miss, 1 hint.
-    if (process.env.SAND_TABLE_ONLY === '5') {
+    // one wrong pad (the plain cup), the counting hint, the right pad; saved 1 miss, 1 hint. `SAND_TABLE_ONLY=7` plays level 7
+    // the same way with the crest mat (two grains against three), the wrong pad Same and the matching hint.
+    const fairLevel = Number(process.env.SAND_TABLE_ONLY);
+    if (fairLevel === 5 || fairLevel === 7) {
+      const close = fairLevel === 7;
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(400);
-      await launch('sand-table', 5, 'Mia', 'school');
+      await launch('sand-table', fairLevel, 'Mia', 'school');
       await page.waitForTimeout(600);
       const five = () =>
         page.evaluate(() => {
@@ -69,9 +72,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             kinds: g.fairKinds,
             cups: { ...g.cupCount },
             quiz: { ...g.state.quiz },
+            pairs: g.cupPairs,
           };
         });
-      assert.equal((await five()).upright, true, 'level 5 plays upright');
+      assert.equal((await five()).upright, true, `level ${fairLevel} plays upright`);
       await tap('bayNodes', 1);
       assert.equal((await five()).plain, false, 'a tray tap before the plain run does not blow');
       await tap('matCards', 0);
@@ -89,19 +93,29 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         timeout: 10000,
       });
       v = await five();
-      assert.equal(v.cups.mat, 1, 'one grain in the mat cup');
-      await screenshot('sand-table-5-upright');
-      await tap('fairPads', v.kinds.indexOf('plain'));
+      assert.equal(
+        v.cups.mat,
+        close ? 2 : 1,
+        close ? 'just one fewer: two grains' : 'one grain in the mat cup',
+      );
+      await screenshot(`sand-table-${fairLevel}-upright`);
+      await tap('fairPads', v.kinds.indexOf(close ? 'same' : 'plain'));
       assert.equal((await five()).quiz.misses, 1);
       await page.evaluate(() => neo.scene.game.askForHint());
       await page.waitForFunction(() => !neo.scene.game.playing, null, { timeout: 15000 });
       assert.equal((await five()).quiz.hints, 1);
+      if (close) {
+        assert.equal((await five()).pairs, 2, 'the matching hint joined two pairs');
+        await screenshot('sand-table-7-match');
+      }
       await tap('fairPads', v.kinds.indexOf('mat'));
       await finished('sand-table');
       assert.deepEqual(await score(), [1, 1]);
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
-        'Sand Table 5 upright phone (390 × 844): plain run, top mat, mat run, wrong pad, counting hint, right pad, saved 1/1; passed',
+        close
+          ? 'Sand Table 7 upright phone (390 × 844): plain run, crest mat, mat run (3 vs 2), wrong pad Same, matching hint, right pad, saved 1/1; passed'
+          : 'Sand Table 5 upright phone (390 × 844): plain run, top mat, mat run, wrong pad, counting hint, right pad, saved 1/1; passed',
       );
       return;
     }
