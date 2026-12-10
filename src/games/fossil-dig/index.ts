@@ -79,13 +79,13 @@ export const fossilDig: GameModule = {
   region: 'tinker-lab',
   challenge: 'noticing',
   skills: ['observation', 'comparing', 'evidence', 'recording'],
-  bands: ['prek'],
+  bands: ['prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
   coplayHint:
-    'One of you brushes, the other picks the flag and the leaf, then swap. When the leaves look alike, both say which edge you see before Check.',
+    'One of you brushes, the other picks the flag and the leaf, then swap. When the leaves look alike, both say which edge, or which layer, before Check.',
   offScreen:
     'With a grown-up, pick up one fallen leaf outside, look at its edge and say "smooth" or "teeth". Then put it back where it was.',
   touchDemo: true,
