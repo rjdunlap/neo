@@ -85,5 +85,24 @@ export const VOICE = {
   'lost-layers.hint-slide-row': ['Try the {creature} piece on the glowing row, then tap It fits.'],
   'lost-layers.hint-cliff': ['{cliff} glows. Drag it into the slot and tap Lay it.'],
   'lost-layers.pick-cliff': ['Drag a cliff into the slot first, then tap Lay it, {pet}.'],
+  'lost-layers.l4-intro': [
+    "Shell Cove's mud piece is two layers thick, {pet}. Where can it fit? Leave room at the wavy lines.",
+  ],
+  'lost-layers.fits-thick-mud': ['This fits! The thick mud covers {creature} time.'],
+  'lost-layers.fits-thick-mud-2': ['This fits too! And the thick mud still covers {creature} time.'],
+  'lost-layers.check-both-cards': [
+    "Two ways fit, {pet}. Do both cards tell the same story? Tap it, or Can't tell.",
+  ],
+  'lost-layers.another-fit-check': ['Look, it fits another way too, {pet}. What do both cards say?'],
+  'lost-layers.same-story-mud': [
+    'Two ways fit, and both put {creature} time in the mud! So the rocks can tell.',
+  ],
+  'lost-layers.same-story-gap': [
+    'Two ways fit, and both leave {creature} time in the gap! So the rocks can tell.',
+  ],
+  'lost-layers.claim-right-thick-mud': [
+    'Yes! Because the mud is two layers thick, both fits cover {creature} time.',
+  ],
+  'lost-layers.claim-right-thick-gap': ['Yes! In both fits, {creature} time sits in the rock the sea took.'],
   'lost-layers.done': ['We read two cliffs together. Good thinking, {pet}!'],
 } satisfies Record<string, string[]>;
