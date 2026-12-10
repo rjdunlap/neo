@@ -125,6 +125,62 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
         return { misses, hints, level };
       }, id);
 
+    const turn = (rail) => tap(`neo.scene.game.handles[${rail}].node`);
+    const chip = (rail) => tap(`neo.scene.game.chips[${rail}]`);
+    const placeMarksAndTurns = async () => {
+      const before = await state();
+      for (const [rail, mark] of before.solution.entries()) {
+        if (before.marks[rail] !== mark) await tapMark(rail, mark);
+        if (before.turns[rail] !== before.targets[rail]) await turn(rail);
+      }
+      const after = await state();
+      assert.deepEqual(after.marks, before.solution);
+      assert.deepEqual(after.turns, before.targets);
+    };
+
+    // Level 8: the two lamps take turns, so the shadow hops. One wrong Light, Help, then the set board finishes.
+    const levelEight = async () => {
+      const had = await stickers();
+      let st;
+      const eighthPage = await landOpen(8);
+      assert.deepEqual(await page.evaluate(() => neo.scene.game.lampLight()), [0, 0]);
+      await light();
+      st = await state();
+      assert.equal(st.lit, true);
+      assert.ok(st.wrong, 'a wrong hopping shadow names a rail');
+      assert.deepEqual(await page.evaluate(() => neo.scene.game.lampLight()), [1, 0]);
+      await page.waitForTimeout(1800);
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.lampLight()),
+        [0, 1],
+        'the right lamp takes its turn',
+      );
+      await screenshot('shadow-play-level-8-wrong-portrait');
+      await help();
+      await help();
+      st = await state();
+      assert.deepEqual(st.counts, { misses: 1, hints: 1 });
+      assert.ok(st.hint);
+      await placeMarksAndTurns();
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.lampLight()),
+        [0, 0],
+        'a move puts both lamps out',
+      );
+      await light();
+      await finished(id);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 8 });
+      assert.equal(await stickers(), had + 1);
+      await back(eighthPage);
+    };
+    if (process.env.SHADOWPLAY_ONLY === '8') {
+      await levelEight();
+      log(
+        'Shadow Play level 8: lamps taking turns, wrong Light and Help counted once, one sticker, return passed',
+      );
+      return;
+    }
+
     const before = await stickers();
     const firstPage = await landOpen(1);
     let s = await state();
@@ -186,19 +242,6 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 2 });
     assert.equal(await stickers(), before + 2);
     await back(secondPage);
-    const turn = (rail) => tap(`neo.scene.game.handles[${rail}].node`);
-    const chip = (rail) => tap(`neo.scene.game.chips[${rail}]`);
-    const placeMarksAndTurns = async () => {
-      const before = await state();
-      for (const [rail, mark] of before.solution.entries()) {
-        if (before.marks[rail] !== mark) await tapMark(rail, mark);
-        if (before.turns[rail] !== before.targets[rail]) await turn(rail);
-      }
-      const after = await state();
-      assert.deepEqual(after.marks, before.solution);
-      assert.deepEqual(after.turns, before.targets);
-    };
-
     const thirdPage = await landOpen(3);
     const cancelled = await state();
     const grab = await pointOf('neo.scene.game.handles[0].node');
@@ -370,8 +413,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 7 });
     assert.equal(await stickers(), before + 7);
     await back(seventhPage);
+    await levelEight();
     log(
-      'Shadow Play: levels 1–5 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
+      'Shadow Play: levels 1–5 and 8 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
     );
   }
 

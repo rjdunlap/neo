@@ -5,17 +5,23 @@ import type { BandLevels } from '../../progress/difficulty';
  * a screen 12 marks away: a cut-out at mark d casts a shadow 12 ÷ d times its size. Everything here is exact and
  * Pixi-free; the pools are never stored, a board is sampled by rejection and the tests re-derive the pool counts.
  */
-export const LEVELS: BandLevels = { school: { min: 6, max: 7 }, grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = {
+  school: { min: 6, max: 7 },
+  // Level 8 (lamps that take turns) plays between 4 and 5: two lamps one at a time before both together.
+  grownup: { min: 1, max: 8, order: [1, 2, 3, 4, 8, 5] },
+};
 
 /**
  * The school levels play an earlier level's rules with the lamp lit (shadow-play-school.md): 6 is level 1's pool, 7 is
  * level 2's, face-on only. Every rule that reads a level number reads it through here.
  */
-export const rulesOf = (level: number) => (level === 6 ? 1 : level === 7 ? 2 : level);
+export const rulesOf = (level: number) => (level === 6 ? 1 : level === 7 ? 2 : level === 8 ? 5 : level);
+/** Level 8 plays level 5's rules, but its two lamps light one at a time (shadow-play-switching-lamps.md). */
+export const takingTurnsAt = (level: number) => level === 8;
 /** The lamp stays lit, so the shadow follows every slide and a board finishes by itself: levels 1, 6 and 7. */
-export const litAt = (level: number) => level === 1 || level >= 6;
+export const litAt = (level: number) => level === 1 || level === 6 || level === 7;
 /** The school levels: a tap on the handle steps it one mark nearer the lamp. */
-export const steppingAt = (level: number) => level >= 6;
+export const steppingAt = (level: number) => level === 6 || level === 7;
 
 const descriptions = [
   'Near and far: the lamp is lit; slide three cut-outs along their rails until the shadow fills the outline',
@@ -25,6 +31,7 @@ const descriptions = [
   'A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline',
   'Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps',
   'Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch',
+  'Lamps that take turns: two lamps light one at a time, so each cut-out’s shadow hops; set the marks and turns so each lamp’s shadow fills its outline',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1] ?? descriptions[0];
@@ -65,7 +72,9 @@ export const scaleAt = (distance: number) => SCREEN_AT / distance;
  */
 export const lampShift = (distance: number) => SCREEN_AT / distance - 1;
 /** The lamps lit at a level, by side: −1 left, 1 right, 0 the single lamp in the middle. */
-export const lampsAt = (level: number): readonly number[] => (level === 5 ? [-1, 1] : [0]);
+export const lampsAt = (level: number): readonly number[] => (rulesOf(level) === 5 ? [-1, 1] : [0]);
+/** How far one part's two shadows sit apart, centre to centre, under two lamps: 10, 6, 4 and 2 squares. */
+export const hopAt = (distance: number) => 2 * lampShift(distance);
 
 /** One rail's cut-out, where it stands and whether it is turned on its stick (60° to the screen: half as wide). */
 export interface Placed {
@@ -333,7 +342,8 @@ export function demoBoard(at: number): Board {
     ]);
   }
   if (level === 5) {
-    return board(5, [
+    // Level 8 shows level 5's board with its own level, so the card's hints read the hop.
+    return board(at === 8 ? 8 : 5, [
       [cut('block', 2, 1), 3, 3, true],
       [cut('tent', 2, 2), 3, 6],
       [cut('dome', 2, 2), 4, 4],
@@ -484,6 +494,8 @@ export const missLine = ({ rail, fault, placed, want }: Wrong, level: number) =>
 export const hintLine = (b: Board, step: Step) => {
   const { cutout, mark, turned } = b.solution[step.rail];
   if (step.kind === 'swap') return `shadow.hint.swap.${RAILS[step.rail]}.${sizeCode(cutout)}`;
+  if (step.kind === 'mark' && takingTurnsAt(b.level))
+    return `shadowhop.mark.${RAILS[step.rail]}.${step.mark}`;
   if (step.kind === 'turn')
     return `shadow.hint.turn.${RAILS[step.rail]}.${cutout.w * scaleAt(mark)}.${turned ? 'in' : 'out'}`;
   return `shadow.hint.${RAILS[step.rail]}.mark.${cutout.shape}${cutout.h}.${step.mark}`;
@@ -503,4 +515,9 @@ export const missWords = (
 export const hintWords = (rail: RailName, shape: Shape, h: number, mark: Mark) => {
   const k = scaleAt(mark);
   return `The ${rail} outline is ${h * k} tall. This ${shape} is ${h} tall. ${h * k} is ${k} times ${h}, and 12 divided by ${k} is ${mark}. Slide it to mark ${mark}.`;
+};
+/** Level 8's mark hint reads the hop between the two lamps' outlines: mark = 24 ÷ (hop + 2). */
+export const hopWords = (rail: RailName, mark: Mark) => {
+  const hop = hopAt(mark);
+  return `The ${rail} outline hops ${hop} squares between the lamps. ${hop} and 2 make ${hop + 2}, and 24 divided by ${hop + 2} is ${mark}. Slide it to mark ${mark}.`;
 };

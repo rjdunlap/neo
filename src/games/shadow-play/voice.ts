@@ -4,6 +4,7 @@ import {
   RAILS,
   SHAPES,
   hintWords,
+  hopWords,
   missWords,
   scaleAt,
   sizeLine,
@@ -30,6 +31,10 @@ for (const rail of RAILS)
           ];
         }
       }
+
+// Level 8's mark hints read the hop between the two lamps' outlines (unrendered `shadowhop.*`, device speech).
+for (const rail of RAILS)
+  for (const mark of MARKS) hints[`shadowhop.mark.${rail}.${mark}`] = [hopWords(rail, mark)];
 
 const checks: Lines = {};
 const faults = {
@@ -79,6 +84,10 @@ export const VOICE = {
     'Two lamps tonight. Each cut-out makes two shadows. Set the marks and turns, then tap Light.',
   ],
   'shadowtwo.done': ['The nearer a cut-out is to the lamps, the further apart its two shadows.'],
+  'shadowhop.start': [
+    'Two lamps that take turns. Watch each shadow hop. Set the marks and turns, then tap Light.',
+  ],
+  'shadowhop.done': ['The nearer a cut-out is to the lamps, the further its shadow hops.'],
   ...sizes,
   ...misses,
   ...checks,
