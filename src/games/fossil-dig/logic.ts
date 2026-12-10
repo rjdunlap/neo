@@ -750,7 +750,7 @@ export function placeLayout(v: View): PlaceLayout {
   const seam = 10;
   if (portrait) {
     // A tall phone moves the whole column down a little rather than crowding the top.
-    const top = 120 + Math.max(0, v.h - 1024) * 0.3;
+    const top = 120 + Math.max(0, v.h - 1024) * 0.45;
     bandH = 220;
     scale = 0.65;
     wall = { x: 20, y: top + SIGN_H + 5, w: v.w - 40, h: 2 * bandH + seam };

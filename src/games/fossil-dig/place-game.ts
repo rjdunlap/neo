@@ -629,8 +629,10 @@ class FossilPlace implements Game {
       return;
     }
     sfx.bell(9);
+    // Start again during the rebuild or its line stops this continuation (the restarted round goes on by itself).
+    const epoch = this.epoch;
     await this.rebuild();
-    if (this.destroyed) return;
+    if (this.destroyed || epoch !== this.epoch) return;
     const c = layerCaseOf(this.round.caseId);
     await (c.lower === c.upper
       ? this.ctx.say('fossilplace.first-same')
@@ -638,7 +640,7 @@ class FossilPlace implements Game {
           leaf: leafOf(c.lower).name,
           other: leafOf(c.upper).name,
         }));
-    if (this.destroyed) return;
+    if (this.destroyed || epoch !== this.epoch) return;
     await this.file();
   }
 

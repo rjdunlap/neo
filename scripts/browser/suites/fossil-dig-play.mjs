@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, errors, log, scene, tap, screenshot, launch, finished }) {
-  /** Fossil Dig by touch: level 1 with a flag tapped before the print shows (free), a wrong flag and a wrong leaf (two misses); level 2 with a requested hint (one hint) and a wrong leaf (one miss); level 2 upright with the magnifier open on the print. */
+  /** Fossil Dig by touch: level 1 with a flag tapped before the print shows (free), a wrong flag and a wrong leaf (two misses); level 2 with a requested hint (one hint) and a wrong leaf (one miss); level 2 upright with the magnifier open on the print; level 3 on a phone with a wrong flag, a wrong Check (two misses) and a hint. */
   async function fossilDigPlay() {
     const state = () =>
       page.evaluate(() => {
@@ -139,10 +139,67 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     await page.waitForTimeout(600);
     assert.equal((await state()).open, 'print', 'the print is in the magnifier');
     await screenshot('fossil-dig-2-portrait');
+
+    // Level 3 upright on a 390 x 844 phone: the authored cliff (ribbon below on blue, star above on yellow). A wrong flag
+    // and a Check on the upper card are two misses; a requested hint glows the lower record (one hint).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('fossil-dig', 3);
+    await idle();
+    n = await page.evaluate(() => kit.store.data.stickers.length);
+    const place = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          misses: g.misses,
+          hints: g.hints,
+          shown: [...g.state.shown],
+          where: { ...g.state.where },
+          first: g.state.first,
+        };
+      });
+    assert.deepEqual(
+      await page.evaluate(() => [
+        neo.scene.game.round.caseId,
+        neo.scene.game.round.flags,
+        neo.scene.game.round.tray,
+      ]),
+      ['L3-ribbon-under', ['blue', 'yellow'], ['upper', 'lower']],
+      'the authored cliff',
+    );
+    for (let guard = 0; guard < 30 && !(await place()).shown.length; guard++) await botStep();
+    await idle();
+    assert.deepEqual((await place()).shown, ['lower'], 'the bot brushes the lower stone first');
+    await tapNode(`g.flags.get('upper')`);
+    await idle();
+    let pl = await place();
+    assert.deepEqual([pl.where.lower, pl.misses], [null, 1], 'the upper flag on the lower card is a miss');
+    await tapNode(`g.flags.get('lower')`);
+    await idle();
+    assert.equal((await place()).where.lower, 'blue', 'the lower card is stamped blue');
+    for (let guard = 0; guard < 30 && (await place()).where.upper === null; guard++) await botStep();
+    await idle();
+    pl = await place();
+    assert.deepEqual([pl.where.upper, pl.misses], ['yellow', 1], 'the upper card is stamped yellow');
+    await tapNode(`g.cards.find((c) => c.layer === 'upper').node`);
+    await page.waitForTimeout(250);
+    assert.equal((await place()).first, 'upper', 'a card goes in the First slot');
+    await tapNode('g.checkBtn');
+    await idle();
+    pl = await place();
+    assert.deepEqual([pl.misses, pl.hints, pl.first], [2, 0, null], 'the upper card: a miss, slot emptied');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await place()).hints, 1, 'a requested hint counts once');
+    await page.waitForTimeout(400);
+    await screenshot('fossil-dig-3-phone');
+    await playOut(n);
+    pl = await place();
+    assert.deepEqual([pl.misses, pl.hints], [2, 1]);
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      'Fossil Dig: level 1 with an early flag, a wrong flag and a wrong leaf, level 2 with a requested hint and a wrong leaf, level 2 upright with the magnifier',
+      'Fossil Dig: level 1 with an early flag, a wrong flag and a wrong leaf, level 2 with a requested hint and a wrong leaf, level 2 upright with the magnifier, level 3 on a phone with a wrong flag, a wrong Check and a hint',
     );
   }
 

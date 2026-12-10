@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 231 games; the 195 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 201 games, and "grown-up" (13 and up) is played by 87 games: the 36 grown-up puzzles and 51 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 231 games; the 195 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 202 games, and "grown-up" (13 and up) is played by 87 games: the 36 grown-up puzzles and 51 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -246,7 +246,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Block Topple](docs/games/block-topple.md) | preschool–school | Tinker Lab | 5 | pull a big springy sling back, let go, and a soft ball arcs into a block tower; the top tips onto a cushion and a bell rings |
 | [Chain Reaction](docs/games/chain-reaction.md) | pre-K–school | Tinker Lab | 11 | drag a loose ramp into a large socket, run the machine and watch the marble ring a bell (plain machines also wear an acorn to a squirrel's bowl or a duckling to a pond; the rule is the same) |
 | [Shape Buddies](docs/games/shape-buddies.md) | preschool–school | Tinker Lab | 8 | reshape two paper friends (one friend at preschool), test a seed journey and plant it |
-| [Fossil Dig](docs/games/fossil-dig.md) | pre-K | Tinker Lab | 2 | rub the dust off a stone in one of three dig squares until a leaf print shows, tap the flag of the square it was found in, then tap the pinned reference leaf it matches and Check |
+| [Fossil Dig](docs/games/fossil-dig.md) | pre-K–school | Tinker Lab | 3 | rub the dust off a stone in one of three dig squares until a leaf print shows, tap the flag of the square it was found in, then tap the pinned reference leaf it matches and Check |
 | [Sense Detective](docs/games/sense-detective.md) | pre-K–school | Tinker Lab | 5 | choose Look (a peephole outline) or Listen (the parcel's sound and a matching picture) to find which toy is in the wrapped parcel, then pick its toy on the shelf and Check |
 | [Cue Studio](docs/games/cue-studio.md) | pre-K–school | Tinker Lab | 6 | tap a Wave or a Turn card into a slot on a shelf, press Play (or Step), and watch your own pet perform the show left to right, each slot lighting as it acts; Finish after a complete run |
 | [Bond Beads](docs/games/bond-beads.md) | school–grown-up | Tinker Lab | 8 | drag one bead onto another to link hands, tap a link to break it, and hold every hand (any shape) with Undo and Start again |
