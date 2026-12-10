@@ -11,7 +11,7 @@ import { CARD_H, CARD_W, CHECK_H, CHECK_W, PLAY_R, SLOT_H, SLOT_W, trackLayout }
 const views = { ...UPRIGHT_VIEWS, minimum: computeView(768, 1024, NO_INSETS, true) };
 
 describe.each(Object.entries(views))('Trackway Tales upright on %s', (_, v) => {
-  it.each([1, 2, 3])('level %s', (level) => {
+  it.each([1, 2, 3, 4])('level %s', (level) => {
     const L = trackLayout(v, level);
     const t: Target[] = [
       {

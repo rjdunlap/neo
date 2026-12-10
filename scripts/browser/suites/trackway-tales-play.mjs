@@ -150,9 +150,85 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     await page.waitForTimeout(900);
     await screenshot('trackway-tales-3-portrait');
     await page.setViewportSize({ width: 1024, height: 768 });
+
+    // Level 4, the authored turn round (on a phone held upright): the magnifier opens on a way-back print; replay the
+    // stick turn and scrub it back along the lower lane; walking straight on is one miss, Can't tell a second (the
+    // glow, one hint); the bot finishes.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('trackway-tales', 4);
+    await idle();
+    n = await page.evaluate(() => kit.store.data.stickers.length);
+    st = await state();
+    assert.equal(st.id, 'L4-near', 'the authored first turn round');
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.open?.lane),
+      1,
+      'the magnifier starts on a way-back print',
+    );
+    await tapNode(`${card('turn-stick')}.play`);
+    await idle();
+    st = await state();
+    assert.deepEqual(
+      [st.shown, st.pos],
+      ['turn-stick', 11],
+      'the turn replay goes out to the stick and back',
+    );
+    await page.evaluate(async () => {
+      const L = neo.scene.game.L;
+      const y = L.practice.y + L.practice.h * 0.75;
+      const a = neo.scene.game.scrubArea.toGlobal({ x: L.practice.x + 30, y });
+      const b = neo.scene.game.scrubArea.toGlobal({ x: L.practice.x + 4.5 * L.colW, y });
+      await kit.drag(kit.line([a.x, a.y], [b.x, b.y], 12));
+    });
+    await page.waitForTimeout(200);
+    st = await state();
+    assert.ok(
+      st.pos > 6 && st.pos < 8 && st.misses === 0,
+      `scrubbing the lower lane walks the way back (pos ${st.pos})`,
+    );
+    await screenshot('trackway-tales-4-near-phone');
+    await tapNode(`${card('walk')}.face`, -70);
+    await page.waitForTimeout(150);
+    await tapNode('g.checkBtn');
+    await idle();
+    assert.equal((await state()).misses, 1, 'walking straight on leaves an extra print: one miss');
+    await tapNode(`${card('cant-tell')}.face`);
+    await page.waitForTimeout(150);
+    await tapNode('g.checkBtn');
+    await idle();
+    st = await state();
+    assert.deepEqual(
+      [st.misses, st.hints, st.glow],
+      [2, 1, true],
+      "Can't tell when the stick is in view: a second miss lights the glow",
+    );
+    await playOut(n);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints], [2, 1]);
+
+    // Level 4, the far round (drawn by the seed): a fitting turn is free, then Can't tell is right.
+    for (let guard = 0; guard < 12; guard++) {
+      await launch('trackway-tales', 4);
+      await idle();
+      if ((await state()).id === 'L4-far') break;
+    }
+    assert.equal((await state()).id, 'L4-far', 'a far round within twelve launches');
+    n = await page.evaluate(() => kit.store.data.stickers.length);
+    await tapNode(`${card('turn-rock')}.play`);
+    await idle();
+    await screenshot('trackway-tales-4-far-phone');
+    await tapNode(`${card('turn-rock')}.face`, -70);
+    await page.waitForTimeout(150);
+    await tapNode('g.checkBtn');
+    await idle();
+    assert.equal((await state()).misses, 0, 'a fitting turn while another fits too is free');
+    await playOut(n);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints], [0, 0]);
+    await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      "Trackway Tales: level 1 with a replay, a scrub, a wrong hop Check and a requested hint; level 3 Can't tell right and wrong; level 3 upright",
+      "Trackway Tales: level 1 with a replay, a scrub, a wrong hop Check and a requested hint; level 3 Can't tell right and wrong; level 3 upright; level 4 on a phone, near and far",
     );
   }
 

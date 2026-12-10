@@ -663,7 +663,7 @@ class SortingMachine implements Game {
         const pv = this.showPartToken(r.fixture);
         sfx.pluck(pv === true ? 5 : 2);
         const what = pv === true ? 'true' : pv === false ? 'false' : 'incomplete';
-        if (this.slow) void this.ctx.say(`sm.not.part-${what}` as LineId);
+        if (this.slow) void this.ctx.say(`${this.withoutLevel ? 'smwo' : 'sm.not'}.part-${what}` as LineId);
       }
       const gateAt = this.partToken ? 0.66 : 0.5;
       const gateNow = !this.partToken || !this.slow;

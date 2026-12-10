@@ -1,6 +1,6 @@
 # Trackway Tales, level 4: A turn (definition)
 
-**Defined:** 2026-12-10, school top (and the grown-up window). **Not built.** Level 4 is the first of the [deep-time study](../deep-dives/subjects/deep-time.md)'s later cases that [Trackway Tales](trackway-tales.md#levels) names as appending above level 3 ("a turn, two creatures, a real reviewed trace"): the turn. It keeps the invented mud walker, the toy model, the practice strip, the cards, Check and Can't tell of levels 1–3, and adds one thing: a walker that goes out, turns round and comes back.
+**Defined:** 2026-12-10, school top (and the grown-up window). **Built 2026-12-10** ([PR #3104](https://github.com/rjdunlap/neo/pull/3104)). Level 4 is the first of the [deep-time study](../deep-dives/subjects/deep-time.md)'s later cases that [Trackway Tales](trackway-tales.md#levels) names as appending above level 3 ("a turn, two creatures, a real reviewed trace"): the turn. It keeps the invented mud walker, the toy model, the practice strip, the cards, Check and Can't tell of levels 1–3, and adds one thing: a walker that goes out, turns round and comes back.
 
 ## Why this rung
 

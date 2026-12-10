@@ -401,7 +401,7 @@ export function createSuite({ page, screenshot, launch, finished }) {
 
   /**
    * Level 8, Fewest dips (grown-up) on a 390 × 844 upright phone: a first dip that skips the middle, two plants on the open dark
-   * floor (two misses, one glow hint), a requested hint (no dip), Start again (tally back to 0), the over-par dive, then the two
+   * floor (two misses, one glow hint), a requested hint (no dip), Start again (tally back to 0), Start again mid-walk (still 0), the over-par dive, then the two
    * logbook dives at par by halving.
    */
   async function fewestDips() {
@@ -485,6 +485,20 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await settle();
     s = await state();
     assert.deepEqual([s.dips, s.readings[1], s.misses, s.hints], [0, null, 2, 2]);
+    // Start again while a lit plant is still walking to the knot below: the walk finishes first, so the fresh dive opens no dial.
+    await tapKnot(1);
+    await settle();
+    await tapLedge(1);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => neo.scene.game.restart());
+    await page.waitForTimeout(3000);
+    await settle();
+    s = await state();
+    assert.deepEqual(
+      [s.idx, s.dips, s.readings[2]],
+      [0, 0, null],
+      'Start again mid-walk leaves a fresh dive',
+    );
     await tapKnot(1);
     await settle();
     assert.equal(await halveAndPlant(), 4, 'skipping the middle first costs one dip over par');
