@@ -1,6 +1,6 @@
 # Mystery Grid (Logic Grid), level 10: Before and after (definition)
 
-**Defined:** 2026-12-10, the top of the `school` band (upper school, 9–12), on top of [levels 1–9](logic-grid.md). Not built yet; the build line is in [READY](../READY.md#next-ten).
+**Defined:** 2026-12-10, the top of the `school` band (upper school, 9–12), on top of [levels 1–9](logic-grid.md). Not built yet. **Claimed 2026-12-10** by `claude/nightly-logic-grid-before-after` (build in progress); the build line is in [READY](../READY.md#next-ten).
 
 ## Why this rung
 
