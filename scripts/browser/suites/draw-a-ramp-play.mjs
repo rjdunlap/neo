@@ -118,6 +118,42 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.waitForFunction(() => neo.scene.game.done, null, { timeout: 25000 });
     await finished('draw-a-ramp');
     assert.deepEqual(await score(), [0, 1], 'level 4 saved 0 misses, 1 hint');
+
+    // Level 5 upright, up and over: a ramp starting too low falls short and settles in the dip, Hint shows the
+    // diving-and-climbing curve, then both boards of the round pop cleanly.
+    await launch('draw-a-ramp', 5, 'Mia', 'school');
+    await idle(0);
+    const p5 = await page.evaluate(() => ({
+      start: neo.scene.game.puzzle.start,
+      goal: neo.scene.game.puzzle.goal,
+    }));
+    const dir = Math.sign(p5.goal.x - p5.start.x);
+    await draw([
+      [p5.start.x + dir * 65, p5.start.y + 180],
+      [(p5.start.x + p5.goal.x) / 2, 440],
+    ]);
+    await draw([
+      [(p5.start.x + p5.goal.x) / 2, 440],
+      [p5.goal.x - dir * 75, p5.goal.y + 30],
+    ]);
+    await press('go');
+    await page.waitForFunction(() => !neo.scene.game.run && neo.scene.game.fails > 0, null, {
+      timeout: 20000,
+    });
+    await press('hint');
+    assert.equal((await state()).hint, true, 'the dashed curve shows');
+    await screenshot('draw-a-ramp-5-portrait-hint');
+    await press('clear');
+    for (let i = 0; i < 2; i++) {
+      await idle(i);
+      for (const s of await reference()) await draw(s);
+      await press('go');
+      await page.waitForFunction((i) => neo.scene.game.index > i || neo.scene.game.done, i, {
+        timeout: 25000,
+      });
+    }
+    await finished('draw-a-ramp');
+    assert.deepEqual(await score(), [0, 1], 'level 5 saved 0 misses, 1 hint');
   }
   return { drawARampPlay };
 }
