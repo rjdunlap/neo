@@ -4,7 +4,7 @@ import type { CritterName } from '../../art/critter';
 import { cream, ink, swatch } from '../../art/palette';
 import { SCRIPT, type LineId } from '../../content/voice-script';
 import { label } from '../../ui/text';
-import { HATS, type Board, type Clue, type Time } from './logic';
+import { HATS, isTime, type Board, type Clue, type Time } from './logic';
 import { friendArt } from './common';
 import { card, HAT_NAME, hatArt, itemArt, placeArt, SQ } from './art';
 
@@ -180,6 +180,11 @@ export class ClueCard extends Container {
       this.drawThisOrThat(clue, b, k);
       return;
     }
+    // Level 10's before/after card: the earlier friend left, an arc from a low sun to a setting sun, the later friend right.
+    if (clue.kind === 'order' && b.timeCols) {
+      this.drawOrder(clue, b, k);
+      return;
+    }
     // Level 8's order and pair clues and level 9's next and between are only ever written (the text path above).
     if (clue.kind === 'order' || clue.kind === 'pair' || clue.kind === 'next' || clue.kind === 'between')
       return;
@@ -226,8 +231,10 @@ export class ClueCard extends Container {
       what.position.set(x2, 50);
     } else {
       what = placeArt(b.places[clue.place]);
-      what.scale.set(0.8 * k);
-      what.position.set(x2, 46);
+      // Level 10's time picture is a little larger, so the small sun reads on the narrow card.
+      const time = isTime(b.places[clue.place]);
+      what.scale.set((time ? 0.84 : 0.8) * k);
+      what.position.set(time ? x2 + 3 : x2, time ? 52 : 46);
     }
     for (const x of [who, sign, what]) x.eventMode = 'none';
     this.addChild(who, sign, what);
@@ -255,6 +262,46 @@ export class ClueCard extends Container {
     text.scale.set(1);
     if (height === PHONE_CELL && text.height > height - 8) text.scale.set((height - 8) / text.height);
     this.hitArea = new Rectangle(0, 0, width, height);
+  }
+
+  /**
+   * Level 10: both wordings draw one picture, earlier friend on the left, so "after" reads as "before" said the other way
+   * round. The friend the sentence names first wears a soft ring.
+   */
+  private drawOrder(clue: Extract<Clue, { kind: 'order' }>, b: Board, k: number) {
+    const parts: Container[] = [];
+    const xs = [30, 98];
+    [clue.friend, clue.later].forEach((f, i) => {
+      const c = friendArt(b.friends[f], 0.28 * k);
+      c.alive = false;
+      c.position.set(xs[i], 90);
+      parts.push(c);
+    });
+    const ring = new Graphics()
+      .circle(xs[clue.said === 'after' ? 1 : 0], 68, 27)
+      .stroke({ width: 4, color: swatch.purple.line, alpha: 0.75 });
+    const arc = new Graphics()
+      .moveTo(28, 20)
+      .quadraticCurveTo(64, -12, 98, 18)
+      .stroke({ width: 4, color: swatch.brown.line, cap: 'round' })
+      .moveTo(88, 19)
+      .lineTo(99, 19)
+      .lineTo(97, 8)
+      .stroke({ width: 4, color: swatch.brown.line, cap: 'round', join: 'round' });
+    // A low morning sun at the arc's start, a setting sun (half under the hill line) at its end.
+    const suns = new Graphics()
+      .circle(16, 24, 9)
+      .fill(swatch.yellow.fill)
+      .stroke({ width: 3, color: swatch.yellow.line })
+      .circle(112, 26, 9)
+      .fill(swatch.orange.fill)
+      .stroke({ width: 3, color: swatch.orange.line })
+      .roundRect(100, 28, 26, 7, 3)
+      .fill(swatch.green.fill);
+    parts.unshift(ring);
+    parts.push(arc, suns);
+    for (const x of parts) x.eventMode = 'none';
+    this.addChild(...parts);
   }
 
   private drawThisOrThat(clue: Extract<Clue, { kind: 'either' | 'neither' }>, b: Board, k: number) {

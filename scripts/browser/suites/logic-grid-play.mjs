@@ -38,7 +38,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
-    // LOGICGRID_FROM=3 skips the level 1–2 plays; LOGICGRID_FROM=5 plays levels 5–6; LOGICGRID_FROM=6 plays levels 6–7; LOGICGRID_FROM=7 plays levels 7–8; LOGICGRID_FROM=8 plays levels 8–9; LOGICGRID_FROM=9 plays level 9 alone.
+    // LOGICGRID_FROM=3 skips the level 1–2 plays; LOGICGRID_FROM=5 plays levels 5–6; LOGICGRID_FROM=6 plays levels 6–7; LOGICGRID_FROM=7 plays levels 7–8; LOGICGRID_FROM=8 plays levels 8–9; LOGICGRID_FROM=9 plays levels 9–10; LOGICGRID_FROM=10 plays level 10 alone.
     const from = Number(process.env.LOGICGRID_FROM ?? 1);
     // Every target's bounds in logical units, the smallest side, and whether any reaches the pet's corner (x < 160, bottom 220).
     const fitNow = () =>
@@ -646,64 +646,137 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       );
     }
 
-    // Level 9 (grown-up): level 8's board with "right after each other" and "between" clues. Written clue cards, the window's
-    // targets at 64 clear of the pet on an upright phone, Help's step for the new kinds, the bot plays it out.
-    await launch('logic-grid', 9);
+    if (from <= 9) {
+      // Level 9 (grown-up): level 8's board with "right after each other" and "between" clues. Written clue cards, the window's
+      // targets at 64 clear of the pet on an upright phone, Help's step for the new kinds, the bot plays it out.
+      await launch('logic-grid', 9);
+      await idle();
+      await page.waitForTimeout(400);
+      s = await page.evaluate(() => {
+        const g = neo.scene.game,
+          b = g.current;
+        return { cells: g.cells.length, n: b.clues.length, cs: g.cs, kinds: b.clues.map((c) => c.kind) };
+      });
+      assert.equal(s.cells, 75);
+      assert.equal(s.cs, 64);
+      assert.ok(
+        s.n >= 7 &&
+          s.n <= 9 &&
+          s.kinds.includes('next') &&
+          s.kinds.includes('between') &&
+          !s.kinds.includes('pair'),
+        `level 9: 7–9 clues with next and between clues (${JSON.stringify(s)})`,
+      );
+      const fit9 = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game,
+            v = neo.view;
+          const boxes = [...g.cells.filter((_, i) => g.inView(i)), ...g.clueCards, g.help].map((o) => {
+            const b = o.getBounds();
+            return { x: b.x / v.scale, y: b.y / v.scale, w: b.width / v.scale, h: b.height / v.scale };
+          });
+          return {
+            shown: g.cells.filter((_, i) => g.inView(i)).length,
+            min: Math.min(...boxes.map((b) => Math.min(b.w, b.h))),
+            bottom: Math.max(...boxes.map((b) => b.y + b.h)),
+            right: Math.max(...boxes.map((b) => b.x + b.w)),
+            w: v.w,
+            h: v.h,
+            pet: boxes.some((b) => b.x < 160 && b.y + b.h > v.h - 220),
+          };
+        });
+      for (const [w, h] of [
+        [1024, 768],
+        [390, 844],
+      ]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(800);
+        const f9 = await fit9();
+        assert.ok(
+          f9.shown >= 25 && f9.min >= 63 && f9.bottom <= f9.h && f9.right <= f9.w && !f9.pet,
+          `level 9 fits ${w} × ${h} clear of the pet (${JSON.stringify(f9)})`,
+        );
+        await screenshot(`logic-grid-9-${w}x${h}`);
+      }
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.waitForTimeout(500);
+      await playOut();
+      await finished('logic-grid');
+      assert.deepEqual(await score(), [0, 0], 'level 9 saved no misses or hints');
+      log(
+        'Mystery Grid 9: next and between clues on the 5 by 5 case file, landscape and upright phone fit at 64 clear of the pet, to the sticker, passed',
+      );
+    }
+
+    // Level 10 (school): one 4 by 4 of friends by times of day in order, "before" and "after" clues on picture cards. A yes on an
+    // order clue's told square (the earlier friend's last time) is one miss, Help one hint, the layout fits at 100 units clear
+    // of the pet in landscape, upright tablet and the upright phone, then the bot plays it out.
+    await launch('logic-grid', 10);
     await idle();
     await page.waitForTimeout(400);
     s = await page.evaluate(() => {
       const g = neo.scene.game,
         b = g.current;
-      return { cells: g.cells.length, n: b.clues.length, cs: g.cs, kinds: b.clues.map((c) => c.kind) };
+      return {
+        cells: g.cells.length,
+        places: b.places,
+        timeCols: b.timeCols,
+        n: b.clues.length,
+        kinds: b.clues.map((c) => c.kind),
+        said: b.clues.filter((c) => c.kind === 'order').map((c) => c.said ?? 'before'),
+      };
     });
-    assert.equal(s.cells, 75);
-    assert.equal(s.cs, 64);
+    assert.equal(s.cells, 16);
+    assert.deepEqual(s.places, ['morning', 'noon', 'afternoon', 'evening']);
     assert.ok(
-      s.n >= 7 &&
-        s.n <= 9 &&
-        s.kinds.includes('next') &&
-        s.kinds.includes('between') &&
-        !s.kinds.includes('pair'),
-      `level 9: 7–9 clues with next and between clues (${JSON.stringify(s)})`,
+      s.timeCols &&
+        s.n >= 3 &&
+        s.n <= 6 &&
+        s.kinds.every((k) => k === 'not' || k === 'order') &&
+        s.said.includes('before') &&
+        s.said.includes('after'),
+      `level 10: 3–6 not and order clues, said both ways (${JSON.stringify(s)})`,
     );
-    const fit9 = () =>
-      page.evaluate(() => {
-        const g = neo.scene.game,
-          v = neo.view;
-        const boxes = [...g.cells.filter((_, i) => g.inView(i)), ...g.clueCards, g.help].map((o) => {
-          const b = o.getBounds();
-          return { x: b.x / v.scale, y: b.y / v.scale, w: b.width / v.scale, h: b.height / v.scale };
-        });
-        return {
-          shown: g.cells.filter((_, i) => g.inView(i)).length,
-          min: Math.min(...boxes.map((b) => Math.min(b.w, b.h))),
-          bottom: Math.max(...boxes.map((b) => b.y + b.h)),
-          right: Math.max(...boxes.map((b) => b.x + b.w)),
-          w: v.w,
-          h: v.h,
-          pet: boxes.some((b) => b.x < 160 && b.y + b.h > v.h - 220),
-        };
-      });
-    for (const [w, h] of [
-      [1024, 768],
-      [390, 844],
-    ]) {
+    const wrong10 = await page.evaluate(() => {
+      const b = neo.scene.game.current,
+        c = b.clues.find((x) => x.kind === 'order');
+      return c.friend * 4 + 3;
+    });
+    await tapSquare(wrong10);
+    await page.waitForTimeout(3100);
+    assert.deepEqual(
+      await tally(),
+      [1, 0],
+      "level 10: a yes on an order clue's told square is one miss once it rests",
+    );
+    await page.evaluate(() => kit.tapOn(neo.scene.game.help));
+    await page.waitForTimeout(400);
+    assert.deepEqual(await tally(), [1, 1], 'level 10: Help counts one hint');
+    for (const [w, h] of phone
+      ? [
+          [390, 844],
+          [1024, 768],
+        ]
+      : [
+          [1024, 768],
+          [768, 1024],
+        ]) {
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(800);
-      const f9 = await fit9();
+      const f10 = await fitNow();
       assert.ok(
-        f9.shown >= 25 && f9.min >= 63 && f9.bottom <= f9.h && f9.right <= f9.w && !f9.pet,
-        `level 9 fits ${w} × ${h} clear of the pet (${JSON.stringify(f9)})`,
+        f10.min >= 96 && f10.bottom <= f10.h && f10.right <= f10.w && !f10.pet,
+        `level 10 fits ${w} × ${h} clear of the pet (${JSON.stringify(f10)})`,
       );
-      await screenshot(`logic-grid-9-${w}x${h}`);
+      await screenshot(`logic-grid-10-${w}x${h}`);
     }
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(500);
     await playOut();
     await finished('logic-grid');
-    assert.deepEqual(await score(), [0, 0], 'level 9 saved no misses or hints');
+    assert.deepEqual(await score(), [1, 1], 'level 10 saved 1 miss, 1 hint');
     log(
-      'Mystery Grid 9: next and between clues on the 5 by 5 case file, landscape and upright phone fit at 64 clear of the pet, to the sticker, passed',
+      'Mystery Grid 10: a 4 by 4 of friends by times of day, before and after clues, an order-clue miss, Help one hint, fits clear of the pet, to the sticker, passed',
     );
   }
   return { logicGridPlay };

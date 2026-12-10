@@ -112,6 +112,15 @@ export const VOICE = {
   'lg.last.when': ['{friend} has only one time left.'],
   'lg.last.whenfriend': ['Only one friend can have come {when}.'],
   'lg.event.basket.time': ['The basket was taken {when}.'],
+  // Level 10 (school), before and after: its own prefix, device speech until the clips are rendered.
+  'lgten.intro': [
+    'Some clues say who came before or after. The sun climbs from morning to evening. Mark the grid until each friend has one time.',
+  ],
+  'lgten.before': ['{friend} came before {later}.'],
+  'lgten.after': ['{later} came after {friend}.'],
+  'lgten.not': ['{friend} did not come {when}.'],
+  'lgten.event': ['The kite string snapped {when}. Who was flying it then?'],
+  'lgten.reveal': ['{friend} was flying the kite {when}!'],
   'lg.reveal.basket.time': [
     '{friend} had the basket! They came to the {place} {when}. It was for the surprise picnic!',
   ],

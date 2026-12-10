@@ -206,6 +206,7 @@ class MysteryGrid implements Game {
         'lg.seven',
         'lg.eight',
         'lgnine.intro',
+        'lgten.intro',
       ] as const
     )[this.plan.level - 1];
   }
@@ -217,6 +218,7 @@ class MysteryGrid implements Game {
 
   /** The event clue: by its place, or (level 5) tied to its item (level 7: a bit of a snack on the basket). */
   private sayEvent(b: Board) {
+    if (b.timeCols) return this.ctx.say('lgten.event', { when: WHEN[b.places[b.event] as Time] });
     if (b.eventItem && b.times)
       return this.ctx.say('lg.event.basket.time', { when: WHEN[b.items![b.event] as Time] });
     if (b.eventItem)
@@ -241,6 +243,14 @@ class MysteryGrid implements Game {
 
   /** A clue's line and its slots: `lg.clue.not`, `lg.clue.hat.has`, `lg.clue.apart` and so on (`remind` for the miss reminder). */
   private clueLine(c: Clue, b: Board, id: 'clue' | 'remind'): [LineId, Record<string, string>] {
+    // Level 10 says its clues the same way when read and when reminded.
+    if (b.timeCols && c.kind === 'order')
+      return [
+        c.said === 'after' ? 'lgten.after' : 'lgten.before',
+        { friend: nameOf(b.friends[c.friend]), later: nameOf(b.friends[c.later]) },
+      ];
+    if (b.timeCols && c.kind === 'not')
+      return ['lgten.not', { friend: nameOf(b.friends[c.friend]), when: WHEN[b.places[c.place] as Time] }];
     if (b.case || c.kind === 'order' || c.kind === 'pair' || c.kind === 'next' || c.kind === 'between')
       return caseLine(c, b);
     if (c.kind === 'apart') return [`lg.${id}.apart`, { place: b.places[c.place], item: b.items![c.item] }];
@@ -1048,7 +1058,12 @@ class MysteryGrid implements Game {
         life: [0.5, 0.9],
       },
     );
-    if (b.times)
+    if (b.timeCols)
+      await this.ctx.say('lgten.reveal', {
+        friend: nameOf(b.friends[who]),
+        when: WHEN[b.places[b.solution[who]] as Time],
+      });
+    else if (b.times)
       await this.ctx.say('lg.reveal.basket.time', {
         friend: nameOf(b.friends[who]),
         place: b.places[b.solution[who]],
@@ -1117,7 +1132,11 @@ class MysteryGrid implements Game {
     const item = blockOf(s, st.square) === 1;
     const snack = blockOf(s, st.square) === 2;
     const when = (t: number) => WHEN[b.items![t] as Time];
-    if (b.times && st.why === 'link') void this.ctx.say('lg.link.time');
+    if (b.timeCols && st.why === 'last')
+      void this.ctx.say('lg.last.when', { friend: nameOf(b.friends[rowOf(s, st.square)]) });
+    else if (b.timeCols && st.why === 'col')
+      void this.ctx.say('lg.last.whenfriend', { when: WHEN[b.places[colOf(s, st.square)] as Time] });
+    else if (b.times && st.why === 'link') void this.ctx.say('lg.link.time');
     else if (b.times && st.why === 'last' && snack)
       void this.ctx.say('lg.last.time', { when: when(rowOf(s, st.square)) });
     else if (b.times && st.why === 'col' && snack)
