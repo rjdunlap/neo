@@ -783,7 +783,9 @@ class TrackwayTales implements Game {
     if (this.destroyed) return null;
     let i = 0;
     for (const spot of orderedSpots(MOVEMENTS[id], this.o)) {
-      // At level 4 an empty spot on both strips is passed over: only places with prints light.
+      // Levels 1–3 have one lane, lit column by column as before. At level 4 a spot empty on both strips is
+      // passed over, so only places with prints light.
+      if (spot.lane === 1 && this.lanes === 1) break;
       const stamped = stamp(MOVEMENTS[id], this.round.c.cols).some(
         (m) => m.lane === spot.lane && m.col === spot.col,
       );
