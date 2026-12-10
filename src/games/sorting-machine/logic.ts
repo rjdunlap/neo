@@ -201,13 +201,15 @@ export function solutions(brief: Brief): Node[] {
   return candidateGraphs(brief).filter((g) => check(g, brief).status === 'pass');
 }
 
-export type Help = { kind: 'run'; fixture: number } | { kind: 'install'; graph: Node };
+/** A friend to run (`glow`: level 6's slot to light while it runs) or a machine to install. */
+export type Help = { kind: 'run'; fixture: number; glow?: number | null } | { kind: 'install'; graph: Node };
 
 /**
  * Requested help. The first press picks a friend worth sending: one the machine (or, while a slot is empty, a wrong
  * candidate) gets wrong, so the run shows something. The second installs an accepted machine; a Check still ends the round.
  */
 export function helpFor(graph: Node, brief: Brief, presses: number): Help {
+  if (brief.level === 6) return withoutHelp(graph, brief, presses);
   if (presses >= 2) return { kind: 'install', graph: solutions(brief)[0] ?? graph };
   // Level 5: a friend whose sensor reads no, so the run shows the no that has to become a yes.
   if (brief.level === 5) return { kind: 'run', fixture: Math.max(0, firstNoP(brief, brief.fixtures.keys())) };
@@ -216,6 +218,42 @@ export function helpFor(graph: Node, brief: Brief, presses: number): Help {
   const wrongs = complete(graph) && failing(graph) ? [graph] : candidateGraphs(brief).filter(failing);
   const i = brief.fixtures.findIndex((f) => wrongs.some((g) => evaluate(g, f, brief) !== wanted(f, brief)));
   return { kind: 'run', fixture: Math.max(0, i) };
+}
+
+/**
+ * Level 6's help works on her machine, one slot at a time. Press 1 runs a friend (the first failing one for a complete
+ * wrong machine, otherwise the one welcome friend) and lights the repair slot; press 2 puts the right value in that slot
+ * alone, so the other keeps what she chose; press 3 and after install the whole machine. A right machine is never changed.
+ */
+function withoutHelp(graph: Node, brief: Brief, presses: number): Help {
+  const v = check(graph, brief);
+  const repair = repairSlot(graph, brief);
+  const welcome = Math.max(
+    0,
+    brief.fixtures.findIndex((f) => wanted(f, brief)),
+  );
+  if (v.status === 'pass') return { kind: 'run', fixture: welcome, glow: null };
+  const right = solutions(brief)[0];
+  if (presses === 1 || !right || repair === null)
+    return { kind: 'run', fixture: v.status === 'fail' ? traceRow(brief, v) : welcome, glow: repair };
+  if (presses === 2) return { kind: 'install', graph: setSlot(graph, repair, slots(right)[repair].value) };
+  return { kind: 'install', graph: right };
+}
+
+/**
+ * The slot to light when a machine with one accepted filling is wrong: null when it passes, else the first empty slot in
+ * reading order, else the first slot that differs from the accepted machine. At level 6 a single change of this slot
+ * passes whenever only one slot is wrong, and never fails more friends when both are.
+ */
+export function repairSlot(graph: Node, brief: Brief): number | null {
+  const v = check(graph, brief);
+  if (v.status === 'pass') return null;
+  if (v.status === 'incomplete') return v.slot;
+  const right = solutions(brief)[0];
+  if (!right) return null;
+  const want = slots(right);
+  const at = slots(graph).find((s) => s.value !== want[s.index].value);
+  return at ? at.index : null;
 }
 
 /** The first fixture in `order` whose sensor P reads no, or -1. */
@@ -243,34 +281,35 @@ export interface Plan {
   name: string;
 }
 
-/** Plans by level ID. IDs 6–7 are reserved for the study's later rungs, so 8 and 9 never read as 6 and 7. */
+/** Plans by level ID. ID 7 is reserved for the study's next rung, so 8 and 9 never read as 7. */
 const PLANS: readonly Plan[] = [
   { level: 1, name: 'See the signal' },
   { level: 2, name: 'Choose the sensor' },
   { level: 3, name: 'Both badges' },
   { level: 4, name: 'Either badge' },
   { level: 5, name: 'No hat needed' },
+  { level: 6, name: 'Hat, without whiskers' },
   { level: 8, name: 'Festival Signals' },
   { level: 9, name: 'Fix the lantern' },
 ];
 
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 5 },
-  // Either badge (4) is the short contrast before the festival's exactly-one lantern, and No hat needed (5) meets NOT
-  // alone before the festival's four slots; Fix the lantern (9) starts from a machine that is three-quarters right, so
-  // it comes before the empty one (8).
-  grownup: { min: 3, max: 9, order: [3, 4, 5, 9, 8] },
+  school: { min: 1, max: 6 },
+  // Either badge (4) is the short contrast before the festival's exactly-one lantern, No hat needed (5) meets NOT alone
+  // and Hat, without whiskers (6) fills a gate and a part together before the festival's four slots; Fix the lantern
+  // (9) starts from a machine that is three-quarters right, so it comes before the empty one (8).
+  grownup: { min: 3, max: 9, order: [3, 4, 5, 6, 9, 8] },
 };
 
 export const MAX_LEVEL = Math.max(...PLANS.map((p) => p.level));
 
-/** A level's plan by its ID; an ID with no plan (the reserved 6–7) reads as the nearest built level below it. */
+/** A level's plan by its ID; an ID with no plan (the reserved 7) reads as the nearest built level below it. */
 export function planFor(level: number): Plan {
   const id = Math.floor(level);
   return [...PLANS].reverse().find((p) => p.level <= id) ?? PLANS[0];
 }
 
-/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–5 are the tree above. */
+/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–6 are the tree above. */
 export const isFlat = (level: number) => planFor(level).level >= 8;
 
 /** A cast of distinct species and colors. */
@@ -342,6 +381,27 @@ export function briefFor(level: number, rng: Rng): Brief {
       candidates: [],
     };
   }
+  if (plan.level === 6) {
+    // A gate under P and a one-input part under Q, side by side: P's reading goes straight into the gate, Q's through
+    // the part. The sign admits friends with P and no Q, so only AND with NOT is right.
+    const [p, q] = rng.shuffle([...rng.pick(PAIRS)]);
+    const tuples = rng.shuffle([...TUPLES]);
+    const who = cast(rng, 4);
+    const machine = (op: Op | null, part: UnaryOp | null): Node => ({
+      kind: 'gate',
+      op,
+      a: { kind: 'sensor', prop: p, fixed: true },
+      b: { kind: 'unary', op: part, a: { kind: 'sensor', prop: q, fixed: true } },
+    });
+    return {
+      level: 6,
+      props: [p, q],
+      fixtures: tuples.map(([a, b], i) => ({ p: a, q: b, ...who[i] })),
+      target: machine('AND', 'NOT'),
+      graph: machine(null, null),
+      candidates: [],
+    };
+  }
   const pair = rng.pick(PAIRS);
   const target = rng.pick(pair);
   const tuples = rng.shuffle([...TUPLES]);
@@ -390,11 +450,12 @@ export class Tally implements CoachTally {
 
 // ——— The ghost finger ———
 
-export type Move = { send: number } | { pick: Choice } | { check: true } | { done: true };
+/** A pick names its slot (always 0 below level 6): the ghost opens that slot's picker first. */
+export type Move = { send: number } | { pick: Choice; slot: number } | { check: true } | { done: true };
 
 /**
- * What a capable child does next: send a telling friend (the one help would pick), fill the slot, Check; at level 1
- * send both friends then tap Done.
+ * What a capable child does next: send a telling friend (the one help would pick), fill the slots in reading order,
+ * Check; at level 1 send both friends then tap Done.
  */
 export function nextMove(brief: Brief, graph: Node, sent: readonly boolean[]): Move {
   if (brief.level === 1) {
@@ -409,7 +470,7 @@ export function nextMove(brief: Brief, graph: Node, sent: readonly boolean[]): M
   if (empty) {
     const right = solutions(brief)[0];
     const v = right ? slots(right)[empty.index].value : null;
-    return { pick: v ?? choicesFor(brief, empty)[0] };
+    return { pick: v ?? choicesFor(brief, empty)[0], slot: empty.index };
   }
   return { check: true };
 }
@@ -465,8 +526,12 @@ export interface MachineLayout {
   done: Rect | null;
   slow: Rect;
   undo: Rect | null;
-  /** Where the picker's candidates go when the slot is open, centred on the slot. */
+  /** Where the picker's candidates go when the slot is open, under the slot and inside the machine box. */
   picks: Rect[];
+  /** Level 6: the one-input part slot beside the gate slot (`slot`), under the second sensor; null elsewhere. */
+  part: Rect | null;
+  /** Level 6: the part slot's picker, like `picks`; empty elsewhere. */
+  partPicks: Rect[];
 }
 
 const button = (cx: number, cy: number, r = BUTTON_R): Rect => ({ x: cx - r, y: cy - r, w: 2 * r, h: 2 * r });
@@ -481,6 +546,9 @@ export function machineLayout(level: number, v: View): MachineLayout | null {
   const gate = level >= 3;
   /** Level 5: one fixed sensor, centred over the slot. */
   const single = level === 5;
+  /** Level 6: two slots on one row, a gate under P and a part under Q, each under its sensor. */
+  const two = level === 6;
+  const spread = two ? 72 : 60;
   const boxH = gate ? 480 : 380;
   const wide = v.w >= v.h;
   const fixtures: Rect[] = [];
@@ -548,25 +616,29 @@ export function machineLayout(level: number, v: View): MachineLayout | null {
   const mid = machine.x + machine.w / 2;
   const sensors: Rect[] = gate
     ? (single ? [0] : [-1, 1]).map((side) => ({
-        x: mid + side * 60 - SENSOR / 2,
+        x: mid + side * spread - SENSOR / 2,
         y: machine.y + 20,
         w: SENSOR,
         h: SENSOR,
       }))
     : [];
   const slot: Rect | null = withSign
-    ? { x: mid - SLOT / 2, y: machine.y + (gate ? 164 : 24), w: SLOT, h: SLOT }
+    ? { x: mid - (two ? spread : 0) - SLOT / 2, y: machine.y + (gate ? 164 : 24), w: SLOT, h: SLOT }
     : null;
+  const part: Rect | null = two && slot ? { ...slot, x: mid + spread - SLOT / 2 } : null;
   const doorTop = slot ? slot.y + slot.h + (gate ? 20 : 36) : machine.y + 70;
   const doorH = Math.max(150, machine.y + machine.h - 16 - doorTop);
   const door: Rect = { x: mid - 80, y: doorTop, w: 160, h: gate ? Math.min(220, doorH) : doorH };
-  const picks: Rect[] = [];
-  if (slot) {
-    const c = centre(slot);
+  // A picker row under its slot, shifted sideways to stay inside the machine box (no shift for a centred slot).
+  const pickRow = (s: Rect): Rect[] => {
     const pw = 2 * PICK + 20;
-    const py = slot.y + slot.h + 12;
-    for (let i = 0; i < 2; i++) picks.push({ x: c.x - pw / 2 + i * (PICK + 20), y: py, w: PICK, h: PICK });
-  }
+    const free = centre(s).x - pw / 2;
+    const x0 = pw > machine.w ? free : Math.min(Math.max(free, machine.x), machine.x + machine.w - pw);
+    const py = s.y + s.h + 12;
+    return [0, 1].map((i) => ({ x: x0 + i * (PICK + 20), y: py, w: PICK, h: PICK }));
+  };
+  const picks: Rect[] = slot ? pickRow(slot) : [];
+  const partPicks: Rect[] = part ? pickRow(part) : [];
   const parts = [
     ...fixtures,
     machine,
@@ -581,5 +653,20 @@ export function machineLayout(level: number, v: View): MachineLayout | null {
   if (!parts.every((p) => inside(p, v))) return null;
   if (parts.some((p) => corners(v).some((q) => overlaps(p, q)))) return null;
   if (parts.some((p, i) => parts.some((q, j) => i < j && overlaps(p, q)))) return null;
-  return { fixtures, machine, sensors, slot, door, sign, send, check, done, slow, undo, picks };
+  return {
+    fixtures,
+    machine,
+    sensors,
+    slot,
+    door,
+    sign,
+    send,
+    check,
+    done,
+    slow,
+    undo,
+    picks,
+    part,
+    partPicks,
+  };
 }
