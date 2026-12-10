@@ -407,8 +407,11 @@ export function signArt(
       cross.position.copyFrom(pic.position);
       cross.moveTo(-r, r).lineTo(r, -r).stroke(line(ink, 13));
       cross.moveTo(-r, r).lineTo(r, -r).stroke(line(swatch.red.fill, 8));
-      const no = label('no', 24, ink);
-      no.position.set(pic.x, pic.y - r - 22);
+      // "no" beside the picture when the board is wide enough (the phone's short wide sign), above it otherwise.
+      const no = label('no', 26, ink);
+      const room = pic.x - r - (-w / 2 + 12);
+      if (room >= 60) no.position.set(pic.x - r - 30, pic.y);
+      else no.position.set(pic.x, pic.y - r - 16);
       c.addChild(cross, no);
     }
     return c;
