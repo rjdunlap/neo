@@ -1,5 +1,7 @@
 # Row Together, level 7: The loop (definition)
 
+**Built:** level 7 (PR #3125). The [game page](../games/row-together.md) records the shipped round and how-to demo.
+
 Defined 2026-12-10 from the loop that the [levels 1–5 definition](row-together.md#build-slices) and [level 6](row-together-6.md) left as a later proposal. The couch's Raft Delivery stays a proposal that needs its own definition. Nothing here needs the developer, a reviewer or a device. Game ID `row-together`; level ID **7**, the next free one; `describeLevel(7)` is "The loop". Levels 1–6 are unchanged.
 
 **Why the loop runs behind the bank, not round the island.** The river already fills the 600-unit scene from bank to bank, and the island's other channel carries the current up to the jetty, so there is no water left for a channel round the island. Instead, one channel ends in a willow arch in the outer bank. A hidden stream behind the willows carries the raft back to the start dock, where it meets the split again.
@@ -62,8 +64,8 @@ A trip is one delivery. It may take several passes: one round of the loop for ea
 | 2 | one of 0, 1, 2 | 6–10 | 2–9 | 2–5 | 1–4 |
 | 3 and 4 | the other two | 11–20 (crossing ten) | 2–9 | 2–5 | 1–4 |
 
-- **Laps.** Trips 2–4 take the laps 0, 1 and 2 in a seeded order, so a round always has exactly one trip with no lap, two with one lap and one with two. "Never go round" wins one trip of four, "always go round once" wins two, and "always go round twice" wins one. No fixed habit wins a round.
-- **The numbers.** For each trip, draw the tree and the crate (never equal, so the two cards never look alike). Then draw the load aboard from the range that puts the order inside the trip's window: `want = have + laps × tree + crate`. A draw whose range is empty is drawn again.
+- **Laps.** Trips 2–4 take the laps 0, 1 and 2 in one of six seeded orders, so a round always has exactly one trip with no lap, two with one lap and one with two. "Never go round" wins one trip of four, "always go round once" wins two, and "always go round twice" wins one. No fixed habit wins a round.
+- **The numbers.** For each trip, list the tree and crate pairs with different counts and at least one valid starting load. Remove the authored combination from the available loads. Draw a pair and then its starting load. The order stays inside the trip's window by construction: `want = have + laps × tree + crate`.
 - **No repeats.** No trip in a round repeats an earlier trip's four amounts.
 - **Replay** draws a fresh round and a fresh loop side from the next seed. Trip 1 is always the authored one.
 
@@ -85,11 +87,12 @@ All lines go under the existing `row-together.*` prefix, which stays on device s
 | --- | --- | --- |
 | `loop-intro` | "This way goes round and back to the dock. The tree drops {tree} apples every time round!" | Trip 1 only, before its first arrow, while the pet points at the arch, then the tree card (an introduction, not scored help) |
 | `loop-instruct` | "{friend} wants {want}. We have {have}. Round the loop, or to {friend}?" | Each pass, as `ctx.instruct`, when the arrow appears; the pet repeats it |
-| `loop-round` | "{have} and {tree} make {sum}!" | As the bunch drops in during a loop ride |
+| `loop-round` | "{have} and {tree} make {sum}!" | As the bunch drops in during a loop ride, when the route explanation has finished |
 | `loop-jetty` | "{have} and {crate} make {want}!" | As the crate's apples hop on, on the right pass to the jetty |
 | `loop-early` | "That goes to {friend}. {have} and {crate} make {sum}, and {friend} wants {want}." | At the nose, after a stroke took the jetty channel too soon |
 | `loop-extra` | "That goes round again. We had just enough with the crate!" | At the nose, after a stroke took the loop when the jetty was right |
-| `loop-carry` | "Off to {friend}!" | At the dock after an extra lap, before the carried pass |
+| `loop-carry` | "Off to {friend}!" | At the dock after an extra lap, as the carried pass’s repeatable instruction |
+| `loop-count` | "{counts}, and {crate} more makes {want}." | While the slot row shows the remaining groups on a helped pass |
 | `loop-glow` | "We have {have}. Will the crate make {want}? Try this oar!" | Each pass of a helped trip, with the glow |
 
 Level 6's `load-short`, `load-extra-one` and `load-extra-many` are reused for the correction at the jetty.
@@ -119,7 +122,7 @@ The instruction names the order and what is aboard. It **never names the side, t
   - "If not, row round the loop for another bunch".
 
   Note: "Four trips; some need no lap, some one, one needs two. Going the wrong way after rowing counts as a miss, and the pet fixes the count at the jetty. After two, each later trip starts with the pet counting it out and the oar glowing, which counts as a hint."
-- **Ghost finger.** `autotouch()` at level 7 taps the dock arrow on every pass, then `farSide`'s pad at 0.5, 1.3 and 2.1 seconds after departure (level 5's measured schedule). It goes round the right number of times and never demonstrates a miss. The same bot drives the scripted play and `fingerdemo`.
+- **Ghost finger.** `autotouch()` at level 7 taps the dock arrow on every pass, then `farSide`'s pad at 0.5, 1.3 and 2.1 seconds after departure (level 5's measured schedule). The how-to demo uses the authored trip so the ghost finger shows one lap and one exact delivery within the demo window. The scripted browser play covers the full four-trip round.
 - **Registration.** `skills` gains "Count on in equal steps and decide when to stop going round". The bands are unchanged apart from the school window. The land stays Bubble Beach, and the ID, icon and sticker are unchanged.
 - **Co-play** (in the level-7 note of the how-to card): a grown-up asks "if we go to the jetty now, how many will Duck get?" before she taps the arrow.
 - **Off-screen:** drop spoons into a cup two at a time, then add one more, and decide before each drop whether one more pair is needed for a named number.
@@ -168,12 +171,9 @@ The arches, sandbar, tree card, bank arrows, loop ride, fade and the carried pas
 
 ## Sampled estimates
 
-These come from a throwaway probe that used the shipped `Rng` and `step` with the round rule above (20,000 seeds). The build's rule tests replace these figures.
+These are estimates from the definition's throwaway probe of 20,000 seeds using the shipped `Rng` and `step`. The shipped generator uses all six lap orders and selects from valid loads. Its rule tests replace the probe's draw frequencies and retries.
 
 - **No rule was broken.** Every trip met `want = have + laps × tree + crate`, kept tree and crate different and stayed in its window. Every round had laps 0, 1, 1 and 2.
-- **Laps.** Each of the three lap orders for trips 2–4 came up about a third of the time. The loop side was left in 10,052 of 20,000 rounds.
-- **Tree sizes.** Trees of 2 and 5 were the most common (about 16,400 each over trips 2–4), and 4 the least (12,301), because a 4 pushes two-lap trips past their window more often. Crates were even across 1–4.
-- **Draws.** There were 19,052 different rounds in 20,000 seeds. The hardest draw is trip 2 with two laps, which must fit in ten; no trip needed more than 23 draws.
 - **Pass times** (shipped level 5 physics):
   - A watched loop pass reaches the tip in 8.8 s, and a watched jetty pass docks in 10.0 s.
   - With the steering strokes at 0.5, 1.3 and 2.1 s, these are 6.75 s and 7.95 s.

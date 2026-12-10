@@ -8,7 +8,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 2, max: 3 },
   preschool: { min: 3, max: 4 },
   prek: { min: 4, max: 5 },
-  school: { min: 5, max: 6 },
+  school: { min: 5, max: 7 },
 };
 const TITLES = [
   'Row, row',
@@ -17,6 +17,7 @@ const TITLES = [
   'Lily pads',
   'Follow the picture',
   'Just enough',
+  'The loop',
 ];
 export const describeLevel = (level: number) => TITLES[level - 1] ?? TITLES[0];
 
@@ -68,6 +69,9 @@ export type Trip = {
   signs?: { left: Sign; right: Sign };
   load?: Load;
   goal?: Side;
+  loop?: LoopLoad & { side: Side };
+  aboard?: number;
+  carried?: boolean;
 };
 export type StrokeResult = { side: Stroke; source: 'player' | 'pet'; together: boolean };
 type Pair = { side: Side; heading: number; frame: number };
@@ -173,8 +177,67 @@ export function loadTrip(round: readonly Load[], index: number): Trip {
   return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny', load, goal: goalOf(load) };
 }
 
-/** Level 6: the apples that reach the jetty after taking `channel`. */
+export type LoopLoad = { have: number; want: number; tree: number; crate: number; laps: number };
+export const FIRST_LOOP: LoopLoad = { have: 5, want: 10, tree: 3, crate: 2, laps: 1 };
+
+/** Each later trip uses a different lap count. Choose the tree and crate before the starting load. */
+export function loopRound(rng: Rng): LoopLoad[] {
+  return [
+    FIRST_LOOP,
+    ...rng.shuffle([0, 1, 2]).map((laps, i) => {
+      const minWant = i === 0 ? 6 : 11;
+      const maxWant = i === 0 ? 10 : 20;
+      // Distinct lap counts prevent repeats between the seeded trips. Exclude the authored trip too.
+      const pairs = [2, 3, 4, 5].flatMap((tree) =>
+        [1, 2, 3, 4].flatMap((crate) => {
+          const gain = laps * tree + crate;
+          const min = Math.max(2, minWant - gain);
+          const max = Math.min(9, maxWant - gain);
+          if (tree === crate || min > max) return [];
+          const starts = Array.from({ length: max - min + 1 }, (_, j) => min + j).filter(
+            (have) =>
+              have !== FIRST_LOOP.have ||
+              tree !== FIRST_LOOP.tree ||
+              crate !== FIRST_LOOP.crate ||
+              have + gain !== FIRST_LOOP.want,
+          );
+          return starts.length ? [{ tree, crate, gain, starts }] : [];
+        }),
+      );
+      const { tree, crate, gain, starts } = rng.pick(pairs);
+      const have = rng.pick(starts);
+      return { have, want: have + gain, tree, crate, laps };
+    }),
+  ];
+}
+
+export function passGoal(load: LoopLoad, aboard: number): 'loop' | 'jetty' | null {
+  const sum = aboard + load.crate;
+  if (sum > load.want) return null;
+  return sum === load.want ? 'jetty' : 'loop';
+}
+
+export function loopTrip(round: readonly LoopLoad[], index: number, loopSide: Side): Trip {
+  const load = round[index] ?? FIRST_LOOP;
+  return loopPass(
+    {
+      berth: opposite(loopSide),
+      friend: index % 2 === 0 ? 'duck' : 'bunny',
+      loop: { ...load, side: loopSide },
+    },
+    load.have,
+  );
+}
+
+export function loopPass(trip: Trip, aboard: number): Trip {
+  const loop = trip.loop!;
+  const goal = passGoal(loop, aboard);
+  return { ...trip, aboard, goal: goal === 'loop' ? loop.side : opposite(loop.side), carried: goal === null };
+}
+
+/** The apples that reach the jetty after taking `channel`. */
 export function delivered(trip: Trip, channel: Side) {
+  if (trip.loop) return trip.aboard! + (channel === trip.berth ? trip.loop.crate : 0);
   return trip.load ? trip.load.have + trip.load[channel] : 0;
 }
 
@@ -185,10 +248,12 @@ export function newTrip(
   previous: readonly Side[] = [],
   mirror = false,
   round: readonly Load[] = [FIRST_LOAD],
+  loopLoads: readonly LoopLoad[] = [FIRST_LOOP],
 ): Trip {
   if (plan.level === 4) return LILY_TRIPS[index % LILY_TRIPS.length];
   if (plan.level === 5) return forkTrip(index, mirror);
   if (plan.level === 6) return loadTrip(round, index);
+  if (plan.level === 7) return loopTrip(loopLoads, index, mirror ? 'left' : 'right');
   if (plan.level !== 3) return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny' };
   const last = previous.at(-1);
   const berth =
@@ -202,7 +267,7 @@ export function newTrip(
 
 /**
  * The oar that turns the raft where it should go: toward the berth (levels 3 and 5), around the lily pad (level 4) or
- * into the goal channel (level 6).
+ * into the goal channel (levels 6–7).
  */
 export function farSide(trip: Trip): Side | null {
   if (trip.pad) return trip.pad.x > 0 ? 'right' : 'left';
@@ -235,7 +300,7 @@ export function initialState() {
     heading: 0,
     boost: 0,
     frame: 0,
-    phase: 'rowing' as 'rowing' | 'drifting' | 'docked',
+    phase: 'rowing' as 'rowing' | 'drifting' | 'docked' | 'looped',
     direct: false,
     rowed: false,
     bump: false,
@@ -307,7 +372,7 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   state.petJoined = false;
   state.leafTouched = false;
   state.forked = false;
-  if (state.phase === 'docked') return state;
+  if (state.phase === 'docked' || state.phase === 'looped') return state;
   if (state.phase === 'drifting') {
     const gap = berthCenter(trip) - state.x;
     if (Math.abs(gap) <= 120 * STEP) {
@@ -321,7 +386,7 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   }
 
   if (plan.level === 2) partner(state, playerStrokes);
-  for (const side of playerStrokes) {
+  for (const side of trip.carried ? [] : playerStrokes) {
     stroke(state, plan.level === 1 ? 'both' : side, 'player');
     state.rowed = true;
   }
@@ -345,7 +410,7 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
       state.lastBump = state.frame;
     }
   }
-  const fork = plan.level === 5 ? trip.berth : plan.level === 6 ? (trip.goal ?? null) : null;
+  const fork = plan.level === 5 ? trip.berth : plan.level >= 6 ? (trip.goal ?? null) : null;
   if (fork) island(state, fork);
   if (trip.pad && state.leaf === null && sweepTouches(from, state, trip.pad, LEAF_RADIUS)) {
     state.leaf = state.rowed ? 'miss' : 'watched';
@@ -355,14 +420,16 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   state.boost *= Math.exp(-STEP / 0.6);
   state.frame++;
 
-  if (state.y >= RIVER_LENGTH) {
+  if (trip.loop && state.channel === trip.loop.side && state.y >= TIP_Y) {
+    state.phase = 'looped';
+  } else if (state.y >= RIVER_LENGTH) {
     state.direct = trip.berth === null || Math.abs(state.x - berthCenter(trip)) <= 110;
     state.phase = state.direct ? 'docked' : 'drifting';
   }
   return state;
 }
 
-/** Levels 5 and 6: take a channel at the nose (the dead zone takes `berth`, the right one), then keep the raft on its side of the island's widening wall. */
+/** Levels 5–7: take a channel at the nose (the dead zone takes `berth`, the right one), then keep the raft on its side of the island's widening wall. */
 function island(state: State, berth: Side) {
   if (state.channel === null && state.y >= NOSE_Y) {
     state.channel = Math.abs(state.x) <= FORK_DEAD ? berth : state.x < 0 ? 'left' : 'right';
@@ -381,7 +448,7 @@ function island(state: State, berth: Side) {
   }
 }
 
-/** Levels 5 and 6: whether this trip took the other channel after she had rowed (scored once, at the nose). */
+/** Levels 5–7: whether this trip took the other channel after she had rowed (scored once, at the nose). */
 export function forkMiss(state: State, trip: Trip) {
   return state.channel !== null && state.rowedAtFork && state.channel !== (trip.goal ?? trip.berth);
 }
@@ -391,6 +458,11 @@ export function outcome(state: State, plan: Plan, trip?: Trip) {
   if (plan.level === 4) return state.leaf === 'miss' ? 'miss' : 'direct';
   if (plan.level === 5) return trip && forkMiss(state, trip) ? 'miss' : state.direct ? 'direct' : 'drift';
   if (plan.level === 6) return trip && forkMiss(state, trip) ? 'miss' : 'direct';
+  if (plan.level === 7) {
+    const missed = trip && forkMiss(state, trip);
+    if (state.phase === 'looped') return missed ? 'extra' : 'loop';
+    return missed ? 'early' : 'direct';
+  }
   if (state.direct) return 'direct';
   return plan.level === 3 && state.rowed ? 'miss' : 'drift';
 }
@@ -407,4 +479,19 @@ export function riverLayout(view: View) {
   // Level 4's dock arrow sits in the river, 150 units above the start dock (scene y 600).
   const arrow = { x: x + (SCENE_W / 2) * scale, y: y + 450 * scale };
   return { x, y, scale, arrow, pads: { left: { x: padX, y: padY }, right: { x: view.w - padX, y: padY } } };
+}
+
+/** Scene coordinates for the mirrored loop board. Slot coordinates are the first slot's centre. */
+export function loopLayout(loopSide: Side) {
+  const side = direction(loopSide);
+  const x = (offset: number) => SCENE_W / 2 + side * offset;
+  return {
+    upper: { x: x(175), y: 178 },
+    lower: { x: x(185), y: 562 },
+    tree: { x: x(181), y: 65 },
+    order: { x: SCENE_W / 2, y: 68 },
+    slots: { x: x(-135) - 42, y: 35 },
+    friend: { x: x(-235), y: 153 },
+    bankX: x(251),
+  };
 }

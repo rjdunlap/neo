@@ -19,6 +19,7 @@ export const game: GameModule = {
     'Look ahead and steer around a lily pad',
     'Match a picture to a sign and steer to it',
     'Count on to find how many more, and steer to that crate',
+    'Count on in equal steps and decide when to stop going round',
   ],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
@@ -31,6 +32,8 @@ export const game: GameModule = {
   create: lazyCreate('row-together', () => import('./game')),
   coplayHint: 'Take the left oar while she rows on the right. Try patting both oars at the same time.',
   offScreen: {
+    school:
+      'Drop spoons into a cup two at a time. Before each pair, ask if one more spoon would reach the number.',
     all: 'Sit facing each other, hold hands and rock gently to a rowing song. Lean together to turn the pretend raft.',
   },
 };

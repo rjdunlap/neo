@@ -6,6 +6,7 @@ import { FONT } from '../../ui/text';
 import {
   CARD_RATIO,
   LEAF_RADIUS,
+  loopLayout,
   NOSE_Y,
   PAD_SIZE,
   SCENE_H,
@@ -368,7 +369,7 @@ export function islandArt() {
 }
 
 /** Level 5: a dotted route from the start dock down one channel to its jetty (scene units). */
-export function drawChannel(g: Graphics, side: Side) {
+export function drawChannel(g: Graphics, side: Side, loopEnd?: { x: number; y: number }) {
   g.clear();
   const sign = side === 'left' ? -1 : 1;
   const cx = SCENE_W / 2;
@@ -376,8 +377,9 @@ export function drawChannel(g: Graphics, side: Side) {
   for (let i = 0; i <= 14; i++) {
     const t = i / 14;
     // A quadratic from the start dock, out round the island at the channel's middle, to the jetty.
-    const x = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (cx + sign * 250) + t * t * (cx + sign * 170);
-    const y = (1 - t) * (1 - t) * (START_Y - 30) + 2 * (1 - t) * t * 260 + t * t * (END_Y + 40);
+    const x =
+      (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (cx + sign * 250) + t * t * (loopEnd?.x ?? cx + sign * 170);
+    const y = (1 - t) * (1 - t) * (START_Y - 30) + 2 * (1 - t) * t * 260 + t * t * (loopEnd?.y ?? END_Y + 40);
     points.push([x, y]);
   }
   for (const [i, [x, y]] of points.entries())
@@ -512,7 +514,7 @@ export function drawSlots(
   g: Graphics,
   want: number,
   filled: number,
-  options: { lit?: number; blink?: number; extra?: number } = {},
+  options: { lit?: number; blink?: number; extra?: number; groups?: readonly number[] } = {},
 ) {
   g.clear();
   const rows = Math.ceil(want / 5);
@@ -520,15 +522,28 @@ export function drawSlots(
   g.roundRect(-14, -14, 5 * APPLE_PITCH + 7, rows * APPLE_PITCH + 7, 10)
     .fill({ color: cream, alpha: 0.95 })
     .stroke({ color: wood.line, width: 3 });
+  let group = 0;
+  let endOfGroup = filled + (options.groups?.[0] ?? want);
   for (let i = 0; i < want; i++) {
+    if (i === endOfGroup) {
+      group++;
+      endOfGroup += options.groups?.[group] ?? want;
+    }
     const x = (i % 5) * APPLE_PITCH;
     const y = Math.floor(i / 5) * APPLE_PITCH;
     const glow = i < lit;
+    const grouped = options.groups && i >= filled;
     g.circle(x, y, APPLE_R + 1)
       .fill({ color: glow ? swatch.yellow.light : swatch.orange.light, alpha: glow ? 1 : 0.7 })
       .stroke({
-        color: glow ? swatch.yellow.line : swatch.orange.line,
-        width: 2,
+        color: grouped
+          ? group % 2
+            ? swatch.blue.line
+            : swatch.green.line
+          : glow
+            ? swatch.yellow.line
+            : swatch.orange.line,
+        width: grouped ? 3.5 : 2,
         alpha: i >= filled && options.blink !== undefined ? options.blink : 0.8,
       });
     if (i < filled) drawApple(g, x, y);
@@ -536,4 +551,99 @@ export function drawSlots(
   const extra = options.extra ?? 0;
   for (let i = 0; i < extra; i++)
     drawApple(g, (i % 5) * APPLE_PITCH, rows * APPLE_PITCH + 6 + Math.floor(i / 5) * APPLE_PITCH);
+}
+
+/** The card by the willow arch shows the size of one bunch. */
+export function loopTreeArt() {
+  const root = new Container();
+  const g = new Graphics()
+    .roundRect(-55, -63, 110, 126, 15)
+    .fill(cream)
+    .stroke({ color: swatch.green.line, width: 5 });
+  g.moveTo(37, -47)
+    .bezierCurveTo(22, -56, 19, -32, 33, -32)
+    .stroke({ color: swatch.green.line, width: 4, cap: 'round' })
+    .moveTo(29, -38)
+    .lineTo(35, -32)
+    .lineTo(29, -27)
+    .stroke({ color: swatch.green.line, width: 4, cap: 'round' });
+  const label = numeral();
+  label.y = -13;
+  const apples = new Graphics();
+  root.addChild(g, apples, label);
+  return {
+    root,
+    set(count: number) {
+      label.text = String(count);
+      apples.clear();
+      drawApples(apples, count, 0, 34);
+    },
+  };
+}
+
+function drawWillow(g: Graphics, x: number, y: number, lean: number) {
+  g.moveTo(x, y + 20)
+    .quadraticCurveTo(x, y - 20, x + lean * 24, y - 34)
+    .stroke({ color: wood.line, width: 14, cap: 'round' });
+  for (const offset of [-20, 0, 20])
+    g.ellipse(x + lean * 23 + offset, y - 24 - (20 - Math.abs(offset)) / 2, 20, 26)
+      .fill(swatch.green.fill)
+      .stroke({ color: swatch.green.line, width: 3 });
+}
+
+function drawArch(g: Graphics, x: number, y: number) {
+  g.moveTo(x - 47, y + 18)
+    .lineTo(x - 47, y - 2)
+    .bezierCurveTo(x - 47, y - 58, x + 47, y - 58, x + 47, y - 2)
+    .lineTo(x + 47, y + 18)
+    .closePath()
+    .fill(swatch.teal.line)
+    .stroke({ color: swatch.green.line, width: 9, join: 'round' });
+  for (const dx of [-40, 40]) {
+    g.ellipse(x + dx, y - 13, 9, 25)
+      .fill(swatch.green.fill)
+      .ellipse(x + dx, y - 21, 6, 14)
+      .fill(swatch.green.light);
+  }
+}
+
+/** The river disappears behind the bank and reappears at the dock. */
+export function drawLoopBank(g: Graphics, layout: ReturnType<typeof loopLayout>, bunch: number) {
+  const { upper, lower, bankX } = layout;
+  const sign = Math.sign(bankX - SCENE_W / 2);
+  const edge = sign > 0 ? SCENE_W : 0;
+  g.clear()
+    .roundRect(
+      Math.min(edge, upper.x - sign * 124),
+      upper.y - 5,
+      Math.abs(edge - upper.x + sign * 124),
+      42,
+      20,
+    )
+    .fill(swatch.orange.light)
+    .stroke({ color: swatch.orange.line, width: 4 })
+    .roundRect(bankX - 22, upper.y + 21, 44, lower.y - upper.y - 6, 22)
+    .fill({ color: swatch.green.light, alpha: 0.82 });
+  const treeX = upper.x - sign * 87;
+  for (const y of [upper.y + 88, upper.y + 184, upper.y + 285]) drawWillow(g, bankX + sign * 8, y, -sign);
+  drawWillow(g, treeX, upper.y + 30, -sign);
+  drawApples(g, bunch, treeX - sign * 20, upper.y + 2);
+  drawArch(g, upper.x, upper.y);
+  drawArch(g, lower.x, lower.y);
+}
+
+export function drawLoopCurrent(
+  g: Graphics,
+  { upper, lower, bankX }: ReturnType<typeof loopLayout>,
+  ride: number,
+) {
+  g.clear();
+  for (let i = 0; i < 8; i++) {
+    const y = upper.y + 46 + (lower.y - upper.y - 80) * (i / 7);
+    const lit = ride >= 0.82 + i * 0.12;
+    g.moveTo(bankX - 9, y - 5)
+      .lineTo(bankX, y + 4)
+      .lineTo(bankX + 9, y - 5)
+      .stroke({ color: lit ? cream : swatch.teal.line, alpha: lit ? 1 : 0.55, width: 5, cap: 'round' });
+  }
 }
