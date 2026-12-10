@@ -1,6 +1,6 @@
 # Species Comeback, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PRs #733, #1767); the ladder is complete. To extend it, read “Built 2026-11-17: level 4 as it differs from this definition”, then “Levels”.
+**Built:** levels 1–4 (PRs #733, #1767). Level 5, *Two release sites*, is [defined](species-comeback-5.md) (2026-12-10), not built yet. To extend it, read “Built 2026-11-17: level 4 as it differs from this definition”, then “Levels”.
 
 Defined 2026-10-19 as slice **Z7** of the [zoo-animals study](../deep-dives/subjects/zoo-animals.md#build-slices-in-order), from its [audience table](../deep-dives/subjects/zoo-animals.md#an-answer-for-every-audience) (the U, M and G rungs), its [candidates row](../deep-dives/subjects/zoo-animals.md#candidates), its [overlap boundary](../deep-dives/subjects/zoo-animals.md#overlap-boundaries) with Meadow Plans and the [IDEAS row](../IDEAS.md#candidates). Levels 1–3 were built 2026-10-24 and level 4 on 2026-11-17 (see [Built 2026-11-17](#built-2026-11-17-level-4-as-it-differs-from-this-definition)); the ladder is complete. The calls below kept the defaults their sections name unless that note says otherwise. The one review the study asks for before anything ships is [decision 1](#open-decisions): the needs card and every spoken line about recovery are checked by a named person, because this game says things about real animals' care even though its island turtles are invented.
 
@@ -61,7 +61,7 @@ No new source was opened for this definition; the study's anchors and its [simil
 
 **Conditions every round meets** (the solver proves them at generation): at least **two distinct plans** reach the target (several valid plans, by design); at least one **tempting pair** exists (an opposite-sex candidate pair the rule forbids), so the rule is tested at least once in every tree; from level 2, at least one tempting pair is cousins or aunt-and-nephew rather than siblings, so depth 2 is needed; at level 4, Plan A is strictly larger than Plan B and contains at least one related pair, and no plan uses every candidate. The target is the largest size the solver finds, so a plan with fewer pairs is never asked for as a finished plan; it is the blocked state `extend` reports.
 
-Level 5 (two release sites with different notes, the study's deeper G rung) and larger trees are later definitions appended above 4. A `school` window for an upper-school child is [decision 3](#open-decisions); nothing is renumbered when it arrives.
+Level 5 (two release sites with different notes, the study's deeper G rung) is [defined](species-comeback-5.md) (2026-12-10); larger trees are a later definition appended above it. A `school` window for an upper-school child is [decision 3](#open-decisions); nothing is renumbered when it arrives.
 
 ### Built 2026-11-17: level 4 as it differs from this definition
 
