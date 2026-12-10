@@ -26,4 +26,25 @@ export const VOICE = {
   'fossil-dig.hint-flag': ['Look for the stone. The glowing flag is its square.'],
   'fossil-dig.hint-leaf': ['Look at the glowing leaf. Does it look like our print?'],
   'fossil-dig.done': ['We found a leaf print and wrote down where. Good digging, {pet}!'],
+  // Level 3, A place, not just a picture (docs/definitions/fossil-dig-3.md).
+  'fossilplace.instruct': ['Two leaf prints in two layers of this cliff! Brush them both.'],
+  'fossilplace.found': ['A leaf print!'],
+  'fossilplace.where': ['Tap the flag of the layer it was in.'],
+  'fossilplace.wrong-flag': ["That's the {flag} layer. Look where this stone is."],
+  'fossilplace.recorded': ['Found in the {flag} layer.'],
+  'fossilplace.ask-first': [
+    'This cliff was never moved, so the lower layer was laid down first. Which leaf was pressed into the mud first? Tap its card, then tap Check.',
+  ],
+  'fossilplace.sign': ['These layers were never moved. Lower was laid first.'],
+  'fossilplace.not-upper': ['This one was in the upper layer. Upper layers were laid later.'],
+  'fossilplace.first-different': [
+    'The {leaf} was pressed into the mud first. Then more mud covered it, and the {other} fell on top.',
+  ],
+  'fossilplace.first-same': [
+    'Two star leaves that look the same, but this one was lower, so it was there first. The place told us, not the picture.',
+  ],
+  'fossilplace.empty': ['Pick a card first. Which leaf was there first?'],
+  'fossilplace.hint-flag': ["Look for the stone's layer. The glowing flag is its layer."],
+  'fossilplace.hint-first': ['Look at the glowing card. Which layer was it in?'],
+  'fossilplace.done': ['We found two leaf prints and wrote down where each one was. Good digging, {pet}!'],
 } satisfies Record<string, string[]>;

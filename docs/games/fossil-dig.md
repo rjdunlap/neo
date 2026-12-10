@@ -2,24 +2,26 @@
 
 <!-- generated: from src/games/fossil-dig; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `fossil-dig` · **Land:** Tinker Lab · **Ages:** pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `fossil-dig` · **Land:** Tinker Lab · **Ages:** pre-K–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** observation, comparing, evidence, recording
 
 | Band | Levels, easiest first |
 | --- | --- |
 | pre-K | 1–2 |
+| school | 3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | A leaf left a clue: brush, mark where, match the shape |
 | 2 | Look more closely: brush, mark where, match the edge up close |
+| 3 | A place, not just a picture: two prints in two layers; the lower one was laid first |
 
 <!-- end generated -->
 
 **Starts as:** rub the dust off a stone in one of three dig squares until a leaf print shows, tap the flag of the square it was found in, then tap the pinned reference leaf it matches and Check
 
-**Grows into:** level 2 matches by the leaf's edge, toothed or smooth, read with a magnifier; a wrong flag or a wrong leaf is a gentle miss
+**Grows into:** level 2 matches by the leaf's edge, toothed or smooth, read with a magnifier; level 3 (school) digs two prints out of two layers of one cliff, stamps each record with its layer's flag and picks the leaf pressed into the mud first (the lower one); a wrong flag, leaf or card is a gentle miss
 
 ## Design notes
 
@@ -28,3 +30,5 @@
 Misses: a wrong flag and a wrong Check (a wrong leaf). Free: brushing, flag, leaf or Check taps that come too early (the card wiggles and the pet says the step), Check with nothing picked, swapping or returning a leaf, and the magnifier. Two misses on a step glow that step's answer, which is one hint for the step; "Show a hint" counts at most once per step (during brushing it only repeats the words; at level 2 it opens the print's edge only). Brushing is never a miss. The pet says one sentence when the print shows ("A leaf pressed into mud, and the mud became stone"); the edge line ("toothed" or "smooth") is spoken only at level 2. Start again rebuilds the round and keeps its misses and hints (old continuations are stopped). Nothing is saved, filed in the journal or shown as real; no couch play. Layout: squares 290x230 landscape and 236x200 portrait, the stone scaled (0.7 / 0.57) to sit inside its square; the record card is horizontal in both orientations. Not built as drawn in the definition: a separate magnifier badge on the stone (a touch on the stone opens it). The ghost-finger bot plays both levels. The brushing sound is `sfx.brush()`. Music: the land's quiet paint style keeps playing. Co-play: one brushes, the other picks the flag and the leaf, then swap; with look-alike leaves both say which edge they see before Check. Off-screen: with a grown-up, look at one fallen leaf's edge outside, say "smooth" or "teeth", and put it back.
 
 **The find's line never holds the flags (U7 fix batch 25, 2026-11-12).** `fossil-dig.found` starts and the flags open at once, `instruct-where` said when the line ends, by the guide, or at a wrong flag tap in place of a miss (the right flag goes ahead). A right flag's `where-recorded` starts and the like cards open at once, the shape/edge instruction waiting the same way; leaf taps leave it waiting and Check says it (not judged). At level 2 the magnifier's spoken edge line is skipped while an instruction waits so it does not cut `found`. Show a hint and restart drop the waiting instruction. The finished find's `match-*` is heard out. The ghost finger waits for it.
+
+**Level 3, *A place, not just a picture* (school 3–3, 2026-12-10; [definition](../definitions/fossil-dig-3.md)).** One cliff wall of two paper strips (pale upper, brown lower, a wavy seam), a dusty stone in each and that layer's flag at its left end (two of the three flags, seeded); a sign on the wall's top edge shows two stacked strips, an up arrow and "Lower was laid first" (a tap repeats the rule). She brushes either stone first; each print is Shown on its own (the same 70% rule; one stone's dust never clears the other's) and its blank record card (the rubbing and an empty Where box) pops out of the stone into its tray slot. Tapping the layer's flag stamps the card; a second shown card waits face down until the first is stamped. With both stamped, the pet states the rule and asks which leaf was pressed into the mud first; she taps a card into the First slot (tapping the other swaps it, the slot returns it) and Checks. Right: the cliff rebuilds from the bottom (the lower strip slides in, then the upper), the pet names the order, and both cards go into the field notebook. Three cases: ribbon under star, star under ribbon, and two star leaves (`L3-same`), where only the Where stamps tell the cards apart. Records are identified by their layer, never by tray slot or picture; the tray order is seeded. Misses: a flag that is not the waiting card's layer and a Check on the upper card; two on one step glow its answer (the flag, or the lower card and the lower layer together), one hint per step (each card's Where and First, at most three a round). Free: brushing, early or late flag taps, swapping, an empty Check, the sign. No depth becomes years. The ghost finger brushes the lower stone, stamps it, brushes the upper, stamps it, taps the lower card and Checks. Lines are under `fossilplace.*` (device speech until a voice pass). **Not built as drawn:** the blank card appears in its tray slot rather than beside its stone (there is no room beside a stone on a phone); the layout is its own `placeLayout(view)` rather than a level 3 branch of `digLayout`; the sign is a 220×100 target rather than 220×60, so its tap meets the 100-unit minimum; the stone is drawn at 0.65 upright (0.7 sideways); `fossilplace.hint-flag` and `fossilplace.done` replace the level 1–2 hint and finish lines, which name a square and one print.
