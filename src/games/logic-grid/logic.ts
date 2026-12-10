@@ -36,7 +36,9 @@ export type Item = 'apple' | 'balloon' | 'flower' | 'orange' | 'lemon' | 'pear' 
 /** Level 8's time row, in order: the sun climbing and setting. */
 export type Time = 'dawn' | 'morning' | 'noon' | 'afternoon' | 'evening';
 export const TIMES: readonly Time[] = ['dawn', 'morning', 'noon', 'afternoon', 'evening'];
-export const isTime = (i: Item): i is Time => (TIMES as readonly string[]).includes(i);
+export const isTime = (i: Item | Place): i is Time => (TIMES as readonly string[]).includes(i);
+/** A column: a place, or (level 10) a time of day. */
+export type Spot = Place | Time;
 export const ITEMS: readonly Item[] = ['apple', 'balloon', 'flower'];
 export const SNACKS: readonly Item[] = ['apple', 'orange', 'lemon', 'pear'];
 
@@ -65,7 +67,14 @@ export type EitherClue = { kind: 'either'; friend: number; place: number; or: nu
 /** Level 6: "Neither Cat nor Dog is at the tree". Alone it crosses both squares. Level 7's `block: 1` is about snacks. */
 export type NeitherClue = { kind: 'neither'; friend: number; nor: number; place: number; block?: 1 };
 /** Level 8: `friend` came before `later` (with `by`, exactly that many times along: "Pig came two after Cat"). */
-export type OrderClue = { kind: 'order'; friend: number; later: number; by?: 1 | 2 };
+export type OrderClue = {
+  kind: 'order';
+  friend: number;
+  later: number;
+  by?: 1 | 2;
+  /** Level 10: how the sentence runs ("Duck came after Bear"); the meaning is unchanged, `friend` came before `later`. */
+  said?: 'after';
+};
 /**
  * Level 8's unaligned pair: "Of Cat and the friend at the pond, one came in the morning and one at noon". So Cat was not at
  * the pond, Cat came at one of the two times, and whoever was at the pond came at the other.
@@ -88,7 +97,8 @@ export const hatted = (c: Clue) => (onGrid(c) || c.kind === 'either') && !!c.hat
 
 export interface Board {
   friends: CritterName[];
-  places: Place[];
+  /** The columns: places, or (level 10) times of day in order. */
+  places: Spot[];
   /** Each friend's place (an index into `places`); one place stays empty. */
   solution: number[];
   clues: Clue[];
@@ -105,6 +115,8 @@ export interface Board {
   case?: true;
   /** Level 8: the items are the time row, in order. */
   times?: true;
+  /** Level 10: one block whose columns are times of day in order (`places` holds the times). */
+  timeCols?: true;
 }
 
 export interface Plan {
@@ -114,7 +126,7 @@ export interface Plan {
   cast: readonly CritterName[];
   friends: number;
   /** The places a board draws from, and how many it uses. */
-  placePool: readonly Place[];
+  placePool: readonly Spot[];
   places: number;
   kinds: readonly Kind[];
   /** Clues on a board (at least `clues`, at most `maxClues`), and how many of each kind it must have (level 2: one of each). */
@@ -131,6 +143,8 @@ export interface Plan {
   case?: true;
   /** Level 8: the items are times, kept in order. */
   times?: true;
+  /** Level 10: the columns are times in order (block 0), so order clues read the places' block. */
+  timeCols?: true;
   /** At least this many of a kind (level 5: one different-person clue; level 6: one either-or and one neither-nor). */
   atLeast?: Partial<Record<Kind, number>>;
   thing: Thing;
@@ -279,13 +293,30 @@ export const PLANS: readonly Plan[] = [
     thing: 'basket',
     boards: 1,
   },
+  {
+    level: 10,
+    name: 'Before and after (4 friends, 4 times of day; "before" and "after" clues)',
+    cast: ['cat', 'duck', 'bear', 'dog', 'bunny', 'pig'],
+    friends: 4,
+    placePool: TIMES.slice(1),
+    places: 4,
+    timeCols: true,
+    kinds: ['not', 'order'],
+    clues: 3,
+    maxClues: 6,
+    maxDirect: 0,
+    hats: false,
+    atLeast: { order: 2 },
+    thing: 'kite',
+    boards: 1,
+  },
 ];
 
-/** Preschool's, pre-K's and school's whole ranges, and grown-up's levels 7–9. */
+/** Preschool's, pre-K's and school's whole ranges (school tops out at level 10), and grown-up's levels 7–9. */
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
-  school: { min: 3, max: 6 },
+  school: { min: 3, max: 10, order: [3, 4, 5, 6, 10] },
   grownup: { min: 7, max: 9 },
 };
 
@@ -299,7 +330,12 @@ export interface Shape {
   rows: number;
   cols: number;
   blocks?: number;
+  /** Level 10: the one block's columns are times in order. */
+  timeCols?: true;
 }
+
+/** The block whose columns are times: level 10's only block, or level 8–9's second. */
+export const timeBlock = (s: Shape) => (s.timeCols ? 0 : 1);
 
 export const blocksOf = (s: Shape) => s.blocks ?? 1;
 export const sizeOf = (s: Shape) => blocksOf(s) * s.rows * s.cols;
@@ -312,6 +348,7 @@ export const shapeOf = (b: Board): Shape => ({
   rows: b.friends.length,
   cols: b.places.length,
   ...(b.items ? { blocks: b.case ? 3 : 2 } : {}),
+  ...(b.timeCols ? { timeCols: true as const } : {}),
 });
 export const emptyMarks = (s: Shape): Mark[] => new Array<Mark>(sizeOf(s)).fill(EMPTY);
 /** A square-grid clue's square. */
@@ -323,8 +360,11 @@ const sameLine = (s: Shape, i: number, j: number) =>
 export const truthOf = (k: number, a: readonly number[], h: readonly number[]): number[] =>
   k === 2 ? h.map((_, t) => a[h.indexOf(t)]) : [...(k ? h : a)];
 
-/** True of an assignment (friend → place, and at levels 5 and 7 friend → item)? */
-export function holds(c: Clue, a: readonly number[], h: readonly number[] = []): boolean {
+/**
+ * True of an assignment (friend → place, and at levels 5 and 7 friend → item)? With one block, the times a timed clue reads are
+ * that block's (level 10's columns are times).
+ */
+export function holds(c: Clue, a: readonly number[], h: readonly number[] = a): boolean {
   if (c.kind === 'apart') return a.indexOf(c.place) !== h.indexOf(c.item);
   if (c.kind === 'order') return c.by ? h[c.later] - h[c.friend] === c.by : h[c.later] > h[c.friend];
   if (c.kind === 'next') return Math.abs(h[c.friend] - h[c.other]) === 1;
@@ -381,8 +421,8 @@ const reads = (c: Clue) =>
 export function countSolutions(s: Shape, clues: readonly Clue[], limit = 2): number {
   const all = perms(s.rows, s.cols);
   const by = [0, 1, 2].map((k) => clues.filter((c) => reads(c) === k));
+  if (blocksOf(s) === 1) return Math.min(limit, all.filter((a) => clues.every((c) => holds(c, a))).length);
   const as = all.filter((a) => by[0].every((c) => holds(c, a)));
-  if (blocksOf(s) === 1) return Math.min(limit, as.length);
   const hs = all.filter((h) => by[1].every((c) => holds(c, [], h)));
   let n = 0;
   for (const a of as) for (const h of hs) if (by[2].every((c) => holds(c, a, h)) && ++n >= limit) return n;
@@ -401,8 +441,8 @@ export function told(s: Shape, c: Clue): { square: number; mark: Mark }[] {
     // The earlier friend is not in the last `by` times (the last one for plain "before"); the later one not in the first.
     const gap = c.by ?? 1;
     return [
-      ...times.filter((t) => t >= s.cols - gap).map((t) => x(sq(s, c.friend, t, 1))),
-      ...times.filter((t) => t < gap).map((t) => x(sq(s, c.later, t, 1))),
+      ...times.filter((t) => t >= s.cols - gap).map((t) => x(sq(s, c.friend, t, timeBlock(s)))),
+      ...times.filter((t) => t < gap).map((t) => x(sq(s, c.later, t, timeBlock(s)))),
     ];
   }
   // Right after each other rules out no time by itself; whoever came between two others was neither first nor last.
@@ -549,21 +589,22 @@ export function solveSteps(s: Shape, clues: readonly Clue[]): { steps: Step[]; d
       const c = clues[ci];
       if (c.kind !== 'order') continue;
       const gap = c.by;
+      const tb = timeBlock(s);
       const fits = (t: number, u: number) => (gap ? u - t === gap : u > t);
       for (const [me, other, early] of [
         [c.friend, c.later, true],
         [c.later, c.friend, false],
       ] as const) {
         for (let t = 0; t < s.cols && !found; t++) {
-          const at = sq(s, me, t, 1);
+          const at = sq(s, me, t, tb);
           if (known.has(at)) continue;
           const open = keys(s.cols).filter(
-            (u) => (early ? fits(t, u) : fits(u, t)) && known.get(sq(s, other, u, 1))?.mark !== CROSSED,
+            (u) => (early ? fits(t, u) : fits(u, t)) && known.get(sq(s, other, u, tb))?.mark !== CROSSED,
           );
           if (open.length) continue;
           const from = new Set([ci]);
           for (let u = 0; u < s.cols; u++)
-            for (const y of known.get(sq(s, other, u, 1))?.from ?? []) from.add(y);
+            for (const y of known.get(sq(s, other, u, tb))?.from ?? []) from.add(y);
           put(at, CROSSED, from, 'order');
           found = true;
         }
@@ -678,7 +719,8 @@ export function fits(plan: Plan, b: Board): boolean {
     !!b.hats !== !!plan.hats ||
     !!b.items !== !!plan.items ||
     !!b.case !== !!plan.case ||
-    !!b.times !== !!plan.times
+    !!b.times !== !!plan.times ||
+    !!b.timeCols !== !!plan.timeCols
   )
     return false;
   if (b.clues.some((c) => !plan.kinds.includes(c.kind) || !holds(c, b.solution, b.having))) return false;
@@ -715,7 +757,9 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
     const having = items && rng.shuffle([...items.keys()]);
     const s: Shape = items
       ? { rows: friends.length, cols: places.length, blocks: plan.case ? 3 : 2 }
-      : { rows: friends.length, cols: places.length };
+      : { rows: friends.length, cols: places.length, ...(plan.timeCols ? { timeCols: true as const } : {}) };
+    // Each friend's time: level 8–9's item, or level 10's column.
+    const when = plan.timeCols ? solution : having;
     let clues: Clue[] = [];
     for (let k = 0; k < blocksOf(s); k++) {
       const at = truthOf(k, solution, having ?? []);
@@ -771,13 +815,13 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
           if (solution.indexOf(p) !== having.indexOf(t)) clues.push({ kind: 'apart', place: p, item: t });
     }
     if (plan.kinds.includes('order')) {
-      // Level 8: every true "before", and "right after" or "two after" where the gap is one or two.
+      // Level 8: every true "before", and "right after" or "two after" where the gap is one or two (level 10: plain only).
       for (let f = 0; f < s.rows; f++) {
         for (let g = 0; g < s.rows; g++) {
-          const gap = having![g] - having![f];
+          const gap = when![g] - when![f];
           if (gap <= 0) continue;
           clues.push({ kind: 'order', friend: f, later: g });
-          if (gap <= 2) clues.push({ kind: 'order', friend: f, later: g, by: gap as 1 | 2 });
+          if (gap <= 2 && !plan.timeCols) clues.push({ kind: 'order', friend: f, later: g, by: gap as 1 | 2 });
         }
       }
     }
@@ -818,14 +862,16 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
         }
       }
     }
-    if (plan.times) {
+    if (plan.times || plan.timeCols) {
       // Level 8, after ZebraLogic: clues in random order (the new kinds first, so the level shows them) until one answer is
       // left, then each one dropped that the answer no longer needs.
       const fresh = (c: Clue) => c.kind === 'order' || c.kind === 'pair';
       const pool = rng.shuffle([...clues]);
       // Level 9 starts from one clue of each new kind, then the rest of the pool.
-      const first: Clue[] =
-        plan.level >= 9
+      // Level 10 starts from two order clues.
+      const first: Clue[] = plan.timeCols
+        ? pool.filter((c) => c.kind === 'order').slice(0, plan.atLeast?.order ?? 2)
+        : plan.level >= 9
           ? Object.keys(plan.atLeast ?? {}).map((k) => pool.find((c) => c.kind === k)!)
           : pool.filter(fresh).slice(0, 3);
       const kept: Clue[] = [];
@@ -837,8 +883,8 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       }
       clues = kept;
       for (const c of rng.shuffle([...clues])) {
-        if (plan.level >= 9 && plan.atLeast?.[c.kind] && clues.filter((x) => x.kind === c.kind).length <= 1)
-          continue;
+        const least = plan.atLeast?.[c.kind];
+        if (plan.level >= 9 && least && clues.filter((x) => x.kind === c.kind).length <= least) continue;
         const rest = clues.filter((x) => x !== c);
         if (countSolutions(s, rest) === 1) clues = rest;
       }
@@ -860,6 +906,13 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       between: 8,
     };
     clues.sort((a, b) => order[a.kind] - order[b.kind]);
+    if (plan.timeCols) {
+      // Level 10 says both ways round: the first order clue "before", the second "after", the rest at random.
+      let k = 0;
+      clues = clues.map((c) =>
+        c.kind !== 'order' ? c : (k++ === 1 || (k > 2 && rng.chance(0.5))) ? { ...c, said: 'after' } : c,
+      );
+    }
     const eventItem = !!having && rng.chance(0.5);
     const board: Board = {
       friends,
@@ -877,6 +930,7 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
         plan.case ? { case: true } : {},
         plan.times ? { times: true } : {},
       );
+    if (plan.timeCols) board.timeCols = true;
     if (plan.hats) board.hats = rng.shuffle([...HATS.keys()].slice(0, friends.length));
     if (fits(plan, board)) return board;
   }
@@ -930,7 +984,7 @@ export function brokenClue(b: Board, marks: Marks): number {
       ),
     );
   const a = pick(0),
-    h = blocksOf(s) > 1 ? pick(1) : [];
+    h = blocksOf(s) > 1 ? pick(1) : a;
   const broken = b.clues.findIndex((c) => !holds(c, a, h));
   if (broken >= 0 || blocksOf(s) < 3) return broken;
   // Level 7: the snack × place block can disagree with the other two; the first clue its own answer breaks.

@@ -1361,7 +1361,7 @@ describe('level 9: side by side', () => {
 
   it('the plan is level 8 with next and between in place of the pair; grown-ups reach it', () => {
     expect(plan.level).toBe(9);
-    expect(PLANS).toHaveLength(9);
+    expect(PLANS).toHaveLength(10);
     expect([plan.friends, plan.places, plan.clues, plan.maxClues, plan.hats, plan.case, plan.times]).toEqual([
       5,
       5,
