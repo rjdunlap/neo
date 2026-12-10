@@ -7,7 +7,7 @@
 ## Identity, band and placement
 
 - **New level ID 8, `grownup` only.** `LEVELS` in `logic.ts` becomes `{ school: { min: 5, max: 6 }, grownup: { min: 1, max: 8, order: [1, 2, 3, 4, 7, 8] } }`. Two smooth rounds at 7 step up to 8, and two struggling rounds at 8 step back to 7. `entryLevels: [5, 6]` stays unchanged, so school (5–6) never reaches 8. A pin that carries 5 or 6 into `grownup` still lands on 1.
-- **Plan:** `{ level: 8, name: 'Play it out', open: [24, 24], test: 5, field: 'big', whole: true }`. `Plan` gains an optional `whole?: true`, read in three places only: the pool script and its tests skip a `whole` plan; `pickStart` returns the empty field for it; and the scene runs the rules below. `test: 5` means level 8 uses level 7's hint preferences (`PREFER[4]`, with the `count` kind).
+- **Plan:** `{ level: 8, name: 'Play it out', open: [24, 24], test: 5, field: 'big', whole: true }`. `Plan` gains an optional `whole?: true`, read in three places only. The pool script and its tests skip a `whole` plan. The scene branches before `pickStart`, which takes a pool and is not called at level 8: the round starts on the empty field. The scene also runs the rules below, and skips the round-start target line (`fence.target.n` at `game.ts:136`) and the "You can get *n*" goal text (`game.ts:371`) until the horizon. `test: 5` means level 8 uses level 7's hint preferences (`PREFER[4]`, with the `count` kind).
 - **`describeLevel(8)`:** "Play it out: a whole game from an empty field; the pet sometimes forgets to leave two".
 - **No pool.** `pools.json` gains no key, and pools 1–7 stay byte-identical (the build checks with `git diff`). `fits` is never called for level 8. The pool tests loop over the plans that are not `whole`.
 - **No layout change.** The field, its targets, Help, the upright test and the land tile are the built ones. The score strip changes what it says (below), not where it sits.
@@ -33,17 +33,17 @@ So the round has a **horizon at 15 open rails**. Above it, nothing is judged. Wh
   - **The pet:** if a plot is ready, it claims it (and lays again). Otherwise it lays a random safe rail (`ctx.rng`). If no safe rail exists, it lays the give into the shortest run. The probe never saw this happen above the horizon, but the rule covers it.
   - **Her:** any rail is accepted. No rail counts a miss, and no boing plays.
   - **The strip** shows her plots and the pet's plots only.
-- **Crossing the horizon.** The first time the field reaches 15 open rails or fewer, the scene solves it. This happens during the pet's paced pause when the pet's rail crossed, or before her turn's touch is accepted when hers did. In the probe, the cold solve at 15 open took at most 90 ms on desktop. The browser play measures it on the phone-sized run and records the time in the build notes. The pet says **"Now the field is small enough to count."** (new line `fence.countNow`) followed by the built "You can get *n*". From here the strip shows "You can get *n*", where *n* is her plots so far plus `best` of the position when it is her turn, or plus the open plots minus the pet's `best` when it is the pet's turn.
+- **Crossing the horizon.** The first time the field reaches 15 open rails or fewer, the scene solves it before the next mover acts. If the pet moves next, the solve runs inside its paced pause. If she does, it runs during the laid rail's own animation (or her claim's), before her next touch is accepted. Two probes timed the cold solve at 15 open on desktop: at most 44 ms over 15 sampled positions (the table above), and at most 90 ms over the 300 crossings of the whole-game probe. A phone may be several times slower; the pause hides that either way. The browser play records the time it sees, which is desktop time, not a phone's. The pet says **"Now the field is small enough to count."** (new line `fence.countNow`) followed by the built "You can get *n*". From here the strip shows "You can get *n*", where *n* is her plots so far plus `best` of the position when it is her turn, or plus the open plots minus the pet's `best` when it is the pet's turn.
 - **At or below the horizon.**
   - **The pet** plays from `petChoices`, the built sound rails that prefer a claim, chosen with `ctx.rng`, except for the slip below.
-  - **Her unsound rail** gets the gentle boing and counts one miss per distinct unsound rail at a position, as built. **The rail stays.** There is no *show me why* replay and no step back: the game goes on, and the pet says the built "You can get *n*" with the new, lower *n* after the turn passes. The second counted miss gives one assisted hint on her next turn, as built.
+  - **Her unsound rail** gets the gentle boing and counts one miss per distinct unsound rail at a position, as built. **The rail stays.** There is no *show me why* replay and no step back. The spoken hint is the built `hint()` for the position *before* her rail. Its rail glows briefly where it still lies open, and its built line is said: "This rail makes no plot ready.", the run line, the `count` line or the leave-two line. So she hears what the better rail was and why. Then the game goes on, and the pet says the built "You can get *n*" with the new, lower *n* after the turn passes. The second counted miss gives one assisted hint on her next turn, as built.
 - **Finish.** On the last rail, the built finishing line for the split ("Five for you, four for me", for each split of nine) and `ctx.finish` with the round's misses and hints. Every finish completes the round, whatever the split, with one sticker.
 
 ### The slip
 
-On a pet turn at or below the horizon where a plot is ready and `turnEndsOnLeaveTwo` holds (every sound way to play the turn ends on a leave-two), the pet **slips with chance ½** (`ctx.rng`, once per such turn). It claims every ready plot, then lays its best rail from what is left (`petChoices` of the new position). Before that rail it says **"I took them all, so now I have to open the next run for you."** (new line `fence.slip`). After the turn passes it says "You can get *n*" with the higher *n*.
+On a pet turn at or below the horizon where a plot is ready and `turnEndsOnLeaveTwo` holds (every sound way to play the turn ends on a leave-two), the pet **slips with chance ½** (`ctx.rng`, once per such turn). It claims every ready plot, then lays its best rail from what is left (`petChoices` of the new position). Before that rail, and only when that rail is a give, it says **"I took them all, so now I have to open the next run for you."** (new line `fence.slip`). After the turn passes it says "You can get *n*" with the higher *n*.
 
-The probe ran 400 rounds with the pet laying first and the slip at ½, under two policies for her. Under both, the pet's rail after a slip was a give every time (199 of 199). That is what makes the line true, and the build turns it into a rule test.
+The probe ran 400 rounds with the pet laying first and the slip at ½, under two policies for her. After all 199 slips the field still had rails open, and every one of the pet's `petChoices` was a give. So whichever rail the pet picks, the line is true. The guard keeps it true if the build's rounds ever find otherwise. The build's rule test checks every choice, not only the first.
 
 - **She plays every sound rail from the horizon on** (the hint): 8 slips in 400 rounds. The pet rarely gets a long run to take when she keeps control.
 - **She plays the claims, then random safe rails:** 191 slips in 190 rounds. Each slip raised her best by 1 plot (99 times), 2 (49), 3 (27) or 4 (16).
@@ -84,7 +84,7 @@ So **the pet always lays first.** A grown-up who plays the endgame well wins mos
   - Also `voice.ts`, `howto.ts`, `docs/games/fence-the-field.md` and `npm run game-docs`.
 - **Checks (a new level on the existing interaction):** `npm run typecheck`, and `npx vitest run src/games/fence-the-field src/games/registry.test.ts src/content/lands.test.ts src/content/howto.test.ts src/content/game-docs.test.ts` with these new cases:
   - pools 1–7 unchanged, and no pool for 8;
-  - over at least 60 seeded rounds: above the horizon, the pet never lays a give while a safe rail exists; at or below it, every pet rail is sound except the claims and the next rail of a slip; after every slip, the pet's next rail is a give; and the hint walk from each round's horizon position ends at or above the strip's *n*;
+  - over at least 60 seeded rounds: above the horizon, the pet never lays a give while a safe rail exists; at or below it, every pet rail is sound except the claims and the next rail of a slip; after every slip, every rail in the pet's `petChoices` is a give; and the hint walk from each round's horizon position ends at or above the strip's *n*;
   - every round ends with all nine plots owned;
   - the ladder: 7 steps up to 8, 8 steps down to 7, school never reaches 8, and 5 or 6 pinned into `grownup` lands on 1;
   - voice coverage.
@@ -92,7 +92,7 @@ So **the pet always lays first.** A grown-up who plays the endgame well wins mos
   - see the empty field and the pet's first rail;
   - press Help above the horizon (a safe rail glows);
   - cross the horizon (the count line; record the solve time);
-  - lay one unsound rail (boing, the rail stays, the lower *n*), then follow Help once;
+  - lay one unsound rail (boing, the better rail glows with its line, the rail stays, the lower *n*), then follow Help once;
   - finish with one sticker.
 
   Then one upright screenshot, and `BROWSER_SUITE=fingerdemo FINGER_ONLY=fence-the-field FINGER_LEVELS=8`. Run `npm run build` only if shared files change.
@@ -102,9 +102,9 @@ So **the pet always lays first.** A grown-up who plays the endgame well wins mos
 Each has a default the build uses; none waits on the developer.
 
 1. **Who lays first.** Default: the pet, which the probe shows makes the round winnable for a careful grown-up. Alternatives: alternate by round, or let her choose by tapping "You start" or "I start". Not chosen, because laying first loses on this field with best play, and a choice whose answer is always the same is not a meaningful one.
-2. **A step back on an unsound rail.** Default: none, so the round is one game played through, and the strip's falling *n* plus the boing is the feedback. The built levels 1–7 keep their replay and step back for revision. Alternative: the built *show me why* and step back here too, which would make the round end on her best every time and leave nothing for the slip to change.
+2. **A step back on an unsound rail.** Default: none, so the round is one game played through. The rule that mistakes teach is met without a replay: the boing, the glow and the spoken line of the rail she could have laid, then the falling *n*. Undo or replay belongs to the revision puzzles, and levels 1–7 keep both. Alternative: the built *show me why* and step back here too. Not chosen, because the round would then end on her best every time and leave nothing for the slip to change.
 3. **The slip rate.** Default: ½ on each turn where it can happen. It is rare against good play anyway (8 slips in 400 rounds). The build records how often its seeded rounds slip.
-4. **Where the horizon sits.** Default: 15 open rails, the largest count the built level-7 pools already solve. If the build's phone-sized play measures the crossing solve above about 150 ms, the build moves the solve into the pet's pause in every case, starting it one rail before the crossing, rather than lowering the horizon. Below 15, the level-7 decisions at 12–15 open would fall outside it.
+4. **Where the horizon sits.** Default: 15 open rails, the largest count the built level-7 pools already solve. The crossing solve always runs inside a pause, never on a touch. If 15 still proves slow on a real phone, a later change lowers the horizon. Below 15, though, the level-7 decisions at 12–15 open would fall outside it.
 
 ## Source check
 
