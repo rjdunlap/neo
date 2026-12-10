@@ -83,7 +83,7 @@ class Round implements Game {
         if (this.busy) return;
         this.press(run);
         if (this.round.awaitingGuess) {
-          void this.ctx.say('pollenguess.hint');
+          void this.ctx.say('pollen.guess.hint');
           return;
         }
         void this.work(() => this.playPlan(index, true));
@@ -202,7 +202,7 @@ class Round implements Game {
       const kind = this.round.beeKind;
       if (kind && !this.round.patchEnded) void this.ctx.instruct('pollen.none.ask', { kind });
     } else if (this.round.awaitingGuess) {
-      void this.ctx.instruct('pollenguess.ask');
+      void this.ctx.instruct('pollen.guess.ask');
     } else if (this.round.comparing) {
       void this.ctx.instruct(
         readyToCompare
@@ -412,7 +412,7 @@ class Round implements Game {
       sfx.pluck(9, 0.14);
       this.guessHint = false;
       this.draw();
-      void this.ctx.instruct('pollenguess.set');
+      void this.ctx.instruct('pollen.guess.set');
       return;
     }
     const result = this.round.choose(index);
@@ -430,7 +430,7 @@ class Round implements Game {
     this.draw();
     void this.work(async () => {
       if (this.round.guessed !== undefined) {
-        await this.ctx.say(this.round.guessAgreed ? 'pollenguess.same' : 'pollenguess.other');
+        await this.ctx.say(this.round.guessAgreed ? 'pollen.guess.same' : 'pollen.guess.other');
         if (!this.ctx.alive) return;
       }
       await this.ctx.say('pollen.done.steady');
@@ -470,7 +470,7 @@ class Round implements Game {
       case 'guess':
         this.guessHint = true;
         this.draw();
-        await this.ctx.say('pollenguess.hint');
+        await this.ctx.say('pollen.guess.hint');
         break;
       case 'plan':
         await this.playPlan(move.index, true);

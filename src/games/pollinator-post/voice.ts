@@ -26,10 +26,10 @@ export const VOICE = {
     'Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers, heart dots fit heart flowers.',
   ],
   'pollen.none.done': ['Pollen only helps flowers of its own kind. Sometimes the right answer is none here.'],
-  // Level 5, Guess first: device speech until a voice pass renames them pollen.guess.* and renders the clips.
-  'pollenguess.ask': ['Before they fly, which bee do you think will help more flowers? Tap a bee to guess.'],
-  'pollenguess.set': ['That’s your guess. Now tap each card to watch.'],
-  'pollenguess.hint': ['Any guess is fine. Tap the bee you think will help more.'],
-  'pollenguess.same': ['Your guess and the pollen marks agree.'],
-  'pollenguess.other': ['The pollen marks showed something new. Watching is how we find out.'],
+  // Level 5, Guess first: all five lines are slot-free rendered clips.
+  'pollen.guess.ask': ['Before they fly, which bee do you think will help more flowers? Tap a bee to guess.'],
+  'pollen.guess.set': ['That’s your guess. Now tap each card to watch.'],
+  'pollen.guess.hint': ['Any guess is fine. Tap the bee you think will help more.'],
+  'pollen.guess.same': ['Your guess and the pollen marks agree.'],
+  'pollen.guess.other': ['The pollen marks showed something new. Watching is how we find out.'],
 };

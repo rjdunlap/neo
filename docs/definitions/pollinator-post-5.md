@@ -1,6 +1,6 @@
 # Pollinator Post level 5, *Guess first* (definition)
 
-**Status:** built 2026-12-09 (PR #3074); the five `pollenguess.*` lines play on device speech until their voice pass. The badges stay guess buttons, in level 3's choose-button look, until the first run starts, so the guess can move (open decision 2). A new level on [Pollinator Post](pollinator-post.md)'s built interaction ([game page](../games/pollinator-post.md)), from that packet's settled later rung ([open decision 3](pollinator-post.md#open-decisions): "a free prediction before level 3's runs … never a miss and never counts a hint, whatever she picks").
+**Status:** built 2026-12-09 (PR #3074); its five lines are rendered clips as `pollen.guess.*` since the voice pass of 2026-12-09 (PR #3084). The badges stay guess buttons, in level 3's choose-button look, until the first run starts, so the guess can move (open decision 2). A new level on [Pollinator Post](pollinator-post.md)'s built interaction ([game page](../games/pollinator-post.md)), from that packet's settled later rung ([open decision 3](pollinator-post.md#open-decisions): "a free prediction before level 3's runs … never a miss and never counts a hint, whatever she picks").
 
 **Fun action and purpose:** level 3's two bees and two plan cards, with one new first move. Before either bee flies, Pip asks which bee she *thinks* will help more flowers, and she taps a bee. A little thought cloud pins to that card. Then she watches both runs exactly as at level 3, counts the pollen marks and taps the bee that really helped more. At the end, Pip says whether the marks agreed with her guess, warmly either way. The learning goal is level 3's (a bee that keeps visiting one kind of flower carries pollen that fits, so it helps more flowers) plus the habit the study asks for at school age: **predict, then test, then trust what you watched over what you guessed**. Her guess is never graded; only the watched runs are.
 
@@ -25,11 +25,11 @@
 
 ## Accounting, help and finishing
 
-- **Free, whatever she picks:** the guess itself; tapping the other bee before any run to move the guess; tapping a plan card before guessing (Pip says `pollenguess.hint`, nothing runs); repeated runs; the key-free card taps level 3 already allows; Start again.
+- **Free, whatever she picks:** the guess itself; tapping the other bee before any run to move the guess; tapping a plan card before guessing (Pip says `pollen.guess.hint`, nothing runs); repeated runs; the key-free card taps level 3 already allows; Start again.
 - **A miss:** only level 3's: choosing the bee that helped fewer flowers ("Count the pollen marks on each card."). Choosing the bee she guessed, when it helped fewer, is the same one miss, no more.
 - **Glow after two misses:** level 3's, the right choose button.
 - **Show a hint** (the pause sheet): **during the guess step it is free** (the logic returns a `guess` move without calling `hinted`; today `hint()` calls `hinted` first, so the build moves that call below the guess case; the shell's pause sheet only calls `askForHint` and records nothing itself): both bee badges glow and Pip says "Any guess is fine. Tap the bee you think will help more." After the guess, level 3's ladder (run a plan not yet run; with both run, replay and count the marks aloud, then glow the right choose button), each request counting one hint. Repeated hints still reach the end.
-- **Finish:** after the correct choice, one comparison line, then level 3's `pollen.done.steady`, the later picture and `ctx.finish({ misses, hints })` once; one sticker, also with help. The comparison line is `pollenguess.same` when her guess agreed and `pollenguess.other` when it did not. Neither is a boing, and neither says *wrong*.
+- **Finish:** after the correct choice, one comparison line, then level 3's `pollen.done.steady`, the later picture and `ctx.finish({ misses, hints })` once; one sticker, also with help. The comparison line is `pollen.guess.same` when her guess agreed and `pollen.guess.other` when it did not. Neither is a boing, and neither says *wrong*.
 
 ## Screen
 
@@ -55,15 +55,15 @@ No new layout room: level 5 uses level 3's `patchLayout` (flowers, perch, cards,
 
 - **How-to:** level 4's two steps and its finish line gain `to: 4`, so the fly-on help never shows at level 5. Level 3's two card steps and its finish line are duplicated with `from: 5` (a step range cannot skip level 4), after one new first step, `from: 5`: "Before they fly, tap the bee you think will help more. Any guess is fine." That is three steps, within the card's four; if the level 5 card passes `MAX_CARD_CHARS` in `src/content/howto.test.ts`, the build shortens the duplicated lines rather than dropping one.
 - **Ghost finger:** at level 5, taps a seeded bee to guess, runs both cards and taps the winning bee.
-- **Voice:** `pollen` is a rendered prefix, so level 5's five lines first ship on device speech as `pollenguess.*` (as level 4 did with `pollennone.*`), and the build adds a Next ten voice-pass line to rename them `pollen.guess.*` and render the clips. All four are slot-free.
+- **Voice:** level 5's five slot-free lines are `pollen.guess.*`, rendered clips. Because `pollen` is a rendered prefix, the build first shipped them on device speech as `pollenguess.*` (as level 4 did with `pollennone.*`); the voice pass of 2026-12-09 renamed them and rendered all five.
 
-| ID (build) | Line |
+| ID | Line |
 | --- | --- |
-| `pollenguess.ask` | Before they fly, which bee do you think will help more flowers? Tap a bee to guess. |
-| `pollenguess.set` | That's your guess. Now tap each card to watch. |
-| `pollenguess.hint` | Any guess is fine. Tap the bee you think will help more. |
-| `pollenguess.same` | Your guess and the pollen marks agree. |
-| `pollenguess.other` | The pollen marks showed something new. Watching is how we find out. |
+| `pollen.guess.ask` | Before they fly, which bee do you think will help more flowers? Tap a bee to guess. |
+| `pollen.guess.set` | That's your guess. Now tap each card to watch. |
+| `pollen.guess.hint` | Any guess is fine. Tap the bee you think will help more. |
+| `pollen.guess.same` | Your guess and the pollen marks agree. |
+| `pollen.guess.other` | The pollen marks showed something new. Watching is how we find out. |
 
 
 **Claims:** no new biology. Level 5 rests on level 3's claims and source check ([levels 1–3 verification](../verification/2026-11-30-pollinator-post-levels-1-3.md)); the build re-cites it.
