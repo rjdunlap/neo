@@ -90,6 +90,34 @@ export function createSuite({ page, launch, finished, screenshot }) {
     }
     await finished('draw-a-ramp');
     assert.deepEqual(await score(), [0, 1], 'level 3 saved 0 misses, 1 hint');
+
+    // Level 4 upright, two marbles: only the first marble's ramp pops its balloon and leaves the other marble to miss;
+    // the popped balloon stays popped, the hint is the second marble's ramp, then both ramps pop both balloons.
+    await launch('draw-a-ramp', 4, 'Mia', 'school');
+    await idle(0);
+    const balloons = () => page.evaluate(() => neo.scene.game.balloons.map((b) => b.visible));
+    const [orange, blue] = await reference();
+    await draw(orange);
+    await press('go');
+    await page.waitForFunction(() => !neo.scene.game.run && neo.scene.game.fails > 0, null, {
+      timeout: 20000,
+    });
+    assert.deepEqual(await balloons(), [false, true], 'the orange balloon popped, the blue one waits');
+    await press('hint');
+    assert.equal((await state()).hint, true, 'the dashed ramp shows');
+    const hinted = await page.evaluate(() => neo.scene.game.hintStroke.map((p) => [p.x, p.y]));
+    assert.deepEqual(hinted, blue, "the hint is the blue marble's ramp");
+    await screenshot('draw-a-ramp-4-portrait-one-missed-hint');
+    await draw(blue);
+    assert.deepEqual(await balloons(), [true, true], 'a changed design brings the balloon back');
+    await press('go');
+    await page.waitForFunction(() => neo.scene.game.index > 0, null, { timeout: 25000 });
+    await idle(1);
+    for (const s of await reference()) await draw(s);
+    await press('go');
+    await page.waitForFunction(() => neo.scene.game.done, null, { timeout: 25000 });
+    await finished('draw-a-ramp');
+    assert.deepEqual(await score(), [0, 1], 'level 4 saved 0 misses, 1 hint');
   }
   return { drawARampPlay };
 }

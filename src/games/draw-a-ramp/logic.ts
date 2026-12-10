@@ -53,17 +53,25 @@ export interface Start extends Point {
   vy: number;
 }
 
+/** One marble and the balloon it must pop. */
+export interface Marble {
+  start: Start;
+  goal: Point;
+}
+
 export interface Puzzle {
   level: number;
   start: Start;
   goal: Point;
+  /** Level 4's second marble and its own balloon, rolled after the first over the same ramps. */
+  second?: Marble;
   /** The starter shelf under the marble and any hurdles or shelves, all wooden capsules. */
   fixed: Segment[];
   /** A verified solution: the strokes `referenceStrokes` hands out. */
   ref: Stroke[];
 }
 
-export type RampMode = 'bridge' | 'over' | 'turn';
+export type RampMode = 'bridge' | 'over' | 'turn' | 'two';
 export interface RampPlan {
   id: number;
   maxStrokes: number;
@@ -74,23 +82,26 @@ export interface RampPlan {
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
-  school: { min: 2, max: 3 },
+  school: { min: 2, max: 4 },
 };
 
 const PLANS: Record<number, RampPlan> = {
   1: { id: 1, maxStrokes: 1, puzzlesPerRound: 2, mode: 'bridge' },
   2: { id: 2, maxStrokes: 2, puzzlesPerRound: 2, mode: 'over' },
   3: { id: 3, maxStrokes: 3, puzzlesPerRound: 2, mode: 'turn' },
+  4: { id: 4, maxStrokes: 3, puzzlesPerRound: 2, mode: 'two' },
 };
 
 export const planFor = (level: number): RampPlan => PLANS[level] ?? PLANS[1];
 
 export const describeLevel = (level: number) =>
-  level === 2
-    ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
-    : level === 3
-      ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
-      : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
+  level === 4
+    ? 'Two marbles: one set of ramps that rolls an orange marble and a blue marble, one after the other, each to its own balloon'
+    : level === 2
+      ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
+      : level === 3
+        ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
+        : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
 
 // ---- Puzzles ----
 
@@ -99,6 +110,11 @@ const seg = (ax: number, ay: number, bx: number, by: number): Segment => ({ ax, 
 /** The short wooden shelf under the marble, tilted so it rolls off the right end at a steady pace. */
 function shelf(sx: number, sy: number): Segment {
   return seg(sx - 30, sy + 28, sx + 60, sy + 40);
+}
+
+/** The same shelf for a marble on the right, tilted so it rolls off the left end. */
+function shelfLeft(sx: number, sy: number): Segment {
+  return seg(sx + 30, sy + 28, sx - 60, sy + 40);
 }
 
 const pt = (x: number, y: number): Point => ({ x, y });
@@ -118,7 +134,7 @@ function layout(
 }
 
 /**
- * Three authored layouts per level; a round plays one and its mirror. Reference strokes were found by a grid search over
+ * Three authored layouts per level 1–3 and one crossed layout at level 4; a round plays one and its mirror. Reference strokes were found by a grid search over
  * ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks every layout and its
  * mirror against the dive's filters).
  */
@@ -177,21 +193,45 @@ export const LAYOUTS: Record<number, readonly Puzzle[]> = {
       ],
     ),
   ],
+  4: [
+    // Crossed: the orange marble's balloon right of centre, the blue marble's left, a low post between them. The two
+    // reference ramps slope toward each other, so each marble flies past the middle to the far balloon.
+    {
+      level: 4,
+      start: start(120, 100),
+      goal: pt(470, 380),
+      second: { start: start(600, 110), goal: pt(250, 380) },
+      fixed: [shelf(120, 100), shelfLeft(600, 110), seg(360, 420, 360, 500)],
+      ref: [
+        [pt(160, 210), pt(280, 270)],
+        [pt(550, 210), pt(430, 270)],
+      ],
+    },
+  ],
 };
 
 const mirrorPoint = (p: Point): Point => ({ x: BOARD_W - p.x, y: p.y });
 const mirrorSeg = (s: Segment): Segment => ({ ...s, ax: BOARD_W - s.ax, bx: BOARD_W - s.bx });
 
+const mirrorStart = (s: Start): Start => ({ ...s, x: BOARD_W - s.x, vx: -s.vx });
+
 /** The same puzzle flipped left to right (the marble then rolls the other way), reference strokes and all. */
 export function mirrored(p: Puzzle): Puzzle {
   return {
     level: p.level,
-    start: { ...p.start, x: BOARD_W - p.start.x, vx: -p.start.vx },
+    start: mirrorStart(p.start),
     goal: mirrorPoint(p.goal),
+    ...(p.second ? { second: { start: mirrorStart(p.second.start), goal: mirrorPoint(p.second.goal) } } : {}),
     fixed: p.fixed.map(mirrorSeg),
     ref: p.ref.map((s) => s.map(mirrorPoint)),
   };
 }
+
+/** The puzzle's marbles in the order Go rolls them: one, or level 4's two. */
+export const marblesOf = (p: Puzzle): Marble[] => [
+  { start: p.start, goal: p.goal },
+  ...(p.second ? [p.second] : []),
+];
 
 /** A round: one layout the seed picks and its mirror, in an order the seed picks. */
 export function makeRound(plan: RampPlan, rng: Rng): Puzzle[] {
@@ -233,8 +273,11 @@ export function sampleStroke(raw: readonly Point[], puzzle: Puzzle): Stroke | nu
     if (length(run) > length(kept)) kept = run;
     run = [];
   };
+  const marbles = marblesOf(puzzle);
+  const keptOut = (q: Point) =>
+    marbles.some((m) => dist(q, m.start) < R_KEEP_START || dist(q, m.goal) < R_KEEP_GOAL);
   for (const q of dense) {
-    if (dist(q, puzzle.start) < R_KEEP_START || dist(q, puzzle.goal) < R_KEEP_GOAL) close();
+    if (keptOut(q)) close();
     else if (!run.length || dist(run[run.length - 1], q) > 0.5) run.push(q);
   }
   close();
@@ -314,11 +357,15 @@ function collide(b: Ball, s: Segment, dt: number): boolean {
   return true;
 }
 
-/** Roll the marble from the chute over the fixed pieces and her strokes until it pops the balloon, lands or settles. */
-export function simulate(puzzle: Puzzle, strokes: readonly Stroke[]): RunResult {
+/**
+ * Roll one marble (`which`, 0 unless level 4's second) from its shelf over the fixed pieces and her strokes until it pops
+ * its own balloon, lands or settles. Marbles roll one after another and never meet, and the other balloon is not in the way.
+ */
+export function simulate(puzzle: Puzzle, strokes: readonly Stroke[], which = 0): RunResult {
+  const { start: s0, goal } = marblesOf(puzzle)[which] ?? marblesOf(puzzle)[0];
   const segs = [...puzzle.fixed, ...strokeSegments(strokes)];
   const touched = segs.map(() => -1);
-  const b: Ball = { x: puzzle.start.x, y: puzzle.start.y, vx: puzzle.start.vx, vy: puzzle.start.vy };
+  const b: Ball = { x: s0.x, y: s0.y, vx: s0.vx, vy: s0.vy };
   const path: Point[] = [pt(b.x, b.y)];
   const reach = BALL_R + GOAL_R;
   const steps = Math.round(MAX_SECONDS / SUBSTEP);
@@ -344,7 +391,7 @@ export function simulate(puzzle: Puzzle, strokes: readonly Stroke[]): RunResult 
       if (b.vy < 0) b.vy = -b.vy * WALL_BOUNCE;
     }
     if (i % every === 0) path.push(pt(b.x, b.y));
-    if (Math.hypot(b.x - puzzle.goal.x, b.y - puzzle.goal.y) <= reach) {
+    if (Math.hypot(b.x - goal.x, b.y - goal.y) <= reach) {
       reason = 'goal';
       break;
     }
@@ -365,6 +412,14 @@ export function simulate(puzzle: Puzzle, strokes: readonly Stroke[]): RunResult 
   return { hit: reason === 'goal', reason, path, end, firstTouch: touched };
 }
 
+/** Every marble's run over the same ramps, in rolling order. */
+export const simulateAll = (puzzle: Puzzle, strokes: readonly Stroke[]): RunResult[] =>
+  marblesOf(puzzle).map((_, i) => simulate(puzzle, strokes, i));
+
+/** True when the ramps pop every balloon: the one balloon, or both of level 4's. */
+export const solves = (puzzle: Puzzle, strokes: readonly Stroke[]): boolean =>
+  simulateAll(puzzle, strokes).every((r) => r.hit);
+
 // ---- Help ----
 
 export const referenceStrokes = (puzzle: Puzzle): Stroke[] => puzzle.ref.map((s) => s.map((p) => ({ ...p })));
@@ -372,10 +427,19 @@ export const referenceStrokes = (puzzle: Puzzle): Stroke[] => puzzle.ref.map((s)
 const matches = (a: Stroke, b: Stroke) =>
   dist(a[0], b[0]) <= HINT_MATCH && dist(a[a.length - 1], b[b.length - 1]) <= HINT_MATCH;
 
-/** The next reference ramp she has not drawn yet; null when what she has drawn already pops the balloon. */
+/**
+ * The next reference ramp she has not drawn yet; null when what she has drawn already pops every balloon. With two marbles,
+ * reference ramp i belongs to marble i, and the ramps of marbles that still miss come first, so a working ramp of her own
+ * for one marble never earns a hint for that marble.
+ */
 export function nextHintStroke(puzzle: Puzzle, strokes: readonly Stroke[]): Stroke | null {
-  if (simulate(puzzle, strokes).hit) return null;
-  return referenceStrokes(puzzle).find((r) => !strokes.some((s) => matches(s, r))) ?? null;
+  const runs = simulateAll(puzzle, strokes);
+  if (runs.every((r) => r.hit)) return null;
+  const ref = referenceStrokes(puzzle);
+  const order = puzzle.second
+    ? [...ref.filter((_, i) => !runs[i]?.hit), ...ref.filter((_, i) => runs[i]?.hit)]
+    : ref;
+  return order.find((r) => !strokes.some((s) => matches(s, r))) ?? null;
 }
 
 // ---- Layout ----

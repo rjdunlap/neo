@@ -5,6 +5,7 @@ export const VOICE = {
   'draw-a-ramp.instruct-1': ['Draw a ramp to roll the marble to the star!'],
   'draw-a-ramp.instruct-2': ['Draw a path over the block!'],
   'draw-a-ramp.instruct-3': ['Send it past the shelf, then turn it back!'],
+  'draw-a-ramp.instruct-4': ['Draw ramps for both marbles!'],
   'draw-a-ramp.draw-first': ['Draw a ramp first. Drag your finger on the board!'],
   'draw-a-ramp.drag-line': ['Drag a little longer to draw a ramp.'],
   'draw-a-ramp.full': ['That is all the ramps. Undo one to change it.'],
@@ -14,5 +15,8 @@ export const VOICE = {
   'draw-a-ramp.hint': ['See the dashed ramp? Draw one like it!'],
   'draw-a-ramp.ready-go': ['That looks good. Press Go!'],
   'draw-a-ramp.pop': ['Pop! The star balloon!', 'Pop! You did it!'],
+  'draw-a-ramp.both': ['Pop, pop! Both marbles made it!'],
+  'draw-a-ramp.missed-orange': ['The orange marble missed its balloon. Change a ramp and try again!'],
+  'draw-a-ramp.missed-blue': ['The blue marble missed its balloon. Change a ramp and try again!'],
   'draw-a-ramp.done': ['Both balloons popped!'],
 } satisfies Record<string, string[]>;
