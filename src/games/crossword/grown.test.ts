@@ -16,6 +16,7 @@ import {
   makeMini,
   MIN_FREE,
   miniWords,
+  moveSquare,
   numbers,
   readyToCheck,
   stepClue,
@@ -470,5 +471,88 @@ describe('clue stepping', () => {
     expect(stepClue(puzzle, fills, start, 1)).toEqual({ dir: next.dir, key: squares[1].key });
     expect([...fills]).toEqual([[squares[0].key, 'x']]);
     expect(stepClue(puzzle, fillRight(puzzle), start, 1)).toEqual(next);
+  });
+});
+
+describe('moveSquare, the couch cursor', () => {
+  const MOVES = ['left', 'right', 'up', 'down'] as const;
+  const grids = (): GrownPuzzle[] => [
+    ...MINIS.map((m) => makeMini(m)),
+    ...Array.from({ length: SEEDS }, (_, s) => makeGrown(planFor(5), new Rng(s))),
+  ];
+
+  it('only ever lands on a letter square, and its word runs the way it says', () => {
+    for (const p of grids()) {
+      const letters = lettersOf(p.words);
+      for (const k of letters.keys())
+        for (const m of MOVES) {
+          const c = moveSquare(p, { key: k, dir: 'across' }, m);
+          if (!c) continue;
+          expect(letters.has(c.key)).toBe(true);
+          expect(wordIn(p, c.key, c.dir)).toBeGreaterThanOrEqual(0);
+        }
+    }
+  });
+
+  it('reaches every letter square from every other, in every mini and level 5 grid', () => {
+    for (const p of grids()) {
+      const all = [...lettersOf(p.words).keys()];
+      const seen = new Set([all[0]]);
+      const queue = [all[0]];
+      while (queue.length) {
+        const k = queue.shift()!;
+        for (const m of MOVES) {
+          const c = moveSquare(p, { key: k, dir: 'across' }, m);
+          if (c && !seen.has(c.key)) (seen.add(c.key), queue.push(c.key));
+        }
+      }
+      expect(seen.size, p.id).toBe(all.length);
+    }
+  });
+
+  it('moves the way it was pushed, and picks that axis’s word when the square has one', () => {
+    for (const p of grids()) {
+      for (const k of lettersOf(p.words).keys()) {
+        const [r, c] = k.split(',').map(Number);
+        for (const m of MOVES) {
+          const to = moveSquare(p, { key: k, dir: 'down' }, m);
+          if (!to) continue;
+          const [r2, c2] = to.key.split(',').map(Number);
+          const flat = m === 'left' || m === 'right';
+          const along = flat ? c2 - c : r2 - r;
+          expect(m === 'right' || m === 'down' ? along > 0 : along < 0).toBe(true);
+          const want = flat ? 'across' : 'down';
+          if (wordIn(p, to.key, want) >= 0) expect(to.dir).toBe(want);
+        }
+      }
+    }
+  });
+
+  it('prefers the next square in the same row, then the nearest one on that side, and ticks at the edge', () => {
+    const p: GrownPuzzle = {
+      words: [
+        { word: 'cat', dir: 'across', row: 0, col: 0 },
+        { word: 'tea', dir: 'down', row: 0, col: 2 },
+        { word: 'ape', dir: 'across', row: 2, col: 2 },
+      ],
+      clues: ['', '', ''],
+      w: 5,
+      h: 3,
+      title: '',
+      id: 't',
+    };
+    // Same row first, then the nearest on that side.
+    expect(moveSquare(p, { key: key(0, 0), dir: 'across' }, 'right')).toEqual({
+      key: key(0, 1),
+      dir: 'across',
+    });
+    expect(moveSquare(p, { key: key(0, 2), dir: 'across' }, 'right')).toEqual({
+      key: key(2, 3),
+      dir: 'across',
+    });
+    // Down from a square with no down word goes to the nearest square below, and takes its Down word.
+    expect(moveSquare(p, { key: key(0, 0), dir: 'across' }, 'down')).toEqual({ key: key(1, 2), dir: 'down' });
+    expect(moveSquare(p, { key: key(0, 2), dir: 'across' }, 'up')).toBeNull();
+    expect(moveSquare(p, { key: key(2, 4), dir: 'across' }, 'right')).toBeNull();
   });
 });

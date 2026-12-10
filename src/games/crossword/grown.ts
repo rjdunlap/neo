@@ -180,6 +180,36 @@ export function tapSquare(p: GrownPuzzle, c: Cursor | null, k: string): Cursor {
   return { key: k, dir: has(other) && (turn || !has(dir)) ? other : dir, tapped: true };
 }
 
+export type SquareMove = 'left' | 'right' | 'up' | 'down';
+
+/**
+ * The couch cursor move (docs/definitions/crossword-couch.md#controls): the next letter square that way in the same row or
+ * column, skipping blocks and gaps; failing that, the nearest letter square on that side (closest along the move, then
+ * closest across it). The move's axis picks the Across or Down word when the square has one that way. Null when nothing
+ * lies that way, so the scene ticks.
+ */
+export function moveSquare(p: GrownPuzzle, c: Cursor, move: SquareMove): Cursor | null {
+  const [r0, c0] = c.key.split(',').map(Number);
+  const flat = move === 'left' || move === 'right';
+  const sign = move === 'right' || move === 'down' ? 1 : -1;
+  let best: { k: string; along: number; across: number } | null = null;
+  for (const k of lettersOf(p.words).keys()) {
+    const [r, col] = k.split(',').map(Number);
+    const along = sign * (flat ? col - c0 : r - r0);
+    const across = Math.abs(flat ? r - r0 : col - c0);
+    if (along <= 0) continue;
+    // Squares in the cursor's own row or column come first, then the closest along the move, then across it.
+    const rank = (x: { along: number; across: number }) => [x.across === 0 ? 0 : 1, x.along, x.across];
+    const [a, b] = [rank({ along, across }), best && rank(best)];
+    if (!b || a[0] - b[0] < 0 || (a[0] === b[0] && (a[1] - b[1] || a[2] - b[2]) < 0))
+      best = { k, along, across };
+  }
+  if (!best) return null;
+  const want: Dir = flat ? 'across' : 'down';
+  const dir = wordIn(p, best.k, want) >= 0 ? want : want === 'across' ? 'down' : 'across';
+  return { key: best.k, dir };
+}
+
 /** The cursor at word `i`'s first square not yet filled (or its first square). */
 export function cursorFor(p: GrownPuzzle, fills: Fills, i: number): Cursor {
   const sq = squaresOf(p.words[i]);
