@@ -10,10 +10,11 @@ import { label } from '../../ui/text';
 import { STOPS, TOP, path, stopName } from '../sea-lift/logic';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { carArt, riderArt, riderKind, seatsArt, tagArt } from './art';
-import { layout, type Box, type Layout } from './layout';
+import { carFloor, layout, seatBox, type Box, type Layout } from './layout';
 import {
   apply,
   canGetOn,
+  canWait,
   DELIVERED,
   fewest,
   finished,
@@ -28,6 +29,7 @@ import {
   rideAllowed,
   start,
   WAITING,
+  waitingAt,
   type Action,
   type Case,
   type Position,
@@ -100,7 +102,7 @@ class Round implements Game {
   private readonly solved = new Map<string, Action | null>();
   private readonly case: Case;
   private readonly best: number;
-  private readonly refused = new Set<'ride' | 'on'>();
+  private readonly refused = new Set<'ride' | 'on' | 'water'>();
   private L: Layout;
   /** The position the rules are in; `shown` is what is drawn, a step behind while the lift moves. */
   private pos: Position;
@@ -119,7 +121,7 @@ class Round implements Game {
     this.best = fewest(this.case);
     this.pos = start(this.case);
     this.shown = this.pos;
-    this.L = layout(ctx.view, this.case.seats)!;
+    this.L = layout(ctx.view, this.case.seats, this.tapSeats)!;
     ctx.stage.addChild(this.root);
     this.root.addChild(this.backdrop, this.shaft, this.marks);
     for (const stop of STOPS)
@@ -139,9 +141,15 @@ class Round implements Game {
     this.resize(ctx.view);
   }
 
+  /** Level 5: riders in the car are tap targets, to step off and wait. */
+  private get tapSeats() {
+    return Boolean(this.case.stepOff);
+  }
+
   start() {
-    const line =
-      this.ctx.level === 4
+    const line = this.case.stepOff
+      ? 'lift-rounds.start.wait'
+      : this.ctx.level === 4
         ? 'lift-rounds.start.direction'
         : this.case.seats === 3
           ? 'lift-rounds.start.three'
@@ -152,6 +160,8 @@ class Round implements Game {
   private idleNote() {
     if (this.case.directional)
       return 'Go toward the riders’ stops. Let off the nearest rider before going farther.';
+    if (this.case.stepOff)
+      return 'Tap a landing to send the lift. Tap a rider at the lift to let them on, or one in the lift to let them wait.';
     if (this.ctx.level === 2 && !this.history.length)
       return 'Three wait on one landing, and only two fit. Choose who goes first.';
     return 'Tap a landing to send the lift. At the lift, tap a rider to let them on.';
@@ -178,7 +188,11 @@ class Round implements Game {
 
   private tapRider(i: number) {
     if (this.done || this.busy) return;
-    if (this.pos.riders[i] !== WAITING || this.case.riders[i].from !== this.pos.lift) return;
+    if (this.pos.riders[i] === RIDING) {
+      this.tapRiding(i);
+      return;
+    }
+    if (this.pos.riders[i] !== WAITING || waitingAt(this.case, this.pos, i) !== this.pos.lift) return;
     if (!canGetOn(this.case, this.pos, i)) {
       if (onBoard(this.pos) >= this.case.seats) {
         this.wobble(this.riders[i].face);
@@ -193,6 +207,28 @@ class Round implements Game {
     this.shown = this.pos;
     sfx.pluck(4 + i, 0.2);
     this.afterMove();
+  }
+
+  /** Level 5: a rider in the car steps off onto the lift's landing to wait; never into the water. */
+  private tapRiding(i: number) {
+    if (!this.case.stepOff) return;
+    if (!canWait(this.case, this.pos, i)) {
+      this.wobble(this.riders[i].face);
+      this.noteText = 'Not in the water. Riders can wait on a landing.';
+      if (!this.refused.has('water')) void this.ctx.say('lift-rounds.refuse.water');
+      this.refused.add('water');
+      this.drawNote();
+      return;
+    }
+    this.record();
+    this.pos = apply(this.case, this.pos, { kind: 'wait', rider: i });
+    this.shown = this.pos;
+    sfx.pluck(2 + i, 0.2);
+    void this.ctx.say('lift-rounds.wait');
+    this.afterMove();
+    const face = this.riders[i].face;
+    face.y = -18;
+    void this.ctx.tw.to(face, { y: 0 }, { duration: 0.22 });
   }
 
   private wobble(face: Container) {
@@ -242,7 +278,7 @@ class Round implements Game {
       await this.ctx.tw.to(this.car, { y: this.carY(s) }, { duration: STEP_SECONDS, ease: (t) => t });
       if (!this.ctx.alive || gen !== this.gen) return;
       const off = getsOff(this.case, shown, s).filter((i) => this.case.riders[i].to === s);
-      shown = { lift: s, riders: shown.riders.map((st, i) => (off.includes(i) ? DELIVERED : st)) };
+      shown = { ...shown, lift: s, riders: shown.riders.map((st, i) => (off.includes(i) ? DELIVERED : st)) };
       this.shown = shown;
       this.shownMeter++;
       sfx.marimba(s + 7, 0.35);
@@ -372,7 +408,7 @@ class Round implements Game {
   update() {}
 
   resize(view: View) {
-    this.L = layout(view, this.case.seats) ?? this.L;
+    this.L = layout(view, this.case.seats, this.tapSeats) ?? this.L;
     this.drawScene(view);
     this.draw();
   }
@@ -503,7 +539,12 @@ class Round implements Game {
 
   /** The car's floor level with a landing's floor. */
   private carY(stop: number) {
-    return this.L.stopY(stop) + this.L.landings.get(stop)!.h / 2 - 6;
+    return carFloor(this.L, stop);
+  }
+
+  /** Level 5, the lift at rest: riders in the car are drawn as tap targets on their seats rather than inside the car. */
+  private get seatsTappable() {
+    return this.tapSeats && !this.busy && !this.done;
   }
 
   private drawCar() {
@@ -513,6 +554,10 @@ class Round implements Game {
     const step = (L.car.w - 20) / this.case.seats;
     this.case.riders.forEach((r, i) => {
       if (this.shown.riders[i] !== RIDING) return;
+      if (this.seatsTappable) {
+        seat++;
+        return;
+      }
       const thirdSeat = this.case.seats === 3;
       const node = riderArt(riderKind(r.from, i), r.to, i, thirdSeat);
       node.scale.set(Math.min(0.85, (L.car.h - 16) / (thirdSeat ? 88 : 80), step / (thirdSeat ? 80 : 64)));
@@ -527,15 +572,30 @@ class Round implements Game {
 
   private drawRiders() {
     const slotsUsed = new Map<number, number>();
+    let seat = 0;
     this.case.riders.forEach((r, i) => {
       const c = this.riders[i];
       const state = this.shown.riders[i];
-      c.node.visible = state === WAITING;
+      const inSeat = state === RIDING && this.seatsTappable;
+      c.node.visible = state === WAITING || inSeat;
+      if (inSeat) {
+        // Level 5: a rider in the car is a target on their seat, drawn at waiting-rider size.
+        const b = seatBox(this.L, this.shown.lift, seat++);
+        c.node.eventMode = 'static';
+        const art = riderArt(riderKind(r.from, i), r.to, i);
+        const k2 = Math.min(1.3, (b.h - 30) / 64, b.w / 84);
+        art.scale.set(k2);
+        art.position.set(-8 * k2, b.h / 2 - 22);
+        const lit = this.hint?.kind === 'wait' && this.hint.rider === i;
+        place(c, b, art, ...(lit ? [ring(b)] : []));
+        return;
+      }
       if (state !== WAITING) return;
-      const k = slotsUsed.get(r.from) ?? 0;
-      slotsUsed.set(r.from, k + 1);
-      const b = this.L.slots.get(r.from)![k];
-      const atLift = r.from === this.shown.lift && !this.busy && !this.done;
+      const at = waitingAt(this.case, this.shown, i);
+      const k = slotsUsed.get(at) ?? 0;
+      slotsUsed.set(at, k + 1);
+      const b = this.L.slots.get(at)![k];
+      const atLift = at === this.shown.lift && !this.busy && !this.done;
       // Riders on other landings are part of their landing: a tap there sends the lift.
       c.node.eventMode = atLift ? 'static' : 'none';
       const art = riderArt(riderKind(r.from, i), r.to, i);

@@ -9,10 +9,23 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'This lift has a third seat. You can carry up to three riders at once.' },
     {
       from: 4,
+      to: 4,
       text: 'The lift goes toward its riders. Stop for the nearest rider before going farther, and board riders going the same way. Faded landings have to wait.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Tap a rider in the lift to let them step off and wait on that landing. When the lift comes back, tap them to let them on again.',
     },
   ],
   finish:
     'When every rider is off at their stop, the finish shows the stops you used and the fewest there is.',
-  note: 'Back and Start over are free; Help lights the next move of a shortest finish.',
+  note: [
+    {
+      from: 5,
+      to: 5,
+      text: 'Getting off to wait is free, but not in the water. Back and Start over are free; Help lights the next move.',
+    },
+    { text: 'Back and Start over are free; Help lights the next move of a shortest finish.' },
+  ],
 };

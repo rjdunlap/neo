@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 // Lift Rounds through Lantern Lake at 390 × 844 with touch and captions. Batch 1 covers the shortest finish, a full
-// car, Back and Help through rotation. Batch 2 covers the third seat, free directional refusals and Help. Each round
+// car, Back and Help through rotation. Batch 2 covers the third seat, free directional refusals and Help. Batch 3 covers
+// level 5's step-off: refused at the water, a rider waiting off their landing, Back, and Help to the finish. Each round
 // awards one sticker.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'lift-rounds';
@@ -160,10 +161,67 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await leave();
   }
 
+  async function stepOff(before) {
+    await open(5);
+    const { riders } = await state();
+    // A rider who crosses the water and has a landing between the water and their stop to wait on.
+    const rider = riders.findIndex(
+      ({ from, to }) => Math.sign(from) * Math.sign(to) < 0 && Math.abs(to) >= 2,
+    );
+    assert.ok(rider >= 0, 'a rider crosses the water with room to wait on the far side');
+    const { from, to } = riders[rider];
+    const wait = Math.sign(to);
+    await play({ kind: 'ride', stop: from });
+    await play({ kind: 'on', rider });
+    // At the water the rider stays on board, free.
+    await play({ kind: 'ride', stop: 0 });
+    const water = await state();
+    assert.equal(water.pos.riders[rider], 1);
+    await play({ kind: 'wait', rider });
+    const refused = await state();
+    assert.deepEqual(refused.pos, water.pos);
+    assert.equal(refused.moves, water.moves);
+    assert.match(refused.note, /Not in the water/);
+    // On the far side's first landing the rider steps off to wait, off their own landing.
+    await play({ kind: 'ride', stop: wait });
+    await play({ kind: 'wait', rider });
+    const waiting = await state();
+    assert.equal(waiting.pos.riders[rider], 0);
+    assert.equal(waiting.pos.at[rider], wait);
+    assert.equal(waiting.meter, 2 * Math.abs(from) + 1);
+    await screenshot('lift-rounds-step-off');
+    // Back takes the step-off away, free.
+    await tapAt(`${game}.buttons[0].node`);
+    const back = await state();
+    assert.equal(back.pos.riders[rider], 1);
+    assert.equal(back.meter, waiting.meter);
+    // Help to the finish.
+    const kinds = new Set();
+    for (let i = 0; i < 30 && !(await state()).done; i++) {
+      await tapAt(`${game}.buttons[2].node`);
+      const { hint } = await state();
+      assert.ok(hint, 'Help shows an action');
+      kinds.add(hint.kind);
+      await play(hint);
+    }
+    assert.ok((await state()).done, 'Help finishes the round');
+    await finished(id);
+    const round = await lastRound();
+    assert.equal(round.misses, 0);
+    assert.ok(round.hints >= 1);
+    assert.equal(round.level, 5);
+    assert.equal(await stickers(), before + 1);
+    log(
+      `level 5: refused at the water, waited at ${wait}, Back, Help to the finish (${[...kinds].join(', ')})`,
+    );
+    await leave();
+  }
+
   async function liftRoundsPlay() {
     await ready();
     const before = await stickers();
     if (process.env.LIFT_ROUNDS_BATCH === '2') return advanced(before);
+    if (process.env.LIFT_ROUNDS_BATCH === '3') return stepOff(before);
 
     // Level 1: the shortest finish, tapped landing by landing and rider by rider, no Help.
     await open(1);

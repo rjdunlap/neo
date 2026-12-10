@@ -56,7 +56,7 @@ import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { layout as boxBalanceLayout } from './box-balance/layout';
 import { layout as mixingRoomLayout } from './mixing-room/layout';
-import { layout as liftRoundsLayout } from './lift-rounds/layout';
+import { layout as liftRoundsLayout, seatBox as liftRoundsSeat } from './lift-rounds/layout';
 import { songLayout } from './hat-band/logic';
 import {
   LEVELS as bridgeLevels,
@@ -616,12 +616,17 @@ const MEASURE: Record<string, () => Size[]> = {
       ];
     }),
   'lift-rounds': () => {
-    // Levels 1–2: eleven landings, up to three waiting riders on the lift's landing, and Back, Start over and Help.
+    // Eleven landings, up to three waiting riders on the lift's landing, and Back, Start over and Help.
     const l = liftRoundsLayout(v, 2)!;
+    // Level 5: the car takes the three-seat width, and each of its two seats is a target.
+    const l5 = liftRoundsLayout(v, 2, true)!;
     return [
-      ...[...l.landings.values()].map((b): Size => ['landing', side(b)]),
-      ...[...l.slots.values()].flat().map((b): Size => ['waiting rider', side(b)]),
+      ...[l, l5].flatMap((k) => [
+        ...[...k.landings.values()].map((b): Size => ['landing', side(b)]),
+        ...[...k.slots.values()].flat().map((b): Size => ['waiting rider', side(b)]),
+      ]),
       ...l.buttons.map((b): Size => ['button', side(b)]),
+      ...[0, 1].map((i): Size => ['car seat', side(liftRoundsSeat(l5, 0, i))]),
     ];
   },
   'box-balance': () =>
@@ -1059,7 +1064,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'gem-swap': { px: 44.7, what: 'button' },
   'box-balance': { px: 44.7, what: 'pile' },
   'mixing-room': { px: 48.8, what: 'button' },
-  'lift-rounds': { px: 44.7, what: 'button' },
+  'lift-rounds': { px: 35.5, what: 'car seat' },
   'harbor-orders': { px: 44.7, what: 'workshop sign' },
   'hat-band': { px: 50.8, what: 'song card' },
   'jar-clues': { px: 37.6, what: 'number cell' },
@@ -1120,7 +1125,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
 const COMFORT = 44;
 /** The games with a fixed target under the comfort line. */
-const UNDER = ['bunny-patches', 'crossword', 'jar-clues', 'sudoku-garden'];
+const UNDER = ['bunny-patches', 'crossword', 'lift-rounds', 'jar-clues', 'sudoku-garden'];
 /** Under the line but eased: a lens lifts the touched number above the thumb (Jar Clues and Sudoku Garden, 2026-11-24), so READY no longer queues a fix for it. */
 const LENSED = ['jar-clues', 'sudoku-garden'];
 
@@ -1160,7 +1165,8 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const t of Object.values(THUMBS))
       expect(Math.min(t.px, t.slides ?? t.px)).toBeGreaterThanOrEqual(thumbPx(64));
     expect(Object.keys(THUMBS).filter((id) => THUMBS[id].px < COMFORT - 0.5)).toEqual(UNDER);
-    // Bunny Patches fits all eight columns at 80 units. Crossword fits ten familiar keys at 69 units each.
-    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['bunny-patches', 'crossword']);
+    // Bunny Patches fits all eight columns at 80 units. Crossword fits ten familiar keys at 69 units each. Lift Rounds'
+    // level 5 car seats are 70 units: the car must fit between two landings that each hold three riders.
+    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['bunny-patches', 'crossword', 'lift-rounds']);
   });
 });
