@@ -109,6 +109,71 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     };
     if (process.env.SORTING_LEVELS === '4') return levelFour();
 
+    // Level 5 (No hat needed): one fixed sensor and a one-input part. SAME fails every friend (one miss) and the trace runs a
+    // friend whose sensor reads no; Help runs a no friend, then installs NOT; Check passes. SORTING_LEVELS=5 runs only this.
+    const levelFive = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('sorting-machine', 5);
+      await settle();
+      const quad = await fixtures();
+      assert.equal(quad.length, 4, 'four fixtures at level 5');
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.brief.target.kind,
+          neo.scene.game.brief.target.op,
+          neo.scene.game.graph.op,
+          neo.scene.game.choices,
+          neo.scene.game.layoutNow.sensors.length,
+        ]),
+        ['unary', 'NOT', null, ['SAME', 'NOT'], 1],
+        'level 5 asks for not, with one sensor and an empty part slot offering same / not',
+      );
+      await screenshot('sorting-machine-5-start-phone');
+      await tapOn('neo.scene.game.slotNode');
+      await page.waitForTimeout(300);
+      await screenshot('sorting-machine-5-picker-phone');
+      await tapOn('neo.scene.game.pickNodes[0]');
+      await page.waitForTimeout(300);
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.graph.op),
+        'SAME',
+        'the same part is in the slot',
+      );
+      await tapOn('neo.scene.game.checkButton');
+      await settle();
+      const s5 = await state();
+      assert.deepEqual(await tally(), [1, 0], 'a complete wrong part: one miss');
+      assert.equal(s5.failing.length, 4, 'same fails every friend');
+      const traced = await page.evaluate(() => neo.scene.game.selected);
+      assert.equal(quad[traced][0], 0, 'the failed Check traces a friend whose sensor reads no');
+      assert.equal(s5.results[traced], false, 'that friend met a shut door');
+      await screenshot('sorting-machine-5-same-fails-phone');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.deepEqual(await tally(), [1, 1], 'Help runs a telling friend: one hint');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.brief.fixtures[neo.scene.game.selected].p),
+        0,
+        'the friend Help runs has no badge for the sensor',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [1, 2], 'Help installs the part: one more hint');
+      assert.equal(await page.evaluate(() => neo.scene.game.graph.op), 'NOT', 'the installed part is not');
+      const none = quad.findIndex(([p]) => p === 0);
+      await card(none);
+      await send();
+      assert.equal((await state()).results[none], true, 'with not, a friend without the badge gets in');
+      await tapOn('neo.scene.game.checkButton');
+      await finished('sorting-machine');
+      assert.deepEqual(await score(), [1, 2]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Sorting Machine 5 (phone): same failed on all four friends and traced a no friend, Help twice (not installed), passed',
+      );
+    };
+    if (process.env.SORTING_LEVELS === '5') return levelFive();
+
     // Level 1: the door answers the fixed sensor; Done waits for both friends; nothing counts.
     await launch('sorting-machine', 1);
     await settle();

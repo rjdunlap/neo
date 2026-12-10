@@ -54,12 +54,20 @@ export interface Fixture {
 
 export type Op = 'AND' | 'OR';
 export const OPS: readonly Op[] = ['AND', 'OR'];
+/** One-input parts (level 5): NOT flips its reading, SAME passes it on. In the picker's order. */
+export type UnaryOp = 'NOT' | 'SAME';
+export const UNARY_OPS: readonly UnaryOp[] = ['SAME', 'NOT'];
+/** Anything a slot can hold. */
+export type Choice = Prop | Op | UnaryOp;
 /**
  * A machine: a sensor reads one property (an empty slot reads nothing yet; a `fixed` sensor is part of the machine,
- * not a slot), a gate combines two readings. A slot is a sensor without `fixed`, or a gate.
+ * not a slot), a gate combines two readings, a unary part changes one. A slot is a sensor without `fixed`, a gate or
+ * a unary part. A unary part has exactly one input: it is never a two-input gate with an ignored arm.
  */
 export type Node =
-  { kind: 'sensor'; prop: Prop | null; fixed?: true } | { kind: 'gate'; op: Op | null; a: Node; b: Node };
+  | { kind: 'sensor'; prop: Prop | null; fixed?: true }
+  | { kind: 'gate'; op: Op | null; a: Node; b: Node }
+  | { kind: 'unary'; op: UnaryOp | null; a: Node };
 
 export type Value = true | false | 'incomplete';
 
@@ -83,9 +91,10 @@ export function pairKey(brief: Brief): string {
   return (pair ?? brief.props).join('-');
 }
 
-/** What a slot's picker offers: the brief's sensors, or the two gates. */
-export function choicesFor(brief: Brief, slot: Slot): (Prop | Op)[] {
-  return slot.kind === 'sensor' ? [...brief.candidates] : [...OPS];
+/** What a slot's picker offers: the brief's sensors, the two gates, or the two one-input parts. */
+export function choicesFor(brief: Brief, slot: Slot): Choice[] {
+  if (slot.kind === 'sensor') return [...brief.candidates];
+  return slot.kind === 'unary' ? [...UNARY_OPS] : [...OPS];
 }
 
 /** Whether a fixture has a property. A property outside the brief is never worn. */
@@ -101,6 +110,12 @@ export function has(f: Fixture, brief: Brief, prop: Prop): boolean {
 export function evaluate(node: Node, f: Fixture, brief: Brief): Value {
   if (node.kind === 'sensor') return node.prop === null ? 'incomplete' : has(f, brief, node.prop);
   if (node.op === null) return 'incomplete';
+  if (node.kind === 'unary') {
+    // NOT over an empty socket stays incomplete: a part never turns "nothing read yet" into a yes.
+    const a = evaluate(node.a, f, brief);
+    if (a === 'incomplete') return 'incomplete';
+    return node.op === 'NOT' ? !a : a;
+  }
   const a = evaluate(node.a, f, brief);
   const b = evaluate(node.b, f, brief);
   if (a === 'incomplete' || b === 'incomplete') return 'incomplete';
@@ -114,8 +129,8 @@ export function wanted(f: Fixture, brief: Brief): boolean {
 
 export interface Slot {
   index: number;
-  kind: 'sensor' | 'gate';
-  value: Prop | Op | null;
+  kind: 'sensor' | 'gate' | 'unary';
+  value: Choice | null;
 }
 
 /** The editable slots, in reading order. */
@@ -126,16 +141,16 @@ export function slots(node: Node): Slot[] {
       if (!n.fixed) out.push({ index: out.length, kind: 'sensor', value: n.prop });
       return;
     }
-    out.push({ index: out.length, kind: 'gate', value: n.op });
+    out.push({ index: out.length, kind: n.kind, value: n.op });
     walk(n.a);
-    walk(n.b);
+    if (n.kind === 'gate') walk(n.b);
   };
   walk(node);
   return out;
 }
 
 /** A copy of the machine with slot `index` holding `value` (null empties it). */
-export function setSlot(node: Node, index: number, value: Prop | Op | null): Node {
+export function setSlot(node: Node, index: number, value: Choice | null): Node {
   let at = 0;
   const walk = (n: Node): Node => {
     if (n.kind === 'sensor') {
@@ -145,6 +160,7 @@ export function setSlot(node: Node, index: number, value: Prop | Op | null): Nod
     }
     const mine = at++ === index;
     const a = walk(n.a);
+    if (n.kind === 'unary') return { kind: 'unary', op: mine ? (value as UnaryOp | null) : n.op, a };
     const b = walk(n.b);
     return { kind: 'gate', op: mine ? (value as Op | null) : n.op, a, b };
   };
@@ -193,11 +209,31 @@ export type Help = { kind: 'run'; fixture: number } | { kind: 'install'; graph: 
  */
 export function helpFor(graph: Node, brief: Brief, presses: number): Help {
   if (presses >= 2) return { kind: 'install', graph: solutions(brief)[0] ?? graph };
+  // Level 5: a friend whose sensor reads no, so the run shows the no that has to become a yes.
+  if (brief.level === 5) return { kind: 'run', fixture: Math.max(0, firstNoP(brief, brief.fixtures.keys())) };
   const failing = (g: Node) => check(g, brief).status !== 'pass';
   // A complete machine that is already right has no wrong friend of its own: show one a wrong part would get wrong.
   const wrongs = complete(graph) && failing(graph) ? [graph] : candidateGraphs(brief).filter(failing);
   const i = brief.fixtures.findIndex((f) => wrongs.some((g) => evaluate(g, f, brief) !== wanted(f, brief)));
   return { kind: 'run', fixture: Math.max(0, i) };
+}
+
+/** The first fixture in `order` whose sensor P reads no, or -1. */
+function firstNoP(brief: Brief, order: Iterable<number>): number {
+  for (const i of order) if (brief.fixtures[i].p === 0) return i;
+  return -1;
+}
+
+/**
+ * The friend a failed Check runs. At level 5, the first failing friend in screen order whose sensor reads no, so the
+ * trace shows a ring under the sensor and a shut door where the sign wants it open; otherwise the first failing one.
+ */
+export function traceRow(brief: Brief, verdict: { rows: number[] }): number {
+  if (brief.level === 5) {
+    const i = firstNoP(brief, verdict.rows);
+    if (i >= 0) return i;
+  }
+  return verdict.rows[0];
 }
 
 // ——— Plans and seeded briefs ———
@@ -207,32 +243,34 @@ export interface Plan {
   name: string;
 }
 
-/** Plans by level ID. IDs 5–7 are reserved for the study's later rungs, so 8 and 9 never read as 5 and 6. */
+/** Plans by level ID. IDs 6–7 are reserved for the study's later rungs, so 8 and 9 never read as 6 and 7. */
 const PLANS: readonly Plan[] = [
   { level: 1, name: 'See the signal' },
   { level: 2, name: 'Choose the sensor' },
   { level: 3, name: 'Both badges' },
   { level: 4, name: 'Either badge' },
+  { level: 5, name: 'No hat needed' },
   { level: 8, name: 'Festival Signals' },
   { level: 9, name: 'Fix the lantern' },
 ];
 
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 4 },
-  // Either badge (4) is the short contrast before the festival's exactly-one lantern; Fix the lantern (9) starts
-  // from a machine that is three-quarters right, so it comes before the empty one (8).
-  grownup: { min: 3, max: 9, order: [3, 4, 9, 8] },
+  school: { min: 1, max: 5 },
+  // Either badge (4) is the short contrast before the festival's exactly-one lantern, and No hat needed (5) meets NOT
+  // alone before the festival's four slots; Fix the lantern (9) starts from a machine that is three-quarters right, so
+  // it comes before the empty one (8).
+  grownup: { min: 3, max: 9, order: [3, 4, 5, 9, 8] },
 };
 
 export const MAX_LEVEL = Math.max(...PLANS.map((p) => p.level));
 
-/** A level's plan by its ID; an ID with no plan (the reserved 5–7) reads as the nearest built level below it. */
+/** A level's plan by its ID; an ID with no plan (the reserved 6–7) reads as the nearest built level below it. */
 export function planFor(level: number): Plan {
   const id = Math.floor(level);
   return [...PLANS].reverse().find((p) => p.level <= id) ?? PLANS[0];
 }
 
-/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–4 are the tree above. */
+/** Levels 8–9 are the flat four-slot machine (./flat.ts); 1–5 are the tree above. */
 export const isFlat = (level: number) => planFor(level).level >= 8;
 
 /** A cast of distinct species and colors. */
@@ -284,6 +322,26 @@ export function briefFor(level: number, rng: Rng): Brief {
       candidates: [],
     };
   }
+  if (plan.level === 5) {
+    // One fixed sensor reading P and one one-input slot after it. The sign wants friends without P; Q is worn by two
+    // friends but nothing reads it, so it never changes the door.
+    const [p, q] = rng.shuffle([...rng.pick(PAIRS)]);
+    const tuples = rng.shuffle([...TUPLES]);
+    const who = cast(rng, 4);
+    const part = (op: UnaryOp | null): Node => ({
+      kind: 'unary',
+      op,
+      a: { kind: 'sensor', prop: p, fixed: true },
+    });
+    return {
+      level: 5,
+      props: [p, q],
+      fixtures: tuples.map(([a, b], i) => ({ p: a, q: b, ...who[i] })),
+      target: part('NOT'),
+      graph: part(null),
+      candidates: [],
+    };
+  }
   const pair = rng.pick(PAIRS);
   const target = rng.pick(pair);
   const tuples = rng.shuffle([...TUPLES]);
@@ -332,7 +390,7 @@ export class Tally implements CoachTally {
 
 // ——— The ghost finger ———
 
-export type Move = { send: number } | { pick: Prop | Op } | { check: true } | { done: true };
+export type Move = { send: number } | { pick: Choice } | { check: true } | { done: true };
 
 /**
  * What a capable child does next: send a telling friend (the one help would pick), fill the slot, Check; at level 1
@@ -385,7 +443,7 @@ export function corners(v: View): Rect[] {
 
 export const CARD = { w: 130, h: 150 };
 export const SLOT = 116;
-/** A fixed sensor's picture at level 3. */
+/** A fixed sensor's picture at levels 3–5. */
 export const SENSOR = 84;
 export const PICK = 116;
 export const SEND = { w: 160, h: 104 };
@@ -397,7 +455,7 @@ export interface MachineLayout {
   fixtures: Rect[];
   /** The machine's box; the slot (levels 2–3) sits above the door. */
   machine: Rect;
-  /** Level 3's two fixed sensors, above the gate slot; they are pictures, not targets. */
+  /** Levels 3–4's two fixed sensors (level 5's one), above the slot; they are pictures, not targets. */
   sensors: Rect[];
   slot: Rect | null;
   door: Rect;
@@ -421,6 +479,8 @@ export function machineLayout(level: number, v: View): MachineLayout | null {
   const n = level === 1 ? 2 : 4;
   const withSign = level >= 2;
   const gate = level >= 3;
+  /** Level 5: one fixed sensor, centred over the slot. */
+  const single = level === 5;
   const boxH = gate ? 480 : 380;
   const wide = v.w >= v.h;
   const fixtures: Rect[] = [];
@@ -487,7 +547,12 @@ export function machineLayout(level: number, v: View): MachineLayout | null {
   }
   const mid = machine.x + machine.w / 2;
   const sensors: Rect[] = gate
-    ? [-1, 1].map((side) => ({ x: mid + side * 60 - SENSOR / 2, y: machine.y + 20, w: SENSOR, h: SENSOR }))
+    ? (single ? [0] : [-1, 1]).map((side) => ({
+        x: mid + side * 60 - SENSOR / 2,
+        y: machine.y + 20,
+        w: SENSOR,
+        h: SENSOR,
+      }))
     : [];
   const slot: Rect | null = withSign
     ? { x: mid - SLOT / 2, y: machine.y + (gate ? 164 : 24), w: SLOT, h: SLOT }

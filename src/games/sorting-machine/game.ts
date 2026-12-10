@@ -23,6 +23,7 @@ import {
   signArt,
   slotFrame,
   turtleArt,
+  unaryTile,
   valueToken,
 } from './art';
 import { FestivalSignals } from './festival';
@@ -41,11 +42,12 @@ import {
   setSlot,
   slots,
   Tally,
+  traceRow,
   wanted,
   type Brief,
+  type Choice,
   type MachineLayout,
   type Node,
-  type Op,
   type Prop,
   type Pt,
   type Value,
@@ -143,6 +145,16 @@ class SortingMachine implements Game {
     return this.level === 3 || this.level === 4;
   }
 
+  /** Level 5 (No hat needed): one fixed sensor and a one-input part, same or not, before the door. */
+  private get notLevel() {
+    return this.level === 5;
+  }
+
+  /** A level-5 line for the sensor's property: `smnot.<kind>.<P>`. */
+  private notKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
+    return `smnot.${kind}.${this.brief.props[0]}` as LineId;
+  }
+
   /** The key for the sign's request at a gate level: level 3's `both.<pair>` or level 4's `either.<pair>`. */
   private gateKey(kind: 'instruct' | 'check-fail'): LineId {
     const pair = pairKey(this.brief);
@@ -155,8 +167,8 @@ class SortingMachine implements Game {
     return t.kind === 'sensor' && t.prop ? t.prop : this.brief.props[0];
   }
 
-  /** What the slot's picker offers: sensors at level 2, the two gates at level 3. */
-  get choices(): (Prop | Op)[] {
+  /** What the slot's picker offers: sensors at level 2, the two gates at levels 3–4, same and not at level 5. */
+  get choices(): Choice[] {
     const s = slots(this.graph)[0];
     return s ? choicesFor(this.brief, s) : [];
   }
@@ -164,6 +176,7 @@ class SortingMachine implements Game {
   private instruction(): LineId {
     if (this.level === 1) return 'sm.instruct.1';
     if (this.gateLevel) return this.gateKey('instruct');
+    if (this.notLevel) return this.notKey('instruct');
     return `sm.instruct.${this.askedProp}` as LineId;
   }
 
@@ -221,7 +234,8 @@ class SortingMachine implements Game {
     this.sensorAt = sc;
     const slot = new Container();
     const s = slots(this.graph)[0];
-    // Level 3: the two fixed sensors above the gate slot, a wire from each into the gate and one on to the door.
+    // Levels 3–4: the two fixed sensors above the gate slot, a wire from each into the gate and one on to the door.
+    // Level 5: one sensor, wired straight down into the part.
     if (l.sensors.length) {
       const wires = new Graphics();
       const wire = { width: 6, color: 0x8a93a6, cap: 'round' as const, join: 'round' as const };
@@ -230,7 +244,7 @@ class SortingMachine implements Game {
         wires
           .moveTo(c.x, r.y + r.h)
           .lineTo(c.x, slotRect.y - 14)
-          .lineTo(sc.x + (i ? 30 : -30), slotRect.y)
+          .lineTo(l.sensors.length === 1 ? sc.x : sc.x + (i ? 30 : -30), slotRect.y)
           .stroke(wire);
         const sensor = new Container();
         sensor.addChild(slotFrame(r.w, false), propPicture(this.brief.props[i], r.w * 0.62));
@@ -286,6 +300,7 @@ class SortingMachine implements Game {
         l.sign.w,
         l.sign.h,
         this.level === 4 ? 'or' : 'and',
+        this.notLevel,
       );
       sign.eventMode = 'none';
       sign.position.copyFrom(centre(l.sign));
@@ -364,9 +379,14 @@ class SortingMachine implements Game {
     this.redraw();
   }
 
-  /** A part's picture for the slot or a picker tile: a property's toy, or a gate with its word. */
-  private part(value: Prop | Op, size: number): Container {
-    const pic = value === 'AND' || value === 'OR' ? gateTile(value, size) : propPicture(value, size * 0.62);
+  /** A part's picture for the slot or a picker tile: a property's toy, a gate or a one-input part with its word. */
+  private part(value: Choice, size: number): Container {
+    const pic =
+      value === 'AND' || value === 'OR'
+        ? gateTile(value, size)
+        : value === 'NOT' || value === 'SAME'
+          ? unaryTile(value, size)
+          : propPicture(value, size * 0.62);
     pic.eventMode = 'none';
     return pic;
   }
@@ -516,10 +536,11 @@ class SortingMachine implements Game {
   }
 
   private get pickFirst(): LineId {
+    if (this.notLevel) return 'smnot.pick-first';
     return this.gateLevel ? 'sm.pick-gate-first' : 'sm.pick-first';
   }
 
-  /** Level 3: what each fixed sensor read for this friend, under the sensor. */
+  /** Levels 3–5: what each fixed sensor read for this friend, under the sensor. */
   private showSensorTokens(fixture: number) {
     const f = this.brief.fixtures[fixture];
     this.sensorTokens.forEach((t, i) => {
@@ -565,9 +586,9 @@ class SortingMachine implements Game {
       if ((!this.sensorTokens.length || k >= 0.5) && !this.token?.visible) {
         this.showToken(r.value);
         sfx.pluck(r.value === true ? 6 : r.value === false ? 3 : 1);
-        const kind = this.gateLevel ? 'gate' : 'value';
         const what = r.value === true ? 'true' : r.value === false ? 'false' : 'incomplete';
-        if (this.slow) void this.ctx.say(`sm.${kind}-${what}` as LineId);
+        const key = this.notLevel ? `smnot.part-${what}` : `sm.${this.gateLevel ? 'gate' : 'value'}-${what}`;
+        if (this.slow) void this.ctx.say(key as LineId);
       }
       this.token?.scale.set(1 + 0.25 * Math.sin(k * Math.PI));
     } else if (r.phase === 2) {
@@ -635,14 +656,20 @@ class SortingMachine implements Game {
     if (this.pickerLayer) for (const c of this.pickerLayer.removeChildren()) c.destroy({ children: true });
   }
 
-  pick(choice: Prop | Op) {
+  pick(choice: Choice) {
     if (this.finished || this.busy || this.run) return;
     this.history.push(this.graph);
     this.graph = setSlot(this.graph, 0, choice);
     this.closePicker();
     sfx.tick();
     this.afterChange();
-    void this.ctx.say(choice === 'AND' ? 'sm.picked.and' : choice === 'OR' ? 'sm.picked.or' : 'sm.picked');
+    const said: Partial<Record<Choice, LineId>> = {
+      AND: 'sm.picked.and',
+      OR: 'sm.picked.or',
+      NOT: 'smnot.picked.not',
+      SAME: 'smnot.picked.same',
+    };
+    void this.ctx.say(said[choice] ?? 'sm.picked');
   }
 
   undo() {
@@ -689,11 +716,17 @@ class SortingMachine implements Game {
     this.tally.miss();
     this.failing = new Set(v.rows);
     void this.ctx.say(
-      this.gateLevel ? this.gateKey('check-fail') : (`sm.check-fail.${this.askedProp}` as LineId),
+      this.gateLevel
+        ? this.gateKey('check-fail')
+        : this.notLevel
+          ? this.notKey('check-fail')
+          : (`sm.check-fail.${this.askedProp}` as LineId),
     );
-    this.selected = v.rows[0];
+    // Level 5 traces a friend whose sensor read no: the no that needs to become a yes.
+    const traced = traceRow(this.brief, v);
+    this.selected = traced;
     this.redraw();
-    this.startRun(v.rows[0]);
+    this.startRun(traced);
   }
 
   /** Every friend gets the door the sign wants: the doors mark themselves, the friends hop, one sticker. */
@@ -714,7 +747,16 @@ class SortingMachine implements Game {
         count: 8,
       });
     });
-    if (this.level === 4) {
+    if (this.notLevel) {
+      // The two friends without the badge hop once more, together, last, while the pet says not turned no into yes.
+      const said = this.ctx.say(this.notKey('check-pass'));
+      await this.ctx.tw.wait(0.75);
+      if (!this.alive || epoch !== this.epoch) return;
+      this.brief.fixtures.forEach((f, i) => {
+        if (f.p === 0) this.critters[i].hop(1.2);
+      });
+      await said;
+    } else if (this.level === 4) {
       // Or means one or both: the friend with both badges hops once more, last, while the pet names its two accessories.
       const both = this.brief.fixtures.findIndex((f) => f.p === 1 && f.q === 1);
       const said = this.ctx.say(`sm.check-pass.either.${pairKey(this.brief)}` as LineId);
@@ -768,7 +810,7 @@ class SortingMachine implements Game {
 
   hintLabel = 'Help me';
 
-  /** The pet's Help: one hint a press. Level 1 hops the unsent friend; levels 2–4 run a telling friend, then install the part. */
+  /** The pet's Help: one hint a press. Level 1 hops the unsent friend; levels 2–5 run a telling friend, then install the part. */
   askForHint() {
     if (this.finished || this.busy || this.run) return;
     const presses = this.tally.help();
@@ -785,7 +827,9 @@ class SortingMachine implements Game {
     if (h.kind === 'run') {
       this.selected = h.fixture;
       this.redraw();
-      void this.ctx.say(this.gateLevel ? 'sm.help.send.both' : 'sm.help.send');
+      void this.ctx.say(
+        this.notLevel ? this.notKey('help.send') : this.gateLevel ? 'sm.help.send.both' : 'sm.help.send',
+      );
       this.startRun(h.fixture);
       return;
     }
@@ -793,7 +837,13 @@ class SortingMachine implements Game {
     this.graph = h.graph;
     this.closePicker();
     this.afterChange();
-    void this.ctx.say(this.gateLevel ? 'sm.help.installed.gate' : 'sm.help.installed');
+    void this.ctx.say(
+      this.notLevel
+        ? 'smnot.help.installed'
+        : this.gateLevel
+          ? 'sm.help.installed.gate'
+          : 'sm.help.installed',
+    );
   }
 
   update(dt: number) {

@@ -5,7 +5,7 @@ import { cream, ink, shadow, swatch, wood, type ColorName } from '../../art/pale
 import { keepFlat } from '../../art/paperize';
 import { starPoints } from '../../art/shapes';
 import { label } from '../../ui/text';
-import type { Fixture, Op, Prop, Value } from './logic';
+import type { Fixture, Op, Prop, UnaryOp, Value } from './logic';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 
@@ -154,6 +154,44 @@ export function gateTile(op: Op, size: number): Container {
   const pic = gatePicture(op, size * 0.52);
   pic.y = -size * 0.12;
   const word = label(op === 'AND' ? 'and' : 'or', Math.round(size * 0.22), ink);
+  word.y = size * 0.3;
+  c.addChild(pic, word);
+  return c;
+}
+
+/** NOT's picture: a signal goes in, turns round and comes out flipped (also Festival Signals' NOT tile). */
+export function flipPicture(size: number): Graphics {
+  const g = new Graphics();
+  const s = size / 100;
+  g.arc(0, 0, 28 * s, Math.PI * 0.15, Math.PI * 1.55).stroke(line(ink, 7));
+  const tip = { x: Math.cos(Math.PI * 1.55) * 28 * s, y: Math.sin(Math.PI * 1.55) * 28 * s };
+  g.moveTo(tip.x - 2 * s, tip.y - 14 * s)
+    .lineTo(tip.x + 14 * s, tip.y)
+    .lineTo(tip.x - 2 * s, tip.y + 14 * s)
+    .stroke(line(ink, 7));
+  return g;
+}
+
+/** SAME's picture: a straight arrow, the signal passing on unchanged; the same stroke as the flip arrow. */
+export function samePicture(size: number): Graphics {
+  const g = new Graphics();
+  const s = size / 100;
+  g.moveTo(0, -32 * s)
+    .lineTo(0, 30 * s)
+    .stroke(line(ink, 7));
+  g.moveTo(-14 * s, 16 * s)
+    .lineTo(0, 32 * s)
+    .lineTo(14 * s, 16 * s)
+    .stroke(line(ink, 7));
+  return g;
+}
+
+/** A one-input part (level 5) with its word under it, as `gateTile`. */
+export function unaryTile(op: UnaryOp, size: number): Container {
+  const c = new Container();
+  const pic = op === 'NOT' ? flipPicture(size * 0.52) : samePicture(size * 0.52);
+  pic.y = -size * 0.12;
+  const word = label(op === 'NOT' ? 'not' : 'same', Math.round(size * 0.22), ink);
   word.y = size * 0.3;
   c.addChild(pic, word);
   return c;
@@ -330,12 +368,14 @@ export function cardArt(w: number, h: number, lit = false): Graphics {
 /**
  * The sign: a wooden board on a post with the property and an open arch. Two properties (levels 3–4) are joined by the
  * word "and" (level 3) or "or" (level 4), on one row when the board is wide and above the arch when it is narrow.
+ * `negate` (level 5) crosses the one property through and writes "no" above it: friends without it may come in.
  */
 export function signArt(
   asked: Prop | [Prop, Prop],
   w: number,
   h: number,
   join: 'and' | 'or' = 'and',
+  negate = false,
 ): Container {
   const c = new Container();
   const g = new Graphics();
@@ -361,6 +401,19 @@ export function signArt(
     const mark = doorMark(true, 54);
     mark.position.set(w * 0.27, -10);
     c.addChild(pic, arrow, mark);
+    if (negate) {
+      const r = Math.min(w, h) * 0.22;
+      const cross = new Graphics();
+      cross.position.copyFrom(pic.position);
+      cross.moveTo(-r, r).lineTo(r, -r).stroke(line(ink, 13));
+      cross.moveTo(-r, r).lineTo(r, -r).stroke(line(swatch.red.fill, 8));
+      // "no" beside the picture when the board is wide enough (the phone's short wide sign), above it otherwise.
+      const no = label('no', 26, ink);
+      const room = pic.x - r - (-w / 2 + 12);
+      if (room >= 60) no.position.set(pic.x - r - 30, pic.y);
+      else no.position.set(pic.x, pic.y - r - 16);
+      c.addChild(cross, no);
+    }
     return c;
   }
   const mid = -15;

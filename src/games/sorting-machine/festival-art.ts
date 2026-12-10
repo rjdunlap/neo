@@ -2,7 +2,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
 import { label } from '../../ui/text';
-import { BRASS, gatePicture, METAL, propPicture } from './art';
+import { BRASS, flipPicture, gatePicture, METAL, propPicture } from './art';
 import type { PartOp, Src } from './flat';
 import type { Prop } from './logic';
 
@@ -12,19 +12,6 @@ const line = (color: number, width: number) => ({
   cap: 'round' as const,
   join: 'round' as const,
 });
-
-/** NOT's picture: a signal goes in, turns round and comes out flipped. */
-function flipPicture(size: number): Graphics {
-  const g = new Graphics();
-  const s = size / 100;
-  g.arc(0, 0, 28 * s, Math.PI * 0.15, Math.PI * 1.55).stroke(line(ink, 7));
-  const tip = { x: Math.cos(Math.PI * 1.55) * 28 * s, y: Math.sin(Math.PI * 1.55) * 28 * s };
-  g.moveTo(tip.x - 2 * s, tip.y - 14 * s)
-    .lineTo(tip.x + 14 * s, tip.y)
-    .lineTo(tip.x - 2 * s, tip.y + 14 * s)
-    .stroke(line(ink, 7));
-  return g;
-}
 
 /** A part with its word under it; the picture alone is abstract, so it never stands alone. */
 export function partTile(op: PartOp, size: number): Container {
