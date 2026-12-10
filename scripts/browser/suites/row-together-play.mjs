@@ -314,6 +314,135 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       assert.equal(await stickers(), ++expected);
       log(`Row Together level 6: wrong crates ${results.join(' and ')}, two helped trips past ten`);
     }
+    if (runs(7)) {
+      await page.setViewportSize(upright);
+      await launch(id, 7, 'Mia', 'school');
+      const inspect = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            index: g.tripIndex,
+            phase: g.phase,
+            frame: g.state.frame,
+            aboard: g.trip.aboard,
+            goal: g.trip.goal,
+            berth: g.trip.berth,
+            loop: g.trip.loop,
+            carried: g.trip.carried,
+            channel: g.state.channel,
+            hints: g.score.hints,
+            misses: g.score.misses,
+            glow: g.glow.visible && g.channel.visible,
+            groups: [...g.slotGroups],
+          };
+        });
+      const ready = (index) =>
+        page.waitForFunction(
+          (i) => {
+            const g = neo.scene.game;
+            return g.tripIndex === i && g.phase === 'ready' && g.arrow.visible;
+          },
+          index,
+          { timeout: 22000 },
+        );
+      const touchLoopArrow = async () => {
+        // Wait for Pixi's hit-test transforms to catch up after a returned raft or a rotated view.
+        await page.evaluate(
+          () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+        );
+        await tapArrow();
+      };
+      const steer = async (target) => {
+        await touchLoopArrow();
+        for (const frame of [30, 78, 126]) {
+          await page.waitForFunction((n) => neo.scene.game.state.frame >= n, frame, { timeout: 6000 });
+          await padTap(target === 'left' ? 'right' : 'left');
+        }
+      };
+      const delivered = async (index, correction) => {
+        if (correction) {
+          await page.waitForFunction(
+            (kind) =>
+              kind === 'short' ? neo.scene.game.slotState.blink : neo.scene.game.slotState.extra > 0,
+            correction,
+            { timeout: 22000 },
+          );
+        }
+        await page.waitForFunction(
+          (i) => {
+            const g = neo.scene.game;
+            return g.tripIndex === i && g.phase === 'delivered' && g.arrow.visible;
+          },
+          index,
+          { timeout: 28000 },
+        );
+        assert.equal(await page.evaluate(() => neo.scene.game.slotState.filled), (await inspect()).loop.want);
+        await touchLoopArrow();
+      };
+
+      await ready(0);
+      const opening = await inspect();
+      await page.waitForTimeout(350);
+      assert.equal((await inspect()).frame, 0);
+      assert.deepEqual(
+        [opening.aboard, opening.loop.tree, opening.loop.crate, opening.loop.want],
+        [5, 3, 2, 10],
+      );
+      await screenshot('row-together-loop-portrait');
+      await steer(opening.berth);
+      await delivered(0, 'short');
+      assert.equal((await inspect()).misses, 1);
+
+      const lapCounts = [];
+      for (let i = 1; i <= 3; i++) {
+        await ready(i);
+        let pass = await inspect();
+        lapCounts.push(pass.loop.laps);
+        if (i === 2) {
+          assert.equal(pass.hints, 1);
+          assert.ok(pass.glow && pass.groups.length === pass.loop.laps + 1);
+          await page.setViewportSize({ width: 844, height: 390 });
+          await page.waitForFunction(() => !neo.view.upright);
+          assert.equal((await inspect()).aboard, pass.aboard);
+          await page.setViewportSize(upright);
+          await page.waitForFunction(() => neo.view.upright && innerWidth === 390);
+        }
+        for (let lap = 0; lap < pass.loop.laps; lap++) {
+          assert.equal(pass.goal, pass.loop.side);
+          await steer(pass.goal);
+          await page.waitForFunction(() => neo.scene.game.phase === 'looping', null, { timeout: 14000 });
+          await ready(i);
+          const returned = await inspect();
+          assert.equal(returned.aboard, pass.aboard + pass.loop.tree);
+          assert.equal(returned.hints, pass.hints);
+          assert.equal(returned.frame, 0);
+          pass = returned;
+        }
+        assert.equal(pass.goal, pass.berth);
+        if (i === 1) {
+          await steer(pass.loop.side);
+          await page.waitForFunction(() => neo.scene.game.phase === 'looping', null, { timeout: 14000 });
+          await ready(i);
+          const returned = await inspect();
+          assert.deepEqual([returned.carried, returned.goal, returned.misses], [true, pass.berth, 2]);
+          assert.equal(await page.evaluate(() => neo.scene.instruction.id), 'row-together.loop-carry');
+          assert.equal(returned.aboard, pass.aboard + pass.loop.tree);
+          await steer(pass.loop.side); // Opposing touches cannot steer a carried delivery.
+          assert.equal(await page.evaluate(() => neo.scene.game.state.rowed), false);
+          await delivered(i, 'extra');
+        } else {
+          await steer(pass.goal);
+          await delivered(i);
+        }
+      }
+      assert.deepEqual(lapCounts.sort(), [0, 1, 2]);
+      await finished(id);
+      assert.deepEqual(await round(), { level: 7, misses: 2, hints: 2 });
+      assert.equal(await stickers(), ++expected);
+      log(
+        'Row Together level 7: zero to two laps, short and extra corrections, carried delivery, two trip hints, rotation and one sticker',
+      );
+    }
     log(
       'Row Together: free watching, both oars, pet fallback, two misses and two glows, rotation, lily pads with two contacts and two helped trips, follow the picture with two wrong channels and two helped trips, a sticker per level',
     );

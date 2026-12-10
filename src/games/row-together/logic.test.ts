@@ -10,6 +10,9 @@ import {
   goalOf,
   loadRound,
   loadTrip,
+  loopPass,
+  loopRound,
+  loopTrip,
   FORK_TRIPS,
   forkMiss,
   forkTrip,
@@ -24,6 +27,7 @@ import {
   newTrip,
   openSide,
   outcome,
+  passGoal,
   planFor,
   step,
   sweepTouches,
@@ -856,11 +860,9 @@ describe('Row Together level 6, Just enough', () => {
   const farStrokes = (trip: Trip, frames: readonly number[]) => at(frames, farSide(trip)!);
   const nearStrokes = (trip: Trip, frames: readonly number[]) => at(frames, trip.goal!);
 
-  it('has four trips, the school window and its title', () => {
+  it('has four trips and its own title', () => {
     expect(plan).toEqual({ level: 6, trips: 4 });
-    expect(LEVELS.school).toEqual({ min: 5, max: 6 });
     expect(describeLevel(6)).toBe('Just enough');
-    expect(levelsInOrder(LEVELS.school!)).toEqual([5, 6]);
     expect(describeLevel(5)).toBe('Follow the picture');
   });
 
@@ -1084,5 +1086,252 @@ describe('Row Together level 6, Just enough', () => {
       expect(trip.goal).toBeUndefined();
       expect(trip.load).toBeUndefined();
     }
+  });
+});
+
+describe('Row Together level 7, The loop', () => {
+  const plan = planFor(7);
+  const firstLoad = { have: 5, want: 10, tree: 3, crate: 2, laps: 1 };
+  const firstTrip = (side: Side) => loopTrip([firstLoad], 0, side);
+  const schedule =
+    (...oars: Input[]): StrokeList =>
+    (frame) =>
+      [30, 78, 126].includes(frame) ? oars : [];
+  const watched: StrokeList = () => [];
+
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let forks = 0;
+    let frames = 0;
+    for (; frames < MAX_TRIP_FRAMES && state.phase === 'rowing'; frames++) {
+      step(state, inputs(frames), plan, trip);
+      if (state.forked) forks++;
+    }
+    return { state, frames, forks, result: outcome(state, plan, trip) };
+  }
+
+  function playDelivery(trip: Trip, inputs: (pass: number, trip: Trip) => StrokeList) {
+    const load = trip.loop!;
+    const results: ReturnType<typeof trace>['result'][] = [];
+    let aboard = load.have;
+    for (let i = 0; i < load.laps + 2; i++) {
+      const pass = loopPass(trip, aboard);
+      const { state, result } = trace(pass, inputs(i, pass));
+      results.push(result);
+      if (state.phase === 'docked') return { results, got: delivered(pass, state.channel!) };
+      expect(state.phase).toBe('looped');
+      aboard += load.tree;
+    }
+    throw new Error('The delivery exceeded its loop cap');
+  }
+
+  it('adds only level 7 to the school window and gives it four deliveries', () => {
+    expect(LEVELS).toEqual({
+      lap: { min: 1, max: 2 },
+      toddler: { min: 2, max: 3 },
+      preschool: { min: 3, max: 4 },
+      prek: { min: 4, max: 5 },
+      school: { min: 5, max: 7 },
+    });
+    expect(levelsInOrder(LEVELS.school!)).toEqual([5, 6, 7]);
+    expect(describeLevel(7)).toBe('The loop');
+    expect(plan.trips).toBe(4);
+  });
+
+  it('seeds fair, distinct amounts and reaches the order on exactly the required pass over 2,000 rounds', () => {
+    const lapOrders = new Set<string>();
+    for (let seed = 1; seed <= 2_000; seed++) {
+      const round = loopRound(new Rng(seed));
+      expect(round, `seed ${seed}`).toEqual(loopRound(new Rng(seed)));
+      expect(round).toHaveLength(4);
+      expect(round[0]).toMatchObject(firstLoad);
+      const lapOrder = round.slice(1).map((load) => load.laps);
+      lapOrders.add(lapOrder.join());
+      expect([...lapOrder].sort()).toEqual([0, 1, 2]);
+      expect(
+        new Set(round.map(({ have, want, tree, crate }) => `${have}/${want}/${tree}/${crate}`)).size,
+        `duplicate amounts for seed ${seed}`,
+      ).toBe(4);
+
+      for (const [index, load] of round.entries()) {
+        const { have, want, tree, crate, laps } = load;
+        expect(Number.isInteger(have) && have >= 2 && have <= 9).toBe(true);
+        expect(Number.isInteger(tree) && tree >= 2 && tree <= 5).toBe(true);
+        expect(Number.isInteger(crate) && crate >= 1 && crate <= 4).toBe(true);
+        expect(tree).not.toBe(crate);
+        expect(want).toBe(have + laps * tree + crate);
+        expect(want >= (index < 2 ? 6 : 11) && want <= (index < 2 ? 10 : 20)).toBe(true);
+
+        const side = SIDES[seed % 2];
+        const trip = loopTrip(round, index, side);
+        for (let lap = 0; lap <= laps; lap++) {
+          const aboard = have + lap * tree;
+          const pass = loopPass(trip, aboard);
+          const final = lap === laps;
+          expect(passGoal(load, aboard)).toBe(final ? 'jetty' : 'loop');
+          expect(pass.loop?.have).toBe(have);
+          expect(pass.aboard).toBe(aboard);
+          expect(pass.goal).toBe(final ? opposite(side) : side);
+          expect(pass.berth).toBe(opposite(side));
+          expect(pass.carried).toBeFalsy();
+          expect(delivered(pass, pass.goal!)).toBe(final ? want : aboard);
+        }
+        expect(passGoal(load, have + (laps + 1) * tree)).toBeNull();
+      }
+    }
+    expect(lapOrders).toHaveLength(6);
+  });
+
+  it('builds each indexed trip from the round on the same side as the first', () => {
+    const round = loopRound(new Rng(280));
+    const opening = newTrip(plan, new Rng(1));
+    expect(opening.loop).toMatchObject(firstLoad);
+    for (const mirror of [false, true]) {
+      const side = newTrip(plan, new Rng(1), 0, [], mirror, undefined, round).loop!.side;
+      for (const [index, load] of round.entries()) {
+        const trip = newTrip(plan, new Rng(10), index, [], mirror, undefined, round);
+        expect(trip).toEqual(loopTrip(round, index, side));
+        expect(trip.loop).toMatchObject({ ...load, side });
+        expect(trip.berth).toBe(opposite(side));
+      }
+    }
+    const mirrored = newTrip(plan, new Rng(1), 0, [], true);
+    expect(mirrored.loop?.side).toBe(opposite(opening.loop!.side));
+  });
+
+  it('takes the goal on both loop sides for a timely single stroke or the ghost finger schedule', () => {
+    for (const side of SIDES) {
+      const trip = firstTrip(side);
+      for (const aboard of [5, 8]) {
+        const pass = loopPass(trip, aboard);
+        const oar = farSide(pass)!;
+        const strategies = [schedule(oar)];
+        for (let tap = 0; tap <= 180; tap += 6) {
+          strategies.push((frame) => (frame === tap ? [oar] : []));
+        }
+        for (const inputs of strategies) {
+          const { state, forks, result } = trace(pass, inputs);
+          expect(state.channel).toBe(pass.goal);
+          expect(forks).toBe(1);
+          expect(forkMiss(state, pass)).toBe(false);
+          expect(state.phase).toBe(aboard === 5 ? 'looped' : 'docked');
+          expect(result).toBe(aboard === 5 ? 'loop' : 'direct');
+          if (aboard === 5) {
+            expect(state.y).toBeGreaterThanOrEqual(TIP_Y);
+            expect(state.y).toBeLessThan(TIP_Y + 4);
+            const before = { x: state.x, y: state.y, frame: state.frame };
+            step(state, [oar], plan, pass);
+            expect(state).toMatchObject({ ...before, phase: 'looped', strokes: [] });
+          } else {
+            expect(state.direct).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('mirrors deterministic physics through both terminal phases', () => {
+    for (const aboard of [5, 8, 11]) {
+      const left = loopPass(firstTrip('left'), aboard);
+      const right = loopPass(firstTrip('right'), aboard);
+      for (let seed = 1; seed <= 35; seed++) {
+        const inputs = seededInputs(seed);
+        const a = trace(left, inputs);
+        const b = trace(right, (frame) => inputs(frame).map(mirror));
+        expect(trace(left, inputs)).toEqual(a);
+        expect(b.frames).toBe(a.frames);
+        expect(b.state.x).toBeCloseTo(-a.state.x, 10);
+        expect(b.state.y).toBeCloseTo(a.state.y, 10);
+        expect(b.state.channel).toBe(opposite(a.state.channel!));
+        expect(b.state.phase).toBe(a.state.phase);
+        expect(b.result).toBe(a.result);
+        expect(b.forks).toBe(1);
+      }
+    }
+  });
+
+  it('carries watched, balanced and only-late strokes along the goal without a miss', () => {
+    for (const side of SIDES) {
+      const round = loopRound(new Rng(834));
+      for (const [index, load] of round.entries()) {
+        const trip = loopTrip(round, index, side);
+        const late: StrokeList = (frame) => (frame >= 420 && frame % 40 === 0 ? ['right'] : []);
+        for (const inputs of [
+          watched,
+          schedule('both'),
+          schedule(...SIDES),
+          schedule('right', 'left'),
+          late,
+        ]) {
+          const { results, got } = playDelivery(trip, () => inputs);
+          expect(results).toEqual([...Array.from({ length: load.laps }, () => 'loop'), 'direct']);
+          expect(got).toBe(load.want);
+        }
+      }
+    }
+  });
+
+  it('docks a too-soon pass short and carries an extra lap to the jetty without taking strokes', () => {
+    for (const side of SIDES) {
+      const trip = firstTrip(side);
+      const early = playDelivery(trip, () => schedule(side));
+      expect(early).toEqual({ results: ['early'], got: 7 });
+
+      const extra = playDelivery(trip, () => schedule(opposite(side)));
+      expect(extra).toEqual({ results: ['loop', 'extra', 'direct'], got: 13 });
+
+      const carried = loopPass(trip, 11);
+      expect(carried).toMatchObject({
+        aboard: 11,
+        goal: opposite(side),
+        berth: opposite(side),
+        carried: true,
+      });
+      const idle = trace(carried, watched);
+      expect(trace(carried, (frame) => (frame % 30 === 0 ? [opposite(side)] : []))).toEqual(idle);
+      expect(idle.state.rowed).toBe(false);
+      expect(idle.state.direct).toBe(true);
+      expect(idle.state.channel).toBe(opposite(side));
+      expect(idle.state.phase).toBe('docked');
+      expect(delivered(carried, idle.state.channel!)).toBe(13);
+    }
+  });
+
+  it('limits forced wrong choices to one miss per delivery and at most twelve passes in a round', () => {
+    const round = loopRound(new Rng(217));
+    const allExtra = round.map((load, index) => {
+      const trip = loopTrip(round, index, 'left');
+      const delivery = playDelivery(trip, () => schedule('right'));
+      expect(delivery.results.filter((pass) => pass === 'extra' || pass === 'early')).toEqual(['extra']);
+      expect(delivery.results).toHaveLength(load.laps + 2);
+      expect(delivery.got).toBe(load.want + load.tree);
+      return delivery.results.length;
+    });
+    expect(allExtra.reduce((total, passes) => total + passes, 0)).toBe(12);
+  });
+
+  it('opens the trip-level hint after two misses, and every helped pass points to progress', () => {
+    const round = loopRound(new Rng(71));
+    const tally = newTally();
+    const helped: boolean[] = [];
+    for (const [index, load] of round.entries()) {
+      const trip = loopTrip(round, index, 'left');
+      const glow = needsGlow(plan, tally);
+      helped.push(glow);
+      if (glow) hinted(tally);
+      const delivery = playDelivery(trip, (_pass, current) =>
+        schedule(glow ? farSide(current)! : current.goal!),
+      );
+      for (const result of delivery.results) {
+        if (result === 'early' || result === 'extra') missEvery(tally);
+      }
+      if (glow) {
+        expect(delivery.results).toHaveLength(load.laps + 1);
+        expect(delivery.got).toBe(load.want);
+      }
+    }
+    expect(helped).toEqual([false, false, true, true]);
+    expect(tally).toEqual({ misses: 2, hints: 2 });
+    expect(isStruggle({ level: 7, seconds: 85, at: 0, ...tally })).toBe(true);
   });
 });

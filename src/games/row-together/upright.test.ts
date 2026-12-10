@@ -10,6 +10,7 @@ import {
   CRATE,
   LEAF_RADIUS,
   LILY_TRIPS,
+  loopLayout,
   PAD_SIZE,
   riverLayout,
   SCENE_H,
@@ -145,6 +146,35 @@ describe.each(Object.entries(views))('Row Together layout on %s', (_, view) => {
         40,
       ),
     ).toEqual([]);
+  });
+
+  it.each(['left', 'right'] as const)('keeps the loop board readable with the willow on the %s', (side) => {
+    const { x, y, scale, arrow, pads } = riverLayout(view);
+    const board = loopLayout(side);
+    const box = (what: string, at: { x: number; y: number }, w: number, h: number) => ({
+      what,
+      x: x + at.x * scale,
+      y: y + at.y * scale,
+      w: w * scale,
+      h: h * scale,
+    });
+    const jettySign = side === 'left' ? 1 : -1;
+    const items = [
+      box('willow card', board.tree, 110, 126),
+      box('upper arch', { x: board.upper.x, y: board.upper.y - 11 }, 104, 68),
+      box('lower arch', { x: board.lower.x, y: board.lower.y - 11 }, 104, 68),
+      box('order card', board.order, 110, 116),
+      box('20 slots and spare apples', { x: board.slots.x + 42, y: board.slots.y + 40 }, 112, 108),
+      box('load tag', { x: SCENE_W / 2 - 50, y: 584 }, 100, 104),
+      box('jetty crate', { x: SCENE_W / 2 + jettySign * CRATE.x, y: 600 - CRATE.y }, 110, 134),
+      square('dock arrow', arrow, 124 * scale),
+      square('left oar', pads.left, PAD_SIZE),
+      square('right oar', pads.right, PAD_SIZE),
+    ];
+    expect(uprightProblems(view, items, 40)).toEqual([]);
+    expect(84 * 0.7 * scale).toBeGreaterThanOrEqual(40);
+    expect(16 * scale).toBeGreaterThanOrEqual(10);
+    expect(ARROW_HIT * scale * 0.95).toBeGreaterThanOrEqual(100);
   });
 });
 
