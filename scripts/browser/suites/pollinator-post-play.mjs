@@ -189,6 +189,68 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await tap('skip');
     await result(5, 1, 0);
     log('Pollinator Post 5: free guess-step hint, guess moved then fixed, one miss, fifth sticker');
+
+    // Level 6, Three kinds at once: the free bee tap, one requested hint in an all-fit patch, and in a one-left-out
+    // patch an early leaf arrow, then the left-out flower, then the fitting flowers and the leaf arrow.
+    await launch(id, 6);
+    await idle();
+    await tap('bee');
+    assert.deepEqual((await state()).count, [0, 0], 'tapping the perched bee is free');
+    let hinted = false;
+    let leftOut = false;
+    for (let p = 0; p < 3; p++) {
+      await page.waitForFunction((p) => neo.scene.game.round.patch === p && !neo.scene.game.busy, p);
+      const patch = await page.evaluate(() => {
+        const r = neo.scene.game.round;
+        const { left, fitting } = r.kindsPatches[r.patch];
+        return {
+          fitting: [...fitting],
+          wrong: r.flowers.find(({ id, kind }) => id >= 3 && kind === left)?.id,
+        };
+      });
+      const before = (await state()).count;
+      if (patch.wrong !== undefined && !leftOut) {
+        leftOut = true;
+        await tap('flyOn');
+        await idle();
+        assert.equal(await page.evaluate(() => neo.scene.game.round.patch), p, 'an early leaf arrow stays');
+        await tap('flowers', patch.wrong);
+        await idle();
+        assert.deepEqual(
+          (await state()).count,
+          [before[0] + 2, before[1] + 1],
+          'early leaf arrow and left-out flower, then the glow after two misses (one hint)',
+        );
+        await tap('flowers', patch.fitting[0]);
+        await idle();
+        await tap('flowers', patch.fitting[1]);
+        await idle();
+        assert.equal((await state()).helped.length, 2, 'two rings in a one-left-out patch');
+        await screenshot('pollinator-post-three-kinds-portrait');
+        await tap('flyOn');
+        continue;
+      }
+      if (patch.wrong === undefined && !hinted) {
+        hinted = true;
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+        await page.waitForFunction(() => neo.scene.game.flowerHint !== undefined && !neo.scene.game.busy);
+        assert.equal(await page.evaluate(() => neo.scene.game.flowerHint), patch.fitting[0]);
+        assert.deepEqual((await state()).count, [before[0], before[1] + 1], 'a requested hint counts one');
+      }
+      for (const flower of patch.fitting) {
+        await tap('flowers', flower);
+        await idle();
+      }
+      await tap('flyOn');
+    }
+    await page.waitForFunction(() => neo.scene.game.skip.visible);
+    assert.ok(hinted && leftOut, 'level 6 deals both patch types');
+    await tap('skip');
+    await result(6, 2, 2);
+    log(
+      'Pollinator Post 6: free bee tap, one requested hint, glow after two misses, early leaf arrow and left-out flower, sixth sticker',
+    );
   }
 
   return { pollinatorPostPlay };

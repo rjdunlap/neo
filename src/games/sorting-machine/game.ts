@@ -150,9 +150,9 @@ class SortingMachine implements Game {
     return this.level === 5;
   }
 
-  /** A level-5 line for the sensor's property: `smnot.<kind>.<P>`. */
+  /** A level-5 line for the sensor's property: `sm.not.<kind>.<P>`. */
   private notKey(kind: 'instruct' | 'check-fail' | 'check-pass' | 'help.send'): LineId {
-    return `smnot.${kind}.${this.brief.props[0]}` as LineId;
+    return `sm.not.${kind}.${this.brief.props[0]}` as LineId;
   }
 
   /** The key for the sign's request at a gate level: level 3's `both.<pair>` or level 4's `either.<pair>`. */
@@ -536,7 +536,7 @@ class SortingMachine implements Game {
   }
 
   private get pickFirst(): LineId {
-    if (this.notLevel) return 'smnot.pick-first';
+    if (this.notLevel) return 'sm.not.pick-first';
     return this.gateLevel ? 'sm.pick-gate-first' : 'sm.pick-first';
   }
 
@@ -587,7 +587,7 @@ class SortingMachine implements Game {
         this.showToken(r.value);
         sfx.pluck(r.value === true ? 6 : r.value === false ? 3 : 1);
         const what = r.value === true ? 'true' : r.value === false ? 'false' : 'incomplete';
-        const key = this.notLevel ? `smnot.part-${what}` : `sm.${this.gateLevel ? 'gate' : 'value'}-${what}`;
+        const key = this.notLevel ? `sm.not.part-${what}` : `sm.${this.gateLevel ? 'gate' : 'value'}-${what}`;
         if (this.slow) void this.ctx.say(key as LineId);
       }
       this.token?.scale.set(1 + 0.25 * Math.sin(k * Math.PI));
@@ -666,8 +666,8 @@ class SortingMachine implements Game {
     const said: Partial<Record<Choice, LineId>> = {
       AND: 'sm.picked.and',
       OR: 'sm.picked.or',
-      NOT: 'smnot.picked.not',
-      SAME: 'smnot.picked.same',
+      NOT: 'sm.not.picked.not',
+      SAME: 'sm.not.picked.same',
     };
     void this.ctx.say(said[choice] ?? 'sm.picked');
   }
@@ -839,7 +839,7 @@ class SortingMachine implements Game {
     this.afterChange();
     void this.ctx.say(
       this.notLevel
-        ? 'smnot.help.installed'
+        ? 'sm.not.help.installed'
         : this.gateLevel
           ? 'sm.help.installed.gate'
           : 'sm.help.installed',

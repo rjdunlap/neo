@@ -124,6 +124,8 @@ Refilled 2026-12-09 after Define `forecast-detective` level 9: queued its build,
 
 Refilled 2026-12-09 after Define `workshop-detective` level 5: queued its build, `workshop-detective` level 5 *Two levers together*, plus three unclaimed study-backed `Define` lines (`logic-grid` upper-school 4 × 4 ordering rung, `sorting-machine` level 6 *Hat, without whiskers*, `crossword` couch levels 5–6), each checked against `LEVELS` / `src/couch/`, open PRs, worktrees and recent commits (>24 h).
 
+Refilled 2026-12-10 (early) when every Next ten line was claimed or its game had a commit within 24 hours: three unclaimed `Define` lines (`4510`–`4530`: `trackway-tales` level 4 *A turn*, `fossil-dig` level 3 *A place, not just a picture*, `mixing-room` level 3), from the definitions' and studies' later cases, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours apart from repo-wide sweeps), the remote branches and the open pull requests.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

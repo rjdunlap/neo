@@ -6,10 +6,12 @@ export const RESTART = 108;
 export const CHOOSE = 120;
 /** Level 4's *came from* tag, beside the perch. */
 export const TAG = 110;
+/** Level 6: the perched bee is a tap target that says its three kinds. */
+export const BEE_TAP = 120;
 
 export function patchLayout(view: View, shown: number) {
-  // Level 5 (Guess first) plays on level 3's board.
-  const level = shown === 5 ? 3 : shown;
+  // Level 5 (Guess first) plays on level 3's board, level 6 (Three kinds at once) on level 4's.
+  const level = shown === 5 ? 3 : shown === 6 ? 4 : shown;
   const { x, y, w, h } = safeArea(view);
   const upright = Boolean(view.upright);
   const center = x + w / 2;
@@ -23,9 +25,9 @@ export function patchLayout(view: View, shown: number) {
   const tag = { x: center + (upright ? -150 : 170), y: perch.y };
   const plot =
     level === 4
-      ? // The source next door is id 0 (drawn as the tag), then the patch's three flowers.
+      ? // The source next door is id 0 (drawn as the tag; level 6 has three, ids 0–2, never drawn), then the patch.
         [
-          tag,
+          ...(shown === 6 ? [tag, tag, tag] : [tag]),
           ...(upright && !short
             ? [...flowers([-150, 150], [top]), ...flowers([0], [top + 220])]
             : flowers([-260, 0, 260], [top + 45])),
