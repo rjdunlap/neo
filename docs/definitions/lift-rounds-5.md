@@ -1,5 +1,7 @@
 # Lift Rounds level 5, *Step off to wait* (definition)
 
+**Built:** level 5 ([PR #3136](https://github.com/rjdunlap/neo/pull/3136)); nothing further is defined here. The build's departures are noted in [the Lift Rounds page](../games/lift-rounds.md).
+
 Documentation packet, 2026-12-10, branch `claude/define-lift-rounds-5`, [PR #3130](https://github.com/rjdunlap/neo/pull/3130). From the [Lift Rounds definition](lift-rounds.md#build-batches)'s later proposals: "a rider may get off at any landing and be picked up later, which can shorten some routes; it needs its own search check." This packet is that check and the level it leads to. Build batch: `lift-rounds 3`, one level.
 
 ## What you do

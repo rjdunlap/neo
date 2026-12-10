@@ -130,7 +130,7 @@ The ghost finger plays the first shortest finish from the start.
 
 Later proposals, not in these batches:
 - **Same case again** after the finish, so a player who went over the fewest can try for it; it needs a shell choice about replaying one round, as Box Balance's packet notes too.
-- **Step off to wait:** a rider may get off at any landing and be picked up later, which can shorten some routes; it needs its own search check. [Defined](lift-rounds-5.md) 2026-12-10 as level 5, with that check.
+- **Step off to wait:** a rider may get off at any landing and be picked up later, which can shorten some routes; it needs its own search check. [Defined](lift-rounds-5.md) 2026-12-10 as level 5, with that check, and built the same day ([PR #3136](https://github.com/rjdunlap/neo/pull/3136)).
 - **Two lifts** in two shafts sharing the riders, which needs its own layout check.
 - The study's play-with line for Sea Lift (a grown-up calls the ride and the child drives) belongs on Sea Lift's co-play notes, not here.
 

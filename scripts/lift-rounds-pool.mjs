@@ -1,4 +1,4 @@
-// Rebuild Lift Rounds' pool of six-rider cases with node scripts/lift-rounds-pool.mjs.
+// Rebuild Lift Rounds' pools (level 3's six-rider cases, level 5's step-off cases) with node scripts/lift-rounds-pool.mjs.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
@@ -13,33 +13,43 @@ const server = await createServer({
 try {
   const { Rng } = await server.ssrLoadModule('/src/engine/random.ts');
   const { drawCase, valid } = await server.ssrLoadModule('/src/games/lift-rounds/logic.ts');
-  const seed = 20261203;
-  const rng = new Rng(seed);
-  const target = 48;
-  const cases = new Map();
-
-  for (let draw = 0; cases.size < target && draw < 10_000; draw++) {
-    const entry = drawCase(3, rng);
-    if (!valid(3, entry)) continue;
-    const key = entry.riders
+  const key = (entry) =>
+    entry.riders
       .map(({ from, to }) => `${from}>${to}`)
       .sort()
       .join(',');
-    if (!cases.has(key)) cases.set(key, entry);
-  }
-  if (cases.size < target) throw new Error(`Only found ${cases.size} of ${target} level 3 cases`);
+  /** Up to `target` distinct valid cases for a level, drawn from its own seed. */
+  const pool = (level, seed, target, draws) => {
+    const rng = new Rng(seed);
+    const cases = new Map();
+    for (let draw = 0; cases.size < target && draw < draws; draw++) {
+      const entry = drawCase(level, rng);
+      if (valid(level, entry) && !cases.has(key(entry))) cases.set(key(entry), entry);
+    }
+    if (cases.size < target) throw new Error(`Only found ${cases.size} of ${target} level ${level} cases`);
+    return [...cases.values()].map((entry) => `  ${JSON.stringify(entry)},`).join('\n');
+  };
+  const seed3 = 20261203;
+  const seed5 = 20261210;
+  const target = 48;
+  const lines3 = pool(3, seed3, target, 10_000);
+  const lines5 = pool(5, seed5, target, 200_000);
 
-  const lines = [...cases.values()].map((entry) => `  ${JSON.stringify(entry)},`).join('\n');
   const filepath = fileURLToPath(new URL('../src/games/lift-rounds/pool.ts', import.meta.url));
   const source = `import type { Case } from './logic';
 
-// Written by scripts/lift-rounds-pool.mjs with seed ${seed}.
+// Written by scripts/lift-rounds-pool.mjs with seed ${seed3}.
 export const LEVEL_3_POOL: readonly Case[] = [
-${lines}
+${lines3}
+];
+
+// Level 5, Step off to wait: written by the same script with seed ${seed5}.
+export const LEVEL_5_POOL: readonly Case[] = [
+${lines5}
 ];
 `;
   writeFileSync(filepath, await format(source, { ...(await resolveConfig(filepath)), filepath }));
-  console.log(`Wrote ${cases.size} level 3 cases.`);
+  console.log(`Wrote ${target} level 3 cases and ${target} level 5 cases.`);
 } finally {
   await server.close();
 }
