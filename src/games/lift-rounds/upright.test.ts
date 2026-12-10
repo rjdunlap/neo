@@ -58,6 +58,13 @@ describe.each(Object.entries(views))('Lift Rounds level 5 on %s', (_, view) => {
     }
     const nearest = Math.min(...[...l.landings.values()].map((b) => Math.abs(b.x - l.shaftX) - b.w / 2));
     expect(nearest).toBeGreaterThanOrEqual(l.car.w / 2);
+    // The wider car narrows the landings: three waiting riders still fit on each, at 64 units.
+    for (const stop of STOPS) {
+      const others = landings(l).filter((t) => t.what !== `landing ${STOPS.indexOf(stop)}`);
+      expect(
+        uprightProblems(view, [...targets(l.slots.get(stop)!, `rider ${stop} `), ...others], 64),
+      ).toEqual([]);
+    }
   });
 });
 
