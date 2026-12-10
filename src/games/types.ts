@@ -177,6 +177,11 @@ export interface GameModule {
   /** A keyboard typing game (Pond Typing): couch play hands it the letter keys pressed (`CouchControls.typed`) while its round is on screen. */
   typing?: true;
   /**
+   * Couch play hands the game the A–Z keys pressed (`CouchControls.typed`) while its round is on screen, without being a typing
+   * game: the how-to diagram, help reminder and every other key stay as for any controller game (the crossword's letter wheel).
+   */
+  couchLetters?: true;
+  /**
    * `false` keeps the game out of Today's six (`src/content/daily.ts`): a round that does not suit a ready-made challenge for the
    * day. It stays everywhere else. Unset means eligible.
    */

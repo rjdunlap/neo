@@ -40,6 +40,8 @@ export const crossword: GameModule = {
   coplayHint: 'Say the word slowly together while {name} finds the letter that fits.',
   offScreen: 'Think of a word that starts with the last letter of mine.',
   ownKeys: true,
+  // Couch play hands it the A–Z keys, so a laptop just types; a controller uses the letter wheel.
+  couchLetters: true,
   hubIcon: () => placePicture('crossword'),
   sticker,
   create: lazyCreate('crossword', () => import('./game')),
