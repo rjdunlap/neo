@@ -224,6 +224,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
 | [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; built 2026-12-04 |
 | [Adventure Walk 7](definitions/adventure-walk-7.md) | Level 7, my trail: she draws a way past each of the five places, the friend calls her trail back and the pet walks it; school, before level 6, built |
+| [Adventure Walk 8](definitions/adventure-walk-8.md) | Level 8, the friend's wish: the friend wishes to stay dry or keep a kite from catching, and she draws a trail past the five places that keeps it (8 of 32 trails are right); school, top of the order, defined 2026-12-10 |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Garden Rows level 13](definitions/garden-rows-tall-flowers-4.md) | Four tall flowers: the level 11 bee on a 4×4 bed with four heights, two authored boards with all sixteen clues proved unique, school top |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
