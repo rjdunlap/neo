@@ -88,7 +88,7 @@ Level 5 draws from a **prebuilt pool** of at least 40 cases, as level 3 does. Ab
 
 **Browser and build:** one filtered `liftrounds` play at level 5 on a 390 × 844 touch phone with captions: step a rider off, take them back on with **Back**, try stepping off at the water, follow Help to the finish with one sticker. One upright screenshot with a rider waiting off their landing, `fingerdemo` at level 5, and a build.
 
-Later proposals, not in this batch: **Same case again** and **Two lifts** stay as the [main definition](lift-rounds.md#build-batches) lists them.
+Later proposals, not in this batch: **Same case again** stays as the [main definition](lift-rounds.md#build-batches) lists it; **Two lifts** is [defined](lift-rounds-6.md) as level 6.
 
 ## Source check
 
