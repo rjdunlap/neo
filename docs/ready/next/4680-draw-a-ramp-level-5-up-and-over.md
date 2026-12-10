@@ -1,1 +1,0 @@
-**`draw-a-ramp` level 5, *Up and over*** (school; level 4 landed in PR #3119): a pit across the floor and a balloon on a post below the start, so the ramp dives and climbs; the marble never rises above its start (rule-test sweep). Tier: typecheck and rule tests, one browser play of level 5, `fingerdemo` at 5.
