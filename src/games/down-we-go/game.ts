@@ -1326,11 +1326,20 @@ class DownWeGo implements Game {
   /** The pause sheet's "start again": the same dive, lantern at the top, dials shut; misses and hints keep counting. */
   restart() {
     if (this.finished) return;
-    // Level 7's fish share one rope, so starting again starts the round's first fish with every dial shut.
-    if (this.ctx.level === 7) this.idx = 0;
-    // Level 8: the same dive from its start (the logbook dial keeps its reading), the tally back to 0.
-    if (this.dips) this.dipDives[this.idx] = freshCopy(this.dipDives[this.idx]);
-    this.begin();
+    const go = () => {
+      if (this.finished || !this.ctx.alive) return;
+      // Finish the move or line in flight first: a plant's walk to the next knot would land on the fresh dive and open a dial.
+      if (this.busy) {
+        void this.ctx.tw.wait(0.2).then(go);
+        return;
+      }
+      // Level 7's fish share one rope, so starting again starts the round's first fish with every dial shut.
+      if (this.ctx.level === 7) this.idx = 0;
+      // Level 8: the same dive from its start (the logbook dial keeps its reading), the tally back to 0.
+      if (this.dips) this.dipDives[this.idx] = freshCopy(this.dipDives[this.idx]);
+      this.begin();
+    };
+    go();
   }
 
   update(dt: number) {
