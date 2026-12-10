@@ -3,7 +3,7 @@ import { cream, ink, swatch, wood } from '../../art/palette';
 import type { LifetimeContext } from '../../engine/lifetime';
 import { paint, partShapes } from './art';
 import { NAMES, isQ, questionWords, type Board, type Branch, type Page } from './logic';
-import { ROW, rowParts, type Box } from './layout';
+import { rowParts, type Box } from './layout';
 import { ScrollRows } from './scroll-rows';
 
 /** What a touch on the Key page means: a question, or one of its two branch ends. */
@@ -74,12 +74,13 @@ export class KeyPanel extends ScrollRows<KeyTarget> {
   }
 
   protected targetAt(x: number, y: number): KeyTarget | null {
-    const q = Math.floor((y + this.scroll) / ROW);
+    const q = Math.floor((y + this.scroll) / this.l.row);
     if (q < 0 || q >= this.board.key.length) return null;
     const parts = rowParts(this.l, q);
     for (const end of ['yes', 'no'] as const) {
       const b = parts[end];
-      if (Math.abs(x - b.x) <= b.w / 2 + 5 && Math.abs(y + this.scroll - b.y) <= ROW / 2) return { q, end };
+      if (Math.abs(x - b.x) <= b.w / 2 + 5 && Math.abs(y + this.scroll - b.y) <= this.l.row / 2)
+        return { q, end };
     }
     return { q, end: 'question' };
   }
@@ -93,16 +94,16 @@ export class KeyPanel extends ScrollRows<KeyTarget> {
     this.icons.clear();
     this.shade
       .clear()
-      .roundRect(0, 0, W, Math.max(l.page.h, this.board.key.length * ROW), 22)
+      .roundRect(0, 0, W, Math.max(l.page.h, this.board.key.length * this.l.row), 22)
       .fill({ color: cream, alpha: 0.94 });
     const text = this.text.bind(this);
     this.board.key.forEach((q, i) => {
       const parts = rowParts(l, i);
-      const top = i * ROW;
+      const top = i * this.l.row;
       const lit = lights.trail.includes(i);
       if (lights.hint.has(i) || lights.fault === i || lit)
         this.art
-          .roundRect(4, top + 4, W - 8, ROW - 8, 18)
+          .roundRect(4, top + 4, W - 8, this.l.row - 8, 18)
           .fill(
             lights.fault === i
               ? swatch.red.light
@@ -117,17 +118,23 @@ export class KeyPanel extends ScrollRows<KeyTarget> {
           .stroke({ width: 2, color: wood.light });
       // The number, the icon and the question.
       const qb = parts.question;
-      this.art.circle(36, top + ROW / 2, 26).fill(lit ? swatch.teal.fill : wood.light);
-      text(String(i + 1), 30, 36, top + ROW / 2);
-      partIcon(this.icons, q.part, q.value, 100, top + ROW / 2);
-      // The question wraps onto two lines in a narrow panel rather than shrinking.
-      const words = text(questionWords(q.part, q.value), 25, 0, top + ROW / 2);
-      words.style.wordWrap = true;
-      words.style.wordWrapWidth = Math.max(120, qb.w - 140);
-      words.style.align = 'left';
-      if (words.height > ROW - 12) words.scale.set((ROW - 12) / words.height);
-      words.anchor.set(0, 0.5);
-      words.x = 136;
+      const mid = top + this.l.row / 2;
+      // A question cell too narrow for words (the school level's key beside the caption bubble on a tablet) shows its
+      // number and the part's drawing; tapping it still speaks the question.
+      const narrow = qb.w < 200;
+      this.art.circle(narrow ? 28 : 36, mid, narrow ? 22 : 26).fill(lit ? swatch.teal.fill : wood.light);
+      text(String(i + 1), 30, narrow ? 28 : 36, mid);
+      partIcon(this.icons, q.part, q.value, narrow ? 82 : 100, mid);
+      if (!narrow) {
+        // The question wraps onto two lines in a narrow panel rather than shrinking.
+        const words = text(questionWords(q.part, q.value), 25, 0, mid);
+        words.style.wordWrap = true;
+        words.style.wordWrapWidth = Math.max(120, qb.w - 140);
+        words.style.align = 'left';
+        if (words.height > this.l.row - 12) words.scale.set((this.l.row - 12) / words.height);
+        words.anchor.set(0, 0.5);
+        words.x = 136;
+      }
       for (const end of ['yes', 'no'] as const) {
         const b = parts[end];
         const branch: Branch = q[end];

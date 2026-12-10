@@ -593,7 +593,7 @@ const MEASURE: Record<string, () => Size[]> = {
     const l = keyLayout(v);
     return [
       ['branch end and name plate', Math.min(KEY_END.h, side(l.plate))],
-      ['button', Math.min(side(l.tabs.key), side(l.tabs.help), side(l.prev))],
+      ['button', Math.min(side(l.tabs.key), side(l.tabs.help), side(l.prev!))],
     ];
   },
   // Levels 5–6: bubbles 100 across on a board that is never scaled, and level 6's Start again button.

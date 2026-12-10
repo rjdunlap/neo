@@ -3,7 +3,7 @@ import { cream, ink, swatch, wood } from '../../art/palette';
 import type { LifetimeContext } from '../../engine/lifetime';
 import { habitIcon } from './art';
 import { NAMES, cellWords, type Board, type Page } from './logic';
-import { ROW, tableParts, type Box } from './layout';
+import { tableParts, type Box } from './layout';
 import { ScrollRows } from './scroll-rows';
 
 /** What a touch on the Table page means: a row's name (`cell` -1), or its call, time or food cell. */
@@ -47,7 +47,7 @@ export class TablePanel extends ScrollRows<TableTarget> {
   }
 
   protected targetAt(x: number, y: number): TableTarget | null {
-    const row = Math.floor((y + this.scroll) / ROW);
+    const row = Math.floor((y + this.scroll) / this.l.row);
     if (row < 0 || row >= this.count) return null;
     const parts = tableParts(this.l, row);
     if (x < parts.name.x + parts.name.w / 2 + 4) return { row, cell: -1 };
@@ -64,15 +64,15 @@ export class TablePanel extends ScrollRows<TableTarget> {
     this.icons.clear();
     this.shade
       .clear()
-      .roundRect(0, 0, W, Math.max(l.page.h, this.count * ROW), 22)
+      .roundRect(0, 0, W, Math.max(l.page.h, this.count * this.l.row), 22)
       .fill({ color: cream, alpha: 0.94 });
     this.board.guide.forEach((c, i) => {
       const parts = tableParts(l, i);
-      const top = i * ROW;
+      const top = i * this.l.row;
       const isFault = lights.fault?.name === c.name;
       if (isFault || lights.hintName === c.name)
         this.art
-          .roundRect(4, top + 4, W - 8, ROW - 8, 18)
+          .roundRect(4, top + 4, W - 8, this.l.row - 8, 18)
           .fill(isFault ? swatch.red.light : swatch.yellow.light);
       if (i > 0)
         this.art

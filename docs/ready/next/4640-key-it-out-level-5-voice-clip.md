@@ -1,0 +1,1 @@
+**`key-it-out` level 5 voice clip** (voice pass; needs a Mac): rename the unrendered pair-stamping line `keypair.stamped` ("Two right. The warden stamps them.") in `src/games/key-it-out/voice.ts` into a `key.*` key, update `game.ts`, and render the clip; it plays on device speech today; [game page](../../games/key-it-out.md).

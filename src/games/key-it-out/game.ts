@@ -46,7 +46,7 @@ const line = (id: string) => id as LineId;
 const nameLine = (n: number) => line(`key.name.${NAMES[n].toLowerCase()}`);
 
 type Tab = 'sketches' | 'key' | 'table';
-/** `stamping`: the warden is stamping three; `reveal`: the last stamping colours the page in. */
+/** `stamping`: the warden is stamping three (two at level 5); `reveal`: the last stamping colours the page in. */
 type Phase = 'play' | 'stamping' | 'reveal' | 'done';
 
 /** Seconds between the warden's stamps, and between sketches colouring in at the end. */
@@ -130,7 +130,7 @@ class KeyItOut implements Game {
       },
       ctx.view,
     );
-    this.L = layout(ctx.view, !!this.board.table);
+    this.L = this.lay(ctx.view);
     for (const g of [this.chrome, this.glow, this.big, this.cellArt]) g.eventMode = 'none';
     this.stripTexts.eventMode = this.cellTexts.eventMode = 'none';
     this.note.eventMode = 'none';
@@ -330,18 +330,18 @@ class KeyItOut implements Game {
     this.draw();
   }
 
-  /** A naming happened: stamp three if three are right, or judge a page whose last blank plate it filled. */
+  /** A naming happened: stamp three (two at level 5) if that many are right, or judge a page whose last blank plate it filled. */
   private settle(next: Page) {
     const s = stamp(this.board, next);
     const before = this.page;
     this.page = next;
     this.faultNow = null;
     this.draw();
-    if (s.stamped.length) return void this.stampThree(s.page, s.stamped);
+    if (s.stamped.length) return void this.stampRight(s.page, s.stamped);
     if (judged(before, this.page)) this.wrongPage();
   }
 
-  private async stampThree(after: Page, which: number[]) {
+  private async stampRight(after: Page, which: number[]) {
     const g = ++this.gen;
     this.phase = 'stamping';
     this.hintNow = null;
@@ -367,7 +367,7 @@ class KeyItOut implements Game {
     this.trail = [];
     this.taken.clear();
     this.draw();
-    void this.ctx.say(line('key.stamped'));
+    void this.ctx.say(line(which.length === 2 ? 'keypair.stamped' : 'key.stamped'));
   }
 
   /** A full page that does not hold: a boing and what on the page rules a name out. One miss per distinct page. */
@@ -509,8 +509,8 @@ class KeyItOut implements Game {
       L.sketchAt.k,
       this.coloured.has(this.chosen),
     );
-    arrow(c, L.prev, -1);
-    arrow(c, L.next, 1);
+    if (L.prev) arrow(c, L.prev, -1);
+    if (L.next) arrow(c, L.next, 1);
     const p = L.plate;
     // The sketch's number, and under it the warden's margin notes, each with its habit's icon.
     const own = this.board.table?.get(chosen.name);
@@ -653,14 +653,22 @@ class KeyItOut implements Game {
     };
   }
 
+  /** The layout for this level: the habits table at levels 3–4, and the school sizes at level 5. */
+  private lay(view: View): Layout {
+    return layout(view, !!this.board.table, !!planFor(this.level).school);
+  }
+
   resize(view: View) {
-    this.L = layout(view, !!this.board.table);
+    this.L = this.lay(view);
     const L = this.L;
     this.backdrop.resize(view);
     const hit = (node: Container, b: Box) =>
       (node.hitArea = new Rectangle(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h));
-    hit(this.prev, L.prev);
-    hit(this.next, L.next);
+    // The school level held sideways chooses from the sketch grid beside the key, so it has no arrows.
+    this.prev.visible = !!L.prev;
+    this.next.visible = !!L.next;
+    if (L.prev) hit(this.prev, L.prev);
+    if (L.next) hit(this.next, L.next);
     hit(this.plate, L.plate);
     hit(this.keyTab, L.tabs.key);
     hit(this.help, L.tabs.help);
