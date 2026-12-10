@@ -1,5 +1,7 @@
 # Box Balance level 6, *A fourth letter* (definition)
 
+**Built:** level 6 (PR #3140); nothing further is defined here. The build's departures are noted in [the Box Balance page](../games/box-balance.md).
+
 Documentation packet, 2026-12-10, branch `claude/define-box-balance-6`, [PR #3134](https://github.com/rjdunlap/neo/pull/3134). From the [Box Balance definition](box-balance.md#build-batches)'s later proposals: "A fourth letter, which needs its own layout check." This packet is that layout check, a search check of the shape rules and the fewest moves, and the level they lead to. Build batch: `box-balance 4`, one level.
 
 ## What you do

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
   apply,
+  describeLevel,
   doubleMove,
   fewest,
   finished,
   generate,
   hintFor,
   hintWords,
+  LEVEL_6_GRAPH,
   maxReachablePiles,
   moves,
   optionsFor,
@@ -27,7 +29,7 @@ import {
   type Position,
   type Tray,
 } from './logic';
-import { LEVEL_4_POOL, LEVEL_5_POOL } from './pool';
+import { LEVEL_4_POOL, LEVEL_5_POOL, LEVEL_6_POOL } from './pool';
 import { VOICE } from './voice';
 
 const T = (blocks: number, ...boxes: number[]): Tray => ({ blocks, boxes });
@@ -478,5 +480,70 @@ describe('level 5 Double', () => {
         expect(doubled).toBe(true);
       }
     });
+  });
+});
+
+describe('level 6, a fourth letter', () => {
+  const L6 = optionsFor(6);
+
+  it('offers no Double and has its own line', () => {
+    expect(L6.double).toBeFalsy();
+    expect(describeLevel(6)).toBe(
+      'A fourth letter: four seesaws and four letters—find one, then pass each tag along.',
+    );
+  });
+
+  it('keeps a pool of distinct cases', () => {
+    expect(LEVEL_6_POOL.length).toBeGreaterThanOrEqual(20);
+    expect(new Set(LEVEL_6_POOL.map((c) => JSON.stringify(c))).size).toBe(LEVEL_6_POOL.length);
+  });
+
+  it('holds only shaped cases, in row, within the graph bound, with at most three piles a tray', () => {
+    searchStops.count = 0;
+    for (const c of LEVEL_6_POOL) {
+      expect(shapeProblems(6, c)).toEqual([]);
+      const f = fewest(c, Infinity, L6);
+      expect(f).not.toBeNull();
+      expect(f!).toBeGreaterThanOrEqual(ROWS[6].min);
+      expect(f!).toBeLessThanOrEqual(ROWS[6].max);
+      const stats = { size: 0 };
+      const most = maxReachablePiles(c, LEVEL_6_GRAPH, L6, stats);
+      expect(most).not.toBeNull();
+      expect(most!).toBeLessThanOrEqual(3);
+      expect(stats.size).toBeLessThanOrEqual(LEVEL_6_GRAPH);
+    }
+    expect(searchStops.count).toBe(0);
+  });
+
+  it('hint walks from sampled starts take exactly the fewest moves', () => {
+    searchStops.count = 0;
+    for (const c of LEVEL_6_POOL.filter((_, i) => i % 4 === 0)) {
+      let pos = at(c);
+      let taken = 0;
+      while (!finished(pos)) {
+        const hint = hintFor(pos, L6)!;
+        expect(hint).not.toBeNull();
+        expect(hint.kind).not.toBe('back');
+        pos = apply(pos, hint as never);
+        taken++;
+        expect(taken).toBeLessThanOrEqual(ROWS[6].max);
+      }
+      expect(taken).toBe(fewest(c, Infinity, L6));
+    }
+    expect(searchStops.count).toBe(0);
+  });
+
+  it('generate picks from the right pool at levels 4, 5 and 6, repeatably', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      for (const [lvl, pool] of [
+        [4, LEVEL_4_POOL],
+        [5, LEVEL_5_POOL],
+        [6, LEVEL_6_POOL],
+      ] as const) {
+        const c = generate(lvl, new Rng(seed));
+        expect(pool).toContainEqual(c);
+        expect(generate(lvl, new Rng(seed))).toEqual(c);
+      }
+    }
   });
 });

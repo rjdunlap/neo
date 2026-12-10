@@ -2,13 +2,45 @@ import assert from 'node:assert/strict';
 
 // Box Balance levels 1–2 on Lantern Lake, upright at 390 × 625 with captions: level 1 played by its shortest moves,
 // level 2 taken into a dead end, Help lighting Back, then Help followed to the finish through a rotation; level 4's three
-// seesaws; level 5 played to a Double by its shortest moves, then Help to the finish.
+// seesaws; level 5 played to a Double by its shortest moves, then Help to the finish; level 6's four seesaws on the
+// sliding board, dragged by a finger to bring a lit tray into view. BOXBALANCE_ONLY=6 runs just one level.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'box-balance';
   const portrait = { width: 390, height: 625 };
   const landscape = { width: 625, height: 390 };
 
+  const only = Number(process.env.BOXBALANCE_ONLY) || 0;
+  const runs = (level) => !only || only === level;
+
+  /** On a sliding board, drag the board until the node at `path` is well inside the window; how many drags it took. */
+  async function bringIntoView(path) {
+    for (let drags = 0; drags < 4; drags++) {
+      const at = await page.evaluate((path) => {
+        const g = neo.scene?.game;
+        const w = g?.L?.slide;
+        const node = Function(`return (${path})`)();
+        if (!w || node.parent !== g.board) return null;
+        const y = node.toGlobal({ x: 0, y: 0 }).y;
+        const top = g.root.toGlobal({ x: 0, y: w.top }).y;
+        const bottom = g.root.toGlobal({ x: 0, y: w.bottom }).y;
+        const x = g.root.toGlobal({ x: neo.view.w / 2, y: 0 }).x;
+        return { y, top, bottom, x, margin: (bottom - top) * 0.15 };
+      }, path);
+      if (!at || (at.y > at.top + at.margin && at.y < at.bottom - at.margin)) return drags;
+      const mid = (at.top + at.bottom) / 2;
+      const dy = Math.max(-(at.bottom - at.top) * 0.8, Math.min((at.bottom - at.top) * 0.8, mid - at.y));
+      const from = dy > 0 ? at.top + at.margin : at.bottom - at.margin;
+      await page.mouse.move(at.x, from);
+      await page.mouse.down();
+      for (let i = 1; i <= 6; i++) await page.mouse.move(at.x, from + (dy * i) / 6);
+      await page.mouse.up();
+      await page.waitForTimeout(120);
+    }
+    return 4;
+  }
+
   async function tapAt(path) {
+    await bringIntoView(path);
     const at = await page.evaluate((path) => {
       const node = Function(`return (${path})`)();
       const { x, y } = node.toGlobal({ x: 0, y: 0 });
@@ -165,6 +197,14 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await ready();
     const before = await stickers();
 
+    if (runs(1)) await levelOne(before);
+    if (runs(2)) await levelTwo(before);
+    if (runs(4)) await levelFour(before);
+    if (runs(5)) await levelFive(before);
+    if (runs(6)) await levelSix();
+  }
+
+  async function levelOne(before) {
     // Level 1: the shortest finish, three moves, no help.
     await open(1);
     const l1 = await state();
@@ -182,7 +222,10 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 1 });
     assert.equal(await stickers(), before + 1);
     await leave();
+  }
 
+  async function levelTwo(before) {
+    before -= runs(1) ? 0 : 1;
     // Level 2: a dead end, Back from Help, then Help to the finish through a rotation.
     await open(2);
     const path = await deadEndPath();
@@ -223,7 +266,10 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(round.level, 2);
     assert.equal(await stickers(), before + 2);
     await leave();
+  }
 
+  async function levelFour(before) {
+    before -= runs(1) ? 0 : 2;
     // Level 4: three seesaws and three letters, one two-pile group swap, one hint and an upright screenshot.
     await open(4);
     const start4 = await state();
@@ -247,7 +293,10 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(round4.level, 4);
     assert.equal(await stickers(), before + 3);
     await leave();
+  }
 
+  async function levelFive(before) {
+    before -= runs(1) ? 0 : 3;
     // Level 5: the shortest finish's moves up to and including its Double, a screenshot, then Help to the finish.
     await open(5);
     const start5 = await state();
@@ -284,6 +333,83 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok(round5.hints >= 1);
     assert.equal(round5.level, 5);
     assert.equal(await stickers(), before + 4);
+    await leave();
+  }
+
+  // Level 6: four seesaws on the 390 × 625 captioned phone, where the board slides. The shortest finish's moves, with a
+  // finger dragging the board whenever a control or a lit tray is out of view; one Help; a screenshot with two tags.
+  async function levelSix() {
+    const before = await stickers();
+    await open(6);
+    const start6 = await state();
+    assert.equal(start6.pos.seesaws.length, 4);
+    assert.equal(start6.pos.found.length, 4);
+    assert.ok(start6.best >= 8 && start6.best <= 10, `level 6 fewest ${start6.best}`);
+    const slide = await page.evaluate(() => neo.scene.game.L.slide);
+    assert.ok(slide && slide.maxY > 0, 'the board slides on the short captioned phone');
+    let dragsForLit = 0;
+    let shot = false;
+    let helped = false;
+    for (let i = 0; i < 14 && !(await state()).done; i++) {
+      if (!helped && i === 2) {
+        await followHelp();
+        helped = true;
+        continue;
+      }
+      const move = await page.evaluate(async () => {
+        const { hintFor } = await import('/src/games/box-balance/logic.ts');
+        return hintFor(neo.scene.game.pos);
+      });
+      if (move.kind === 'swap') {
+        if (!dragsForLit) {
+          // Slide so the tray to tap shows and the lit tray does not, when the window allows it, as a player might.
+          await page.evaluate((move) => {
+            const g = neo.scene.game;
+            const w = g.L.slide;
+            const from = g.L.seesaws[move.from].trays[move.side].strip;
+            const into = g.L.seesaws[move.into].trays[move.intoSide].strip;
+            const slid = into.y > from.y ? from.y - from.h - w.top : from.y + from.h - w.bottom;
+            g.slideTo(slid);
+          }, move);
+        }
+        await tapAt(`${game}.trays[${move.from}][${move.side}].strip.node`);
+        assert.deepEqual((await state()).armed, { seesaw: move.from, side: move.side });
+        // The lit tray: drag it into view if the window does not show it; the swap stays armed through the drag.
+        if (!dragsForLit) {
+          const ringed = await page.evaluate(() => neo.scene.game.edgeLit);
+          log(`level 6: edge strips ringed ${JSON.stringify(ringed)} before the drag`);
+          await screenshot('box-balance-lit-out-of-view');
+        }
+        const drags = await bringIntoView(`${game}.trays[${move.into}][${move.intoSide}].strip.node`);
+        if (drags) {
+          dragsForLit++;
+          assert.deepEqual(
+            (await state()).armed,
+            { seesaw: move.from, side: move.side },
+            'a drag keeps the swap',
+          );
+        }
+        await tapAt(`${game}.trays[${move.into}][${move.intoSide}].strip.node`);
+      } else await play(move);
+      const now = await state();
+      if (!shot && now.pos.found.filter(Boolean).length >= 2 && !now.done) {
+        await page.waitForTimeout(300);
+        await screenshot('box-balance-four-seesaws');
+        shot = true;
+      }
+    }
+    const end = await state();
+    assert.ok(end.done, 'level 6 finishes');
+    log(
+      `level 6: ${end.moves} moves (fewest ${end.best}); ${dragsForLit} drags to bring a lit tray into view`,
+    );
+    assert.ok(shot);
+    await finished(id);
+    const round6 = await lastRound();
+    assert.equal(round6.misses, 0);
+    assert.ok(round6.hints >= 1);
+    assert.equal(round6.level, 6);
+    assert.equal(await stickers(), before + 1);
     await leave();
   }
   return { boxBalancePlay };

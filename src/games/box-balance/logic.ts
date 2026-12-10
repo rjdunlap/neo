@@ -1,22 +1,24 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
-import { LEVEL_4_POOL, LEVEL_5_POOL } from './pool';
+import { LEVEL_4_POOL, LEVEL_5_POOL, LEVEL_6_POOL } from './pool';
 
 // Box Balance's rules (docs/definitions/box-balance.md): lettered boxes and blocks on level seesaws, the three moves that
 // keep every seesaw level, found letters, the fewest moves by breadth-first search, hints, the seeded generator and
-// the level 4 and 5 pools. Level 5 adds Double (docs/definitions/box-balance-double.md).
+// the level 4, 5 and 6 pools. Level 5 adds Double (docs/definitions/box-balance-double.md); level 6 adds a fourth letter
+// (docs/definitions/box-balance-6.md).
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 6 } };
 const DESCRIPTIONS = [
   'One box: take the same off both trays and share until the lettered box stands alone.',
   'Pass the tag: find one letter, then swap it into the second seesaw to find the other.',
   'Swap what balances: neither seesaw solves alone, so swap a group with a box in it first.',
   'Three boxes: three seesaws and three letters—find one, pass its tag, and swap groups.',
   'Double: put the same again on both trays so a group fits, then swap and share.',
+  'A fourth letter: four seesaws and four letters—find one, then pass each tag along.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 5) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 6) - 1];
 
-export const LETTERS = ['A', 'B', 'C'] as const;
+export const LETTERS = ['A', 'B', 'C', 'D'] as const;
 export const MAX_BLOCKS = 24;
 export const MAX_BOXES = 5;
 
@@ -55,7 +57,7 @@ export interface MoveOptions {
   double?: boolean;
   unlimited?: boolean;
 }
-export const optionsFor = (level: number): MoveOptions => ({ double: level >= 5 });
+export const optionsFor = (level: number): MoveOptions => ({ double: level === 5 });
 
 /** A hint: the first move of a shortest finish, or Back from a position with no finish. */
 export type Hint = Move | { kind: 'back' };
@@ -334,6 +336,7 @@ export const ROWS: Record<number, { min: number; max: number }> = {
   3: { min: 4, max: 7 },
   4: { min: 6, max: 8 },
   5: { min: 6, max: 9 },
+  6: { min: 8, max: 10 },
 };
 
 const emptyTray = (letters: number): Tray => ({ blocks: 0, boxes: Array<number>(letters).fill(0) });
@@ -356,7 +359,7 @@ function place(s: Seesaw, letter: number, rng: Rng, allowNeither: boolean) {
 }
 
 export function drawCase(level: number, rng: Rng): Case {
-  const letters = level === 1 ? 1 : level === 4 ? 3 : 2;
+  const letters = level === 1 ? 1 : level === 4 ? 3 : level === 6 ? 4 : 2;
   const weights = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, letters);
   if (level === 1) {
     const s: Seesaw = [emptyTray(1), emptyTray(1)];
@@ -365,6 +368,18 @@ export function drawCase(level: number, rng: Rng): Case {
     return { weights, seesaws: [balance(s, weights, rng.int(1, 6), rng)] };
   }
   const extra = () => (rng.chance(0.4) ? rng.int(1, 5) : 0);
+  if (level === 6) {
+    // One seesaw with one letter; three that hold two letters each, every letter on at least one of the three.
+    const solo = rng.int(0, 3);
+    const first: Seesaw = [emptyTray(4), emptyTray(4)];
+    place(first, solo, rng, false);
+    const rest = [0, 1, 2].map(() => {
+      const s: Seesaw = [emptyTray(4), emptyTray(4)];
+      for (const letter of rng.shuffle([0, 1, 2, 3]).slice(0, 2)) place(s, letter, rng, false);
+      return balance(s, weights, extra(), rng);
+    });
+    return { weights, seesaws: rng.shuffle([balance(first, weights, extra(), rng), ...rest]) };
+  }
   if (level === 4) {
     const solo = rng.int(0, 2);
     const first: Seesaw = [emptyTray(3), emptyTray(3)];
@@ -420,16 +435,16 @@ export function shapeProblems(level: number, c: Case): string[] {
     if (c.seesaws.length !== 2 || letters !== 2) out.push('shape');
     else if (c.seesaws.some((s) => left(s).some((n) => n === 0))) out.push('each seesaw keeps both letters');
   }
+  const canSolveAlone = (s: Seesaw) => {
+    const net = left(s);
+    return (
+      net.filter((n) => n > 0).length === 1 &&
+      solve({ seesaws: [s], found: net.map((n) => n === 0) }) !== null
+    );
+  };
   if (level === 4) {
     if (c.seesaws.length !== 3 || letters !== 3) out.push('shape');
     else {
-      const canSolveAlone = (s: Seesaw) => {
-        const net = left(s);
-        return (
-          net.filter((n) => n > 0).length === 1 &&
-          solve({ seesaws: [s], found: net.map((n) => n === 0) }) !== null
-        );
-      };
       const solo = c.seesaws.filter(canSolveAlone);
       const rest = c.seesaws.filter((s) => !canSolveAlone(s));
       if (solo.length !== 1) out.push('exactly one seesaw can be solved alone');
@@ -441,14 +456,33 @@ export function shapeProblems(level: number, c: Case): string[] {
       }
     }
   }
+  if (level === 6) {
+    if (c.seesaws.length !== 4 || letters !== 4) out.push('shape');
+    else {
+      const solo = c.seesaws.filter(canSolveAlone);
+      const rest = c.seesaws.filter((s) => !canSolveAlone(s));
+      if (solo.length !== 1) out.push('exactly one seesaw can be solved alone');
+      if (rest.some((s) => left(s).filter((n) => n > 0).length !== 2))
+        out.push('the other three keep exactly two letters');
+      for (let i = 0; i < 4; i++) {
+        if (!rest.some((s) => s[0].boxes[i] + s[1].boxes[i] > 0))
+          out.push(`letter ${LETTERS[i]} on the other three`);
+      }
+    }
+  }
   return out;
 }
 
 /**
  * The largest number of piles any tray holds in any position reachable from `start(c)`, or null if the reachable
- * graph exceeds `cap` positions.
+ * graph exceeds `cap` positions. `stats.size` reports how many positions the graph holds.
  */
-export function maxReachablePiles(c: Case, cap = SEARCH_CAP, opts: MoveOptions = {}): number | null {
+export function maxReachablePiles(
+  c: Case,
+  cap = SEARCH_CAP,
+  opts: MoveOptions = {},
+  stats?: { size: number },
+): number | null {
   const init = start(c);
   const seen = new Set([positionKey(init)]);
   const queue = [init];
@@ -465,6 +499,7 @@ export function maxReachablePiles(c: Case, cap = SEARCH_CAP, opts: MoveOptions =
       queue.push(next);
     }
   }
+  if (stats) stats.size = seen.size;
   return most;
 }
 
@@ -486,11 +521,14 @@ export function needsDouble(c: Case): number | null {
   return without === null ? withDouble : null;
 }
 
-/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Levels 4 and 5 use their pools. */
+/** Level 6's bound on a case's reachable graph, so a hint's search from any position stays small. */
+export const LEVEL_6_GRAPH = 20_000;
+
+/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Levels 4–6 use their pools. */
 export function generate(level: number, rng: Rng, stats?: { draws: number }): Case {
   if (level >= 4) {
     if (stats) stats.draws = 1;
-    return rng.pick(level === 4 ? LEVEL_4_POOL : LEVEL_5_POOL);
+    return rng.pick(level === 4 ? LEVEL_4_POOL : level === 5 ? LEVEL_5_POOL : LEVEL_6_POOL);
   }
   const lvl = level <= 1 ? 1 : level === 2 ? 2 : 3;
   const row = ROWS[lvl];
