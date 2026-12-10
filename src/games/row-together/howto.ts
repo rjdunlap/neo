@@ -19,6 +19,9 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: 'Count the apples on the raft and the apples the friend wants.' },
     { from: 6, to: 6, text: 'Find the crate that makes just enough, then tap the arrow.' },
     { from: 6, to: 6, text: 'Row on the other side to turn toward it.' },
+    { from: 7, to: 7, text: 'Count the apples on the raft and the apples the friend wants.' },
+    { from: 7, to: 7, text: 'If the crate makes just enough, tap the arrow and row to the jetty.' },
+    { from: 7, to: 7, text: 'Otherwise, tap the arrow and row round the loop for another bunch.' },
   ],
   finish: 'The basket reaches the friend on the jetty.',
   note: [
@@ -38,6 +41,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Four trips; the last two go past ten. Taking the other channel after rowing counts as a miss, and the pet fixes the count at the jetty. After two, each new trip starts with the pet counting on and the oar glowing, which counts as a hint. A grown-up can ask “how many more do we need?” and let her count on fingers before the arrow.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Four trips. Rowing the wrong way counts as one miss, and the pet fixes the count at the jetty. After two misses, each new trip starts with a counted hint and a glowing oar. Ask “If we go to the jetty now, how many will our friend get?” before tapping the arrow.',
     },
     {
       from: 3,
