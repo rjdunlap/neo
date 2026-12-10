@@ -9,6 +9,7 @@ import {
   countAnswers,
   done,
   draw,
+  exampleBoard,
   fault,
   clash,
   fitSets,
@@ -45,9 +46,10 @@ const play = (board: Board, page: Page, i: number, name: number) => {
 };
 
 describe('Key It Out ladder', () => {
-  it('registers levels 1–4 for grown-ups', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
-    expect(planFor(9).level).toBe(4);
+  it('registers levels 1–4 for grown-ups and level 5 alone for school', () => {
+    expect(LEVELS).toEqual({ school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } });
+    expect(planFor(9).level).toBe(5);
+    expect(PLANS.filter((p) => p.school).map((p) => p.level)).toEqual([5]);
     expect(new Set(NAMES.map((n) => n[0])).size).toBe(12);
   });
 });
@@ -226,8 +228,8 @@ describe('naming and stamping', () => {
     expect(lift(stamped, 1)).toBeNull();
   });
 
-  it('stamps exactly three at a time, only right names, over random play', () => {
-    for (const level of [1, 2, 3, 4])
+  it("stamps exactly the plan's number at a time (three, or two at level 5), only right names, over random play", () => {
+    for (const level of [1, 2, 3, 4, 5])
       boards(level, 40).forEach((b, s) => {
         const rng = new Rng(s);
         let p = newPage(b);
@@ -237,20 +239,20 @@ describe('naming and stamping', () => {
           // Mostly random names, sometimes the right one so stampings happen.
           const name = rng.chance(0.3) ? b.sketches[i].name : rng.pick(names);
           const r = rng.chance(0.1) ? { page: lift(p, i) ?? p, stamped: [] } : play(b, p, i, name);
-          expect([0, 3]).toContain(r.stamped.length);
+          expect([0, planFor(level).stampAt]).toContain(r.stamped.length);
           for (const k of r.stamped) expect(right(b, r.page, k)).toBe(true);
           // Stamped stays stamped, with its name.
           p.stamped.forEach(
             (was, k) => was && expect([r.page.stamped[k], r.page.names[k]]).toEqual([true, p.names[k]]),
           );
           p = r.page;
-          expect(rightOpen(b, p).length).toBeLessThanOrEqual(2);
+          expect(rightOpen(b, p).length).toBeLessThan(planFor(level).stampAt);
         }
       });
   });
 
-  it('finishes six sketches in two stampings and nine in three', () => {
-    for (const b of [1, 2, 3, 4].map((l) => boards(l, 1)[0])) {
+  it('finishes six sketches in two stampings, nine in three, and four in two pairs', () => {
+    for (const b of [1, 2, 3, 4, 5].map((l) => boards(l, 1)[0])) {
       let p = newPage(b),
         stampings = 0;
       b.sketches.forEach((s, i) => {
@@ -259,29 +261,30 @@ describe('naming and stamping', () => {
         p = r.page;
       });
       expect(done(p)).toBe(true);
-      expect(stampings).toBe(b.sketches.length / 3);
+      expect(stampings).toBe(b.sketches.length / planFor(b.level).stampAt);
     }
   });
 });
 
-/** A full wrong page from the seed: unstamped sketches carry shuffled names (with at most two right). */
+/** A full wrong page from the seed: unstamped sketches carry shuffled names (too few right to stamp). */
 function wrongPage(b: Board, rng: Rng): Page {
+  const at = planFor(b.level).stampAt;
   for (;;) {
     let p = newPage(b);
-    // Stamp a first three sometimes, as real play would.
-    if (rng.chance(0.5)) for (let i = 0; i < 3; i++) p = play(b, p, i, b.sketches[i].name).page;
+    // Stamp a first three (two at level 5) sometimes, as real play would.
+    if (rng.chance(0.5)) for (let i = 0; i < at; i++) p = play(b, p, i, b.sketches[i].name).page;
     const free = b.guide.map((c) => c.name).filter((n) => !p.names.includes(n));
     const order = rng.shuffle(free.slice());
     const names = p.names.map((n, i) => (p.stamped[i] ? n : order.pop()!));
     const page = { names, stamped: p.stamped };
-    if (rightOpen(b, page).length < 3) return page;
+    if (rightOpen(b, page).length < at) return page;
   }
 }
 
 describe('a full wrong page', () => {
   it('always has a sketch whose name does not fit, with a shown part on its path or a note that rules it out', () => {
     let byTable = 0;
-    for (const level of [1, 2, 3, 4])
+    for (const level of [1, 2, 3, 4, 5])
       boards(level, 60).forEach((b, s) => {
         const rng = new Rng(s);
         for (let t = 0; t < 10; t++) {
@@ -360,7 +363,7 @@ describe('a full wrong page', () => {
 
 describe('hints', () => {
   it('lead somewhere: each puts one more right name down, never takes one off, and the answer comes in at most a page of hints', () => {
-    for (const level of [1, 2, 3, 4])
+    for (const level of [1, 2, 3, 4, 5])
       boards(level, 60).forEach((b, s) => {
         const rng = new Rng(s + 9);
         for (let t = 0; t < 6; t++) {
@@ -409,5 +412,88 @@ describe('hints', () => {
       }
     expect(seen).toBeGreaterThan(20);
     expect(notes).toBeGreaterThan(100);
+  });
+});
+
+/** Every order of a list. */
+const orders = (xs: number[]): number[][] =>
+  xs.length <= 1
+    ? [xs]
+    : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r]));
+
+describe('level 5, Four sketches (school)', () => {
+  it('draws four distinct looks and names, every part showing, no notes or table, and a key of three questions', () => {
+    for (const b of boards(5)) {
+      expect(keeps(b)).toBe(true);
+      expect(b.guide).toHaveLength(4);
+      expect(b.sketches).toHaveLength(4);
+      expect(b.key).toHaveLength(3);
+      expect(b.table).toBeNull();
+      expect(new Set(b.sketches.map((s) => s.name)).size).toBe(4);
+      for (const s of b.sketches) expect([s.hidden.length, s.notes.length]).toEqual([0, 0]);
+      for (const path of b.paths.values()) expect(path.length).toBeGreaterThanOrEqual(1);
+      expect(longestPath(b)).toBeLessThanOrEqual(3);
+      // Each sketch fits exactly one name: its own.
+      fitSets(b).forEach((set, i) => expect(set).toEqual([b.sketches[i].name]));
+    }
+  });
+
+  it("keeps the definition's example board in every order of the page: one answer, its own name on each sketch", () => {
+    const n = (name: string) => NAMES.indexOf(name as (typeof NAMES)[number]);
+    for (const order of orders([0, 1, 2, 3])) {
+      const b = exampleBoard(order);
+      expect(keeps(b)).toBe(true);
+      expect(countAnswers(b)).toBe(1);
+      fitSets(b).forEach((set, i) => expect(set).toEqual([b.sketches[i].name]));
+      // The fanned tail first; Yes asks about a spotted coat, No about a curled tail.
+      expect(b.paths.get(n('Lurkin'))).toEqual([
+        { q: 0, yes: false },
+        { q: 2, yes: true },
+      ]);
+      expect(b.paths.get(n('Fennow'))).toEqual([
+        { q: 0, yes: true },
+        { q: 1, yes: true },
+      ]);
+    }
+  });
+
+  it('stamps two and two, locks only right names, and explains every full wrong naming by a shown part', () => {
+    for (const order of orders([0, 1, 2, 3])) {
+      const b = exampleBoard(order);
+      const names = b.guide.map((c) => c.name);
+      // Every full naming of the four with fewer than two right is judged and explained.
+      for (const perm of orders(names)) {
+        const page: Page = { names: perm, stamped: [false, false, false, false] };
+        const r = stamp(b, page);
+        const rightCount = perm.filter((x, i) => x === b.sketches[i].name).length;
+        if (rightCount >= 2) {
+          expect(r.stamped.length).toBe(rightCount === 4 ? 4 : 2);
+          for (const k of r.stamped) expect(right(b, r.page, k)).toBe(true);
+          continue;
+        }
+        expect(fullWrong(page)).toBe(true);
+        const f = fault(b, page)!;
+        expect(f.kind).toBe('key');
+        expect(fits(b, f.sketch, f.name)).toBe(false);
+      }
+    }
+  });
+
+  it('replays a wrong page for free, and following hints from any wrong page always advances to the answer', () => {
+    for (const b of [exampleBoard(), ...boards(5, 60)]) {
+      const misses = new Misses();
+      const p = wrongPage(b, new Rng(b.key[0].part + 3));
+      expect(misses.count(p)).toBe(true);
+      expect(misses.count({ names: p.names.slice(), stamped: p.stamped.slice() })).toBe(false);
+      let q = p,
+        hints = 0;
+      while (!done(q)) {
+        const h = hint(b, q)!;
+        expect(b.sketches[h.sketch].name).toBe(h.name);
+        q = play(b, q, h.sketch, h.name).page;
+        hints++;
+      }
+      expect(hints).toBeLessThanOrEqual(4);
+    }
   });
 });

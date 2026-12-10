@@ -898,7 +898,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Key It Out
 
-*grown-up* · [Key It Out](games/key-it-out.md)
+*school–grown-up* · [Key It Out](games/key-it-out.md)
 
 ### Jar Clues
 

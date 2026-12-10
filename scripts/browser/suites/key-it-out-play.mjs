@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
-  async function keyItOutPlay() {
+  /** `school`: only level 5, the school form, from a school-age profile (BROWSER_SUITE=keyitout5). */
+  async function keyItOutPlay(school = false) {
     const id = 'key-it-out';
     const portrait = { width: 390, height: 625 };
     const landscape = { width: 625, height: 390 };
@@ -77,18 +78,18 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
     const stickers = () =>
       page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
-    const landOpen = async (level) => {
+    const landOpen = async (level, band = 'grownup') => {
       // The classic map still asks for landscape. An upright round can then rotate into portrait.
       await page.setViewportSize(landscape);
       await page.evaluate(
-        ({ id, level }) => {
+        ({ id, level, band }) => {
           kit.store.entry.birth = null;
-          kit.store.entry.startBand = kit.store.data.profile.band = 'grownup';
+          kit.store.entry.startBand = kit.store.data.profile.band = band;
           kit.store.data.settings.showWords = true;
           kit.store.stats(id).pinned = level;
           neo.go.land('lantern-lake');
         },
-        { id, level },
+        { id, level, band },
       );
       await scene('LandScene');
       while (await page.evaluate((id) => !neo.scene.showing.some(({ mod }) => mod.id === id), id)) {
@@ -126,6 +127,88 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     const before = await stickers();
+    if (school) return schoolPlay();
+
+    /**
+     * Level 5 from a school-age profile: four sketches, three questions, stamps in pairs, 100-unit targets. Name one right,
+     * rotate with the page partly filled, fill the rest wrong (one miss), lift and refill (free), Help, then finish.
+     */
+    async function schoolPlay() {
+      const landPage = await landOpen(5, 'school');
+      let s = await state();
+      assert.equal(s.level, 5);
+      assert.equal(s.names.length, 4);
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.board.key.length, neo.scene.game.board.guide.length]),
+        [3, 4],
+      );
+      // Every target at least 100 units: the key's question and branch ends, the tabs, Help and the plate.
+      const smallest = await page.evaluate(() => {
+        const g = neo.scene.game;
+        const L = g.L;
+        const boxes = [L.plate, L.tabs.key, L.tabs.help, L.tabs.sketches, L.prev, L.next];
+        for (let q = 0; q < 3; q++)
+          for (const end of ['question', 'yes', 'no']) boxes.push(g.key.boxOf({ q, end }));
+        return Math.min(...boxes.map((b) => Math.min(b.w, b.h)));
+      });
+      assert.ok(smallest >= 100, `smallest target ${smallest}`);
+      const answer = s.answer;
+      await choose(0);
+      await tapKey({ q: 0, end: 'question' });
+      await name(0, answer[0]);
+      s = await state();
+      assert.deepEqual(s.stamped, [false, false, false, false], 'one right name is not stamped');
+      await page.waitForTimeout(300);
+      await screenshot('key-it-out-level-5-key-portrait');
+      // Rotate with the page partly filled: the names, chosen sketch and counts stay.
+      await page.setViewportSize(landscape);
+      await page.waitForFunction(() => !neo.view.upright);
+      const { tab: _t, ...kept } = s;
+      const { tab: _u, ...side } = await state();
+      assert.deepEqual(side, kept, 'rotating keeps the partly filled page');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.prev.visible),
+        false,
+        'sideways the grid chooses, no arrows',
+      );
+      await page.waitForTimeout(300);
+      await screenshot('key-it-out-level-5-sideways');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      // The other three each take the next one's name: one right in all, so nothing stamps and the full page is judged.
+      const wrong = [answer[0], answer[2], answer[3], answer[1]];
+      for (let i = 1; i < 4; i++) await name(i, wrong[i]);
+      s = await state();
+      assert.deepEqual(s.names, wrong);
+      assert.equal(s.misses, 1, 'a full wrong page is one miss');
+      assert.match(s.note, /^Sketch \d+ is named \w+\. The key reaches/);
+      // Revise: lift the explained name and give it back, the same page again, free.
+      const again = s.chosen;
+      await tapNode('neo.scene.game.plate');
+      assert.equal((await state()).names[again], null);
+      await giveName(wrong[again]);
+      await settled();
+      assert.equal((await state()).misses, 1, 'the same full page is not counted again');
+      // Help: one hint; following it makes two right, and the warden stamps those two.
+      await tapNode('neo.scene.game.help');
+      s = await state();
+      assert.equal(s.hints, 1);
+      assert.match(s.note, /Name sketch \d+ \w+\.$/);
+      await giveName(s.hint.name);
+      await settled();
+      s = await state();
+      assert.equal(s.stamped.filter(Boolean).length, 2, 'two right names are stamped together');
+      await playOut();
+      await finished(id);
+      s = await state();
+      assert.deepEqual(s.names, s.answer);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 5 });
+      assert.equal(await stickers(), before + 1);
+      await back(landPage);
+      log(
+        `Key It Out level 5 (school) from Lantern Lake page ${landPage + 1} at 390×625 with captions: four sketches and a three-question key, every target at least ${smallest} units, rotation with a partly filled page (no arrows sideways), a full wrong page counted once and refilled free, Help, two stamped together, one sticker and return passed`,
+      );
+    }
 
     // Level 1: read the key from question 1, follow a branch, then name all six; two stampings, no misses.
     const firstPage = await landOpen(1);
@@ -357,5 +440,6 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     );
   }
 
-  return { keyItOutPlay };
+  const keyItOutSchoolPlay = () => keyItOutPlay(true);
+  return { keyItOutPlay, keyItOutSchoolPlay };
 }

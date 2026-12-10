@@ -451,6 +451,7 @@ export const SUITES = [
   'shadowplay',
   'fencethefield',
   'keyitout',
+  'keyitout5',
   'jarclues',
   'countballots',
   'harbororders',
@@ -691,6 +692,7 @@ export const ALL_SUITES = [
   'shadowplay',
   'fencethefield',
   'keyitout',
+  'keyitout5',
   'jarclues',
   'countballots',
   'harbororders',
@@ -1470,6 +1472,7 @@ export async function runSuite(suite, fixture) {
     shadowPlayPlay,
     fenceTheFieldPlay,
     keyItOutPlay,
+    keyItOutSchoolPlay,
     jarCluesPlay,
     countTheBallotsPlay,
     harborOrdersPlay,
@@ -1767,6 +1770,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'shadowplay') await shadowPlayPlay();
   if (suite === 'all' || suite === 'fencethefield') await fenceTheFieldPlay();
   if (suite === 'all' || suite === 'keyitout') await keyItOutPlay();
+  if (suite === 'all' || suite === 'keyitout5') await keyItOutSchoolPlay();
   if (suite === 'all' || suite === 'jarclues') await jarCluesPlay();
   if (suite === 'all' || suite === 'countballots') await countTheBallotsPlay();
   if (suite === 'all' || suite === 'harbororders') await harborOrdersPlay();
