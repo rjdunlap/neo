@@ -74,7 +74,7 @@ None was played; pages and documents were read. The deep-time study's [similar-g
 | 1 | **A leaf left a clue** | pre-K | Where to brush, which flag marks the find's square, and which reference's **outline** (lobed or not) matches | One record card in the notebook: Where stamped and a supported Check |
 | 2 | **Look more closely** | pre-K | The above, plus which edge to magnify and which reference's **edge** (toothed or smooth) matches when both outlines are the same | One record card with Where, Like and the edge stamp |
 
-The study's plans 3 (*A place, not just a picture*, two layers and relative order) and 4 (*What can this tell us?*) are school-and-up follow-ups with their own definition after this build and the Outcrop Detective audit; they would append above 2. A preschool opening is [decision 1](#open-decisions).
+The study's plans 3 (*A place, not just a picture*, two layers and relative order) and 4 (*What can this tell us?*) are school-and-up follow-ups with their own definition after this build and the Outcrop Detective audit; they would append above 2. Plan 3 is [defined](fossil-dig-3.md) (2026-12-10) as level 3, *A place, not just a picture*. A preschool opening is [decision 1](#open-decisions).
 
 ### First rounds
 
