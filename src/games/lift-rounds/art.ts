@@ -45,11 +45,11 @@ export function riderArt(kind: Friend, to: number, tint: number, inThreeSeatCar 
 }
 
 /** The car: a glass box with paper rails, its seats along the floor; drawn centred on its floor at y = 0. */
-export function carArt(w: number, h: number, seats: number, filled: number): Graphics {
+export function carArt(w: number, h: number, seats: number, filled: number, skin = swatch.teal): Graphics {
   const g = new Graphics()
     .roundRect(-w / 2, -h, w, h, 14)
-    .fill({ color: swatch.teal.light, alpha: 0.85 })
-    .stroke(line(swatch.teal.line, 5))
+    .fill({ color: skin.light, alpha: 0.85 })
+    .stroke(line(skin.line, 5))
     .roundRect(-w / 2 + 4, -10, w - 8, 10, 4)
     .fill(wood.fill)
     .stroke(line(wood.line, 3));

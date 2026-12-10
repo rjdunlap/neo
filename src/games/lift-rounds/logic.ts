@@ -1,20 +1,21 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 import { STOPS, stopName } from '../sea-lift/logic';
-import { LEVEL_3_POOL, LEVEL_5_POOL } from './pool';
+import { LEVEL_3_POOL, LEVEL_5_POOL, LEVEL_6_POOL } from './pool';
 
 // Lift Rounds' rules (docs/definitions/lift-rounds.md): riders waiting on Sea Lift's landings, a lift with a few seats,
 // rides that count every stop travelled, the fewest stops by a shortest-path search, hints and the seeded generator.
-// Levels 3 and 5 draw from prebuilt cases; level 4 limits movement while riders are on board; at level 5 a rider may
-// step off to wait and get back on later.
+// Levels 3, 5 and 6 draw from prebuilt cases; level 4 limits movement while riders are on board, level 5 lets a
+// rider step off to wait, and level 6 shares the riders and meter between two lifts.
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 6 } };
 const DESCRIPTIONS = [
   'Two at a time: three riders, two seats; take everyone to their stop in as few stops as you can.',
   'Who gets on first: four riders, three of them on one landing, and still only two seats.',
   'Three seats: plan a route for six riders and make room for all of them.',
   'Going my way: carry riders toward their stops and let off the nearest rider before going farther.',
   'Step off to wait: a rider may get off to wait so a seat can be lent for a short trip.',
+  'Two lifts: two lifts share the riders and one trip meter; send each where it saves the most stops.',
 ];
 export const describeLevel = (level: number) =>
   DESCRIPTIONS[Math.min(Math.max(level, 1), DESCRIPTIONS.length) - 1];
@@ -30,56 +31,76 @@ export interface Case {
   directional?: boolean;
   /** Level 5: a rider on board may step off at a landing to wait and get back on later. */
   stepOff?: boolean;
+  starts?: readonly [left: number, right: number];
 }
 export const WAITING = 0;
 export const RIDING = 1;
 export const DELIVERED = 2;
-export type RiderState = typeof WAITING | typeof RIDING | typeof DELIVERED;
+export const RIGHT_RIDING = 3;
+export type RiderState = typeof WAITING | typeof RIDING | typeof DELIVERED | typeof RIGHT_RIDING;
+export type Lift = 'left' | 'right';
+const LIFTS = ['left', 'right'] as const;
+export const liftName = (lift: Lift) => `${lift} lift`;
+const ridingIn = (lift: Lift) => (lift === 'left' ? RIDING : RIGHT_RIDING);
 /** The lift's stop and each rider's state. */
 export interface Position {
   lift: number;
+  right?: number;
   riders: RiderState[];
   /** Only where riders may step off: the stop each rider waits at (their `from` until they step off). */
   at?: number[];
 }
 export type Action =
-  { kind: 'ride'; stop: number } | { kind: 'on'; rider: number } | { kind: 'wait'; rider: number };
+  | { kind: 'ride'; stop: number; lift?: Lift }
+  | { kind: 'on'; rider: number; lift?: Lift }
+  | { kind: 'wait'; rider: number };
 
-export const start = (c: Case): Position =>
-  c.stepOff
-    ? { lift: 0, riders: c.riders.map(() => WAITING), at: c.riders.map((r) => r.from) }
-    : { lift: 0, riders: c.riders.map(() => WAITING) };
+export function start(c: Case): Position {
+  const riders = c.riders.map((): RiderState => WAITING);
+  if (c.starts) return { lift: c.starts[0], right: c.starts[1], riders };
+  return c.stepOff ? { lift: 0, riders, at: c.riders.map((r) => r.from) } : { lift: 0, riders };
+}
+export const liftStop = (p: Position, lift: Lift = 'left') => (lift === 'left' ? p.lift : p.right!);
 /** Where a waiting rider stands: their own landing, or where they stepped off to wait. */
 export const waitingAt = (c: Case, p: Position, rider: number) => p.at?.[rider] ?? c.riders[rider].from;
-export const onBoard = (p: Position) => p.riders.filter((s) => s === RIDING).length;
+export const onBoard = (p: Position, lift: Lift = 'left') =>
+  p.riders.filter((s) => s === ridingIn(lift)).length;
 export const finished = (p: Position) => p.riders.every((s) => s === DELIVERED);
 export const crossesWater = (r: Rider) => Math.sign(r.from) * Math.sign(r.to) < 0;
 export const positionKey = (p: Position) =>
-  `${p.lift}:${p.riders.join('')}${p.at ? `:${p.at.join(',')}` : ''}`;
+  `${p.lift}${p.right === undefined ? '' : `,${p.right}`}:${p.riders.join('')}${p.at ? `:${p.at.join(',')}` : ''}`;
 
 /** Whether a waiting rider is on the lift's landing and a seat is free. */
-export function canGetOn(c: Case, p: Position, rider: number): boolean {
-  if (p.riders[rider] !== WAITING || waitingAt(c, p, rider) !== p.lift || onBoard(p) >= c.seats) return false;
+export function canGetOn(c: Case, p: Position, rider: number, lift: Lift = 'left'): boolean {
+  if (lift === 'right' && p.right === undefined) return false;
+  if (
+    p.riders[rider] !== WAITING ||
+    waitingAt(c, p, rider) !== liftStop(p, lift) ||
+    onBoard(p, lift) >= c.seats
+  )
+    return false;
   if (!c.directional) return true;
   const direction = Math.sign(c.riders[rider].to - p.lift);
   return p.riders.every((s, i) => s !== RIDING || Math.sign(c.riders[i].to - p.lift) === direction);
 }
 
 /** Who gets off on a ride from the lift's stop to `stop`: everyone on board whose stop is on the way or there. */
-export function getsOff(c: Case, p: Position, stop: number): number[] {
-  const lo = Math.min(p.lift, stop);
-  const hi = Math.max(p.lift, stop);
+export function getsOff(c: Case, p: Position, stop: number, lift: Lift = 'left'): number[] {
+  const lo = Math.min(liftStop(p, lift), stop);
+  const hi = Math.max(liftStop(p, lift), stop);
   return p.riders.flatMap((s, i) =>
-    s === RIDING && c.riders[i].to >= lo && c.riders[i].to <= hi ? [i] : [],
+    s === ridingIn(lift) && c.riders[i].to >= lo && c.riders[i].to <= hi ? [i] : [],
   );
 }
 
 /** Stops an action adds to the meter. */
-export const cost = (p: Position, a: Action) => (a.kind === 'ride' ? Math.abs(a.stop - p.lift) : 0);
+export const cost = (p: Position, a: Action) =>
+  a.kind === 'ride' ? Math.abs(a.stop - liftStop(p, a.lift)) : 0;
 
 /** A directional lift can only go toward, and at most as far as, every rider's stop. */
-export function rideAllowed(c: Case, p: Position, stop: number): boolean {
-  if (stop === p.lift || !(STOPS as readonly number[]).includes(stop)) return false;
+export function rideAllowed(c: Case, p: Position, stop: number, lift: Lift = 'left'): boolean {
+  if (lift === 'right' && p.right === undefined) return false;
+  if (stop === liftStop(p, lift) || !(STOPS as readonly number[]).includes(stop)) return false;
   if (!c.directional) return true;
   const delta = stop - p.lift;
   return p.riders.every((s, i) => {
@@ -102,23 +123,23 @@ export function canWait(c: Case, p: Position, rider: number): boolean {
 }
 
 export function allowed(c: Case, p: Position, a: Action): boolean {
-  if (a.kind === 'ride') return rideAllowed(c, p, a.stop);
-  return a.kind === 'on' ? canGetOn(c, p, a.rider) : canWait(c, p, a.rider);
+  if (a.kind === 'ride') return rideAllowed(c, p, a.stop, a.lift);
+  return a.kind === 'on' ? canGetOn(c, p, a.rider, a.lift) : canWait(c, p, a.rider);
 }
 
 export function apply(c: Case, p: Position, a: Action): Position {
   if (a.kind !== 'ride') {
     const riders = [...p.riders];
-    riders[a.rider] = a.kind === 'on' ? RIDING : WAITING;
-    if (!p.at) return { lift: p.lift, riders };
+    riders[a.rider] = a.kind === 'on' ? ridingIn(a.lift ?? 'left') : WAITING;
+    if (!p.at) return { ...p, riders };
     // A waiting rider's stop is where they stand; on board it goes back to their own landing, so one position has one key.
     const at = [...p.at];
     at[a.rider] = a.kind === 'wait' ? p.lift : c.riders[a.rider].from;
     return { lift: p.lift, riders, at };
   }
-  const off = getsOff(c, p, a.stop);
+  const off = getsOff(c, p, a.stop, a.lift);
   const riders = p.riders.map((s, i) => (off.includes(i) ? DELIVERED : s));
-  return p.at ? { lift: a.stop, riders, at: p.at } : { lift: a.stop, riders };
+  return a.lift === 'right' ? { ...p, right: a.stop, riders } : { ...p, lift: a.stop, riders };
 }
 
 /**
@@ -126,14 +147,15 @@ export function apply(c: Case, p: Position, a: Action): Position {
  * is measured rather than proven (a rider could step off where nothing else happens); the rule tests compare it with
  * every-stop search on every pooled case.
  */
-export function eventStops(c: Case, p: Position): number[] {
+export function eventStops(c: Case, p: Position, lift: Lift = 'left', hasRoom = true): number[] {
   const stops = new Set<number>();
   p.riders.forEach((s, i) => {
-    if (s === WAITING) stops.add(waitingAt(c, p, i));
-    if (s === RIDING) stops.add(c.riders[i].to);
+    if (s === WAITING && hasRoom) stops.add(waitingAt(c, p, i));
+    if (s === ridingIn(lift)) stops.add(c.riders[i].to);
   });
-  stops.delete(p.lift);
-  return [...stops].sort((a, b) => Math.abs(a - p.lift) - Math.abs(b - p.lift) || b - a);
+  const at = liftStop(p, lift);
+  stops.delete(at);
+  return [...stops].sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a);
 }
 
 /**
@@ -141,10 +163,27 @@ export function eventStops(c: Case, p: Position): number[] {
  * nearest first.
  */
 export function searchActions(c: Case, p: Position, everyStop = false): Action[] {
+  if (p.right !== undefined) {
+    const ons = LIFTS.flatMap((lift) => boardActions(c, p, lift));
+    const rides = LIFTS.flatMap((lift) => rideActions(c, p, lift, everyStop));
+    return [...ons, ...rides];
+  }
   const ons = p.riders.flatMap((_, i): Action[] => (canGetOn(c, p, i) ? [{ kind: 'on', rider: i }] : []));
   const waits = p.riders.flatMap((_, i): Action[] => (canWait(c, p, i) ? [{ kind: 'wait', rider: i }] : []));
   const stops = (everyStop ? STOPS : eventStops(c, p)).filter((s) => rideAllowed(c, p, s));
   return [...ons, ...waits, ...stops.map((stop): Action => ({ kind: 'ride', stop }))];
+}
+
+function boardActions(c: Case, p: Position, lift: Lift): Action[] {
+  return p.riders.flatMap((_, rider): Action[] =>
+    canGetOn(c, p, rider, lift) ? [{ kind: 'on', rider, lift }] : [],
+  );
+}
+
+function rideActions(c: Case, p: Position, lift: Lift, everyStop: boolean, needsEvent = false): Action[] {
+  const hasRoom = !needsEvent || onBoard(p, lift) < c.seats;
+  const stops = everyStop ? STOPS : eventStops(c, p, lift, hasRoom);
+  return stops.filter((stop) => rideAllowed(c, p, stop, lift)).map((stop) => ({ kind: 'ride', stop, lift }));
 }
 
 export interface Solution {
@@ -215,6 +254,29 @@ export function nearestFirst(c: Case): number {
   return total;
 }
 
+/** Dispatch to the nearest useful stop, breaking ties by lift and then upward. */
+export function nearestFirstTwo(c: Case): number {
+  let p = start(c);
+  let total = 0;
+  while (!finished(p)) {
+    for (const lift of LIFTS) {
+      for (let rider = 0; rider < p.riders.length; rider++) {
+        if (canGetOn(c, p, rider, lift)) p = apply(c, p, { kind: 'on', rider, lift });
+      }
+    }
+    const rides = LIFTS.flatMap((lift) => rideActions(c, p, lift, false, true));
+    const next = rides.sort((a, b) => cost(p, a) - cost(p, b))[0];
+    total += cost(p, next);
+    p = apply(c, p, next);
+  }
+  return total;
+}
+
+export function fewestSingleFrom(c: Case, stop: number): number {
+  const plain = { riders: c.riders, seats: c.riders.length };
+  return fewest(plain, { ...start(plain), lift: stop });
+}
+
 /** The fewest with a seat for every rider: the seats matter when this is smaller. */
 export const fewestRoomy = (c: Case) => fewest({ ...c, seats: c.riders.length });
 
@@ -255,6 +317,7 @@ export const PLANS: Record<number, Plan> = {
   3: { riders: 6, seats: 3, min: 16, max: 30, crowd: false, planning: true },
   4: { riders: 5, seats: 2, min: 14, max: 26, crowd: false, planning: true },
   5: { riders: 3, seats: 2, min: 11, max: 20, crowd: false, planning: false },
+  6: { riders: 4, seats: 2, min: 11, max: 20, crowd: false, planning: true },
 };
 /** At level 5, stepping off must save at least this many stops. */
 export const STEP_OFF_SAVES = 2;
@@ -266,7 +329,7 @@ const LANDINGS = STOPS.filter((s) => s !== 0);
 export function valid(level: number, c: Case): boolean {
   if (level === 5) {
     // Level 1's row without stepping off, then a fewest of 11–20 with it that saves at least two stops.
-    if (!c.stepOff) return false;
+    if (!c.stepOff || c.starts) return false;
     const plain: Case = { riders: c.riders, seats: c.seats };
     if (!valid(1, plain)) return false;
     const best = fewest(c);
@@ -276,6 +339,17 @@ export function valid(level: number, c: Case): boolean {
   const plan = planFor(level);
   if (c.riders.length !== plan.riders || c.seats !== plan.seats) return false;
   if (Boolean(c.directional) !== (level === 4) || c.stepOff) return false;
+  if (level === 6) {
+    if (
+      !c.starts ||
+      !LANDINGS.includes(c.starts[0] as (typeof LANDINGS)[number]) ||
+      !LANDINGS.includes(c.starts[1] as (typeof LANDINGS)[number]) ||
+      c.starts[0] <= 0 ||
+      c.starts[1] >= 0 ||
+      c.riders.some((r) => c.starts!.includes(r.from))
+    )
+      return false;
+  } else if (c.starts) return false;
   const pairs = new Set(c.riders.map((r) => `${r.from}>${r.to}`));
   if (pairs.size !== c.riders.length) return false;
   if (
@@ -293,6 +367,8 @@ export function valid(level: number, c: Case): boolean {
   }
   const best = fewest(c);
   if (best < plan.min || best > plan.max) return false;
+  if (c.starts)
+    return c.starts.every((stop) => fewestSingleFrom(c, stop) - best >= 2) && nearestFirstTwo(c) > best;
   if (fewestRoomy(c) >= best) return false;
   if (plan.planning && nearestFirst(c) <= best) return false;
   if (c.directional && fewest({ ...c, directional: false }) >= best) return false;
@@ -313,6 +389,8 @@ export function drawCase(level: number, rng: Rng): Case {
     riders.push({ from, to });
   }
   if (level === 4) return { riders, seats: plan.seats, directional: true };
+  if (level === 6)
+    return { riders, seats: plan.seats, starts: [rng.pick([1, 2, 3, 4, 5]), rng.pick([-1, -2, -3, -4, -5])] };
   return level === 5 ? { riders, seats: plan.seats, stepOff: true } : { riders, seats: plan.seats };
 }
 
@@ -320,6 +398,7 @@ export function drawCase(level: number, rng: Rng): Case {
 export function generate(level: number, rng: Rng): Case {
   if (level === 3) return rng.pick(LEVEL_3_POOL);
   if (level === 5) return LEVEL_5_POOL.length ? rng.pick(LEVEL_5_POOL) : AUTHORED[5];
+  if (level === 6) return rng.pick(LEVEL_6_POOL);
   for (let tries = 0; tries < 2000; tries++) {
     const c = drawCase(level, rng);
     if (valid(level, c)) return c;
@@ -366,21 +445,51 @@ export const AUTHORED: Record<number, Case> = {
       { from: -3, to: 3 },
     ],
   },
+  6: {
+    seats: 2,
+    starts: [4, -3],
+    riders: [
+      { from: -1, to: 4 },
+      { from: -2, to: -5 },
+      { from: -4, to: -5 },
+      { from: 2, to: -1 },
+    ],
+  },
 };
 
 /* Words ---------------------------------------------------------------------------------------------- */
 
-export type HintLine = 'lift-rounds.hint.ride' | 'lift-rounds.hint.on' | 'lift-rounds.hint.wait';
+export type HintLine =
+  | 'lift-rounds.hint.ride'
+  | 'lift-rounds.hint.on'
+  | 'lift-rounds.hint.wait'
+  | 'lift-rounds.hint.send'
+  | 'lift-rounds.hint.board';
 
 /** A hint's spoken line, its slots and the note under the shaft. */
-export function hintWords(c: Case, a: Action): { line: HintLine; slots: { stop: string }; text: string } {
+export function hintWords(
+  c: Case,
+  a: Action,
+): { line: HintLine; slots: { stop: string; lift?: string }; text: string } {
   if (a.kind === 'ride') {
     const stop = stopName(a.stop);
+    if (a.lift) {
+      const lift = liftName(a.lift);
+      return { line: 'lift-rounds.hint.send', slots: { stop, lift }, text: `Send the ${lift} to ${stop}.` };
+    }
     return { line: 'lift-rounds.hint.ride', slots: { stop }, text: `Go to ${stop}.` };
   }
   const stop = stopName(c.riders[a.rider].to);
   if (a.kind === 'wait')
     return { line: 'lift-rounds.hint.wait', slots: { stop }, text: `Let the rider for ${stop} wait here.` };
+  if (a.lift) {
+    const lift = liftName(a.lift);
+    return {
+      line: 'lift-rounds.hint.board',
+      slots: { stop, lift },
+      text: `Let the rider for ${stop} into the ${lift}.`,
+    };
+  }
   return { line: 'lift-rounds.hint.on', slots: { stop }, text: `Let the rider for ${stop} on.` };
 }
 

@@ -16,6 +16,7 @@ export const game: GameModule = {
   skills: [
     'Count the distance between stops above and below the water, across zero',
     'Plan a route that delivers every rider in the fewest stops, a few seats at a time',
+    'At level 6 two lifts share the riders and one count of stops',
   ],
   bands: ['grownup'],
   levels: (band) => rangeFor(LEVELS, band),

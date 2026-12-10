@@ -14,6 +14,12 @@ export const VOICE = {
   'lift-rounds.start.wait': [
     'Take every rider to their stop. The lift holds two at a time. A rider can get off to wait and get back on later. Use as few stops as you can.',
   ],
+  'lift-rounds.start.two': [
+    'Take every rider to their stop. There are two lifts with two seats each. Pick a lift, then tap where it goes. Every stop either lift travels counts. Use as few stops as you can.',
+  ],
+  'lift-rounds.full.lift': ['The {lift} is full.'],
+  'lift-rounds.hint.send': ['Send the {lift} to {stop}.'],
+  'lift-rounds.hint.board': ['Let the rider for {stop} into the {lift}.'],
   'lift-rounds.refuse.ride': ['We’re going {way}. Let the nearest rider off first.'],
   'lift-rounds.refuse.on': ['I’m going {way}. I’ll wait.'],
   'lift-rounds.refuse.water': ['Not in the water. I’ll ride on.'],
