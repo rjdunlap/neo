@@ -8,6 +8,7 @@ import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import { RoundButton } from '../../ui/buttons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
+  changedFixtureArt,
   changedRequestArt,
   fixtureArt,
   floorArt,
@@ -24,13 +25,16 @@ import { Round4 } from './round4';
 import { Round5 } from './round5';
 import { Round6 } from './round6';
 import {
+  FIXTURES,
   PIECES,
   check,
   check2,
   emptyRoom,
   hintAction,
   hintAction2,
+  hintAction7,
   lift,
+  otherFixture,
   pickVisit,
   place,
   previewSide,
@@ -45,6 +49,9 @@ import {
   type UndoStack,
 } from './logic';
 
+/** How strongly the fixture that is not asked for is drawn at level 7. */
+const SOFT = 0.35;
+
 /** The fixture of the last visit, so the next one is the other (each comes once before it repeats). */
 let lastFixture: Fixture | undefined;
 
@@ -55,14 +62,20 @@ class Round implements Game {
   private readonly bg = new Graphics();
   private readonly floor: Graphics;
   private readonly glow = new Graphics();
-  private readonly fixtureNode: Container;
+  /** The requested fixture, and at level 7 the other wall's in a soft tint (the change redraws them). */
+  private readonly walls = new Container();
+  private readonly fixtureNodes = new Map<Fixture, Container>();
   private readonly friend: Container;
   private readonly pieces: { piece: Piece; node: Container; drag: DragHandle }[] = [];
   private readonly bubbles: Container[] = [];
   private readonly ticks: Container[] = [];
   private readonly go: RoundButton;
-  /** Level 2: the friend's request changes after a first Visit (docs/definitions/common-ground-2.md). */
+  /** Levels 2 and 7: the friend's request changes after a first Visit (docs/definitions/common-ground-2.md). */
   private readonly revises: boolean;
+  /** What changes: the basket's side (level 2) or the cushion's wall (level 7, docs/definitions/common-ground-7.md). */
+  private readonly change: 'side' | 'fixture';
+  /** The fixture the friend wants now: the visit's, then the other one after a level-7 change. */
+  private fixture: Fixture;
   private phase: 1 | 2 = 1;
   private previewed: Side | null = null;
   private previewCushion = 0;
@@ -83,20 +96,18 @@ class Round implements Game {
     this.layout = roomLayout(ctx.view);
     const l = this.layout;
     this.revises = ctx.level >= 2;
+    this.change = ctx.level === 7 ? 'fixture' : 'side';
+    this.fixture = this.visit.fixture;
     this.floor = floorArt(l.floor.cell);
-    this.fixtureNode = fixtureArt(
-      this.visit.fixture,
-      this.visit.fixture === 'window' ? l.fixture.w : 92,
-      this.visit.fixture === 'window' ? 44 : 56,
-    );
+    this.walls.eventMode = 'none';
+    this.drawWalls();
     this.friend = friendArt(this.visit.friend, 104);
     this.friend.eventMode = 'none';
     for (const d of [this.bg, this.glow]) d.eventMode = 'none';
     this.floor.eventMode = 'none';
-    this.fixtureNode.eventMode = 'none';
     this.ghost.eventMode = 'none';
     this.ghost.visible = false;
-    ctx.stage.addChild(this.bg, this.floor, this.fixtureNode, this.ghost, this.glow);
+    ctx.stage.addChild(this.bg, this.floor, this.walls, this.ghost, this.glow);
     this.go = new RoundButton(this.goArt(), swatch.green, 56, () => this.visitNow()).named('Visit');
     this.undoBtn = new RoundButton(undoArt(), swatch.orange, 56, () => this.undoMove()).named('Undo');
     this.undoBtn.visible = false;
@@ -104,7 +115,12 @@ class Round implements Game {
       const b = requestArt(kind, this.visit.fixture, 330, 120, this.visit.tint);
       b.eventMode = 'static';
       b.cursor = 'pointer';
-      b.on('pointerdown', () => void (i === 1 && this.phase === 2 ? this.askChange() : this.askAgain()));
+      // The changed bubble replays the change: the basket's (second) at level 2, the cushion's (first) at level 7.
+      const changed = this.change === 'side' ? 1 : 0;
+      b.on(
+        'pointerdown',
+        () => void (i === changed && this.phase === 2 ? this.askChange() : this.askAgain()),
+      );
       const tick = tickArt();
       tick.visible = false;
       tick.eventMode = 'none';
@@ -128,6 +144,22 @@ class Round implements Game {
     this.resize(ctx.view);
   }
 
+  /**
+   * The fixture drawings: the asked-for one in full colour and, at level 7, the other wall's soft. Redrawn rather than re-tinted
+   * on the change, so the wanted wall is never left dim.
+   */
+  private drawWalls() {
+    const l = this.layout;
+    this.walls.removeChildren().forEach((n) => n.destroy({ children: true }));
+    this.fixtureNodes.clear();
+    for (const f of this.change === 'fixture' ? FIXTURES : [this.visit.fixture]) {
+      const node = fixtureArt(f, f === 'window' ? l.fixture.w : 92, f === 'window' ? 44 : 56);
+      if (f !== this.fixture) node.alpha = SOFT;
+      this.fixtureNodes.set(f, node);
+      this.walls.addChild(node);
+    }
+  }
+
   private goArt(): Container {
     const g = new Graphics().poly([-14, -24, 26, 0, -14, 24]).fill(0xffffff);
     return new Container().addChild(g);
@@ -142,12 +174,18 @@ class Round implements Game {
   }
   private async askAgain() {
     if (this.done) return;
-    await this.ctx.say('common-ground.request', { fixture: this.visit.fixture });
+    await this.ctx.say('common-ground.request', { fixture: this.fixture });
+  }
+
+  private changeLine() {
+    return this.change === 'fixture'
+      ? (`common-ground.${this.fixture}.change` as const)
+      : 'common-ground.change';
   }
 
   private async askChange() {
     if (this.done) return;
-    await this.ctx.say('common-ground.change', { name: this.ctx.childName });
+    await this.ctx.say(this.changeLine(), { name: this.ctx.childName });
   }
 
   /** Every move after the change goes through here so Undo can step back through it. */
@@ -186,11 +224,11 @@ class Round implements Game {
         p.node.position.set(spot.x, spot.y);
       }
     }
-    const k = requestsKept(this.room, this.visit.fixture);
+    const k = requestsKept(this.room, this.fixture);
     const placed = this.room.includes('cushion') && this.room.includes('basket');
     this.ticks[0].visible = k.cushion;
     this.ticks[1].visible = this.previewed
-      ? check2(this.room, this.visit.fixture, this.previewed) === 'ok'
+      ? check2(this.room, this.fixture, this.previewed) === 'ok'
       : k.basket;
     this.go.alpha = placed ? 1 : 0.4;
     this.undoBtn.alpha = this.stack.length ? 1 : 0.4;
@@ -213,14 +251,14 @@ class Round implements Game {
     if (this.done || this.busy) return;
     const verdict =
       this.phase === 2 && this.previewed
-        ? check2(this.room, this.visit.fixture, this.previewed)
-        : check(this.room, this.visit.fixture);
+        ? check2(this.room, this.fixture, this.previewed)
+        : check(this.room, this.fixture);
     if (verdict === 'unplaced') {
       sfx.boing();
       return;
     }
     if (verdict === 'ok') {
-      void (this.revises && this.phase === 1 ? this.change() : this.welcome());
+      void (this.revises && this.phase === 1 ? this.changeRequest() : this.welcome());
       return;
     }
     // One miss, naming the one unmet request it can (the cushion first); the unmet bubble pulses.
@@ -233,7 +271,7 @@ class Round implements Game {
       .then(() => this.ctx.tw.to(bubble.scale, { x: 1, y: 1 }, { duration: 0.25 }));
     void (async () => {
       await this.ctx.say(`common-ground.miss.${which}`, {
-        fixture: this.visit.fixture,
+        fixture: this.fixture,
         name: this.ctx.childName,
       });
       if (due && this.ctx.alive && !this.done) this.giveHint();
@@ -260,20 +298,22 @@ class Round implements Game {
 
   /** The one legal move toward the room the friend asks for now. */
   private nextMove(): Move | null {
+    if (this.phase === 2 && this.change === 'fixture') return hintAction7(this.room, this.fixture);
     return this.phase === 2 && this.previewed
-      ? hintAction2(this.room, this.visit.fixture, this.previewed)
-      : hintAction(this.room, this.visit.fixture);
+      ? hintAction2(this.room, this.fixture, this.previewed)
+      : hintAction(this.room, this.fixture);
   }
 
   /**
-   * Level 2: the first Visit was right, the friend starts to sit, then asks for the basket on a different side. The old place
-   * stays as a dashed outline; she repairs the room and presses Visit again.
+   * Levels 2 and 7: the first Visit was right, the friend starts to sit, then asks for the basket on a different side (level
+   * 2) or the cushion by the other wall (level 7). The moved piece's old place stays as a dashed outline; she repairs the
+   * room and presses Visit again.
    */
-  private async change() {
+  private async changeRequest() {
     this.busy = true;
     this.hint = null;
     this.drawGlow();
-    const side = previewSide(this.room, this.visit.fixture);
+    const side = previewSide(this.room, this.fixture);
     if (!side) {
       this.busy = false;
       return;
@@ -284,18 +324,26 @@ class Round implements Game {
     sfx.bell(7, 0.3);
     await this.ctx.tw.to(this.friend, { x: c.x - 40, y: c.y + 52 }, { duration: 0.9, ease: ease.inOutSine });
     if (!this.ctx.alive) return;
-    this.previewed = side;
     this.phase = 2;
     this.stack = [];
     this.previewBasket = this.room.indexOf('basket');
     this.ghost.addChild(ghostArt(l.piece + 24));
     this.ghost.visible = true;
-    this.bubbles[1].removeChildren().forEach((n) => n.destroy({ children: true }));
-    this.bubbles[1].addChild(changedRequestArt(side, 330, 120, this.visit.tint));
+    if (this.change === 'fixture') {
+      const from = this.fixture;
+      this.fixture = otherFixture(from);
+      this.drawWalls();
+      this.bubbles[0].removeChildren().forEach((n) => n.destroy({ children: true }));
+      this.bubbles[0].addChild(changedFixtureArt(from, this.fixture, 330, 120, this.visit.tint));
+    } else {
+      this.previewed = side;
+      this.bubbles[1].removeChildren().forEach((n) => n.destroy({ children: true }));
+      this.bubbles[1].addChild(changedRequestArt(side, 330, 120, this.visit.tint));
+    }
     this.undoBtn.visible = true;
     this.busy = false;
     this.resize(this.ctx.view);
-    await this.ctx.instruct('common-ground.change', { name: this.ctx.childName });
+    await this.ctx.instruct(this.changeLine(), { name: this.ctx.childName });
   }
 
   /** The pause sheet's Help. */
@@ -313,9 +361,7 @@ class Round implements Game {
     await this.ctx.tw.to(this.friend, { x: c.x, y: c.y + 36 }, { duration: 1.1, ease: ease.inOutSine });
     if (!this.ctx.alive) return;
     this.done = true;
-    await this.ctx.say(this.phase === 2 ? 'common-ground.better' : 'common-ground.ok', {
-      name: this.ctx.childName,
-    });
+    await this.ctx.say(this.welcomeLine(), { name: this.ctx.childName, fixture: this.fixture });
     if (!this.ctx.alive) return;
     await this.ctx.say(this.room.includes('plant') ? 'common-ground.plant' : 'common-ground.noplant', {
       name: this.ctx.childName,
@@ -327,6 +373,16 @@ class Round implements Game {
     if (this.ctx.alive) this.ctx.finish(tally(this.t));
   }
 
+  /** Level 7 notices, without scoring it, when the basket stayed where it was before the change. */
+  private welcomeLine():
+    'common-ground.ok' | 'common-ground.better' | 'common-ground.door.kept' | 'common-ground.door.ok' {
+    if (this.phase === 1) return 'common-ground.ok';
+    if (this.change === 'side') return 'common-ground.better';
+    return this.room.indexOf('basket') === this.previewBasket
+      ? 'common-ground.door.kept'
+      : 'common-ground.door.ok';
+  }
+
   update(dt: number) {
     this.clock += dt;
     this.glow.alpha = 0.7 + 0.3 * Math.sin(this.clock * 3.2);
@@ -336,17 +392,16 @@ class Round implements Game {
     const l = (this.layout = roomLayout(v));
     this.bg.clear().rect(0, 0, v.w, v.h).fill(swatch.teal.light);
     this.floor.position.set(l.floor.cx, l.floor.cy);
-    this.fixtureNode.position.set(
-      l.fixture.x,
-      this.visit.fixture === 'window' ? l.fixture.y : l.fixture.bottomY - 2,
-    );
+    for (const [f, node] of this.fixtureNodes)
+      node.position.set(l.fixture.x, f === 'window' ? l.fixture.y : l.fixture.bottomY - 2);
     l.bubbles.forEach((b, i) => {
       this.bubbles[i].position.set(b.x, b.y);
       this.ticks[i].position.set(b.x + b.w / 2 - 22, b.y - b.h / 2 + 12);
     });
     this.go.position.set(l.visit.x, l.visit.y);
     this.undoBtn.position.set(l.undo.x, l.undo.y);
-    this.ghost.position.set(l.cells[this.previewBasket].x, l.cells[this.previewBasket].y);
+    const ghost = l.cells[this.change === 'fixture' ? this.previewCushion : this.previewBasket];
+    this.ghost.position.set(ghost.x, ghost.y);
     if (this.done || this.busy) {
       const c = l.cells[this.room.indexOf('cushion')];
       this.ctx.tw.kill(this.friend);
@@ -399,12 +454,14 @@ class Round implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level >= 6
-    ? new Round6(ctx)
-    : ctx.level >= 5
-      ? new Round5(ctx)
-      : ctx.level >= 4
-        ? new Round4(ctx)
-        : ctx.level >= 3
-          ? new Round3(ctx)
-          : new Round(ctx);
+  ctx.level === 7
+    ? new Round(ctx)
+    : ctx.level >= 6
+      ? new Round6(ctx)
+      : ctx.level >= 5
+        ? new Round5(ctx)
+        : ctx.level >= 4
+          ? new Round4(ctx)
+          : ctx.level >= 3
+            ? new Round3(ctx)
+            : new Round(ctx);

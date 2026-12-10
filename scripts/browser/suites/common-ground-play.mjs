@@ -591,6 +591,97 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     await page.setViewportSize({ width: 1024, height: 768 });
   }
 
+  /**
+   * Common Ground level 7, Now by the door, in portrait: cushion and basket side by side by the visit's fixture, a right first
+   * Visit, the change to the other wall, a Visit with the cushion still by the old wall (one miss), Help (one hint: the cushion
+   * across from the basket), that move, Undo back to the preview, the move again, then Visit: the basket never moved.
+   */
+  async function commonGroundDoorPlay() {
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          room: [...g.room],
+          phase: g.phase,
+          fixture: g.fixture,
+          first: g.visit.fixture,
+          walls: { window: g.fixtureNodes.get('window').alpha, door: g.fixtureNodes.get('door').alpha },
+          misses: g.t.misses,
+          hints: g.t.hints,
+          hint: g.hint,
+          stack: g.stack.length,
+        };
+      });
+    const dragToCell = (piece, cell) =>
+      page.evaluate(
+        async ([piece, cell]) => {
+          const g = neo.scene.game;
+          const node = g.pieces.find((p) => p.piece === piece).node;
+          const c = g.layout.cells[cell];
+          const p = node.parent.toGlobal({ x: c.x, y: c.y });
+          await kit.dragTo(node, { x: p.x, y: p.y + 40 * neo.view.scale }, 18);
+        },
+        [piece, cell],
+      );
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await launch('common-ground', 7, 'Mia', 'school');
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(800);
+    const { first } = await state();
+    const row = first === 'window' ? 0 : 1;
+    const across = (1 - row) * 3;
+    await dragToCell('cushion', row * 3 + 1);
+    await dragToCell('basket', row * 3);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.go));
+    await page.waitForFunction(() => neo.scene.game.phase === 2, null, { timeout: 8000 });
+    let s = await state();
+    assert.equal(s.fixture, first === 'window' ? 'door' : 'window', 'the friend now wants the other wall');
+    assert.equal(s.misses, 0, 'a right first Visit is no miss');
+    assert.equal(s.walls[s.fixture], 1, 'the wanted wall is drawn in full colour');
+    assert.ok(s.walls[s.first] < 1, 'the old wall is drawn soft');
+    await page.waitForTimeout(400);
+    await screenshot('common-ground-door-portrait');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.go));
+    await page.waitForTimeout(500);
+    s = await state();
+    assert.equal(s.misses, 1, 'Visit with the cushion by the old wall is one miss');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.equal(s.hints, 1, 'Help is one hint');
+    assert.deepEqual(
+      [s.hint.piece, s.hint.cell],
+      ['cushion', across],
+      'the glow moves only the cushion, across from the basket',
+    );
+    await dragToCell('cushion', across);
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.stack, 1, 'one move since the change');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.undoBtn));
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.room[row * 3 + 1], 'cushion', 'Undo puts the cushion back on its old place');
+    assert.equal(s.stack, 0);
+    await dragToCell('cushion', across);
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.room[row * 3], 'basket', 'the basket stayed');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.go));
+    await finished('common-ground');
+    const r = await page.evaluate(() => {
+      const h = kit.store.stats('common-ground').history.at(-1);
+      return [h.misses, h.hints, h.level];
+    });
+    assert.deepEqual(r.slice(0, 2), [1, 1], 'one miss and one hint across both Visits are saved');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Common Ground 7: fixture change, old-wall miss, Help, Undo, cushion-only revision, saved score passed',
+    );
+  }
+
   return {
     commonGroundPlay,
     commonGroundChangePlay,
@@ -598,5 +689,6 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     commonGroundThreePlay,
     commonGroundGuessPlay,
     commonGroundFitPlay,
+    commonGroundDoorPlay,
   };
 }

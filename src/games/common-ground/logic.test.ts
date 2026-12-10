@@ -170,7 +170,7 @@ describe('Common Ground rules', () => {
   it('is a school and grown-up level', () => {
     for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school', 'grownup'] as Band[]) {
       const range = game.levels(band);
-      if (band === 'school') expect(range).toEqual({ min: 1, max: 6, order: [1, 2, 3, 5, 6] });
+      if (band === 'school') expect(range).toEqual({ min: 1, max: 7, order: [1, 2, 7, 3, 5, 6] });
       else if (band === 'grownup') expect(range).toEqual({ min: 3, max: 6 });
       else expect(game.bands).not.toContain(band);
     }
