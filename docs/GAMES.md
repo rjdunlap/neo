@@ -792,7 +792,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Draw a Ramp
 
-*preschool–school* · [Draw a Ramp](games/draw-a-ramp.md)
+*toddler–school* · [Draw a Ramp](games/draw-a-ramp.md)
 
 ### Wave Ribbon
 

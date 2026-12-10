@@ -67,11 +67,25 @@ export interface Puzzle {
   second?: Marble;
   /** The starter shelf under the marble and any hurdles or shelves, all wooden capsules. */
   fixed: Segment[];
-  /** A verified solution: the strokes `referenceStrokes` hands out. */
+  /** A verified solution: the strokes `referenceStrokes` hands out (level 6: the plank at its reference angle). */
   ref: Stroke[];
+  /** Level 6's pinned plank: she tips it by its handle instead of drawing. */
+  tip?: Tip;
 }
 
-export type RampMode = 'bridge' | 'over' | 'turn' | 'two' | 'climb';
+/**
+ * Level 6's plank, pinned at `pivot` and reaching `length` units toward `dir` (1 right, -1 left). Its angle is in degrees,
+ * positive tipped down (the far end lower), so a mirrored plank keeps the same angles.
+ */
+export interface Tip {
+  pivot: Point;
+  length: number;
+  dir: 1 | -1;
+  /** The reference angle: the middle of the down angles, every one of which pops the balloon. */
+  ref: number;
+}
+
+export type RampMode = 'bridge' | 'over' | 'turn' | 'two' | 'climb' | 'tip';
 export interface RampPlan {
   id: number;
   maxStrokes: number;
@@ -79,8 +93,12 @@ export interface RampPlan {
   mode: RampMode;
 }
 
+/** Level 6 is the toddler entry, appended and played first at preschool by `order` (`entryLevels` in `index.ts`). */
+export const TIP_LEVEL = 6;
+
 export const LEVELS: BandLevels = {
-  preschool: { min: 1, max: 2 },
+  toddler: { min: TIP_LEVEL, max: TIP_LEVEL },
+  preschool: { min: 1, max: TIP_LEVEL, order: [TIP_LEVEL, 1, 2] },
   prek: { min: 1, max: 3 },
   school: { min: 2, max: 5 },
 };
@@ -91,20 +109,23 @@ const PLANS: Record<number, RampPlan> = {
   3: { id: 3, maxStrokes: 3, puzzlesPerRound: 2, mode: 'turn' },
   4: { id: 4, maxStrokes: 3, puzzlesPerRound: 2, mode: 'two' },
   5: { id: 5, maxStrokes: 2, puzzlesPerRound: 2, mode: 'climb' },
+  6: { id: 6, maxStrokes: 1, puzzlesPerRound: 2, mode: 'tip' },
 };
 
 export const planFor = (level: number): RampPlan => PLANS[level] ?? PLANS[1];
 
 export const describeLevel = (level: number) =>
-  level === 5
-    ? 'Up and over: dive into the pit and climb back up to the balloon on its post'
-    : level === 4
-      ? 'Two marbles: one set of ramps that rolls an orange marble and a blue marble, one after the other, each to its own balloon'
-      : level === 2
-        ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
-        : level === 3
-          ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
-          : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
+  level === TIP_LEVEL
+    ? 'Tip the slide: tip a pinned plank down by its big handle, then tap Go to roll the marble to the balloon (no drawing)'
+    : level === 5
+      ? 'Up and over: dive into the pit and climb back up to the balloon on its post'
+      : level === 4
+        ? 'Two marbles: one set of ramps that rolls an orange marble and a blue marble, one after the other, each to its own balloon'
+        : level === 2
+          ? 'Over the block: draw one or two ramps that carry the marble over a wooden block to the balloon'
+          : level === 3
+            ? 'Turn it around: send the marble past a shelf, then bank it back under the shelf to the balloon'
+            : 'Bridge the gap: draw one sloped ramp that rolls the marble to the star balloon';
 
 // ---- Puzzles ----
 
@@ -146,10 +167,85 @@ function layout(
   return { level, start: start(sx, sy), goal, fixed: [shelf(sx, sy), ...hurdles], ref };
 }
 
+// ---- Level 6's plank ----
+
 /**
- * Three authored layouts per level 1–3 and 5, and one crossed layout at level 4; a round plays one and its mirror. Reference strokes were found by a grid search over
- * ramps and verified to still pop the balloon when either end moves 15 units (`logic.test.ts` checks every layout and its
- * mirror against the dive's filters).
+ * How far the plank tips each way, in degrees (positive is down): up past flat, so tipping it up is a real choice (as far
+ * as the handle stays on the board), and down only as far as every layout still pops the balloon, so any tip down works.
+ */
+export const TIP_MIN = -15;
+export const TIP_MAX = 45;
+/** The plank's big round handle on its free end: 120 units across. */
+export const HANDLE_R = 60;
+
+export const clampTip = (deg: number) => Math.min(TIP_MAX, Math.max(TIP_MIN, deg));
+
+/** The plank's free end, where the handle sits, at an angle. */
+export function tipEnd(tip: Tip, deg: number): Point {
+  const a = (clampTip(deg) * Math.PI) / 180;
+  return pt(tip.pivot.x + tip.dir * tip.length * Math.cos(a), tip.pivot.y + tip.length * Math.sin(a));
+}
+
+/** The plank as the one ramp the solver rolls over. */
+export const tipStroke = (tip: Tip, deg: number): Stroke => [{ ...tip.pivot }, tipEnd(tip, deg)];
+
+/** The angle a finger at `p` tips the plank to, held inside the plank's range. */
+export function tipAngleAt(tip: Tip, p: Point): number {
+  const dx = (p.x - tip.pivot.x) * tip.dir;
+  const dy = p.y - tip.pivot.y;
+  // A finger dragged back over the pin reads as straight up or down: the plank never flips to the other side.
+  const deg = (Math.atan2(dy, Math.max(1, dx)) * 180) / Math.PI;
+  return clampTip(Math.round(deg));
+}
+
+/** Where the marble rests on the plank: this far along it from the pin, against the peg. */
+export const TIP_REST = 40;
+
+/** The puzzle as Go rolls it with the plank at an angle: the marble resting on the plank by the peg. */
+export function tipped(p: Puzzle, deg: number): Puzzle {
+  const tip = p.tip;
+  if (!tip) return p;
+  const a = (clampTip(deg) * Math.PI) / 180;
+  const ux = tip.dir * Math.cos(a);
+  const uy = Math.sin(a);
+  // The plank's upward normal: the marble sits on top of it.
+  const nx = uy * tip.dir;
+  const ny = -Math.cos(a);
+  const lift = BALL_R + SEG_R + 1;
+  return {
+    ...p,
+    start: {
+      x: tip.pivot.x + ux * TIP_REST + nx * lift,
+      y: tip.pivot.y + uy * TIP_REST + ny * lift,
+      vx: 0,
+      vy: 0,
+    },
+  };
+}
+
+/** Go at level 6: the marble rolls from its rest spot down (or not) the plank at this angle. */
+export const tipRun = (p: Puzzle, deg: number): RunResult =>
+  p.tip ? simulate(tipped(p, deg), [tipStroke(p.tip, deg)]) : simulate(p, []);
+
+/** A level 6 puzzle: the plank pinned at `pivot` with a peg behind the marble, the balloon and the reference angle. */
+function tipLayout(pivot: Point, length: number, goal: Point, ref: number): Puzzle {
+  const tip: Tip = { pivot, length, dir: 1, ref };
+  const p: Puzzle = {
+    level: TIP_LEVEL,
+    start: start(0, 0),
+    goal,
+    fixed: [seg(pivot.x - 4, pivot.y - 70, pivot.x - 4, pivot.y)],
+    ref: [tipStroke(tip, ref)],
+    tip,
+  };
+  return tipped(p, 0);
+}
+
+/**
+ * Three authored layouts per level 1–3, 5 and 6, and one crossed layout at level 4; a round plays one and its mirror.
+ * Reference strokes were found by a grid search over ramps and verified to still pop the balloon when either end moves 15
+ * units; level 6's planks by a search over pins, lengths and balloons where every down angle pops and flat or up never
+ * does (`logic.test.ts` checks every layout and its mirror against the dive's filters).
  */
 export const LAYOUTS: Record<number, readonly Puzzle[]> = {
   1: [
@@ -250,6 +346,14 @@ export const LAYOUTS: Record<number, readonly Puzzle[]> = {
       [quadArc(pt(175, 135), pt(360, 540), pt(545, 255))],
     ),
   ],
+  6: [
+    // A high plank and the balloon low past its end.
+    tipLayout(pt(140, 120), 220, pt(496, 444), 23),
+    // A lower plank further in, the balloon on the floor.
+    tipLayout(pt(170, 200), 220, pt(496, 460), 23),
+    // A high plank by the wall, the balloon nearer.
+    tipLayout(pt(110, 120), 220, pt(480, 476), 23),
+  ],
 };
 
 const mirrorPoint = (p: Point): Point => ({ x: BOARD_W - p.x, y: p.y });
@@ -266,6 +370,7 @@ export function mirrored(p: Puzzle): Puzzle {
     ...(p.second ? { second: { start: mirrorStart(p.second.start), goal: mirrorPoint(p.second.goal) } } : {}),
     fixed: p.fixed.map(mirrorSeg),
     ref: p.ref.map((s) => s.map(mirrorPoint)),
+    ...(p.tip ? { tip: { ...p.tip, pivot: mirrorPoint(p.tip.pivot), dir: p.tip.dir === 1 ? -1 : 1 } } : {}),
   };
 }
 
