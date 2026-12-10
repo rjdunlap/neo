@@ -1,7 +1,7 @@
 import type { View } from '../../engine/view';
 import type { Tree, Turtle } from './logic';
 
-// Where Species Comeback's tree, nests, Spring and level 4's choices stand, apart from the drawing so tests can measure
+// Where Species Comeback's tree, nests, Spring, level 4's choices and level 5's signs stand, apart from the drawing so tests can measure
 // it without loading the game.
 
 export type Rect = { x: number; y: number; w: number; h: number };
@@ -116,14 +116,27 @@ export function comebackLayout(v: View, tree: Tree, hatchlings: readonly Turtle[
         note: { x: 20, y: kTop, w: 270, h: kBottom - kTop },
         zone: { x: 302, y: kTop, w: v.w - 322, h: kBottom - kTop },
       };
+  // Level 5's two site signs stand where level 4's note does: side by side upright, stopping above the nests, or stacked in
+  // the note's column sideways.
+  const wallBottom = portrait ? nestY - 60 : nestY - 70;
+  const signs: Rect[] = portrait
+    ? [0, 1].map((i) => {
+        const w = (v.w - 40 - 12) / 2;
+        return { x: 20 + i * (w + 12), y: kTop, w, h: Math.min(170, wallBottom - 10 - kTop) };
+      })
+    : [0, 1].map((i) => {
+        const h = (kBottom - kTop - 10) / 2;
+        return { x: 20, y: kTop + i * (h + 10), w: 270, h };
+      });
   return {
     keeper,
+    signs,
     card: s,
     hatch: hs,
     scroll: treeWidth - v.w,
     slots,
     nests: Array.from({ length: nests }, (_, i) => ({ x: left + i * spacing, y: nestY })),
     spring: v.upright ? { x: v.w / 2, y: nestY + 120 } : { x: v.w - 110, y: nestY },
-    wall: { top: wallTop, bottom: portrait ? nestY - 60 : nestY - 70 },
+    wall: { top: wallTop, bottom: wallBottom },
   };
 }

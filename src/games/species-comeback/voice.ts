@@ -49,4 +49,16 @@ export const VOICE = {
   'comeback.hint-undo': ['These nests leave someone without a pair. Try undoing the glowing nest.'],
   'comeback.hint-site': ['The glowing places have everything on the card.'],
   'comeback.done': ['More turtles on the island this year!'],
+  // Level 5, Two release sites. The `comebacktwo` prefix stays outside the voice-clip PREFIXES: device speech for now.
+  'comebacktwo.instruct': [
+    "{n} nests. No close family, and each nest's young need a place where none of their close family lives.",
+  ],
+  'comebacktwo.resident': ['{who} lives at {site}.'],
+  'comebacktwo.homeless': [
+    "{a} and {b}'s young would be {r1}'s niece or nephew at {s1}, and {r2}'s at {s2}. They would have no home.",
+  ],
+  'comebacktwo.release': ['Now take each brood to a place with no close family.'],
+  'comebacktwo.site-kin': ["{who} lives at {site}. {rel} is {who}'s {rr} and these hatchlings' {rh}."],
+  'comebacktwo.brood-ok': ['A new home at {site}!'],
+  'comebacktwo.hint-home': ['The glowing brood can go to the glowing place.'],
 } satisfies Record<string, string[]>;

@@ -27,6 +27,11 @@ export interface Tree {
   turtles: Turtle[];
   /** Young pairs who nested in an earlier spring: their turtles are not candidates. */
   nested: Pair[];
+  /**
+   * Level 5: the young released last year, one per site in the round's site order (`residents[i]` lives at `sites[i]`).
+   * They are not candidates, and a nest is allowed only when its young have no close family at one of the sites at least.
+   */
+  residents?: readonly number[];
 }
 
 export interface ComebackPlan {
@@ -47,6 +52,11 @@ export interface ComebackPlan {
    * rule both plans follow, and `target` is unused: the round's target is the size of the plan that fits the note.
    */
   keeper: boolean;
+  /**
+   * Level 5: level 4's tree with two of the free young released last year, one at each of the two suiting sites. A nest's
+   * young must have a site with no close family; after Spring each brood goes to one.
+   */
+  residents: boolean;
 }
 
 export const PLANS: readonly ComebackPlan[] = [
@@ -60,6 +70,7 @@ export const PLANS: readonly ComebackPlan[] = [
     target: 2,
     site: false,
     keeper: false,
+    residents: false,
   },
   {
     level: 2,
@@ -71,6 +82,7 @@ export const PLANS: readonly ComebackPlan[] = [
     target: 3,
     site: false,
     keeper: false,
+    residents: false,
   },
   {
     level: 3,
@@ -82,6 +94,7 @@ export const PLANS: readonly ComebackPlan[] = [
     target: 3,
     site: true,
     keeper: false,
+    residents: false,
   },
   {
     level: 4,
@@ -93,11 +106,27 @@ export const PLANS: readonly ComebackPlan[] = [
     target: 0,
     site: true,
     keeper: true,
+    residents: false,
+  },
+  {
+    level: 5,
+    name: 'Two release sites',
+    founders: 4,
+    young: [3, 2, 2, 2],
+    third: [2, 2],
+    depth: 2,
+    target: 3,
+    site: true,
+    keeper: false,
+    residents: true,
   },
 ];
 
-/** Lantern Lake: levels 1–4, the definition's whole ladder. */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+/** Lantern Lake: levels 1–4 (docs/definitions/species-comeback.md) and level 5 (species-comeback-5.md). */
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
+
+/** Levels 4 and 5 draw the larger tree: four founder families, two earlier nests and the six extra names. */
+const bigTree = (p: ComebackPlan) => p.keeper || p.residents;
 
 export const planFor = (level: number): ComebackPlan => PLANS.find((p) => p.level === level) ?? PLANS[0];
 
@@ -120,7 +149,7 @@ export const NAMES = [
   'Sage',
   'Flint',
 ] as const;
-/** Six more for level 4's tree of twenty-one; levels 1–3 draw from NAMES alone, so their seeded trees keep their names. */
+/** Six more for the tree of twenty-one (levels 4 and 5); levels 1–3 draw from NAMES alone, so their seeded trees keep their names. */
 export const MORE_NAMES = ['Alder', 'Burr', 'Teasel', 'Yarrow', 'Gorse', 'Larch'] as const;
 /** Hatchlings' names, so a spring never runs out. */
 export const HATCHLING_NAMES = [
@@ -205,18 +234,36 @@ export function sharedRelative(
   return { id: best.id, toA: word(sa.get(best.id)!), toB: word(sb.get(best.id)!) };
 }
 
-/** Turtles who may still go in a nest: not founders, and not a pair who nested before. */
+/** Turtles who may still go in a nest: not founders, not a pair who nested before, and not a released resident. */
 export function candidates(tree: Tree): number[] {
-  const done = new Set(tree.nested.flat());
+  const done = new Set([...tree.nested.flat(), ...(tree.residents ?? [])]);
   return tree.turtles.filter((t) => t.gen >= 1 && t.gen <= 2 && !done.has(t.id)).map((t) => t.id);
 }
 
-export type PairVerdict = 'ok' | 'same-sex' | 'kin' | 'taken';
+/**
+ * Level 5: the sites (by index into `tree.residents`) where the young of `a` and `b` would have no close family. A hatchling's
+ * parents and grandparents are `a`, `b` and theirs; it is close family of a resident (depth 2) when the resident is one of
+ * them or shares one of them, so as drawn a site is closed only when a parent is the resident's brother or sister.
+ */
+export function homes(tree: Tree, a: number, b: number): number[] {
+  const up = new Set([a, b, ...(byId(tree, a).parents ?? []), ...(byId(tree, b).parents ?? [])]);
+  return (tree.residents ?? []).flatMap((r, i) => {
+    if (up.has(r)) return [];
+    for (const x of ancestors(tree, r, 2)) if (up.has(x)) return [];
+    return [i];
+  });
+}
+
+/** Level 5: whether the young of `a` and `b` may be released at site `site` (no close family there). */
+export const canLive = (tree: Tree, a: number, b: number, site: number) => homes(tree, a, b).includes(site);
+
+export type PairVerdict = 'ok' | 'same-sex' | 'kin' | 'homeless' | 'taken';
 
 export function judge(tree: Tree, plan: Plan, a: number, b: number, depth: number): PairVerdict {
   if (a === b || plan.some((p) => p.includes(a) || p.includes(b))) return 'taken';
   if (byId(tree, a).sex === byId(tree, b).sex) return 'same-sex';
   if (kin(tree, a, b, depth)) return 'kin';
+  if (tree.residents?.length && !homes(tree, a, b).length) return 'homeless';
   return 'ok';
 }
 
@@ -365,6 +412,9 @@ export const SITES: readonly Site[] = [
 export const missing = (site: Site): Feature[] => NEEDS.filter((n) => !site.features.includes(n));
 export const suits = (site: Site) => missing(site).length === 0;
 
+/** Level 5: the two sites that suit, in a seeded order; their residents, not the places, make the puzzle. */
+export const suitingSites = (rng: Rng): Site[] => rng.shuffle(SITES.filter(suits));
+
 /** Three sites: two that suit and one missing exactly one need, in a seeded order. */
 export function pickSites(rng: Rng): Site[] {
   const good = SITES.filter(suits),
@@ -431,7 +481,7 @@ export interface Round {
 export const MAX_DRAWS = 400;
 
 function drawTree(p: ComebackPlan, rng: Rng): Tree | null {
-  const names: string[] = rng.shuffle(p.keeper ? [...NAMES, ...MORE_NAMES] : NAMES.slice());
+  const names: string[] = rng.shuffle(bigTree(p) ? [...NAMES, ...MORE_NAMES] : NAMES.slice());
   let next = 0;
   const turtles: Turtle[] = [];
   const add = (sex: Sex, parents: readonly [number, number] | null, gen: number) => {
@@ -451,7 +501,7 @@ function drawTree(p: ComebackPlan, rng: Rng): Tree | null {
   }
   const nested: Pair[] = [];
   // A young mother and father from two different families nested last spring; with the keeper, two such pairs did.
-  for (let n = 0; n < (p.keeper ? 2 : p.third[1] > 0 ? 1 : 0); n++) {
+  for (let n = 0; n < (bigTree(p) ? 2 : p.third[1] > 0 ? 1 : 0); n++) {
     const thirdCount = rng.int(p.third[0], p.third[1]);
     const taken = new Set(nested.flat());
     // The second pair shares a family with the first, so the two third generations are cousins.
@@ -471,7 +521,18 @@ function drawTree(p: ComebackPlan, rng: Rng): Tree | null {
     for (let k = 0; k < thirdCount; k++) add(rng.chance(0.5) ? 'f' : 'm', [pair[0], pair[1]], 2);
   }
   if (next > names.length) return null;
-  return { turtles, nested };
+  if (!p.residents) return { turtles, nested };
+  // Two young who did not nest were released last year, from two different families, each leaving a brother or sister free.
+  const taken = new Set(nested.flat());
+  const free = (kids: Turtle[]) => kids.filter((t) => !taken.has(t.id));
+  const options: Pair[] = [];
+  for (let i = 0; i < families.length; i++)
+    for (let j = 0; j < families.length; j++) {
+      if (i === j || free(families[i]).length < 2 || free(families[j]).length < 2) continue;
+      for (const a of free(families[i])) for (const b of free(families[j])) options.push([a.id, b.id]);
+    }
+  if (!options.length) return null;
+  return { turtles, nested, residents: rng.pick(options) };
 }
 
 /** Whether a drawn tree meets every condition the definition sets for its level. */
@@ -480,17 +541,42 @@ export function fits(tree: Tree, p: ComebackPlan): boolean {
   const all = plans(tree, p.depth);
   const top = Math.max(0, ...all.map((x) => x.length));
   if (top !== p.target) return false;
-  if (all.filter((x) => x.length === p.target).length < 2) return false;
+  const full = all.filter((x) => x.length === p.target);
+  if (full.length < 2) return false;
   const tempt = tempting(tree, p.depth);
   if (!tempt.length) return false;
   if (p.depth === 2 && !tempt.some(([a, b]) => !kin(tree, a, b, 1))) return false;
+  if (p.residents) {
+    // The new rule is tested in every tree, and each site's sign decides something at the release in every full plan.
+    if (!homeless(tree, p.depth).length) return false;
+    const only = (plan: Plan, site: number) =>
+      plan.some(([a, b]) => {
+        const h = homes(tree, a, b);
+        return h.length === 1 && h[0] === site;
+      });
+    if (!full.every((plan) => only(plan, 0) && only(plan, 1))) return false;
+  }
   return true;
+}
+
+/** Level 5: opposite-sex candidate pairs the kin rule allows whose young would have close family at every site. */
+export function homeless(tree: Tree, depth: number): Pair[] {
+  const ids = candidates(tree),
+    out: Pair[] = [];
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const [a, b] = [ids[i], ids[j]];
+      if (byId(tree, a).sex !== byId(tree, b).sex && !kin(tree, a, b, depth) && !homes(tree, a, b).length)
+        out.push(ordered(tree, a, b));
+    }
+  return out;
 }
 
 export function makeRound(level: number, rng: Rng): Round {
   const p = planFor(level);
-  // The keeper's trade is rarer than a tree with two plans (about one draw in thirty), so level 4 gets a longer bound.
-  for (let i = 0; i < MAX_DRAWS * (p.keeper ? 5 : 1); i++) {
+  // The keeper's trade is rarer than a tree with two plans (about one draw in thirty), and level 5's two sites about one in
+  // sixteen, so both get a longer bound.
+  for (let i = 0; i < MAX_DRAWS * (bigTree(p) ? 5 : 1); i++) {
     const tree = drawTree(p, rng);
     if (!tree) continue;
     if (p.keeper) {
@@ -507,7 +593,13 @@ export function makeRound(level: number, rng: Rng): Round {
       };
     }
     if (fits(tree, p))
-      return { plan: p, tree, target: p.target, sites: p.site ? pickSites(rng) : [], keeper: null };
+      return {
+        plan: p,
+        tree,
+        target: p.target,
+        sites: p.residents ? suitingSites(rng) : p.site ? pickSites(rng) : [],
+        keeper: null,
+      };
   }
   throw new Error(`species-comeback: no tree for level ${level}`);
 }
