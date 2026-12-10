@@ -40,7 +40,7 @@ Every `this.level === 3` test in `game.ts` becomes a gate-level test that covers
 
 ## Voice and how-to
 
-New lines in `voice.ts`, one per pair so device speech never fills a template (rendered clips wait for a voice pass; device speech is the fallback until then):
+New lines in `voice.ts`, one per pair so device speech never fills a template (all nine are rendered clips since the voice pass of 2026-12-09):
 
 - `sm.instruct.either.hat-whiskers`: "The sign says friends with a hat or whiskers may come in, and friends with both may come in too. Pick the gate the machine needs, then Check every friend." Likewise `.hat-boots` and `.whiskers-boots`.
 - `sm.check-fail.either.<pair>`: "That door doesn't match the sign. The sign says friends with a hat or whiskers, or both, may come in. Look at what each sensor read." It names the requested door, never the answer.

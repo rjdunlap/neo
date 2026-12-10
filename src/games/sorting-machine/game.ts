@@ -143,10 +143,10 @@ class SortingMachine implements Game {
     return this.level === 3 || this.level === 4;
   }
 
-  /** The key for the sign's request at a gate level: level 3's `both.<pair>` or level 4's either line for the pair. */
+  /** The key for the sign's request at a gate level: level 3's `both.<pair>` or level 4's `either.<pair>`. */
   private gateKey(kind: 'instruct' | 'check-fail'): LineId {
     const pair = pairKey(this.brief);
-    return (this.level === 4 ? `smeither.${kind}.${pair}` : `sm.${kind}.both.${pair}`) as LineId;
+    return `sm.${kind}.${this.level === 4 ? 'either' : 'both'}.${pair}` as LineId;
   }
 
   /** The property the sign asks for (level 2), or level 1's fixed sensor. */
@@ -717,7 +717,7 @@ class SortingMachine implements Game {
     if (this.level === 4) {
       // Or means one or both: the friend with both badges hops once more, last, while the pet names its two accessories.
       const both = this.brief.fixtures.findIndex((f) => f.p === 1 && f.q === 1);
-      const said = this.ctx.say(`smeither.check-pass.${pairKey(this.brief)}` as LineId);
+      const said = this.ctx.say(`sm.check-pass.either.${pairKey(this.brief)}` as LineId);
       await this.ctx.tw.wait(0.75);
       if (!this.alive || epoch !== this.epoch) return;
       if (both >= 0) this.critters[both].hop(1.2);

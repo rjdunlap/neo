@@ -1,1 +1,0 @@
-**`sorting-machine` Either badge voice clips** (voice pass; needs a Mac): render the unrendered level 4 lines `smeither.instruct`, `smeither.check-fail.<pair>` and `smeither.check-pass.<pair>` in `src/games/sorting-machine/voice.ts`, which play on device speech today; [definition](../../definitions/sorting-machine-4.md).
