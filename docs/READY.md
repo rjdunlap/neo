@@ -136,6 +136,8 @@ Refilled 2026-12-10 (afternoon) when every Next ten line was claimed by an open 
 
 Refilled 2026-12-10 after `adventure-walk` level 8 voice clips left one unclaimed line (`4830` *Two lifts*): four docs-only `Define` lines (`4880`–`4910`: `jar-clues` level 7 *Board to 100*, `fence-the-field` level 8 *Play it out*, `truth-bridge` level 6 *Ask a question* and `harbor-orders` soft fewest-mornings check) from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests and recent commits (>48 h).
 
+Refilled 2026-12-11 (early) when only two Next ten lines were unclaimed and buildable without a Mac (`4940` *Shadow pictures*, `4995` Define `garden-grow` chance of variation): three docs-only `Define` lines (`5005`–`5025`: `trackway-tales` level 5 *Two creatures*, `photo-safari` Field notes *The bee was right*, and `shadow-play` school *Shadow pictures* after level 9), from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests and remote branches.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
