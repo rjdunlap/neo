@@ -136,7 +136,7 @@ class FossilPlace implements Game {
       .lineTo(-28, -28)
       .lineTo(-20, -16)
       .stroke({ width: 4, color: wood.line, cap: 'round', join: 'round' });
-    const words = label('Lower was\nlaid first', 18, wood.line);
+    const words = label('Lower was\nlaid first', 22, wood.line);
     words.position.set(40, 0);
     this.sign.addChild(board, words);
     this.sign.hitArea = new Rectangle(-110, -50, 220, 100);
