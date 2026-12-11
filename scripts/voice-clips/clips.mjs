@@ -281,6 +281,7 @@ export const PREFIXES = [
   'shadowhop',
   'draw-a-ramp',
   'key',
+  'keyentry',
   'jarclues',
   'jarclues7',
   'lamp',
