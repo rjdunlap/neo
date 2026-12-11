@@ -595,13 +595,14 @@ export const listWords = (parts: string[], joiner = 'and') =>
 
 const BOAT_WORDS = { early: 'The early boat', last: 'The last boat' } as const;
 
-export function sendWorking(result: Send): string {
+export function sendWorking(result: Send, ask = false): string {
   if (result.kind === 'short')
     return `${result.boat ? BOAT_WORDS[result.boat] : 'The order'} still needs ${goodsWords(result.missing, result.good)}.`;
   if (result.kind === 'ready') return 'The order is on its way.';
   const surplus = listWords(result.surplus.flatMap((n, good) => (n ? [goodsWords(n, good)] : [])));
   const extra = surplus ? ` It makes ${surplus} extra.` : '';
-  return `This plan fills the order in ${morningsWords(result.mornings)}.${extra} ${morningsWords(result.shortest)} are enough.`;
+  const ending = ask ? 'Could it take fewer mornings?' : `${morningsWords(result.shortest)} are enough.`;
+  return `This plan fills the order in ${morningsWords(result.mornings)}.${extra} ${ending}`;
 }
 
 const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
@@ -620,8 +621,17 @@ export function splitRowWords(row: number, counts: Counts): string {
   return `The ${WORKSHOPS[row]}: ${start}${later.length ? `, then ${listWords(later)}` : ''}.`;
 }
 
+export type SpareSend = {
+  kind: 'none' | 'ask' | 'again' | 'miss';
+  /** True on the first spare plan and whenever that same plan is sent again. */
+  ask: boolean;
+  /** True when this counted miss brings up the assisted hint. */
+  hint: boolean;
+};
+
 export class RoundCredit {
   readonly score = newTally();
+  private asked: string | null = null;
   private readonly sent = new Set<string>();
   private readonly shown = new Set<string>();
 
@@ -630,12 +640,17 @@ export class RoundCredit {
     private readonly split = false,
   ) {}
 
-  miss(plan: Plan, result: Send): boolean {
-    if (result.kind !== 'spare') return false;
+  miss(plan: Plan, result: Send): SpareSend {
+    if (result.kind !== 'spare') return { kind: 'none', ask: false, hint: false };
     const key = planKey(plan, this.goods, this.split);
-    if (this.sent.has(key)) return false;
+    if (this.asked === null) {
+      this.asked = key;
+      return { kind: 'ask', ask: true, hint: false };
+    }
+    if (key === this.asked) return { kind: 'again', ask: true, hint: false };
+    if (this.sent.has(key)) return { kind: 'again', ask: false, hint: false };
     this.sent.add(key);
-    return missEvery(this.score);
+    return { kind: 'miss', ask: false, hint: missEvery(this.score) };
   }
 
   help(plan: Plan, hint: Hint): void {

@@ -246,11 +246,22 @@ class Round implements Game {
     }
     const revision = ++this.revision;
     this.hint = null;
-    this.noteText = sendWorking(result);
+    const outcome = this.credit.miss(this.plan, result);
+    this.noteText = sendWorking(result, outcome.ask);
     this.draw();
-    this.autoHint = this.credit.miss(this.plan, result) || this.autoHint;
-    if (result.kind === 'spare') sfx.boing();
-    void this.ctx.say(`harbor-orders.${result.kind}`).then(() => {
+    this.autoHint = outcome.hint || this.autoHint;
+    if (result.kind === 'spare') {
+      if (outcome.ask) {
+        sfx.bell(5, 0.22);
+        void this.ctx.tw.wait(0.16).then(() => {
+          if (this.ctx.alive) sfx.bell(7, 0.22);
+        });
+      } else {
+        sfx.boing();
+      }
+    }
+    const line = outcome.ask ? 'harbor-orders.fewer' : (`harbor-orders.${result.kind}` as const);
+    void this.ctx.say(line).then(() => {
       if (this.autoHint && this.ctx.alive && revision === this.revision) {
         this.autoHint = false;
         this.showHint();

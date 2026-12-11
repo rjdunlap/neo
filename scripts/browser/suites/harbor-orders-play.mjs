@@ -136,8 +136,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     for (const [i, c] of best6.entries()) await setRow(i, rowOf(c));
     await tapButton(1);
     await tapButton(3);
-    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
-    assert.match((await state()).noteText, new RegExp(`${fewest6} mornings are enough`));
+    assert.deepEqual((await state()).score, { misses: 0, hints: 0 });
+    assert.match((await state()).noteText, /Could it take fewer mornings\?/);
     await tapButton(2);
     assert.equal((await state()).hint.kind, 'remove');
     await tapButton(0);
@@ -148,10 +148,10 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await screenshot('harbor-orders-level-6-landscape');
     await tapButton(3);
     await finished(id);
-    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 6 });
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 6 });
     await back(p6);
     log(
-      `Harbor Orders level 6: early-boat short send (${short6.noteText}), a spare-morning miss, Help, two-boat finish.`,
+      `Harbor Orders level 6: early-boat short send (${short6.noteText}), a spare-morning question, Help, two-boat finish.`,
     );
   }
 
@@ -167,8 +167,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok(target7);
     for (const [i, row] of target7.entries()) await playRow(i, row, 1);
     await tapButton(3);
-    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
-    assert.match((await state()).noteText, /3 mornings are enough/);
+    assert.deepEqual((await state()).score, { misses: 0, hints: 0 });
+    assert.match((await state()).noteText, /Could it take fewer mornings\?/);
     await tapButton(2);
     assert.equal((await state()).hint.kind, 'remove');
     await screenshot('harbor-orders-level-7-portrait');
@@ -191,9 +191,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     }
     await tapButton(3);
     await finished(id);
-    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 7 });
     await back(p7);
-    log('Harbor Orders level 7: four workshops, a spare-morning miss, Help, and the finish.');
+    log('Harbor Orders level 7: four workshops, a spare-morning question, Help, and the finish.');
   }
 
   async function harborOrdersPlay() {
@@ -221,10 +221,16 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok(target);
     for (const [i, row] of target.entries()) await playRow(i, row, 1);
     await tapButton(3);
-    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
-    assert.match((await state()).noteText, new RegExp(`${shortest} mornings are enough`));
+    assert.deepEqual((await state()).score, { misses: 0, hints: 0 });
+    assert.match((await state()).noteText, /Could it take fewer mornings\?/);
+    assert.doesNotMatch((await state()).noteText, /mornings are enough/);
+    await tapButton(3);
+    assert.deepEqual((await state()).score, { misses: 0, hints: 0 });
+    assert.match((await state()).noteText, /Could it take fewer mornings\?/);
+    await tapSquare(0, 0);
     await tapButton(3);
     assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
+    assert.match((await state()).noteText, new RegExp(`${shortest} mornings are enough`));
 
     await tapButton(2);
     assert.equal((await state()).hint.kind, 'remove');
@@ -264,11 +270,11 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok((await state()).plan.flat().includes(2), 'a square shows lanterns');
     await screenshot('harbor-orders-level-4-portrait');
     await tapButton(3);
-    assert.deepEqual((await state()).score, { misses: 1, hints: 0 });
-    assert.match((await state()).noteText, new RegExp(`${fewest4} mornings are enough`));
+    assert.deepEqual((await state()).score, { misses: 0, hints: 0 });
+    assert.match((await state()).noteText, /Could it take fewer mornings\?/);
     await tapButton(2);
     assert.equal((await state()).hint.kind, 'remove');
-    assert.deepEqual((await state()).score, { misses: 1, hints: 1 });
+    assert.deepEqual((await state()).score, { misses: 0, hints: 1 });
     await tapButton(0);
     // Taking the last morning away removes some of the plan's work; set each row the plan still needs.
     const full = () =>
@@ -290,7 +296,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await tapButton(3);
     await finished(id);
     assert.equal(await stickers(), before + 3);
-    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 4 });
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 4 });
     await back(p4);
 
     // Level 5, the school form: three given mornings, no morning buttons, a free short send, one Help, rotation.

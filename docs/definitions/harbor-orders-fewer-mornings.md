@@ -1,6 +1,6 @@
 # Harbor Orders, Could it take fewer mornings? (definition)
 
-**Status:** defined 2026-12-10, docs only, from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal: "the study's optional 'could it take fewer mornings?' as a soft question after any filled plan, in place of the counted miss, if phone play shows the miss feels harsh". It changes how one send is answered on levels that are already built; it adds no level and renumbers nothing.
+**Status:** defined 2026-12-10; built 2026-12-10 ([PR #3155](https://github.com/rjdunlap/neo/pull/3155)), from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal: "the study's optional 'could it take fewer mornings?' as a soft question after any filled plan, in place of the counted miss, if phone play shows the miss feels harsh". It changes how one send is answered on levels that are already built; it adds no level and renumbers nothing.
 
 **Fun action and purpose:** the moment a player first fills the order is the moment they feel finished. Today, if that plan has mornings to spare, sending it costs a counted miss and the explanation gives away the fewest number ("Three mornings are enough"). This definition turns that first send into a question the player answers themselves: the boat waits, the pet asks "Could it take fewer mornings?", and nothing is counted. The learning stays the same, and is sharper for it: the player has to find out whether a shorter plan exists rather than being told how short it is.
 
