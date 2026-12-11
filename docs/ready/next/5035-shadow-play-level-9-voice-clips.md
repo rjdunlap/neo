@@ -1,1 +1,1 @@
-**`shadow-play` level 9 voice clips** (voice pass; needs a Mac): add the `shadowpic` prefix to `scripts/voice-clips/clips.mjs` and render its 86 slot-free lines (`src/games/shadow-play/voice.ts`); they play on device speech today.
+**`shadow-play` level 9 voice clips** (voice pass; needs a Mac; claimed 2026-12-11, branch `claude/shadow-play-9-voice-clips`): add the `shadowpic` prefix to `scripts/voice-clips/clips.mjs` and render its 86 slot-free lines (`src/games/shadow-play/voice.ts`); they play on device speech today.
