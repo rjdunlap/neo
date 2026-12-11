@@ -15,6 +15,10 @@ import { layout, sketchCells, type Box, type Layout } from './layout';
 import {
   Misses,
   NAMES,
+  OPEN_LINE,
+  OTHER_LINE,
+  bothLine,
+  oneLine,
   PARTS,
   VALUES,
   done,
@@ -80,6 +84,8 @@ class KeyItOut implements Game {
   taken = new Set<string>();
   /** The hint showing, and the page it was given on; asking again on the same page is free. */
   hintNow: (Hint & { at: string }) | null = null;
+  /** Level 6: whether the Key page is turned to the written entry. */
+  entryOpen = false;
   /** The fault showing: a question or a table cell lit. */
   faultNow: Fault | null = null;
   /** Sketches coloured in by the end. */
@@ -203,6 +209,7 @@ class KeyItOut implements Game {
         ? { sketch: this.hintNow.sketch, name: this.hintNow.name, line: this.hintNow.line }
         : null,
       fault: this.faultNow?.kind === 'key' ? this.faultNow.q : null,
+      entry: this.entryOpen,
       tableFault: this.faultNow?.kind === 'table' ? this.faultNow.habit : null,
       note: this.noteText,
       finished: this.finished,
@@ -228,6 +235,7 @@ class KeyItOut implements Game {
       this.chosen = i;
       this.trail = [];
       this.taken.clear();
+      this.setEntry(false);
     }
     // Upright, choosing a sketch on its page opens the key for it; its strip stays in view.
     if (fromPage && this.L.upright) this.tab = 'key';
@@ -239,7 +247,21 @@ class KeyItOut implements Game {
     this.choose((this.chosen + d + n) % n);
   }
 
+  /** Turn the Key page to level 6's entry, or back to the key. */
+  private setEntry(open: boolean) {
+    if (!this.key.entry || this.entryOpen === open) return;
+    this.entryOpen = this.key.open = open;
+    this.key.setScroll(0);
+  }
+
   private open(tab: Tab) {
+    // The Key tab also turns the page back from the entry to the key.
+    if (tab === 'key' && this.entryOpen) {
+      sfx.tick();
+      this.setEntry(false);
+      this.tab = tab;
+      return void this.draw();
+    }
     if (this.tab === tab) return;
     sfx.tick();
     this.tab = tab;
@@ -249,7 +271,24 @@ class KeyItOut implements Game {
   private tapKey(t: KeyTarget) {
     if (this.phase !== 'play') return;
     const q = this.board.key[t.q];
-    if (t.end === 'question') {
+    const e = this.key.entry;
+    if (t.end === 'back') {
+      sfx.tick();
+      this.setEntry(false);
+      return void this.draw();
+    }
+    if (e && (t.end === 'lead' || t.end === 'one' || t.end === 'other')) {
+      sfx.pop(5);
+      const id =
+        t.end === 'lead'
+          ? e.lead && bothLine(e.lead.part, e.lead.value)
+          : t.end === 'one'
+            ? oneLine(e.part, e.value)
+            : OTHER_LINE;
+      if (id) void this.ctx.say(line(id));
+      return;
+    }
+    if (t.end !== 'yes' && t.end !== 'no') {
       sfx.pop(5);
       this.trail = [t.q];
       this.taken.clear();
@@ -258,6 +297,15 @@ class KeyItOut implements Game {
       return;
     }
     const b = q[t.end];
+    if (e && isQ(b) && b.q === e.q) {
+      // The branch that ends in the entry turns the page to it.
+      sfx.pop(7);
+      this.taken.add(`${t.q}${t.end}`);
+      this.setEntry(true);
+      void this.ctx.say(line(OPEN_LINE));
+      this.draw();
+      return;
+    }
     if (isQ(b)) {
       // Following a branch lights the question it leads to, and checks nothing.
       sfx.pop(7);
@@ -363,7 +411,10 @@ class KeyItOut implements Game {
     this.phase = 'play';
     // Choose the next sketch still to name.
     const open = this.page.stamped.findIndex((x, i) => !x && this.page.names[i] === null);
-    if (this.page.stamped[this.chosen]) this.chosen = open >= 0 ? open : this.page.stamped.indexOf(false);
+    if (this.page.stamped[this.chosen]) {
+      this.chosen = open >= 0 ? open : this.page.stamped.indexOf(false);
+      this.setEntry(false);
+    }
     this.trail = [];
     this.taken.clear();
     this.draw();
@@ -383,12 +434,14 @@ class KeyItOut implements Game {
     // A key fault opens the key at its question; a note's opens the table at the name's row.
     if (f.kind === 'key') {
       if (this.L.upright || this.tab === 'table') this.tab = 'key';
+      // A fault at level 6's entry opens the entry with the named creature's line lit.
+      this.setEntry(f.q === this.key.entry?.q);
       this.key.reveal(f.q);
     } else {
       this.tab = 'table';
       this.table!.reveal(this.table!.rowOf(f.name));
     }
-    this.noteText = faultWorking(f);
+    this.noteText = faultWorking(f, this.board);
     this.draw();
     const g = this.gen;
     const at = pageKey(this.page);
@@ -419,6 +472,9 @@ class KeyItOut implements Game {
     // A hint a note settles opens the Table at the name's row; any other, the Key at the name's branch.
     if (h.line === 'note') this.tab = 'table';
     else if (this.L.upright || this.tab === 'table') this.tab = 'key';
+    // A hint that ends at level 6's entry opens it with the right name's line lit.
+    const e = this.key.entry;
+    this.setEntry(!!e && (h.name === e.one || h.name === e.other));
     this.key.reveal(this.key.endOf(h.name).q);
     this.table?.reveal(this.table.rowOf(h.name));
     this.noteText = hintWorking(this.board, h);
@@ -629,6 +685,7 @@ class KeyItOut implements Game {
         hint: new Set(h ? h.path : []),
         hintName: h?.name ?? null,
         fault: this.faultNow?.kind === 'key' ? this.faultNow.q : null,
+        faultName: this.faultNow?.name ?? null,
       });
     }
     if (this.table) {
@@ -739,6 +796,14 @@ class KeyItOut implements Game {
     if (showTable && this.table)
       return { tap: { on: this.table, ...this.tableSpot({ row: this.table.rowOf(h.name), cell: -1 }) } };
     if (!showKey) return { tap: { on: this.keyTab, ...centre(this.L.tabs.key) } };
+    // Level 6: turn to the entry for its two names, or back to the key for the others.
+    const e = this.key.entry;
+    if (e) {
+      const atEntry = h.name === e.one || h.name === e.other;
+      if (atEntry && !this.entryOpen) return { tap: { on: this.key, ...this.keySpot(this.key.entryEnd()!) } };
+      if (!atEntry && this.entryOpen)
+        return { tap: { on: this.key, ...this.keySpot({ q: e.q, end: 'back' }) } };
+    }
     const spot = this.keySpot(this.nameEnd(h.name));
     return { tap: { on: this.key, ...spot } };
   }

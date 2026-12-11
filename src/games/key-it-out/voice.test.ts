@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
   NAMES,
+  OPEN_LINE,
+  OTHER_LINE,
   PARTS,
   VALUES,
+  bothLine,
   done,
+  entryOf,
   fault,
   cellLine,
   faultLine,
@@ -13,6 +17,7 @@ import {
   makeBoard,
   newPage,
   noteLine,
+  oneLine,
   stamp,
   type Page,
 } from './logic';
@@ -80,5 +85,25 @@ describe('Key It Out voice', () => {
     // Table faults and the note hint do occur.
     expect([...used].filter((k) => /^key\.fault\.(call|time|food)\./.test(k)).length).toBeGreaterThan(9);
     expect(used.has('key.hint.note')).toBe(true);
+  });
+
+  it('has the closed entry list: 12 leads, 12 ones, the other and the open line', () => {
+    const keys = Object.keys(VOICE);
+    expect(keys.filter((k) => k.startsWith('keyentry.both.')).length).toBe(12);
+    expect(keys.filter((k) => k.startsWith('keyentry.one.')).length).toBe(12);
+    expect(has(OTHER_LINE)).toBe(true);
+    expect(has(OPEN_LINE)).toBe(true);
+    expect(keys.filter((k) => k.startsWith('keyentry.')).length).toBe(26);
+  });
+
+  it('has a line for every entry line a kept level 6 board can speak', () => {
+    const used = new Set<string>([OTHER_LINE, OPEN_LINE]);
+    for (let s = 0; s < 150; s++) {
+      const e = entryOf(makeBoard(6, new Rng(4000 + s)))!;
+      used.add(bothLine(e.lead!.part, e.lead!.value));
+      used.add(oneLine(e.part, e.value));
+    }
+    expect([...used].filter((k) => !has(k))).toEqual([]);
+    expect(used.size).toBeGreaterThan(10);
   });
 });

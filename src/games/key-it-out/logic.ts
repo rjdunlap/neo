@@ -10,8 +10,12 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is round state built from the seeded rng: nothing is saved.
  */
 
-/** Levels 1–4 are the grown-up ladder; level 5, *Four sketches*, is the school form (docs/definitions/key-it-out.md#level-5-four-sketches-school). */
-export const LEVELS: BandLevels = { school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } };
+/**
+ * Levels 1–4 are the grown-up ladder; level 5, *Four sketches*, is the school form
+ * (docs/definitions/key-it-out.md#level-5-four-sketches-school), and level 6, *Read the entry*, its written entry
+ * (docs/definitions/key-it-out-prose-entry.md).
+ */
+export const LEVELS: BandLevels = { school: { min: 5, max: 6 }, grownup: { min: 1, max: 4 } };
 
 export const PARTS = ['head', 'coat', 'tail', 'feet'] as const;
 export type Part = (typeof PARTS)[number];
@@ -80,6 +84,8 @@ export interface Plan {
   stampAt: number;
   /** The school form: bigger targets, two-by-two sketches and three key rows. */
   school?: boolean;
+  /** Level 6: the key's last question is printed as a written entry for the last two creatures. */
+  entry?: true;
 }
 
 /** Levels 1–2 are batch `key-it-out 1`; 3–4 add habits, notes and the table (batch 2). */
@@ -145,6 +151,20 @@ export const PLANS: readonly Plan[] = [
     stampAt: 2,
     school: true,
   },
+  {
+    level: 6,
+    name: 'Read the entry',
+    guide: 4,
+    sketches: 4,
+    hidden: 0,
+    notes: [0, 0],
+    longest: 3,
+    open: 0,
+    needTable: 0,
+    stampAt: 2,
+    school: true,
+    entry: true,
+  },
 ];
 /** Whether the level's guide has a habits table and its sketches margin notes. */
 export const hasTable = (plan: Plan) => plan.notes[1] > 0;
@@ -156,6 +176,7 @@ const DESCRIBE = [
   'Margin notes: every sketch hides a part and carries a note; the habits table settles names the key leaves open',
   'Twelve in the guide: nine sketches and twelve names, so each sketch is settled from its own evidence',
   'Four sketches: follow a three-question yes-or-no key to name four sketched creatures',
+  'Read the entry: a short key ends in a written entry that tells the last two creatures apart',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -207,6 +228,44 @@ export interface Board {
 }
 
 export const isQ = (b: Branch): b is { q: number } => 'q' in b;
+
+/**
+ * Level 6's written entry (docs/definitions/key-it-out-prose-entry.md#the-entry): the key's last question in print order,
+ * which always ends in two names. `one` is its Yes name ("the one with a crest"), `other` its No name ("the other one"),
+ * `path` the questions on the way to it, and `lead` the first part in part order, other than the entry's own, on which the
+ * two share a value ("Both have fanned tails."), or null when they share none.
+ */
+export interface Entry {
+  q: number;
+  part: number;
+  value: number;
+  one: number;
+  other: number;
+  path: readonly number[];
+  lead: { part: number; value: number } | null;
+}
+
+export function entryOf(board: Board): Entry | null {
+  if (!planFor(board.level).entry || board.key.length < 2) return null;
+  const q = board.key.length - 1;
+  const at = board.key[q];
+  if (isQ(at.yes) || isQ(at.no)) return null;
+  const one = at.yes.name;
+  const other = at.no.name;
+  const look = (n: number) => board.guide.find((c) => c.name === n)!.look;
+  const [a, b] = [look(one), look(other)];
+  const shared = [0, 1, 2, 3].find((p) => p !== at.part && a[p] === b[p]);
+  const steps = board.paths.get(one) ?? [];
+  return {
+    q,
+    part: at.part,
+    value: at.value,
+    one,
+    other,
+    path: steps.slice(0, -1).map((s) => s.q),
+    lead: shared === undefined ? null : { part: shared, value: a[shared] },
+  };
+}
 
 /**
  * Build a key from the top: for the creatures still together, take any question that sends at least one each way, then
@@ -362,6 +421,11 @@ export function keeps(board: Board): boolean {
   const sets = fitSets(board);
   if (sets.filter((s) => s.length > 1).length < plan.open) return false;
   if (keyFitSets(board).filter((s, i) => s.length > sets[i].length).length < plan.needTable) return false;
+  if (plan.entry) {
+    // The entry asks a part its path has not, and the two names below it share a value on some other part.
+    const e = entryOf(board);
+    if (!e || e.lead === null || e.path.some((q) => board.key[q].part === e.part)) return false;
+  }
   const steps = chain(board);
   if (steps.length !== board.sketches.length) return false;
   if (steps.some((s) => board.sketches[s.sketch].name !== s.name)) return false;
@@ -417,7 +481,7 @@ export function draw(level: number, rng: Rng): Board {
  * head, coat, tail and feet, and a key that asks about the fanned tail first. Yes asks whether the coat is spotted
  * (Fennow, else Dabbin); No asks whether the tail is curled (Lurkin, else Mollin). `order` lays the sketches out on the page.
  */
-export function exampleBoard(order: readonly number[] = [0, 1, 2, 3]): Board {
+export function exampleBoard(order: readonly number[] = [0, 1, 2, 3], level = 5): Board {
   const n = (name: string) => NAMES.indexOf(name as (typeof NAMES)[number]);
   const guide: Creature[] = [
     { name: n('Dabbin'), look: [0, 0, 0, 0] },
@@ -425,13 +489,22 @@ export function exampleBoard(order: readonly number[] = [0, 1, 2, 3]): Board {
     { name: n('Lurkin'), look: [2, 2, 1, 2] },
     { name: n('Mollin'), look: [0, 1, 2, 1] },
   ];
-  const key: Question[] = [
-    { part: P('tail'), value: 0, yes: { q: 1 }, no: { q: 2 } },
-    { part: P('coat'), value: 1, yes: { name: n('Fennow') }, no: { name: n('Dabbin') } },
-    { part: P('tail'), value: 1, yes: { name: n('Lurkin') }, no: { name: n('Mollin') } },
-  ];
+  // Level 6's key asks about the striped coat, then the fanned tail, and ends in the entry for Dabbin and Fennow: the
+  // one with a crest, and the other one. Its lead is "Both have fanned tails."
+  const key: Question[] =
+    level === 6
+      ? [
+          { part: P('coat'), value: 2, yes: { name: n('Lurkin') }, no: { q: 1 } },
+          { part: P('tail'), value: 0, yes: { q: 2 }, no: { name: n('Mollin') } },
+          { part: P('head'), value: 0, yes: { name: n('Dabbin') }, no: { name: n('Fennow') } },
+        ]
+      : [
+          { part: P('tail'), value: 0, yes: { q: 1 }, no: { q: 2 } },
+          { part: P('coat'), value: 1, yes: { name: n('Fennow') }, no: { name: n('Dabbin') } },
+          { part: P('tail'), value: 1, yes: { name: n('Lurkin') }, no: { name: n('Mollin') } },
+        ];
   return {
-    level: 5,
+    level,
     guide,
     key,
     sketches: order.map((i) => ({ name: guide[i].name, look: guide[i].look, hidden: [], notes: [] })),
@@ -673,6 +746,23 @@ const BARRED = [
 ];
 export const barredWords = (part: number, v: number) => BARRED[part][v];
 
+/** Level 6's entry lead ("Both have fanned tails."), and the plural it uses. */
+export const bothWords = (part: number, v: number): string => `Both have ${BOTH[part][v]}.`;
+const BOTH = [
+  ['crests', 'horns', 'long ears'],
+  ['plain coats', 'spots', 'stripes'],
+  ['fanned tails', 'curled tails', 'tufted tails'],
+  ['webbed feet', 'claws', 'hooves'],
+];
+/** Level 6's entry line for its Yes name ("The one with a crest."), and for its No name. */
+export const oneWords = (part: number, v: number): string => `The one with ${shownWords(part, v)}.`;
+export const OTHER_WORDS = 'The other one.';
+/** The entry's spoken lines: an unrendered prefix, so device speech reads them until a voice pass renders them. */
+export const bothLine = (part: number, v: number) => `keyentry.both.${PARTS[part]}.${VALUES[PARTS[part]][v]}`;
+export const oneLine = (part: number, v: number) => `keyentry.one.${PARTS[part]}.${VALUES[PARTS[part]][v]}`;
+export const OTHER_LINE = 'keyentry.other';
+export const OPEN_LINE = 'keyentry.open';
+
 /** The question in words. */
 export const questionWords = (part: number, v: number): string => QUESTIONS[part][v];
 const QUESTIONS = [
@@ -727,9 +817,19 @@ export function faultLine(f: Fault): string {
     : `key.fault.${part}.no.${VALUES[part][f.value]}`;
 }
 
-/** The whole working of a fault, with the sketch number and the name, for the note on screen. */
-export function faultWorking(f: Fault): string {
+/**
+ * The whole working of a fault, with the sketch number and the name, for the note on screen. On level 6 a fault at the
+ * entry carries the entry's own words.
+ */
+export function faultWorking(f: Fault, board?: Board): string {
   const head = `Sketch ${f.sketch + 1} is named ${NAMES[f.name]}.`;
+  const e = board ? entryOf(board) : null;
+  if (f.kind === 'key' && e && f.q === e.q) {
+    const shows = `This one has ${shownWords(f.part, f.shows)}.`;
+    return f.yes
+      ? `${head} The entry says ${NAMES[f.name]} is the one with ${shownWords(f.part, f.value)}. ${shows}`
+      : `${head} The entry says ${NAMES[f.name]} is the other one, so it has ${barredWords(f.part, f.value)}. ${shows}`;
+  }
   if (f.kind === 'table')
     return `${head} The table says ${NAMES[f.name]} ${habitWords(f.habit, f.table)}. The note says this one ${habitWords(f.habit, f.note)}.`;
   const through = f.yes ? shownWords(f.part, f.value) : barredWords(f.part, f.value);
@@ -752,6 +852,9 @@ export function hintWorking(board: Board, h: Hint): string {
   const shows = [0, 1, 2, 3].filter((p) => !s.hidden.includes(p)).map((p) => shownWords(p, s.look[p]));
   const hides = s.hidden.map((p) => HIDDEN_WORDS[p]);
   let text = `Sketch ${n} shows ${join(shows)}${hides.length ? `, and ${join(hides)}` : ''}.`;
+  const e = entryOf(board);
+  if (e && (h.name === e.one || h.name === e.other))
+    return `${text} The key leads to the entry for ${NAMES[e.one]} and ${NAMES[e.other]}. The entry says ${NAMES[e.one]} is the one with ${shownWords(e.part, e.value)}. Name sketch ${n} ${name}.`;
   if (open.length > 1) {
     text += ` The key leaves ${join(open.map((o) => NAMES[o]))}.`;
     const own = board.table?.get(s.name);
