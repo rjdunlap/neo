@@ -10,9 +10,9 @@ Two seesaws on the jetty, two letters, A and B, as at levels 3 and 5. A new butt
 
 At this level no finish exists without it. A tray can hold a group's boxes but not enough of its blocks. One seesaw says A and 4 blocks balance 3 B. The other holds A, B and 2 blocks against 14. "A and 4" does not fit inside "A, B and 2", which has only 2 blocks. Put 2 more blocks on both trays of the second seesaw: A, B and 4 against 16. Now "A and 4" fits. Swap it for 3 B, and 4 B balance 16.
 
-The learning is adding the same to both sides of an equation so that a substitution goes through. It is the inverse of taking the same off, as Double is the inverse of Share. It stays without a symbol on the screen, as the rest of the game does.
+The learning is adding the same to both sides of an equation so that a substitution goes through. It is taking the same off run the other way, as Double is Share run the other way. It stays without a symbol on the screen, as the rest of the game does.
 
-Use the next stable level ID, **7**, on the `grownup` band only (`grownup: { min: 1, max: 7 }`). Levels 1–6 keep their moves, rows, generator and pools unchanged.
+Use the next stable level ID, **7**, on the `grownup` band only (`grownup: { min: 1, max: 7 }`). Levels 1–6 keep their moves, rows, generator and pools unchanged. The ladder stays in plain order, with no `order`: level 7 has fewer seesaws and fewer moves than level 6, but its new move is the harder idea, and a player who reaches it has met every other move. Level 5 already sits between levels 4 and 6 the same way.
 
 ## The search check
 
@@ -55,7 +55,7 @@ Offering only 1 to 5 blocks was also tried. It kept fewer cases (45 in the row, 
 | --- | --- | --- | --- |
 | 7 · *Same on both* | A, B; two seesaws | 6–9 | Level 3's shape rules. No finish without Put, with Double offered and the limits lifted, to depth 14, and no search stop. A finish with Put (1–9, within the limits) in the row, Double off. The reachable graph with Put stays within 20,000 positions, with at most three piles a tray. |
 
-About 1 draw in 200 passes, and each pass walks a large graph. So level 7 draws from a **prebuilt pool of 40 cases**, like levels 4–6. Extend `scripts/box-balance-pool.mjs` to write a fourth export, `LEVEL_7_POOL`, in `pool.ts`: seed 20261211, 8,000 draws, a few minutes, with the same comment header style. Add `7: { min: 6, max: 9 }` to `ROWS`. The rule tests recompute every pooled case's shape, fewest moves and graph bound. They also recheck that it has no finish without Put, as a slow test if it needs one.
+About 1 draw in 200 passes, and each pass walks a large graph. So level 7 draws from a **prebuilt pool**, like levels 4–6: the cases that pass in 8,000 draws, about 40 (raise the draws if fewer than 40 pass). Extend `scripts/box-balance-pool.mjs` to write a fourth export, `LEVEL_7_POOL`, in `pool.ts`: seed 20261211, a few minutes, with the same comment header style. Add `7: { min: 6, max: 9 }` to `ROWS`. The rule tests recompute every pooled case's shape, fewest moves and graph bound. They also recheck that it has no finish without Put, as a slow test if it needs one.
 
 **Changes the build makes in `logic.ts`.**
 - **A new move kind:** `{ kind: 'put'; seesaw; n }`, with `n` from 1 to 9. It adds `n` blocks to both trays. Do not reuse `same` with a negative count. A put never finds a letter: it adds blocks to both trays, so it cannot leave a box alone against blocks.
@@ -74,14 +74,14 @@ About 1 draw in 200 passes, and each pass walks a large graph. So level 7 draws 
 
 As levels 1–6, plus:
 - **Same on both** sits in each seesaw's middle column above **Share**, in the box level 5 gives Double (`SeesawPlace.double`). Double is not drawn at level 7. The button is drawn ready while some put is offered and dimmed otherwise; tapping a dimmed one wobbles it, free.
-- **The row of numbers.** Tapping it opens nine number tiles, 1 to 9, laid three by three over that seesaw and at least 64 units each. A tile is dimmed when putting that many would pass 24 blocks. Tapping a tile closes the row and makes the move: that many blocks slide onto both trays together and the stacks' counts step up. The plank stays level, and a soft pentatonic note plays. Tapping outside the tiles, or the button again, closes the row, free. Opening the row is not a move.
+- **The row of numbers.** Tapping it opens nine number tiles, 1 to 9, in one row across the board over that seesaw's upper piles, at least 64 units each. A tile is dimmed when putting that many would pass 24 blocks. Tapping a tile closes the row and makes the move: that many blocks slide onto both trays together and the stacks' counts step up. The plank stays level, and a soft pentatonic note plays. Tapping outside the tiles, or the button again, closes the row, free. Opening the row is not a move.
 - **Taking stays as it is.** Tapping a block stack that has blocks across from it still takes all the blocks both trays share. The row has no take tiles: the check found that taking fewer is never needed.
 - **Help** can light the button and name the number: "Put {n} blocks on both trays." (new line `box-balance.hint.put`, slot `n`). If the row is open, the hint lights that number's tile. The player always makes the move. The definition's test that every hint the search can produce has a voice line covers it.
 - **The rest is unchanged.** Misses stay 0, hints count as before, and Back and Start over stay free; Back takes a put away like any other move. The finish note and the fewest moves are unchanged.
 
 ## Play and presentation
 
-- **Layout.** Reuse the `double` box for the button. The number tiles are a new overlay box per seesaw in `layout.ts`. The layout test adds that at two seesaws the button and Share are each at least 64 units and do not overlap. The nine tiles are each at least 64 units, inside the board, and clear of the caption and the pet's corner. It checks this at 390 × 625 with captions, 390 × 844 and sideways. The tiles may cover the other seesaw while open.
+- **Layout.** Reuse the `double` box for the button. The row of tiles is a new box per seesaw in `layout.ts`. A throwaway check of the built `layout(view, 2)` measured the room: the board is 768 units wide on the upright phones (390 × 625 with captions and 390 × 844), with each seesaw's pile rows starting 244–426 units apart, and about 750 units sideways between the caption rail and the buttons. Nine tiles of 64 to 72 units with 8-unit gaps (640 to 712 units) fit in one row on all three, and the Double box (156 × 68 on the captioned phone) already holds the button. The layout test adds that at two seesaws the button and Share are each at least 64 units and do not overlap, and that the nine tiles are each at least 64 units, inside the board, and clear of the caption and the pet's corner, at 390 × 625 with captions, 390 × 844 and sideways.
 - **Art.** The button is a paper tag in the Share button's style, with a small block stack and "+" on both sides of a plank. Its word is **Same on both**. Each tile is a paper square with its numeral and that many small blocks, crayon-outlined ([art style](../ART-STYLE.md)).
 - **Describe line.** "Same on both: put the same blocks on both trays so a group fits, then swap and share."
 - **How-to card, level 7.** Two seesaws; the first seesaw's group outlines but finds no place to fit; **Same on both** lights on the second, 2 is tapped, and both trays gain two blocks; then the group fits and swaps in. Note: "Adding the same to both sides keeps the seesaw balanced." It names no other level, as the how-to test requires.
@@ -92,7 +92,7 @@ As levels 1–6, plus:
 ## Build batch `box-balance 5` (level 7)
 
 **Checks:** typecheck and unit tests:
-- **The put move**, on hand-written positions: both trays gain `n` blocks; it is not offered past 24 blocks; it never finds a letter; taking the same blocks off undoes it; and every seesaw stays level for the case's weights.
+- **The put move**, on hand-written positions: both trays gain `n` blocks; it is not offered past 24 blocks; it never finds a letter; Back undoes it; and every seesaw stays level for the case's weights. (The built take removes all the blocks both trays share, so it undoes a put only when one tray had no blocks before.)
 - **`moves` without the option** never offers a put, and levels 1–6's tests pass unchanged.
 - **Every pooled level-7 case recomputed:** its shape, its fewest moves with Put in 6–9, and its graph within 20,000 positions with at most three piles.
 - **The hint walk at level 7** from sampled positions, including any dead ends.
@@ -102,4 +102,4 @@ As levels 1–6, plus:
 
 ## Source check
 
-Nothing new was opened. The study's row for PhET's Equality Explorer recalls its universal operations: one control that adds, subtracts, multiplies or divides both sides at once. Box Balance now has three of them as moves: take the same off (subtract), Share (divide) and Double (multiply). This level adds the fourth, add, with the number the player chooses. Adding the same to both sides of an equation is in the grown-ups' band the study already places (Common Core 6.EE.B.7 and 8.EE.C.8, which the grown-ups' wording does not cite). The moves, limits and counts are game rules checked by the probe; the boxes and blocks are invented. Whether a row of numbers over the seesaw reads clearly on a phone is a question for the build's screenshot and the grown-ups' phone play.
+Nothing new was opened. The study's row for PhET's Equality Explorer recalls its universal operations: one control that does the same to both sides at once. That they cover adding, subtracting, multiplying and dividing is recalled here too, not opened. Box Balance now has three of them as moves: take the same off (subtract), Share (divide) and Double (multiply). This level adds the fourth, add, with the number the player chooses. Adding the same to both sides of an equation is in the standards the study opened (Common Core 6.EE.B.5–7 and 8.EE.C.8; the grown-ups' wording does not cite them). The moves, limits and counts are game rules checked by the probe; the boxes and blocks are invented. Whether a row of numbers over the seesaw reads clearly on a phone is a question for the build's screenshot and the grown-ups' phone play.
