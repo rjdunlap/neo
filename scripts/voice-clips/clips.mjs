@@ -282,6 +282,7 @@ export const PREFIXES = [
   'draw-a-ramp',
   'key',
   'jarclues',
+  'jarclues7',
   'lamp',
   'workshop-detective',
   'outcrop',
