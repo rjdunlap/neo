@@ -138,6 +138,21 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.deepEqual(after.turns, before.targets);
     };
 
+    // School: a tap on a handle steps it one mark nearer the lamp, 6 → 4 → 3 → 2 → 6.
+    const stepTo = async (rail, mark) => {
+      const order = [6, 4, 3, 2];
+      for (let i = 0; i < 4 && (await state()).marks[rail] !== mark; i++) {
+        const from = (await state()).marks[rail];
+        await turn(rail);
+        const to = (await state()).marks[rail];
+        assert.equal(
+          to,
+          order[(order.indexOf(from) + 1) % 4],
+          `a handle tap steps ${from} one mark nearer the lamp`,
+        );
+      }
+      assert.equal((await state()).marks[rail], mark);
+    };
     // Level 8: the two lamps take turns, so the shadow hops. One wrong Light, Help, then the set board finishes.
     const levelEight = async () => {
       const had = await stickers();
@@ -199,6 +214,51 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal(await stickers(), had + 1);
       await back(ninthPage);
     };
+    // Level 10 (school): two lit pictures, face-on. The first is set by handle taps and comes alive by itself; Help once
+    // on the second, a turn sideways and back, then it finishes with one sticker.
+    const levelTen = async () => {
+      const had = await stickers();
+      const tenthPage = await landOpen(10, 'school');
+      let st = await state();
+      assert.equal(st.lit, true);
+      assert.equal(await page.evaluate(() => neo.scene.game.lightButton.node.visible), false);
+      const first = await page.evaluate(() => neo.scene.game.board.picture);
+      assert.ok(['boat', 'duck', 'whale', 'snail', 'camel'].includes(first));
+      assert.ok(st.targets.every((t) => !t));
+      for (const rail of [0, 1, 2]) await stepTo(rail, st.solution[rail]);
+      await page.waitForFunction(() => neo.scene.game.actor !== null);
+      await page.waitForTimeout(900);
+      await screenshot(`shadow-play-level-10-${first}-alive-portrait`);
+      await page.waitForFunction(() => neo.scene.game.at === 1 && !neo.scene.game.busy, null, {
+        timeout: 15000,
+      });
+      assert.equal(await page.evaluate(() => neo.scene.game.actor), null);
+      const second = await page.evaluate(() => neo.scene.game.board.picture);
+      assert.notEqual(second, first, 'the round’s two pictures differ');
+      await help();
+      await help();
+      st = await state();
+      assert.deepEqual(st.counts, { misses: 0, hints: 1 });
+      assert.equal(st.hint.kind, 'mark');
+      await page.setViewportSize(landscape);
+      await page.waitForFunction(() => !neo.view.upright);
+      assert.deepEqual((await state()).marks, st.marks);
+      await screenshot(`shadow-play-level-10-${second}-sideways`);
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      for (const rail of [0, 1, 2]) await stepTo(rail, st.solution[rail]);
+      await finished(id);
+      assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 10 });
+      assert.equal(await stickers(), had + 1);
+      await back(tenthPage);
+    };
+    if (process.env.SHADOWPLAY_ONLY === '10') {
+      await levelTen();
+      log(
+        'Shadow Play level 10: two lit pictures by handle taps, the first comes alive, Help counted once, rotation, one sticker, return passed',
+      );
+      return;
+    }
     if (process.env.SHADOWPLAY_ONLY === '9') {
       await levelNine();
       log(
@@ -378,20 +438,6 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await back(fifthPage);
 
     // School (levels 6–7): the lamp lit, 100-wide handles, and a tap on a handle steps it one mark nearer the lamp.
-    const stepTo = async (rail, mark) => {
-      const order = [6, 4, 3, 2];
-      for (let i = 0; i < 4 && (await state()).marks[rail] !== mark; i++) {
-        const from = (await state()).marks[rail];
-        await turn(rail);
-        const to = (await state()).marks[rail];
-        assert.equal(
-          to,
-          order[(order.indexOf(from) + 1) % 4],
-          `a handle tap steps ${from} one mark nearer the lamp`,
-        );
-      }
-      assert.equal((await state()).marks[rail], mark);
-    };
     const handleWidths = () =>
       page.evaluate(() => neo.scene.game.layout.rails.map((r) => [r.handle.w, r.chip.w]));
     const sixthPage = await landOpen(6, 'school');
@@ -448,8 +494,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await back(seventhPage);
     await levelEight();
     await levelNine();
+    await levelTen();
     log(
-      'Shadow Play: levels 1–5, 8 and 9 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
+      'Shadow Play: levels 1–5, 8 and 9 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 and 10 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
     );
   }
 

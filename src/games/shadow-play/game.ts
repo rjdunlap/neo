@@ -321,7 +321,9 @@ class Round implements Game {
   start() {
     const { level } = this.ctx;
     const instruction = this.school
-      ? 'shadow.start.school'
+      ? this.board.picture
+        ? 'shadowpicschool.start'
+        : 'shadow.start.school'
       : level === 1
         ? 'shadow.start.lit'
         : level === 2
@@ -338,7 +340,7 @@ class Round implements Game {
     const { picture } = this.board;
     const turn = this.speechTurn;
     void this.ctx.instruct(instruction).then(() => {
-      // Level 9 names tonight's picture after the instruction, unless she has already started.
+      // Levels 9–10 name tonight's picture after the instruction, unless she has already started.
       if (picture && this.ctx.alive && turn === this.speechTurn)
         void this.ctx.say(line(`shadowpic.${picture}`));
     });
@@ -474,11 +476,23 @@ class Round implements Game {
     this.render();
     const { picture } = this.board;
     if (picture) {
-      // Level 9: no skyline windows; the picture comes alive, then its done line.
+      // Levels 9–10: no skyline windows; the picture comes alive, then its done line.
       await this.comeAlive(picture);
       if (!ctx.alive) return;
       await ctx.say(line(`shadowpic.${picture}.done`));
-      if (ctx.alive) ctx.finish(tally(this.counts));
+      if (!ctx.alive) return;
+      if (this.at < this.boards.length - 1) {
+        // Level 10's second picture: the figure goes, the next board opens lit.
+        this.clearActor();
+        this.nextBoard();
+        const turn = this.speechTurn;
+        const next = this.board.picture;
+        void ctx.say('shadowpicschool.next').then(() => {
+          if (next && ctx.alive && turn === this.speechTurn) void ctx.say(line(`shadowpic.${next}`));
+        });
+        return;
+      }
+      ctx.finish(tally(this.counts));
       return;
     }
     for (let rail = 0; rail < 3; rail++) {
@@ -491,13 +505,7 @@ class Round implements Game {
     await ctx.tw.wait(0.5);
     if (!ctx.alive) return;
     if (this.at < this.boards.length - 1) {
-      this.at++;
-      this.arr = this.board.start;
-      this.windows = 0;
-      this.hintedAt = null;
-      this.lit = this.alwaysLit;
-      this.busy = false;
-      this.render();
+      this.nextBoard();
       void ctx.say('shadow.next');
       return;
     }
@@ -505,8 +513,27 @@ class Round implements Game {
     if (ctx.alive) ctx.finish(tally(this.counts));
   }
 
+  /** The round's next board, opened as the first was. */
+  private nextBoard() {
+    this.at++;
+    this.arr = this.board.start;
+    this.windows = 0;
+    this.hintedAt = null;
+    this.lit = this.alwaysLit;
+    this.busy = false;
+    this.render();
+  }
+
+  /** Take the coming-alive figure and its waves off the table once its tweens have finished. */
+  private clearActor() {
+    this.actor?.destroy({ children: true });
+    this.waves?.destroy();
+    this.actor = null;
+    this.waves = null;
+  }
+
   /**
-   * Level 9's reward (shadow-play-pictures.md): the shadow's parts lift off as one figure and move for about three
+   * Levels 9–10's reward (shadow-play-pictures.md): the shadow's parts lift off as one figure and move for about three
    * seconds, the boat rocking over waves, the duck bobbing, the whale spouting, the snail creeping, the camel walking.
    * Acceptance never waits on it being seen; it only runs on the scene's own clock.
    */
@@ -1045,7 +1072,8 @@ class Round implements Game {
     }
     this.view = view;
     if (this.actor) {
-      // A turn of the phone mid-show: the figure was laid out for the old screen, so put the still shadow back.
+      // A turn of the phone mid-show: the figure was laid out for the old screen, so put the still shadow back. It is
+      // hidden rather than destroyed, since its tweens are still running.
       this.actor.visible = false;
       if (this.waves) this.waves.visible = false;
       this.actor = null;

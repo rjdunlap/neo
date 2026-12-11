@@ -7,6 +7,7 @@ export const HOW_TO: GameHowTo = {
     { from: 8, to: 8, text: 'Drag a cut-out along its rail or tap a numbered mark.' },
     { from: 9, to: 9, text: 'Drag a piece along its rail or tap a numbered mark.' },
     { from: 6, to: 7, text: 'Drag a cut-out along its rail, or tap it to step it one mark nearer the lamp.' },
+    { from: 10, to: 10, text: 'Drag a piece along its rail, or tap it to step it one mark nearer the lamp.' },
     'Read sizes from the grid. The first touch of a cut-out says its size.',
     { from: 1, to: 2, text: 'Tap the cut-out where it stands to hear its size again.' },
     {
@@ -64,6 +65,11 @@ export const HOW_TO: GameHowTo = {
       to: 9,
       text: 'The outline is a picture, and each rail holds one of its pieces. A ramp or slope is tallest at one edge: read its height there.',
     },
+    {
+      from: 10,
+      to: 10,
+      text: 'The lamp is lit, so the shadow follows every slide. Each rail holds one piece of the picture. A ramp or slope is tallest at one edge: read its height there.',
+    },
   ],
   finish: [
     {
@@ -91,6 +97,11 @@ export const HOW_TO: GameHowTo = {
       to: 9,
       text: 'Tap Light when every piece is set. If the shadow fills the picture, it comes alive.',
     },
+    {
+      from: 10,
+      to: 10,
+      text: 'Each of the two pictures comes alive by itself when the shadow fills it.',
+    },
   ],
   note: [
     { from: 1, to: 1, text: 'Sliding is always free. Help works out one rail’s mark.' },
@@ -113,6 +124,11 @@ export const HOW_TO: GameHowTo = {
       from: 9,
       to: 9,
       text: 'Moves are free. Light shows the shadow and names the first differing rail. Help shows one next step.',
+    },
+    {
+      from: 10,
+      to: 10,
+      text: 'Sliding is always free. Help works out one piece’s mark. At school (about 11 and up): the lamp stays lit and nothing turns.',
     },
   ],
 };

@@ -1,0 +1,7 @@
+# 2026-12-11 — Shadow Play level 10, school Shadow pictures (PR #3180)
+
+**Changed:** `shadow-play` gains level 10 (school, order 6, 7, 10; `rulesOf(10)` is 2): level 9's five pictures, lit and face-on, two a round, dealt from the 78 face-on boards of level 9's pools, with the school stepping handle; each picture comes alive by itself, then the second opens. Two new lines under their own `shadowpicschool` prefix play on device speech (a READY voice line renders them). The game page's stale "level 9 not built" sentence is fixed. [Game page](../games/shadow-play.md), [definition](../definitions/shadow-play-school-pictures.md).
+
+**Ran:** `npm run typecheck`; `vitest run src/games/shadow-play src/content/howto.test.ts src/content/barrels.test.ts src/games/registry.test.ts src/games/upright-catch-up.test.ts scripts/voice-clips` (247 passed, including the new `logic10.test.ts`: pool counts 10/14/18/17/19, one answer among 64, at most 3 hints from every start); format check; lint; `BROWSER_SUITE=shadowplay SHADOWPLAY_ONLY=10` at 390×625 with captions (first picture by handle taps comes alive, Help once on a different second picture, sideways and back, one sticker, return); `BROWSER_SUITE=fingerdemo FINGER_ONLY=shadow-play FINGER_BAND=school FINGER_LEVELS=10` (4.9 s). Screenshots in `docs/screenshots/shadow-play-10/`.
+
+**Not run:** the full `shadowplay` suite, `npm run build` (no shared files or assets changed), the 390×844 upright shot (taken at 390×625).
