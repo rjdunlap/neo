@@ -61,6 +61,90 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       await sticker(n);
     };
 
+    // Level 5, two creatures (on a phone held upright): the authored crossing round opens the lens on a little
+    // print; a tap on a column half shows its big print, a second tap the little one; a pair card replays both
+    // walkers; the big walker given the little one's way is one miss, Can't tell a second (the glow, one hint);
+    // the bot finishes. Then the hidden round: a fitting pair is free and Can't tell is right.
+    const level5 = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('trackway-tales', 5);
+      await idle();
+      const n5 = await page.evaluate(() => kit.store.data.stickers.length);
+      let s5 = await state();
+      assert.equal(s5.id, 'L5-cross', 'the authored first crossing round');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.open?.maker),
+        1,
+        'the lens starts on a little print',
+      );
+      await screenshot('trackway-tales-5-cross-phone');
+      const tapHalf = (col, upper) =>
+        page.evaluate(
+          ([col, upper]) => {
+            const g = neo.scene.game,
+              L = g.L;
+            const p = g.mudArea.toGlobal({
+              x: L.mud.x + (col + 0.5) * L.colW,
+              y: L.mud.y + L.mud.h * (upper ? 0.2 : 0.8),
+            });
+            kit.tap(p.x, p.y);
+          },
+          [col, upper],
+        );
+      await tapHalf(2, true);
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => neo.scene.game.open?.maker ?? 0), 0, 'first tap: the big print');
+      await tapHalf(2, true);
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => neo.scene.game.open?.maker), 1, 'second tap: the little print');
+      await screenshot('trackway-tales-5-sorted-phone');
+      await tapNode(`${card('walk+hop-back')}.play`);
+      await idle();
+      s5 = await state();
+      assert.equal(s5.shown, 'walk+hop-back', 'a pair card replays');
+      await tapNode(`${card('walk-back+walk')}.face`, -70);
+      await page.waitForTimeout(150);
+      await tapNode('g.checkBtn');
+      await idle();
+      assert.equal((await state()).misses, 1, "the big walker given the little one's way: one miss");
+      await tapNode(`${card('cant-tell')}.face`);
+      await page.waitForTimeout(150);
+      await tapNode('g.checkBtn');
+      await idle();
+      s5 = await state();
+      assert.deepEqual(
+        [s5.misses, s5.hints, s5.glow],
+        [2, 1, true],
+        "Can't tell when the marks tell: the glow",
+      );
+      await playOut(n5);
+      for (let guard = 0; guard < 12; guard++) {
+        await launch('trackway-tales', 5);
+        await idle();
+        if ((await state()).id === 'L5-hidden') break;
+      }
+      assert.equal((await state()).id, 'L5-hidden', 'a hidden round within twelve launches');
+      const m5 = await page.evaluate(() => kit.store.data.stickers.length);
+      await tapNode(`${card('hop+walk')}.play`);
+      await idle();
+      await screenshot('trackway-tales-5-hidden-phone');
+      await tapNode(`${card('hop+walk')}.face`, -70);
+      await page.waitForTimeout(150);
+      await tapNode('g.checkBtn');
+      await idle();
+      assert.equal((await state()).misses, 0, 'a fitting pair while another fits too is free');
+      await playOut(m5);
+      s5 = await state();
+      assert.deepEqual([s5.misses, s5.hints], [0, 0]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+    };
+    if (process.env.TRACKWAY_ONLY === '5') {
+      await level5();
+      assert.deepEqual(errors, [], 'page errors');
+      log('Trackway Tales level 5 only: crossing round sorted, a wrong pair, the glow; hidden round');
+      return;
+    }
+
     // Level 1, the authored walk round: replay the hop, scrub it back, Check it (one miss), ask for a hint twice, then the bot finishes.
     await launch('trackway-tales', 1);
     await idle();
@@ -226,9 +310,10 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     st = await state();
     assert.deepEqual([st.misses, st.hints], [0, 0]);
     await page.setViewportSize({ width: 1024, height: 768 });
+    await level5();
     assert.deepEqual(errors, [], 'page errors');
     log(
-      "Trackway Tales: level 1 with a replay, a scrub, a wrong hop Check and a requested hint; level 3 Can't tell right and wrong; level 3 upright; level 4 on a phone, near and far",
+      "Trackway Tales: level 1 with a replay, a scrub, a wrong hop Check and a requested hint; level 3 Can't tell right and wrong; level 3 upright; level 4 on a phone, near and far; level 5 on a phone, sorted, crossing and hidden",
     );
   }
 

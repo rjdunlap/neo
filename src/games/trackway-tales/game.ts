@@ -83,7 +83,7 @@ const PUDDLE = 0x7cc7ec;
 const STEP = 0.26;
 const STEPS = [5, 7, 9, 10, 12, 14, 15, 17];
 
-/** A card's short label (the pet speaks the full name). */
+/** A card's short label (the pet speaks the full name); a pair card's has the big walker's line, then the little one's. */
 const SHORT: Record<MoveId, string> = {
   walk: 'walked',
   hop: 'hopped',
@@ -95,12 +95,12 @@ const SHORT: Record<MoveId, string> = {
   'turn-stick': 'turned at the stick',
   'turn-fern': 'turned at the fern',
   'turn-rock': 'turned at the rock',
-  'walk+walk-back': 'this way, back',
-  'walk-back+walk': 'back, this way',
-  'walk+hop-back': 'walked, hopped back',
-  'hop+walk-then-hop': 'hopped, walked then hopped',
-  'hop+walk': 'hopped, walked',
-  'walk+walk-then-hop': 'walked, walked then hopped',
+  'walk+walk-back': 'walked\nwalked back',
+  'walk-back+walk': 'walked back\nwalked',
+  'walk+hop-back': 'walked\nhopped back',
+  'hop+walk-then-hop': 'hopped\nwalk, hop',
+  'hop+walk': 'hopped\nwalked',
+  'walk+walk-then-hop': 'walked\nwalk, hop',
 };
 const spotKey = (s: Spot) => `${makerOf(s)}:${s.lane}:${s.col}`;
 /** Seconds per contact in a level 5 replay, where both walkers' contacts share one replay. */
@@ -689,7 +689,8 @@ class TrackwayTales implements Game {
       this.littleWalker.tint = 0xffe3b0;
       this.littleWalker.position.set(
         clampX(L.mud.x + (la.col + 0.5) * L.colW),
-        L.practice.y + L.practice.h / 2 + 6,
+        // Its feet sit above the gray walker's head, so the two never hide each other in one column.
+        L.practice.y + L.practice.h / 2 - 16,
       );
       this.littleWalker.rotation = this.bow.v > 0 ? Math.sin(this.bow.v * Math.PI) * 0.35 * la.heading : 0;
     }
