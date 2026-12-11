@@ -1,1 +1,0 @@
-**Define `box-balance` take the same off every tray** (docs only; grown-up; named in [Box Balance](../../definitions/box-balance.md#build-batches)'s later proposals): the study's universal operation, one control that takes the same number of blocks off every tray of a seesaw, at depth.
