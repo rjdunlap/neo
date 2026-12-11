@@ -1,1 +1,0 @@
-**`key-it-out` level 6 voice clips** (voice pass; needs a Mac): add the `keyentry` prefix to `scripts/voice-clips/clips.mjs` and render its 26 slot-free lines (`src/games/key-it-out/voice.ts`); they play on device speech today, as the [definition](../../definitions/key-it-out-prose-entry.md) notes; [game page](../../games/key-it-out.md).
