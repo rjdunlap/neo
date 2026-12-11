@@ -721,6 +721,7 @@ describe('five by five, three steps (level 11)', () => {
   });
 
   it('gives the same ponds for the same seed', () => {
-    for (const seed of [1, 9, 77, 2026]) expect(makePonds(L11, new Rng(seed))).toEqual(makePonds(L11, new Rng(seed)));
+    for (const seed of [1, 9, 77, 2026])
+      expect(makePonds(L11, new Rng(seed))).toEqual(makePonds(L11, new Rng(seed)));
   });
 });
