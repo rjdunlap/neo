@@ -1,1 +1,0 @@
-**Define `frog-hop` level 22, *Three frogs*** (docs only; top of school and the grown-up window; named in [Two frogs](../../definitions/frog-hop-two-frogs.md#left-for-later)' *Left for later*: "three frogs (2, 3 and 4 meet on 12)"): three frogs share level 21's long path and she taps the first pad all three will land on; levels 1–21 unchanged.

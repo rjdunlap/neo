@@ -91,7 +91,7 @@ Common multiples and the least of them are 6.NS.B.4 as the study opened it; the 
 ## Left for later
 
 - **The M rung** (11–14): any two hops to 12 on a longer path (the study's M row), for instance 6 and 8, or 9 and 12, which needs a line to 72 and a sliding or folded view.
-- **Three frogs** (2, 3 and 4 meet on 12).
+- **Three frogs** (2, 3 and 4 meet on 12): **defined** 2026-12-11 as level 22, [*Three frogs*](frog-hop-three-frogs.md).
 - **Device check** (for DEVICE-CHECKS once built, parked while the focus is the phone): does a 9-year-old count on in each frog's steps, or guess the product?
 
 ## Build checks

@@ -207,6 +207,7 @@ Each is sized for one session. Slices that add a level are built in level order 
 12. **Sketches**: hops of 2 and 5, a vertical line.
 13. **Fraction Landings FL1–FL2** (built 2026-11-10, [PR #1449](https://github.com/rjdunlap/neo/pull/1449); school levels 9 `frac-hop` and 10 `frac-match`, appended, no `order`; [definition](../definitions/frog-hop-fraction-landings.md)). Slices 4, 5 and 7 now take the next free IDs, 11 onward.
 14. **Two frogs** (number-structure NS3; **defined 2026-12-02**, [definition](../definitions/frog-hop-two-frogs.md), **built 2026-12-02**, [PR #2639](https://github.com/rjdunlap/neo/pull/2639) — level 21 with its own scene, school top and grown-up): two frogs hop from 0 by different sizes along a path to 24, and she taps the first pad both land on.
+15. **Three frogs** (from Two frogs' *Left for later*; **defined 2026-12-11**, [definition](../definitions/frog-hop-three-frogs.md), level 22, school top and grown-up): three frogs on level 21's path, and she taps the first pad all three land on, past pads where only two meet.
 
 ## What was built in this session
 
