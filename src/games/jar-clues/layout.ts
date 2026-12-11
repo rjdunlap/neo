@@ -30,6 +30,12 @@ export interface Layout {
   next: Box;
   /** Where the last look's two or three cards go. */
   cards: Box;
+  /**
+   * Level 7 where ten rows do not fit: the board shows one half of 1–100 at a time in rows 1–5 (`page` 0 is 1–50, 1 is
+   * 51–100), and its sixth row holds the two page tabs.
+   */
+  paged: boolean;
+  tabs: readonly [Box, Box] | null;
 }
 
 /** The grown-up band's smallest target, and the largest cell the board grows to. */
@@ -60,17 +66,21 @@ export const GROWNUP_GRID: Grid = {
   pairGap: 0,
   button: BUTTON_H,
 };
+/** Level 7's hundred chart: ten rows of ten, where they fit (`layout` falls back to the paged six-row board). */
+export const HUNDRED_GRID: Grid = { ...GROWNUP_GRID, rows: 10 };
 export const gridFor = (level: number): Grid =>
-  planFor(level).across === 10
-    ? GROWNUP_GRID
-    : {
-        across: planFor(level).across,
-        rows: 6,
-        minCell: SCHOOL_MIN,
-        maxCell: SCHOOL_MAX_CELL,
-        pairGap: PAIR_GAP,
-        button: SCHOOL_MIN,
-      };
+  planFor(level).top === 100
+    ? HUNDRED_GRID
+    : planFor(level).across === 10
+      ? GROWNUP_GRID
+      : {
+          across: planFor(level).across,
+          rows: 6,
+          minCell: SCHOOL_MIN,
+          maxCell: SCHOOL_MAX_CELL,
+          pairGap: PAIR_GAP,
+          button: SCHOOL_MIN,
+        };
 /** How far row `r` starts below the board's top. */
 const rowTop = (r: number, cell: number, pairGap: number) => r * cell + Math.floor(r / 2) * pairGap;
 /** The board's height: six rows and its pair gaps. */
@@ -85,29 +95,35 @@ const WIDE_NEXT_H = 104;
  * the clues and the buttons on the right.
  */
 export function layout(view: Pick<View, 'w' | 'h' | 'upright'>, grid: Grid = GROWNUP_GRID): Layout {
-  const { w, h } = view;
+  if (grid === HUNDRED_GRID) return hundredLayout(view);
   if (grid !== GROWNUP_GRID) return schoolLayout(view, grid);
+  return grownupLayout(view, 6);
+}
+
+/** The grown-ups' layout with the board `rows` high (6, or 10 for level 7's full board upright). */
+function grownupLayout(view: Pick<View, 'w' | 'h' | 'upright'>, rows: number): Layout {
+  const { w, h } = view;
   if (view.upright) {
-    const caption = captionPlace({ ...view, scale: 1 } as View, true);
-    const bubble = caption.mode === 'bubble' ? caption.band : null;
-    const bottom = bubble ? bubble.y - 6 : h - 176;
+    const bottom = uprightBottom(view);
     const stripB = 270;
     const right0 = 310;
-    const cell = Math.floor(Math.min(MAX_CELL, (w - 20) / 10, (bottom - stripB - 8 - BUTTON_H - 12) / 6));
+    const cell = Math.floor(Math.min(MAX_CELL, (w - 20) / 10, (bottom - stripB - 8 - BUTTON_H - 12) / rows));
     const bw = cell * 10;
     const bx = Math.round((w - bw) / 2);
     const by = stripB + 8;
-    const rowY = by + cell * 6 + 12 + BUTTON_H / 2;
+    const rowY = by + cell * rows + 12 + BUTTON_H / 2;
     return {
       upright: true,
       cardsOverBoard: false,
       jar: span(120, 10, 300, stripB),
       clue: span(right0, 10, w - 10, 112),
       note: span(right0, 118, w - 10, stripB),
-      board: { x: bx, y: by, cell, across: 10, rows: 6, pairGap: 0 },
+      board: { x: bx, y: by, cell, across: 10, rows, pairGap: 0 },
       help: box(w / 2 - 170, rowY, 220, BUTTON_H),
       next: box(w / 2 + 120, rowY, 300, BUTTON_H),
       cards: span(right0, 10, w - 10, 112),
+      paged: false,
+      tabs: null,
     };
   }
   // Sideways: the board starts below Home's column; if it would reach the guide's corner it moves right of it.
@@ -136,6 +152,39 @@ export function layout(view: Pick<View, 'w' | 'h' | 'upright'>, grid: Grid = GRO
     next: box((p0 + p1) / 2, 612, pw, WIDE_NEXT_H),
     help: box((p0 + p1) / 2, Math.min(h - 10 - BUTTON_H / 2, 727), Math.min(pw, 220), Math.min(BUTTON_H, 80)),
     cards: span(x0, y0, x0 + cell * 10, y0 + cell * 6),
+    paged: false,
+    tabs: null,
+  };
+}
+
+/** How far down an upright layout may reach: above the caption bubble on a short phone, else above the guide's corner. */
+function uprightBottom(view: Pick<View, 'w' | 'h' | 'upright'>) {
+  const caption = captionPlace({ ...view, scale: 1 } as View, true);
+  const bubble = caption.mode === 'bubble' ? caption.band : null;
+  return bubble ? bubble.y - 6 : view.h - 176;
+}
+
+/** Rows of a paged board that hold numbers: the sixth holds the tabs. */
+const PAGE_ROWS = 5;
+/** Numbers on one page of the paged board. */
+export const PAGE = PAGE_ROWS * 10;
+/** The page a number is on: 0 for 1–50, 1 for 51–100. */
+export const pageOf = (n: number) => (n > PAGE ? 1 : 0);
+
+/**
+ * Level 7: the full ten-row board upright where ten rows of at least 64 units fit above the buttons (phone, small,
+ * tall); elsewhere levels 1–4's six-row layout, its first five rows showing one half of the board and its sixth the
+ * two page tabs, each five cells wide.
+ */
+function hundredLayout(view: Pick<View, 'w' | 'h' | 'upright'>): Layout {
+  if (view.upright && (uprightBottom(view) - 380) / 10 >= MIN_CELL) return grownupLayout(view, 10);
+  const l = grownupLayout(view, 6);
+  const { x, y, cell } = l.board;
+  const ty = y + PAGE_ROWS * cell;
+  return {
+    ...l,
+    paged: true,
+    tabs: [span(x, ty, x + 5 * cell, ty + cell), span(x + 5 * cell, ty, x + 10 * cell, ty + cell)],
   };
 }
 
@@ -169,6 +218,8 @@ function schoolLayout(view: Pick<View, 'w' | 'h' | 'upright'>, g: Grid): Layout 
       help: box(w / 2 - 170, rowY, 220, g.button),
       next: box(w / 2 + 120, rowY, 300, g.button),
       cards: span(right0, 10, w - 10, 136),
+      paged: false,
+      tabs: null,
     };
   }
   const x0 = 155;
@@ -188,6 +239,8 @@ function schoolLayout(view: Pick<View, 'w' | 'h' | 'upright'>, g: Grid): Layout 
     next: box((p0 + p1) / 2, 600, pw, WIDE_NEXT_H),
     help: box((p0 + p1) / 2, Math.min(h - 10 - g.button / 2, 712), Math.min(pw, 220), g.button),
     cards: span(x0, y0, x0 + cell * g.across, y0 + boardH(g, cell)),
+    paged: false,
+    tabs: null,
   };
 }
 
@@ -216,12 +269,15 @@ function shortUpright(w: number, bottom: number, g: Grid): Layout {
     next: box((c0 + c1) / 2, nextY, c1 - c0, g.button),
     help: box((c0 + c1) / 2, helpY, c1 - c0, g.button),
     cards: span(x0, y0, x0 + cell * g.across, y0 + bh),
+    paged: false,
+    tabs: null,
   };
 }
 
-/** A number's cell on the board. */
+/** A number's cell on the board; on a paged board, its cell when its page is showing. */
 export function cellBox(l: Layout, n: number): Box {
   const { x, y, cell, across, pairGap } = l.board;
+  if (l.paged) n = n - pageOf(n) * PAGE;
   const top = rowTop(rowOf(n, across), cell, pairGap);
   return box(x + (colOf(n, across) + 0.5) * cell, y + top + cell / 2, cell, cell);
 }
@@ -235,14 +291,17 @@ export const boardBox = (l: Layout): Box =>
     l.board.y + boardH(l.board, l.board.cell),
   );
 
-/** The number under a point on the board, or null off it (and in the gap between pairs of rows). */
-export function numberAt(l: Layout, px: number, py: number): number | null {
+/**
+ * The number under a point on the board, or null off it (and in the gap between pairs of rows, and on a paged board's
+ * tabs). A paged board finds numbers on the page showing.
+ */
+export function numberAt(l: Layout, px: number, py: number, page = 0): number | null {
   const { x, y, cell, across, rows, pairGap } = l.board;
   const c = Math.floor((px - x) / cell);
   if (c < 0 || c >= across) return null;
-  for (let r = 0; r < rows; r++) {
+  for (let r = 0; r < (l.paged ? PAGE_ROWS : rows); r++) {
     const t = y + rowTop(r, cell, pairGap);
-    if (py >= t && py < t + cell) return r * across + c + 1;
+    if (py >= t && py < t + cell) return r * across + c + 1 + (l.paged ? page * PAGE : 0);
   }
   return null;
 }

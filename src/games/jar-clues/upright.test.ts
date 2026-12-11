@@ -12,6 +12,7 @@ import {
   gridFor,
   layout,
   numberAt,
+  pageOf,
   type Box,
 } from './layout';
 import { NUMBERS, numbersTo } from './logic';
@@ -146,5 +147,55 @@ describe.each(Object.entries(views))('Jar Clues level 5 on %s', (name, v) => {
     }
     const k = Math.min((l.jar.w - 16) / JAR_OUTER.w, (l.jar.h - 16) / JAR_OUTER.h);
     expect(JAR_OUTER.h * k).toBeGreaterThanOrEqual(l.upright ? 200 : 180);
+  });
+});
+
+/**
+ * Level 7, Board to 100: the full ten-row board upright on the phone, small and tall screens; the paged board (one half
+ * in levels 1–4's five top rows, the two tabs in the sixth) on the captioned, short-phone, sideways and tablet views.
+ */
+const FULL = new Set(['phone', 'small', 'tall']);
+describe.each(Object.entries(views))('Jar Clues level 7 on %s', (name, v) => {
+  const l = layout(v, gridFor(7));
+  const hundred = numbersTo(100);
+
+  it('takes the form the definition gives this view', () => {
+    expect(l.paged, name).toBe(!FULL.has(name));
+    expect(l.board.rows).toBe(l.paged ? 6 : 10);
+  });
+
+  it('lays out the cells (one page at a time when paged), the tabs and the buttons: at least 64 units, apart, in view, clear of Home and the guide', () => {
+    const pages = l.paged ? [0, 1] : [0];
+    for (const p of pages) {
+      const shown = hundred.filter((n) => !l.paged || pageOf(n) === p);
+      expect(shown.length).toBe(l.paged ? 50 : 100);
+      const ts = [
+        target('clue card', l.clue),
+        target('Help', l.help),
+        target('next', l.next),
+        ...shown.map((n) => target(`cell ${n}`, cellBox(l, n))),
+        ...(l.tabs ?? []).map((b, i) => target(`tab ${i}`, b)),
+      ];
+      expect(uprightProblems(v, ts, MIN_CELL), `${name} page ${p}`).toEqual([]);
+      for (const n of shown) expect(numberAt(l, cellBox(l, n).x, cellBox(l, n).y, p)).toBe(n);
+    }
+    if (l.tabs) for (const t of l.tabs) expect(numberAt(l, t.x, t.y, 0)).toBeNull();
+    const k = Math.min((l.jar.w - 16) / JAR_OUTER.w, (l.jar.h - 16) / JAR_OUTER.h);
+    expect(JAR_OUTER.h * k).toBeGreaterThanOrEqual(l.upright ? 200 : 180);
+  });
+
+  it.each([2, 3])('lays out %i last-look cards in view, apart and at least 64 units', (n) => {
+    const cards = cardBoxes(l, n).map((b, i) => target(`card ${i}`, b));
+    expect(uprightProblems(v, [...cards, target('Help', l.help), target('next', l.next)], MIN_CELL)).toEqual(
+      [],
+    );
+  });
+
+  it('keeps everything above a caption bubble when upright', () => {
+    const caption = captionPlace(v, true);
+    if (l.upright && caption.mode === 'bubble' && caption.band) {
+      expect(l.next.y + l.next.h / 2).toBeLessThanOrEqual(caption.band.y);
+      expect(l.help.y + l.help.h / 2).toBeLessThanOrEqual(caption.band.y);
+    }
   });
 });

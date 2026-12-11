@@ -42,6 +42,16 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'The jar holds 60 to the brim, so the half mark stands for 30: pebbles above it mean more than 30, below it fewer.',
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'The board runs to 100 and so does the jar. 100\'s digits are 1, 0 and 0. "Fewer than 85" sweeps off 85 to 90 and the whole last row.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'On a short screen the board shows one half: tap 1–50 or 51–100 to see each half.',
+    },
   ],
   finish:
     'When the clues run out, choose one of the cards by the jar; it pours out in rows of ten. One sticker.',
