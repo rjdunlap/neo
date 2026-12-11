@@ -2,6 +2,10 @@
 
 The daily art polish task's running list (paper cut-out with crayon outline, [ART-STYLE.md](../ART-STYLE.md)). Each run takes the open item with the most reach, redraws it, and marks it done here. Lane: shared and in-game art only; Home, island places, trails, place pictures, path signs and the map belong to the island-home work.
 
+## Audit 2026-12-11 (25 more games at 390 × 844)
+
+Games looked at: attic-finds, bounce-back, color-garden, egg-catch, feelings-faces, fill-dump, garden-grow, goodnight-room, little-helpers, mail-carrier, memory-match, owl-walk, pattern-train, peekaboo-barn, peg-garden, pet-kitchen, scoop-shop, shape-sorter, sing-along-barn, sink-float, stamp-studio, swing-pals, teddy-doctor, weather-wardrobe, word-monsters.
+
 ## Audit 2026-12-02 (25 games at 390 × 844)
 
 Games looked at: animal-snack, block-tower, bubble-pop, bumper-garden, bunny-patches, clock-tower, critter-crossing, dot-link, duck-pond, duckling-parade, ferry-jam, frog-hop, fruit-slice, lemonade-stand, market-stall, monster-munch, photo-safari, pond-conga, puzzle-pals, rhyme-time, robot-path, sea-lift, size-parade, spinner-fair, tile-pairs.
@@ -10,8 +14,14 @@ Games looked at: animal-snack, block-tower, bubble-pop, bumper-garden, bunny-pat
 
 - **Flat icon tiles in Tile Pairs.** Star, heart, square, triangle and circle tiles look like emoji or UI icons rather than cut paper pictures.
 - **Sea Lift's tower.** A bare pipe with plank ledges and a plain blue water column; few details for a game with a big scene.
+- **Sink Float's tank.** A plain blue gradient water column in an empty frame, on a bare sand-coloured floor; no room, no tank details.
+- **Stamp Studio's canvas.** A tall brown slab on a flat teal sheet; reads as a placeholder rather than paper on an easel or table.
+- **Bounce Back's court.** A plain teal rectangle with a dotted line and a circle, on an empty sky gradient.
+- **Bare indoor rooms in Teddy Doctor, Feelings Faces, Shape Sorter and Fill and Dump.** A cream wall over a plank floor (or a two-tone sheet) with nothing else in the room.
 
 ## Done
+
+- 2026-12-11: **Memory Match's purple slabs on a bare sheet** (new src/games/memory-match/picnic.ts, every level): the face-down cards were flat purple tiles with a star, on an empty cream ground. Now each back is a picture card's back: a cream frame and diamond lattice on the purple, with the pet's sprout on a cream medallion in the middle; and the cards lie on a red gingham picnic blanket (stitched hem, tassels) out on a lawn of grass tufts and daisies, with a wicker basket and an apple where there is room below or beside it. Same card size, places and tap areas. Before/after: [memory-match-picnic-before-after.png](../screenshots/art-polish-20261211/memory-match-picnic-before-after.png).
 
 - 2026-12-09: **Glyph helper buttons in the last five games**, which closes the item: Sudoku Garden and Island Bridges (Hint, Start over), Word Search (Hint, Start over), Shape Buddies (Undo, Help) and Dot Link's garden level (Undo) now use the shared `toolFace` (light bulb, curled orange arrow, green arrow coming round, with the word under it) instead of `Hint ◇`, `Undo ↶`, `Start over ↺`. The three games that redraw captions on each repaint now destroy the face with its children. Same tiles, colours and tap areas; Shape Buddies' Try / Replay button keeps its play glyph. Before/after: [helper-buttons-before-after.png](../screenshots/art-polish-20261209/helper-buttons-before-after.png).
 

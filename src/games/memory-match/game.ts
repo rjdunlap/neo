@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, swatch } from '../../art/palette';
-import { shapePath, starPoints } from '../../art/shapes';
+import { shapePath } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
@@ -9,6 +9,7 @@ import { ink } from '../../art/palette';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { cardBack, drawPicnic } from './picnic';
 import { clockFace, fractionFace, pictureFace, shareFace, shareSplit, totalFace } from './art';
 import {
   selectFractionSquares,
@@ -147,8 +148,7 @@ class MemoryMatch implements Game {
         front.addChild(split);
       }
       front.visible = this.faceUp;
-      const back = tile(140, 140, 'purple');
-      back.poly(starPoints(30, 14)).fill(swatch.purple.light);
+      const back = cardBack();
       back.visible = !this.faceUp;
       node.addChild(front, back);
       node.hitArea = new Rectangle(-70, -70, 140, 140);
@@ -493,8 +493,14 @@ class MemoryMatch implements Game {
   }
 
   resize(v: View) {
-    this.background.clear().rect(0, 0, v.w, v.h).fill(cream);
     const L = boardLayout(v, this.cards.length, this.plan.pairs);
+    const half = L.size / 2;
+    drawPicnic(this.background, v, {
+      left: Math.min(...L.cards.map((c) => c.x)) - half,
+      top: Math.min(...L.cards.map((c) => c.y)) - half,
+      right: Math.max(...L.cards.map((c) => c.x)) + half,
+      bottom: Math.max(...L.cards.map((c) => c.y)) + half,
+    });
     this.cols = L.cols;
     this.cardSize = L.size;
     this.views.forEach(({ node }, i) => {
