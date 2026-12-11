@@ -48,8 +48,21 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       await page.waitForTimeout(60);
       await tapAt(at);
     };
-    /** Give `name` to the chosen sketch by tapping the branch end that ends in it. */
+    /**
+     * Give `name` to the chosen sketch by tapping the branch end that ends in it. At level 6 a name in the entry needs the
+     * entry open (its branch end first), and any other name the key (the entry's back arrow first).
+     */
     const giveName = async (name) => {
+      const turn = await page.evaluate((name) => {
+        const g = neo.scene.game;
+        const e = g.key.entry;
+        if (!e) return null;
+        const at = name === e.one || name === e.other;
+        if (at && !g.entryOpen) return g.key.entryEnd();
+        if (!at && g.entryOpen) return { q: e.q, end: 'back' };
+        return null;
+      }, name);
+      if (turn) await tapKey(turn);
       const t = await page.evaluate((name) => neo.scene.game.nameEnd(name), name);
       await tapKey(t);
     };
@@ -127,7 +140,99 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     const before = await stickers();
-    if (school) return schoolPlay();
+    if (school) {
+      // KEYITOUT_ONLY=5 or 6 plays one school level.
+      const only = process.env.KEYITOUT_ONLY;
+      if (only !== '6') await schoolPlay();
+      if (only !== '5') await entryPlay();
+      return;
+    }
+
+    /**
+     * Level 6 *Read the entry*: the key prints two questions and its last branch opens the written entry. Fill a page that
+     * is wrong at the entry (one miss, the entry opens with the line lit), rotate with the entry open, lift and refill
+     * (free), Help, then finish with one sticker.
+     */
+    async function entryPlay() {
+      const had = await stickers();
+      const landPage = await landOpen(6, 'school');
+      let s = await state();
+      assert.equal(s.level, 6);
+      const e = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { ...g.key.entry, rows: g.key.count, end: g.key.entryEnd() };
+      });
+      assert.equal(e.rows, 2, 'the key prints two questions');
+      assert.ok(e.end, 'a branch ends in the entry');
+      // A full page with no two right whose first fault is at the entry.
+      const wrong = await page.evaluate(async (q) => {
+        const logic = await import('/src/games/key-it-out/logic.ts');
+        const g = neo.scene.game;
+        const ans = g.board.sketches.map((x) => x.name);
+        const perms = (xs) =>
+          xs.length < 2
+            ? [xs]
+            : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r]));
+        for (const names of perms(ans)) {
+          if (names.filter((n, i) => n === ans[i]).length > 1) continue;
+          const f = logic.fault(g.board, { names, stamped: names.map(() => false) });
+          if (f && f.kind === 'key' && f.q === q) return names;
+        }
+        return null;
+      }, e.q);
+      let smallest = 0;
+      if (wrong) {
+        for (let i = 0; i < 4; i++) await name(i, wrong[i]);
+        s = await state();
+        assert.equal(s.misses, 1, 'a full wrong page is one miss');
+        assert.equal(s.entry, true, 'a fault at the entry opens it');
+        assert.match(s.note, /The entry says \w+ is the (one with|other one)/);
+        smallest = await page.evaluate(() => {
+          const g = neo.scene.game;
+          const q = g.key.entry.q;
+          return Math.min(
+            ...['back', 'yes', 'no'].map((end) => g.key.boxOf({ q, end })).map((b) => Math.min(b.w, b.h)),
+          );
+        });
+        assert.ok(smallest >= 100, `smallest entry target ${smallest}`);
+        await page.waitForTimeout(300);
+        await screenshot('key-it-out-level-6-entry-fault-portrait');
+        // Rotate with the entry open: it stays open with the page.
+        const { tab: _t, ...kept } = s;
+        await page.setViewportSize(landscape);
+        await page.waitForFunction(() => !neo.view.upright);
+        const { tab: _u, ...side } = await state();
+        assert.deepEqual(side, kept, 'rotating keeps the page and the open entry');
+        await page.waitForTimeout(300);
+        await screenshot('key-it-out-level-6-entry-sideways');
+        await page.setViewportSize(portrait);
+        await page.waitForFunction(() => neo.view.upright);
+        // Revise: lift the explained name and give it back, free.
+        const again = s.chosen;
+        await tapNode('neo.scene.game.plate');
+        assert.equal((await state()).names[again], null);
+        await giveName(wrong[again]);
+        await settled();
+        assert.equal((await state()).misses, 1, 'the same full page is not counted again');
+      } else
+        log(
+          'Key It Out level 6: this board has no wrong page whose first fault is at the entry; skipped that part',
+        );
+      // Help, then play it out by the hints, through the entry and back.
+      await tapNode('neo.scene.game.help');
+      s = await state();
+      assert.equal(s.hints, 1);
+      await playOut();
+      await finished(id);
+      s = await state();
+      assert.deepEqual(s.names, s.answer);
+      assert.deepEqual(await lastRound(), { misses: wrong ? 1 : 0, hints: 1, level: 6 });
+      assert.equal(await stickers(), had + 1);
+      await back(landPage);
+      log(
+        `Key It Out level 6 (school) at 390×625 with captions: a two-row key ending in the entry, ${wrong ? `a full page wrong at the entry counted once with the entry opened and the line lit (targets at least ${smallest} units), rotation keeping the open entry, lift and refill free, ` : ''}Help, play-out through the entry, one sticker and return passed`,
+      );
+    }
 
     /**
      * Level 5 from a school-age profile: four sketches, three questions, stamps in pairs, 100-unit targets. Name one right,
