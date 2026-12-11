@@ -69,7 +69,7 @@ As at levels 6–7, with the picture's own words:
 | `describeLevel` 10 | above | For grown-ups |
 | Never at 10 | Light, the miss and check lines, the turn and swap hints, `shadowpic.start` (it says "tap Light"), the two-lamp lines | No Light, no turn, no swap, one lamp |
 
-**Voice.** Two new slot-free lines under the unrendered `shadowpic` prefix (`shadowpic.start.school`, `shadowpic.next`), so level 9's voice-pass line (READY 5035) grows from 86 to **88** lines; the build edits that line's count. Device speech covers them until the pass. The voice test checks that every line the 78 boards and their hint walks produce exists.
+**Voice.** Two new slot-free lines under the `shadowpic` prefix (`shadowpic.start.school`, `shadowpic.next`). That prefix has had rendered clips since 2026-12-11 ([PR #3174](https://github.com/rjdunlap/neo/pull/3174)), so the clip test (`scripts/voice-clips/clips.test.mjs`) fails until the build renders these two lines too: run `node render.mjs` in `scripts/voice-clips` on a Mac in the same PR. The voice test checks that every line the 78 boards and their hint walks produce exists.
 
 ## How-to card, demo and ghost finger
 
