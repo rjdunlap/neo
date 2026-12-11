@@ -1,0 +1,1 @@
+**Define `lantern-lights` level 11, *Five by five, three steps*** (docs only; grown-up; named in [Half-lit lanterns](../../definitions/lantern-lights-half-lit.md#left-for-later)' *Left for later*: "a 5 by 5 three-step level 11"): level 10's dark, half-lit and lit lanterns on a 5 × 5 pond, checked by the same solver; levels 1–10 unchanged.

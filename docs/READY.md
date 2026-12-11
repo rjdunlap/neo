@@ -138,6 +138,8 @@ Refilled 2026-12-10 after `adventure-walk` level 8 voice clips left one unclaime
 
 Refilled 2026-12-11 (early) when only two Next ten lines were unclaimed and buildable without a Mac (`4940` *Shadow pictures*, `4995` Define `garden-grow` chance of variation): three docs-only `Define` lines (`5005`–`5025`: `trackway-tales` level 5 *Two creatures*, `photo-safari` Field notes *The bee was right*, and `shadow-play` school *Shadow pictures* after level 9), from their definitions' later proposals, each checked against `LEVELS` on `origin/main`, open pull requests and remote branches.
 
+Refilled 2026-12-11 (midday) when only two Next ten lines were unclaimed and buildable without a Mac (`5065` *Two creatures*, `5075` school *Shadow pictures*; `5055` is claimed by an open pull request): two docs-only `Define` lines (`5105` `frog-hop` level 22 *Three frogs*, `5115` `lantern-lights` level 11 *Five by five, three steps*), from their definitions' *Left for later*, each checked against `LEVELS` on `origin/main`, open pull requests and remote branches.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
