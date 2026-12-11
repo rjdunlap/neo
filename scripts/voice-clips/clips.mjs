@@ -276,6 +276,7 @@ export const PREFIXES = [
   'library',
   'book',
   'bridge',
+  'bridgeask',
   'shadow',
   'shadowhop',
   'draw-a-ramp',
