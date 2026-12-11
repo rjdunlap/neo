@@ -1,6 +1,6 @@
 # Truth Bridge, level 6: Ask a question (definition)
 
-**Status:** defined 2026-12-10 (READY line 4900, docs only, branch `agy/docs-truth-bridge-6`, [PR #3148](https://github.com/rjdunlap/neo/pull/3148)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal “a question the player asks the islanders”.
+**Status:** defined 2026-12-10 (READY line 4900, docs only, branch `agy/docs-truth-bridge-6`, [PR #3148](https://github.com/rjdunlap/neo/pull/3148)); being built on `claude/truth-bridge-ask-a-question`, from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal “a question the player asks the islanders”.
 
 *Game `truth-bridge` · `grownup` band only (`LEVELS.grownup = { min: 1, max: 6 }`; `school` stays `1–2`) · Lantern Lake, Puzzle Peaks, `logic`, `upright: true`, `touchDemo: true`. Levels 1–5 stay unchanged; this packet names only what level 6 adds or changes, and [the levels 1–4 definition](truth-bridge.md) holds everywhere it is silent.*
 
