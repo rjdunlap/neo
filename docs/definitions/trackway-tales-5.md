@@ -2,7 +2,7 @@
 
 **Built:** level 5 (PR #3176); nothing left to build here.
 
-**As built:** pair captions are two short lines (the big walker's line, then the little one's); the little walker in replays stands above the gray walker's head rather than at the center line so the two never hide each other; tapping a column half with no print falls back to the nearest print. The pet's lines are the unrendered `tracktwo.*` keys until the voice pass.
+**As built:** pair captions are two short lines (the big walker's line, then the little one's); the little walker in replays stands above the gray walker's head rather than at the center line so the two never hide each other; tapping a column half with no print falls back to the nearest print. The pet's lines were built as the unrendered `tracktwo.*` keys and renamed `trackway-tales.*` with clips in the voice pass (PR #3184).
 
 **Defined:** 2026-12-11, school top (and the grown-up window). **Built 2026-12-11.** Level 5 is the second of the [deep-time study](../deep-dives/subjects/deep-time.md)'s later cases that [Trackway Tales](trackway-tales.md#levels) names as appending above level 3 ("a turn, two creatures, a real reviewed trace"): two creatures. It keeps the mud strip, the practice strip, the cards, the magnifier, Check and Can't tell of levels 3–4, and adds one thing: a second, smaller walker whose prints are mixed into the same mud. [Level 4](trackway-tales-4.md) (the turn) is unchanged and stays one walker.
 
@@ -62,7 +62,7 @@ Nothing new is claimed about real animals. Several makers crossing one surface i
 
 ## Voice and how-to
 
-Nine new lines, built under the unrendered prefix `tracktwo.*` on device speech, then renamed into `trackway-tales.*` with clips in a later voice pass, as level 4 was:
+Nine new lines, built under the unrendered prefix `tracktwo.*` on device speech, then renamed into `trackway-tales.*` with clips in the voice pass (PR #3184), as level 4 was:
 
 - `instruct-two`: "Two walkers crossed this mud, a big one and a little one. Look at the sizes. What did each one do? Tap Play on each card."
 - `big-feet`: "Big feet. Every big print is the gray walker's."

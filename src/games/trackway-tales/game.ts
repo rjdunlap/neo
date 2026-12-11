@@ -234,12 +234,12 @@ const MOVE_LINE: Record<MoveId, LineId> = {
   'turn-stick': 'trackway-tales.fits-turn',
   'turn-fern': 'trackway-tales.fits-turn',
   'turn-rock': 'trackway-tales.fits-turn',
-  'walk+walk-back': 'tracktwo.fits-two',
-  'walk-back+walk': 'tracktwo.fits-two',
-  'walk+hop-back': 'tracktwo.fits-two',
-  'hop+walk-then-hop': 'tracktwo.fits-two',
-  'hop+walk': 'tracktwo.fits-two',
-  'walk+walk-then-hop': 'tracktwo.fits-two',
+  'walk+walk-back': 'trackway-tales.fits-two',
+  'walk-back+walk': 'trackway-tales.fits-two',
+  'walk+hop-back': 'trackway-tales.fits-two',
+  'hop+walk-then-hop': 'trackway-tales.fits-two',
+  'hop+walk': 'trackway-tales.fits-two',
+  'walk+walk-then-hop': 'trackway-tales.fits-two',
 };
 const MISMATCH_LINE: Record<Mismatch, LineId> = {
   extra: 'trackway-tales.extra-mark',
@@ -398,8 +398,8 @@ class TrackwayTales implements Game {
   start() {
     if (this.makers === 2) {
       // The magnifier starts on a little walker's mark: say once that the little prints are the little one's.
-      void this.ctx.instruct('tracktwo.instruct-two').then(() => {
-        if (!this.destroyed && this.open) void this.ctx.say('tracktwo.little-feet');
+      void this.ctx.instruct('trackway-tales.instruct-two').then(() => {
+        if (!this.destroyed && this.open) void this.ctx.say('trackway-tales.little-feet');
       });
       this.busy = false;
       return;
@@ -937,7 +937,8 @@ class TrackwayTales implements Game {
       if (this.destroyed) return;
       sfx.boing();
       // Level 5: first whose feet to look at, then what differs there.
-      if (this.makers === 2) await this.say(r.maker === 1 ? 'tracktwo.look-little' : 'tracktwo.look-big');
+      if (this.makers === 2)
+        await this.say(r.maker === 1 ? 'trackway-tales.look-little' : 'trackway-tales.look-big');
       if (this.destroyed) return;
       await this.say(MISMATCH_LINE[r.mismatch]);
       if (this.destroyed) return;
@@ -951,7 +952,7 @@ class TrackwayTales implements Game {
       this.startReplay(r.other);
       await this.say(
         this.makers === 2
-          ? 'tracktwo.both-fit-two'
+          ? 'trackway-tales.both-fit-two'
           : this.lanes === 2
             ? 'trackway-tales.both-fit-turn'
             : 'trackway-tales.both-fit',
@@ -969,7 +970,7 @@ class TrackwayTales implements Game {
       sfx.boing();
       await this.say(
         this.makers === 2
-          ? 'tracktwo.cant-tell-wrong-two'
+          ? 'trackway-tales.cant-tell-wrong-two'
           : this.lanes === 2
             ? 'trackway-tales.cant-tell-wrong-turn'
             : 'trackway-tales.cant-tell-wrong',
@@ -1021,7 +1022,7 @@ class TrackwayTales implements Game {
       card !== 'cant-tell'
         ? MOVE_LINE[card]
         : this.makers === 2
-          ? 'tracktwo.fits-cant-tell-two'
+          ? 'trackway-tales.fits-cant-tell-two'
           : this.lanes === 2
             ? 'trackway-tales.fits-cant-tell-turn'
             : 'trackway-tales.fits-cant-tell',
@@ -1101,8 +1102,8 @@ class TrackwayTales implements Game {
       void this.say(
         this.makers === 2
           ? little
-            ? 'tracktwo.little-feet'
-            : 'tracktwo.big-feet'
+            ? 'trackway-tales.little-feet'
+            : 'trackway-tales.big-feet'
           : this.lanes === 2 && m.lane === 1
             ? 'trackway-tales.back-row'
             : m.heading === 1
