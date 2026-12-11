@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * everything they say is the opposite of what is so. Each says one sentence about the group, and a board is valid
  * when exactly one marking of kinds makes every sentence fit its speaker.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 6 } };
 
 const descriptions = [
   'Two at the gate: two islanders, one sentence each; mark who speaks straight and who is Topsy',
@@ -13,6 +13,7 @@ const descriptions = [
   'Try it both ways: rule out a possible mark by seeing which sentence stops fitting',
   'Which plank? Mark three islanders and work out which plank is sound from what they say',
   'Either way: one speaks straight, one is Topsy, and one goes either way; mark who is who',
+  'Ask a question: two ways fit what they say; ask one islander one question, then mark who is who',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1];
@@ -149,7 +150,7 @@ const hasPlanks = (pattern: Pattern) => pattern.some((s) => s.k === 'plank');
 
 type Target = { seat: number; kind: Kind } | { plank: Plank };
 /** A sentence settles an unknown directly, or by contradicting a supposition about it. */
-export type Step = Target & { speaker: number; suppose?: Value };
+export type Step = Target & { speaker: number; suppose?: Value; asked?: true };
 
 const valueAt = ({ kinds, plank }: Answer, index: number): Value =>
   index < kinds.length ? kinds[index] : plank!;
@@ -187,12 +188,19 @@ function fittingAnswers(pattern: Pattern, oneEach = false) {
   return fitting;
 }
 
-/** Sweep the sentences in seat order until none settle another unknown, or a sentence cannot fit. */
-function propagate(domains: Value[][], fitting: readonly Answer[][], steps: Step[]): number | null {
-  const seats = fitting.length;
+/**
+ * Sweep the sentences in seat order until none settle another unknown, or a sentence cannot fit. A level 6 answer is
+ * one more constraint after the sentences, so `speaker` can be `seats` (the answer); `seats` counts islanders only.
+ */
+function propagate(
+  domains: Value[][],
+  fitting: readonly Answer[][],
+  steps: Step[],
+  seats = fitting.length,
+): number | null {
   for (let changed = true; changed;) {
     changed = false;
-    for (let speaker = 0; speaker < seats; speaker++) {
+    for (let speaker = 0; speaker < fitting.length; speaker++) {
       const made = settle(domains, fitting[speaker]);
       if (!made) return speaker;
       for (const { index, remaining } of made) {
@@ -212,11 +220,13 @@ function solve(
   pattern: Pattern,
   oneEach = false,
   domains = domainsFor(pattern.length, hasPlanks(pattern), oneEach),
+  asked: Asked | null = null,
 ) {
-  const fitting = fittingAnswers(pattern, oneEach);
+  const fitting = fittingFor(pattern, oneEach, asked);
+  const seats = pattern.length;
   const steps: Step[] = [];
   let suppositions = 0;
-  if (propagate(domains, fitting, steps) !== null) return null;
+  if (propagate(domains, fitting, steps, seats) !== null) return null;
   while (true) {
     if (domains.every((values) => values.length === 1)) return { steps, suppositions };
     let ruledOut = false;
@@ -225,14 +235,13 @@ function solve(
       for (const suppose of values) {
         const trial = domains.slice();
         trial[index] = [suppose];
-        const speaker = propagate(trial, fitting, []);
+        const speaker = propagate(trial, fitting, [], seats);
         if (speaker === null) continue;
         const remaining = values.filter((value) => value !== suppose);
         domains[index] = remaining;
         suppositions++;
-        if (remaining.length === 1)
-          steps.push({ speaker, suppose, ...targetAt(pattern.length, index, remaining[0]) });
-        if (propagate(domains, fitting, steps) !== null) return null;
+        if (remaining.length === 1) steps.push({ speaker, suppose, ...targetAt(seats, index, remaining[0]) });
+        if (propagate(domains, fitting, steps, seats) !== null) return null;
         ruledOut = true;
         break unknown;
       }
@@ -241,8 +250,11 @@ function solve(
   }
 }
 
-export const suppositionCount = (pattern: Pattern, oneEach = false): number | undefined =>
-  solve(pattern, oneEach)?.suppositions;
+export const suppositionCount = (
+  pattern: Pattern,
+  oneEach = false,
+  asked: Asked | null = null,
+): number | undefined => solve(pattern, oneEach, undefined, asked)?.suppositions;
 export const propagates = (pattern: Pattern, oneEach = false): boolean =>
   suppositionCount(pattern, oneEach) === 0;
 
@@ -267,7 +279,15 @@ export function patterns(seats: number, withPlanks = false, either = false): Pat
   return withPlanks ? out.filter(hasPlanks) : out;
 }
 
-export const POOL_IDS = ['gate-flat', 'gate-chained', 'bridge', 'suppose', 'planks', 'either'] as const;
+export const POOL_IDS = [
+  'gate-flat',
+  'gate-chained',
+  'bridge',
+  'suppose',
+  'planks',
+  'either',
+  'question',
+] as const;
 export type PoolId = (typeof POOL_IDS)[number];
 
 const POOLS: Partial<Record<PoolId, Pattern[]>> = {};
@@ -275,6 +295,17 @@ const POOLS: Partial<Record<PoolId, Pattern[]>> = {};
 /** Build each pool once, filtering on uniqueness before running the teaching solver. */
 export function pool(id: PoolId): Pattern[] {
   const gate = id === 'gate-flat' || id === 'gate-chained';
+  if (id === 'question')
+    // Two ways fit; every question that splits them, answered either way, leaves boards settled by direct reading.
+    return (POOLS[id] ??= patterns(3).filter((p) => {
+      const sols = solutions(p);
+      if (sols.length !== 2) return false;
+      return sols.every((truth) =>
+        splitters(sols[0].kinds, sols[1].kinds).every(
+          ({ q, seat }) => suppositionCount(p, false, { q, seat, answer: reply(q, seat, truth.kinds) }) === 0,
+        ),
+      );
+    }));
   if (id === 'either')
     // One of each kind; only boards settled by direct reading, so Help can always name one mark.
     return (POOLS[id] ??= patterns(3, false, true).filter(
@@ -299,6 +330,8 @@ export interface Board {
   solution: Answer;
   /** Level 5: one islander of each kind, Straight, Topsy and Either. */
   oneEach?: boolean;
+  /** Level 6: the other way that fits every sentence, which one question settles. */
+  other?: Answer;
 }
 
 interface Picker {
@@ -318,6 +351,14 @@ export function boardFor(id: PoolId, rng: Picker, avoid?: string): Board {
     const seats: Name[] = [];
     while (seats.length < pattern.length) seats.push(...cast.splice(rng.int(0, cast.length - 1), 1));
     const oneEach = id === 'either';
+    if (id === 'question') {
+      // Either way may be the true one.
+      const pick = rng.int(0, 1);
+      const sols = solutions(pattern);
+      if (boardKey(seats, pattern) !== avoid)
+        return { seats, pattern, solution: sols[pick], other: sols[1 - pick] };
+      continue;
+    }
     if (boardKey(seats, pattern) !== avoid)
       return { seats, pattern, solution: solutions(pattern, oneEach)[0], ...(oneEach ? { oneEach } : {}) };
   }
@@ -408,16 +449,27 @@ export type Verdict =
   | { kind: 'need-one-each' }
   /** The first sentence, in seat order, that does not fit these marks. */
   | { kind: 'wrong'; speaker: number }
+  /** Level 6: every sentence fits, but the asked islander would not have given that answer. */
+  | { kind: 'wrong-answer'; speaker: number }
   | { kind: 'cross' };
 
 /** What Cross finds. A complete wrong marking always has a sentence that does not fit, since only the solution fits all. */
-export function check(board: Board, marks: Marks, plank: Plank | null = null): Verdict {
+export function check(
+  board: Board,
+  marks: Marks,
+  plank: Plank | null = null,
+  asked: Asked | null = null,
+): Verdict {
   const blank = marks.indexOf(null);
   if (blank >= 0) return { kind: 'blank', seat: blank };
   if (board.solution.plank && !plank) return { kind: 'choose-plank' };
   if (board.oneEach && new Set(marks).size < marks.length) return { kind: 'need-one-each' };
   const speaker = board.pattern.findIndex((s, seat) => !fits(s, seat, marks as Kind[], plank));
-  return speaker < 0 ? { kind: 'cross' } : { kind: 'wrong', speaker };
+  if (speaker >= 0) return { kind: 'wrong', speaker };
+  // The other way fits every sentence; only the answer rules it out.
+  if (asked && reply(asked.q, asked.seat, marks as Kind[]) !== asked.answer)
+    return { kind: 'wrong-answer', speaker: asked.seat };
+  return { kind: 'cross' };
 }
 
 /**
@@ -443,14 +495,22 @@ export function countsAsMiss(
  * The next hint: the marks that agree with the solution are taken as given and the rest as unknown, and the solver
  * runs to its first step, which settles an islander whose correct kind the player has not set. Null once every mark is right.
  */
-export function hintFor(board: Board, marks: Marks, plank: Plank | null = null): Step | null {
+export function hintFor(
+  board: Board,
+  marks: Marks,
+  plank: Plank | null = null,
+  asked: Asked | null = null,
+): Step | null {
   const answer = board.solution;
   const domains = domainsFor(marks.length, answer.plank !== null, board.oneEach);
   marks.forEach((mark, seat) => {
     if (mark === answer.kinds[seat]) domains[seat] = [mark];
   });
   if (plank && plank === answer.plank) domains[marks.length] = [plank];
-  return solve(board.pattern, board.oneEach, domains)?.steps[0] ?? null;
+  const step = solve(board.pattern, board.oneEach, domains, asked)?.steps[0] ?? null;
+  // The answer settled it: point at the islander who gave it.
+  if (step && asked && step.speaker === marks.length) return { ...step, speaker: asked.seat, asked: true };
+  return step;
 }
 
 /** The voice-line id of a spoken sentence. */
@@ -462,7 +522,9 @@ export const missLine = (board: Board, speaker: number, marked: Kind) =>
   `bridge.miss.${board.seats[speaker]}.${marked}.${code(board.pattern[speaker], speaker, board.seats)}`;
 
 /** The voice-line id of a hint. Suppositions name the mark tried and the sentence that broke. */
-export function hintLine(board: Board, step: Step) {
+export function hintLine(board: Board, step: Step, asked: Asked | null = null) {
+  if (step.asked && asked && 'seat' in step)
+    return `bridgeask.ahint.${board.seats[asked.seat]}.${asked.q}.${yesNo(asked.answer)}.${board.seats[step.seat]}.${step.kind}`;
   const speaker = board.seats[step.speaker];
   const said = code(board.pattern[step.speaker], step.speaker, board.seats);
   const target = 'seat' in step ? `${board.seats[step.seat]}.${step.kind}` : `plank.${step.plank}`;
@@ -477,4 +539,71 @@ export function suppositionWords(board: Board, step: Step) {
     return `Try ${name} as ${kindWord(step.suppose as Kind)}. Then ${speaker}’s words can’t fit. So ${name} is ${kindWord(step.kind)}.`;
   }
   return `Try the ${step.suppose} plank. Then ${speaker}’s words can’t fit. Choose the ${step.plank} plank.`;
+}
+
+/**
+ * Level 6's questions (docs/definitions/truth-bridge-ask-a-question.md): the same group facts the sentences use, asked
+ * of one islander, who answers Yes or No as their kind says.
+ */
+export const QUESTION_IDS = ['others-same', 'one-straight', 'all-straight'] as const;
+export type QuestionId = (typeof QUESTION_IDS)[number];
+
+export const QUESTIONS: Record<
+  QuestionId,
+  { label: string; words: string; isSo: (kinds: readonly Kind[], seat: number) => boolean }
+> = {
+  'others-same': {
+    label: 'Others\nsame kind?',
+    words: 'Are the other two the same kind?',
+    isSo: (kinds, seat) => {
+      const [a, b] = kinds.filter((_, i) => i !== seat);
+      return a === b;
+    },
+  },
+  'one-straight': {
+    label: 'Just one\nStraight?',
+    words: 'Does exactly one of you speak straight?',
+    isSo: (kinds) => kinds.filter((k) => k === 'straight').length === 1,
+  },
+  'all-straight': {
+    label: 'All speak\nstraight?',
+    words: 'Do all three of you speak straight?',
+    isSo: (kinds) => kinds.every((k) => k === 'straight'),
+  },
+};
+
+/** A question asked and its answer: true is Yes. */
+export interface Asked {
+  q: QuestionId;
+  seat: number;
+  answer: boolean;
+}
+
+export const yesNo = (answer: boolean) => (answer ? 'yes' : 'no');
+
+/** The islander in `seat` answers Yes when the question is so and they speak straight, or it is not and they are Topsy. */
+export const reply = (q: QuestionId, seat: number, kinds: readonly Domain[]): boolean =>
+  QUESTIONS[q].isSo(kinds as Kind[], seat) === (kinds[seat] === 'straight');
+
+/** Whether asking this islander this question splits the two ways: they would answer differently in each. */
+export const splits = (board: Board, q: QuestionId, seat: number): boolean =>
+  !!board.other && reply(q, seat, board.solution.kinds) !== reply(q, seat, board.other.kinds);
+
+/** Every question and islander whose answer differs between two ways, in question then seat order. */
+export function splitters(a: readonly Kind[], b: readonly Kind[]): { q: QuestionId; seat: number }[] {
+  return QUESTION_IDS.flatMap((q) =>
+    [0, 1, 2].filter((seat) => reply(q, seat, a) !== reply(q, seat, b)).map((seat) => ({ q, seat })),
+  );
+}
+
+/** Level 6 Help before asking: the first question, then islander, whose answer would split the two ways. */
+export function questionHintFor(board: Board): { q: QuestionId; seat: number } | null {
+  return board.other ? (splitters(board.solution.kinds, board.other.kinds)[0] ?? null) : null;
+}
+
+function fittingFor(pattern: Pattern, oneEach: boolean, asked: Asked | null) {
+  const fitting = fittingAnswers(pattern, oneEach);
+  if (!asked) return fitting;
+  const all = answers(pattern.length, false);
+  return [...fitting, all.filter(({ kinds }) => reply(asked.q, asked.seat, kinds) === asked.answer)];
 }
