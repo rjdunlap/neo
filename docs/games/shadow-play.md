@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 6–7 |
-| grown-up | 1, 2, 3, 4, 8, 5 |
+| grown-up | 1, 2, 3, 9, 4, 8, 5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 6 | Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps |
 | 7 | Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch |
 | 8 | Lamps that take turns: two lamps light one at a time, so each cut-out’s shadow hops; set the marks and turns so each lamp’s shadow fills its outline |
+| 9 | Shadow pictures: set each piece’s mark and turn until the shadow fills a picture of an animal or a boat, then watch it come alive |
 
 <!-- end generated -->
 
