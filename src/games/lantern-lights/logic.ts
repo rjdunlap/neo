@@ -221,13 +221,21 @@ export const PLANS: LanternPlan[] = [
     boards: 2,
     steps: 3,
   },
+  {
+    name: 'Five by five, three steps: half-lit lanterns on a 5 by 5 pond',
+    size: 5,
+    scramble: 6,
+    atLeast: 8,
+    boards: 2,
+    steps: 3,
+  },
 ];
 
 /**
  * Lantern Lake's grown-up puzzle. The island plays it by touch; couch play drives the same board with a controller. School
  * plays the two 3 by 3 ponds.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 10 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 11 } };
 
 /**
  * School only: the press count on one pond at which, still unlit, she is told once where Hint is (the fewest plus six).
