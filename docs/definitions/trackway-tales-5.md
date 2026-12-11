@@ -1,6 +1,10 @@
 # Trackway Tales, level 5: Two creatures (definition)
 
-**Defined:** 2026-12-11, school top (and the grown-up window). Not built. Level 5 is the second of the [deep-time study](../deep-dives/subjects/deep-time.md)'s later cases that [Trackway Tales](trackway-tales.md#levels) names as appending above level 3 ("a turn, two creatures, a real reviewed trace"): two creatures. It keeps the mud strip, the practice strip, the cards, the magnifier, Check and Can't tell of levels 3–4, and adds one thing: a second, smaller walker whose prints are mixed into the same mud. [Level 4](trackway-tales-4.md) (the turn) is unchanged and stays one walker.
+**Built:** level 5 (PR #3176); nothing left to build here.
+
+**As built:** pair captions are two short lines (the big walker's line, then the little one's); the little walker in replays stands above the gray walker's head rather than at the center line so the two never hide each other; tapping a column half with no print falls back to the nearest print. The pet's lines are the unrendered `tracktwo.*` keys until the voice pass.
+
+**Defined:** 2026-12-11, school top (and the grown-up window). **Built 2026-12-11.** Level 5 is the second of the [deep-time study](../deep-dives/subjects/deep-time.md)'s later cases that [Trackway Tales](trackway-tales.md#levels) names as appending above level 3 ("a turn, two creatures, a real reviewed trace"): two creatures. It keeps the mud strip, the practice strip, the cards, the magnifier, Check and Can't tell of levels 3–4, and adds one thing: a second, smaller walker whose prints are mixed into the same mud. [Level 4](trackway-tales-4.md) (the turn) is unchanged and stays one walker.
 
 ## Why this rung
 

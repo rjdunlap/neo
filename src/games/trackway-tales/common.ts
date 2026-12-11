@@ -8,6 +8,9 @@ export const MUD = 0xb69a78;
 export const MUD_DARK = 0x6e5440;
 export const MUD_LINE = 0x8a6f52;
 export const GHOST = 0x9a9aa8;
+/** Level 5's little walker: lighter, sandier prints with a crayon outline in a darker shade of their own colour. */
+export const LITTLE = wood.light;
+export const LITTLE_LINE = wood.line;
 
 /* Art -------------------------------------------------------------------------------------------- */
 
@@ -24,6 +27,12 @@ export function drawPad(
   g.ellipse(x - heading * 6 * s, y, 24 * s, 18 * s).fill({ color, alpha });
   for (const dy of [-13, 0, 13])
     g.circle(x + heading * (24 - Math.abs(dy) * 0.3) * s, y + dy * s, 6.5 * s).fill({ color, alpha });
+}
+
+/** A little walker's print: a sandy pad over a slightly larger darker one, so it reads as outlined. */
+export function drawLittlePad(g: Graphics, x: number, y: number, heading: Heading, alpha = 1, s = 0.6) {
+  drawPad(g, x, y, heading, LITTLE_LINE, alpha, s * 1.14);
+  drawPad(g, x, y, heading, LITTLE, alpha, s);
 }
 
 /** The mud walker: a plain gray two-footed silhouette with a nub on the side it walks toward. No face. */
