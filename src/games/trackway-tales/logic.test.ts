@@ -136,6 +136,8 @@ describe('the cases', () => {
     'L3-switch': ['walk-then-hop'],
     'L4-near': ['turn-stick'],
     'L4-far': ['turn-fern', 'turn-rock'],
+    'L5-cross': ['walk+walk-back'],
+    'L5-hidden': ['hop+walk-then-hop', 'hop+walk'],
   };
 
   it('accepts exactly the intended cards', () => {
@@ -339,7 +341,7 @@ describe('layout', () => {
   const inside = (a: Rect, v: { w: number; h: number }) =>
     a.x >= 0 && a.y >= 0 && a.x + a.w <= v.w && a.y + a.h <= v.h;
   for (const [name, v] of Object.entries(VIEWS)) {
-    for (const level of [1, 2, 3, 4]) {
+    for (const level of [1, 2, 3, 4, 5]) {
       it(`fits ${name} at level ${level}`, () => {
         const L = trackLayout(v, level);
         const cols = COLS[level];

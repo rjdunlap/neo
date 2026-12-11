@@ -21,17 +21,22 @@ export type Heading = 1 | -1;
 export type Row = 0 | 1;
 /** 0 the way out (the only lane at levels 1–3), 1 the way back after a turn (level 4). */
 export type Lane = 0 | 1;
+/** Who pressed a mark: 0 the gray mud walker (every level), 1 the little walker (level 5). Absent means 0. */
+export type Maker = 0 | 1;
 export interface Mark {
   lane: Lane;
   col: number;
   row: Row;
   heading: Heading;
+  maker?: Maker;
 }
-/** A place on the mud: a column of one lane. */
+/** A place on the mud: a column of one lane (and, at level 5, one walker's prints there). */
 export interface Spot {
   lane: Lane;
   col: number;
+  maker?: Maker;
 }
+export const makerOf = (x: { maker?: Maker }): Maker => x.maker ?? 0;
 export type Gait = 'walk' | 'hop' | 'stand';
 export interface Segment {
   gait: Gait;
@@ -47,7 +52,16 @@ export type MoveId =
   | 'turn-shell'
   | 'turn-stick'
   | 'turn-fern'
-  | 'turn-rock';
+  | 'turn-rock'
+  | PairId;
+/** Level 5's cards: one existing movement for the big walker and one for the little walker. */
+export type PairId =
+  | 'walk+walk-back'
+  | 'walk-back+walk'
+  | 'walk+hop-back'
+  | 'hop+walk-then-hop'
+  | 'hop+walk'
+  | 'walk+walk-then-hop';
 export interface Movement {
   id: MoveId;
   name: string;
@@ -55,6 +69,8 @@ export interface Movement {
   segments: readonly Segment[];
   /** A walk that turns round at this column and walks back along lane 1 (level 4). */
   turnAt?: number;
+  /** A pair card (level 5): the little walker's movement, stamped after the big one's with maker 1. */
+  little?: MoveId;
 }
 
 /** Level 4's landmarks along the strip's top edge, each over the column a turn card turns at. */
@@ -76,11 +92,21 @@ const turn = (id: Landmark): Movement => ({
 export const landmarkOf = (id: MoveId): Landmark | null =>
   id.startsWith('turn-') ? (id.slice('turn-'.length) as Landmark) : null;
 
+/** A pair card: the big walker's movement with the little walker's beside it. */
+function pair(big: MoveId, little: MoveId, name: string): Movement {
+  return { ...SINGLE[big], id: `${big}+${little}` as PairId, name, little };
+}
+/** The big walker's movement of a card (the card itself unless it is a pair). */
+export const bigOf = (m: Movement): Movement => (m.little ? SINGLE[m.id.split('+')[0] as MoveId] : m);
+/** The little walker's movement of a pair card, or null. */
+export const littleOf = (m: Movement): Movement | null => (m.little ? SINGLE[m.little] : null);
+export const isPair = (id: MoveId): id is PairId => id.includes('+');
+
 /**
  * The six authored movements. A single-gait movement carries on to the end of any strip (its count is the
  * eight-column strip's), so `walk` and `hop` cover the same span on 4, 6 and 8 columns.
  */
-export const MOVEMENTS: Record<MoveId, Movement> = {
+const SINGLE: Record<string, Movement> = {
   walk: { id: 'walk', name: 'walked', heading: 1, segments: [{ gait: 'walk', count: 8 }] },
   hop: { id: 'hop', name: 'hopped', heading: 1, segments: [{ gait: 'hop', count: 4 }] },
   'walk-back': {
@@ -119,6 +145,19 @@ export const MOVEMENTS: Record<MoveId, Movement> = {
   'turn-fern': turn('fern'),
   'turn-rock': turn('rock'),
 };
+export const MOVEMENTS: Record<MoveId, Movement> = {
+  ...(SINGLE as Record<Exclude<MoveId, PairId>, Movement>),
+  'walk+walk-back': pair('walk', 'walk-back', 'the big one walked this way, the little one walked back'),
+  'walk-back+walk': pair('walk-back', 'walk', 'the big one walked back, the little one walked this way'),
+  'walk+hop-back': pair('walk', 'hop-back', 'the big one walked, the little one hopped back'),
+  'hop+walk-then-hop': pair('hop', 'walk-then-hop', 'the big one hopped, the little one walked, then hopped'),
+  'hop+walk': pair('hop', 'walk', 'the big one hopped, the little one walked'),
+  'walk+walk-then-hop': pair(
+    'walk',
+    'walk-then-hop',
+    'the big one walked, the little one walked, then hopped',
+  ),
+};
 export const MOVE_IDS = Object.keys(MOVEMENTS) as MoveId[];
 
 /** One contact with the ground, in order: a walk step leaves one mark, a hop two, a stand none (it pauses where it is). */
@@ -137,6 +176,15 @@ const rowOf = (left: boolean, heading: Heading): Row => ((left ? 0 : 1) ^ (headi
  * column, the feet still alternating across the turn.
  */
 export function contacts(m: Movement, cols: number): Contact[] {
+  const little = littleOf(m);
+  if (little)
+    return [
+      ...contacts(bigOf(m), cols),
+      ...contacts(little, cols).map((c) => ({
+        ...c,
+        marks: c.marks.map((x) => ({ ...x, maker: 1 as Maker })),
+      })),
+    ];
   if (m.turnAt !== undefined) {
     const t = Math.min(m.turnAt, cols - 1);
     const path: { lane: Lane; col: number; heading: Heading }[] = [
@@ -198,7 +246,7 @@ export interface Observed {
   puddle?: Puddle;
 }
 
-const key = (m: Mark) => `${m.lane}:${m.col}:${m.row}:${m.heading}`;
+const key = (m: Mark) => `${makerOf(m)}:${m.lane}:${m.col}:${m.row}:${m.heading}`;
 const visible = (marks: Mark[], p?: Puddle) => marks.filter((m) => !inPuddle(m.col, p));
 
 /** A movement fits when its visible stamp is exactly the observed set: same columns, same halves, same toes. */
@@ -215,6 +263,16 @@ export type Mismatch = 'extra' | 'missing' | 'toe';
  * right to left walking left), then lane 1's back toward column 0. Puddle columns are skipped on both lanes.
  */
 export function orderedSpots(m: Movement, o: Observed): Spot[] {
+  const little = littleOf(m);
+  if (little) {
+    const along = (h: Heading, maker: Maker): Spot[] =>
+      Array.from({ length: o.cols }, (_, i) => ({
+        lane: 0 as Lane,
+        col: h === 1 ? i : o.cols - 1 - i,
+        maker,
+      }));
+    return [...along(m.heading, 0), ...along(little.heading, 1)].filter((s) => !inPuddle(s.col, o.puddle));
+  }
   const out = Array.from({ length: o.cols }, (_, i) => ({
     lane: 0 as Lane,
     col: m.heading === 1 ? i : o.cols - 1 - i,
@@ -225,7 +283,8 @@ export function orderedSpots(m: Movement, o: Observed): Spot[] {
 
 /** How one spot's stamped marks differ from the mud's there, or null when they agree. */
 export function columnDiff(m: Movement, o: Observed, spot: Spot): Mismatch | null {
-  const at = (x: Mark) => x.lane === spot.lane && x.col === spot.col;
+  const at = (x: Mark) =>
+    x.lane === spot.lane && x.col === spot.col && (spot.maker === undefined || makerOf(x) === spot.maker);
   const s = stamp(m, o.cols).filter(at);
   const ob = o.marks.filter(at);
   const sRows = new Set(s.map((x) => x.row)),
@@ -248,7 +307,16 @@ export function firstMismatch(m: Movement, o: Observed): (Spot & { kind: Mismatc
 /* Cases ------------------------------------------------------------------------------------------ */
 
 export type CaseId =
-  'L1-walk' | 'L1-hop' | 'L2-left' | 'L2-right' | 'L3-pause' | 'L3-switch' | 'L4-near' | 'L4-far';
+  | 'L1-walk'
+  | 'L1-hop'
+  | 'L2-left'
+  | 'L2-right'
+  | 'L3-pause'
+  | 'L3-switch'
+  | 'L4-near'
+  | 'L4-far'
+  | 'L5-cross'
+  | 'L5-hidden';
 export interface Case {
   id: CaseId;
   level: number;
@@ -258,7 +326,7 @@ export interface Case {
   cards: readonly MoveId[];
 }
 
-export const COLS: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8 };
+export const COLS: Record<number, number> = { 1: 4, 2: 6, 3: 8, 4: 8, 5: 8 };
 
 export const CASES: readonly Case[] = [
   { id: 'L1-walk', level: 1, cols: 4, observedFrom: 'walk', cards: ['walk', 'hop'] },
@@ -297,6 +365,21 @@ export const CASES: readonly Case[] = [
     puddle: { from: 5, to: 7 },
     cards: ['turn-shell', 'turn-fern', 'turn-rock'],
   },
+  {
+    id: 'L5-cross',
+    level: 5,
+    cols: 8,
+    observedFrom: 'walk+walk-back',
+    cards: ['walk+walk-back', 'walk-back+walk', 'walk+hop-back'],
+  },
+  {
+    id: 'L5-hidden',
+    level: 5,
+    cols: 8,
+    observedFrom: 'hop+walk-then-hop',
+    puddle: { from: 3, to: 7 },
+    cards: ['hop+walk-then-hop', 'hop+walk', 'walk+walk-then-hop'],
+  },
 ];
 export const caseById = (id: CaseId): Case => CASES.find((c) => c.id === id)!;
 
@@ -311,7 +394,7 @@ export function observed(c: Case): Observed {
 /** The cards whose replay reproduces every visible mark: computed, never authored. */
 export const accepted = (c: Case): MoveId[] => c.cards.filter((id) => fits(MOVEMENTS[id], observed(c)));
 
-/** A card on the table: a movement, or Can't tell (levels 3–4). */
+/** A card on the table: a movement, or Can't tell (levels 3–5). */
 export type CardId = MoveId | 'cant-tell';
 
 /** The one fitting card, or Can't tell when two or more fit. */
@@ -326,19 +409,24 @@ export interface Round {
   c: Case;
   /** Left to right; Can't tell, when present, is always last. */
   cards: CardId[];
-  /** Levels 2–4: the mark that starts in the magnifier, so one toe is already large (a way-back mark at level 4). */
+  /** Levels 2–5: the mark that starts in the magnifier, so one toe is already large (a way-back mark at level 4, a little walker's at 5). */
   magnified: Mark | null;
 }
 
 /** Each level's first round of a session, as the definition's walkthrough tells it. */
 const AUTHORED: Record<
   number,
-  { id: CaseId; cards: MoveId[]; magnified: { lane: Lane; col: number } | null }
+  { id: CaseId; cards: MoveId[]; magnified: { lane: Lane; col: number; maker?: Maker } | null }
 > = {
   1: { id: 'L1-walk', cards: ['hop', 'walk'], magnified: null },
   2: { id: 'L2-left', cards: ['walk', 'hop-back', 'walk-back'], magnified: { lane: 0, col: 5 } },
   3: { id: 'L3-pause', cards: ['walk-stand-walk', 'hop', 'walk'], magnified: { lane: 0, col: 6 } },
   4: { id: 'L4-near', cards: ['walk', 'turn-shell', 'turn-stick'], magnified: { lane: 1, col: 0 } },
+  5: {
+    id: 'L5-cross',
+    cards: ['walk-back+walk', 'walk+hop-back', 'walk+walk-back'],
+    magnified: { lane: 0, col: 0, maker: 1 },
+  },
 };
 
 export function makeRound(level: number, rng: Rng, first = false): Round {
@@ -352,14 +440,23 @@ export function makeRound(level: number, rng: Rng, first = false): Round {
     return {
       c,
       cards: withCantTell(a.cards),
-      magnified: at ? (o.marks.find((m) => m.lane === at.lane && m.col === at.col) ?? null) : null,
+      magnified: at
+        ? (o.marks.find((m) => m.lane === at.lane && m.col === at.col && makerOf(m) === (at.maker ?? 0)) ??
+          null)
+        : null,
     };
   }
   const c = rng.pick(CASES.filter((x) => x.level === lv));
   const cards = rng.shuffle([...c.cards]);
   const o = observed(c);
   // At level 4 the magnifier starts on a way-back mark, so the toes that say "back" are shown once.
-  const pool = lv >= 4 ? o.marks.filter((m) => m.lane === 1) : o.marks;
+  // At level 5 it starts on a little walker's mark, so the sorting outline is shown once.
+  const pool =
+    lv >= 5
+      ? o.marks.filter((m) => makerOf(m) === 1)
+      : lv >= 4
+        ? o.marks.filter((m) => m.lane === 1)
+        : o.marks;
   return { c, cards: withCantTell(cards), magnified: lv >= 2 ? rng.pick(pool) : null };
 }
 
@@ -393,7 +490,16 @@ export type CheckResult =
   | { kind: 'ignored' }
   | { kind: 'right'; card: CardId }
   | { kind: 'both-fit'; other: MoveId }
-  | { kind: 'wrong'; card: MoveId; lane: Lane; col: number; mismatch: Mismatch; glow: boolean }
+  | {
+      kind: 'wrong';
+      card: MoveId;
+      lane: Lane;
+      col: number;
+      /** Whose prints differ first: always 0 below level 5. */
+      maker: Maker;
+      mismatch: Mismatch;
+      glow: boolean;
+    }
   | { kind: 'cant-tell-wrong'; fit: MoveId; glow: boolean };
 
 /** A miss; the second one in a round lights the glow and counts the round's one hint. */
@@ -430,7 +536,15 @@ export function check(s: RoundState, card: CardId | null): CheckResult {
   }
   const mm = firstMismatch(MOVEMENTS[card], observed(c))!;
   s.eliminated.add(card);
-  return { kind: 'wrong', card, lane: mm.lane, col: mm.col, mismatch: mm.kind, glow: miss(s) };
+  return {
+    kind: 'wrong',
+    card,
+    lane: mm.lane,
+    col: mm.col,
+    maker: makerOf(mm),
+    mismatch: mm.kind,
+    glow: miss(s),
+  };
 }
 
 /** Show a hint: counts at most once per round, and lights the glow. */
@@ -453,7 +567,8 @@ export function informativeSpot(c: Case, remaining: readonly MoveId[]): Spot | n
   const o = observed(c);
   const wrong = remaining.filter((id) => !fits(MOVEMENTS[id], o));
   const pool = wrong.length ? wrong : c.cards.filter((id) => !fits(MOVEMENTS[id], o));
-  const spots = orderedSpots(MOVEMENTS.walk, o);
+  // Fixed order: lane 0 left to right, then lane 1; at level 5 the big walker's columns, then the little one's.
+  const spots = orderedSpots(MOVEMENTS[c.level >= 5 ? 'walk+walk-then-hop' : 'walk'], o);
   for (const spot of spots) if (pool.some((id) => columnDiff(MOVEMENTS[id], o, spot))) return spot;
   return null;
 }
@@ -475,9 +590,13 @@ export const PLANS: readonly Plan[] = [
     name: "Can we tell? A puddle hides the middle; one card fits, or two leave the same marks and Can't tell is right",
   },
   { id: 4, name: 'A turn: it walked out and came back; where did it turn round? A puddle can hide the turn' },
+  {
+    id: 5,
+    name: 'Two creatures: big and little prints mixed in the same mud; sort them by size, then say what each did',
+  },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 2, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 2, max: 5 } };
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 /* Layout ----------------------------------------------------------------------------------------- */
@@ -540,11 +659,27 @@ export const LANE_PAD = 0.9;
 /** The y of a lane's centre line on a strip (two lanes at level 4, else the strip's centre). */
 export const laneY = (strip: Rect, lane: Lane, lanes: 1 | 2): number =>
   lanes === 1 ? strip.y + strip.h / 2 : strip.y + (strip.h / 4) * (lane === 0 ? 1 : 3);
-/** The y of a mark's centre on a strip with one or two lanes. */
-export const markY = (strip: Rect, m: { lane: Lane; row: Row }, lanes: 1 | 2): number =>
-  lanes === 1 ? rowY(strip, m.row) : laneY(strip, m.lane, 2) + (m.row === 0 ? -LANE_ROW_OFF : LANE_ROW_OFF);
+/** Level 5: the big walker's rows sit this far out from the centre line, the little walker's this far in. */
+export const BIG_ROW_OFF = 52;
+export const LITTLE_ROW_OFF = 16;
+/** A little walker's print scale (about 42 units long): never smaller, so the two sizes read at a glance. */
+export const LITTLE_PAD = 0.6;
+/** The y of a mark's centre on a strip with one or two lanes, or (`makers` 2, level 5) two walkers on one lane. */
+export const markY = (
+  strip: Rect,
+  m: { lane: Lane; row: Row; maker?: Maker },
+  lanes: 1 | 2,
+  makers: 1 | 2 = 1,
+): number =>
+  makers === 2
+    ? strip.y + strip.h / 2 + (m.row === 0 ? -1 : 1) * (makerOf(m) === 1 ? LITTLE_ROW_OFF : BIG_ROW_OFF)
+    : lanes === 1
+      ? rowY(strip, m.row)
+      : laneY(strip, m.lane, 2) + (m.row === 0 ? -LANE_ROW_OFF : LANE_ROW_OFF);
 /** How many lanes a level's strips have. */
-export const lanesFor = (level: number): 1 | 2 => (planFor(level).id >= 4 ? 2 : 1);
+export const lanesFor = (level: number): 1 | 2 => (planFor(level).id === 4 ? 2 : 1);
+/** How many walkers left prints: two at level 5. */
+export const makersFor = (level: number): 1 | 2 => (planFor(level).id >= 5 ? 2 : 1);
 
 /**
  * Where the walker is at a place `k` along a movement's path: its column (fractional while walking), lane
