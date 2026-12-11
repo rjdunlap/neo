@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 5 |
+| school | 5–6 |
 | grown-up | 1–4 |
 
 | Level | Plays like |
@@ -18,6 +18,7 @@
 | 3 | Margin notes: every sketch hides a part and carries a note; the habits table settles names the key leaves open |
 | 4 | Twelve in the guide: nine sketches and twelve names, so each sketch is settled from its own evidence |
 | 5 | Four sketches: follow a three-question yes-or-no key to name four sketched creatures |
+| 6 | Read the entry: a short key ends in a written entry that tells the last two creatures apart |
 
 <!-- end generated -->
 
@@ -34,3 +35,4 @@
 - Smallest target at 390 × 844: a key branch end or the name plate, 88 units (44.7 CSS px). At 390 × 625 with captions the strip, the tabs and three key rows fit above the caption bubble; level 2's eight rows slide, as do level 4's eleven key rows and twelve table rows.
 - Tapping a stamped name in the key, or naming a stamped sketch, changes nothing and says the name or "That one is stamped already."
 - **Level 5, the school form** ([definition](../definitions/key-it-out.md#level-5-four-sketches-school)). The plan's `stampAt` is 2 there (3 at levels 1–4), so four sketches go in two stampings; `school` in the plan picks the school layout: 100-unit tabs, Help and name plate, 110-unit key rows with 100-unit branch ends, the note above a page starting at y = 430 (three rows fit above the caption bubble at 390 × 625), and a two-by-two Sketches page. Held sideways, the sketch grid stays on the left above the bubble and chooses directly, so the arrows go; the strip, Key, Help, note and key panel stand right of the bubble from x = 650. Where that panel is too narrow for words beside two branch ends (a 1024-unit tablet), a question shows its number and the part's drawing only, and tapping it still speaks it. The pair stamping speaks its own line, `key.stamped-pair` ("Two right. The warden stamps them."), as a rendered clip (the voice pass of 2026-12-10). The definition's worked example board is `exampleBoard()` in `logic.ts`, checked in every page order by the rule tests and described in the level 5 how-to line; the how-to's ghost finger plays the round's own seeded board rather than a separate preview of the example (a deviation: the card's demonstration runs the real round).
+- **Level 6, *Read the entry*** ([definition](../definitions/key-it-out-prose-entry.md)). Level 5's plan with `entry: true`: the last printed question is shown as a written entry (a lead, "the one with a part", "the other one") instead of a key row, and the branch leading to it ends in an Entry end. The board model is unchanged; two extra keep conditions require the entry's part to be new on its path and a lead to exist. The entry view (`key-panel.ts`, `entryParts` in `layout.ts`) replaces the Key page's rows with three 110-unit rows; choosing another sketch or the Key tab returns to the key. A wrong name at the entry opens it, lights the named creature's line and counts once per distinct page; a hint ending there opens it too; rotation keeps it open. Its 26 slot-free voice lines use the unrendered prefix `keyentry.*` (the definition said `key.entry.*`), so they play on device speech until a voice pass renders them. The how-to has a level-6 step and the ghost finger plays the seeded round. The browser play is filtered with `KEYITOUT_ONLY=6`.

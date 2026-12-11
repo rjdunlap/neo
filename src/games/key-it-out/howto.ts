@@ -29,12 +29,17 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Four sketches show every part. Choose one, open the Key and answer each question from the drawing: a tail that is not fanned but curled leads to Lurkin.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'The key stops one question early at an Entry: "Dabbin: the one with a crest. Fennow: the other one." A sketch with horns is the other one, Fennow.',
+    },
     { text: 'Tap a name plate to lift its name off; a name given again moves from the sketch it was on.' },
   ],
   finish: [
     {
       from: 5,
-      to: 5,
+      to: 6,
       text: 'Two right names at once are stamped together; two stampings name all four; one sticker.',
     },
     {
@@ -44,7 +49,7 @@ export const HOW_TO: GameHowTo = {
   note: [
     {
       from: 5,
-      to: 5,
+      to: 6,
       text: 'Choosing, following the key and moving names are free. A full page that does not hold is a miss (once per page): the note says which shown part rules a name out. The second brings a worked hint, and Help gives one at any time.',
     },
     {

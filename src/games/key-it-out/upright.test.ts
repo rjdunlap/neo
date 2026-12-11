@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { thumbPx, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { ROW, SCHOOL_ROW, layout, maxScroll, rowParts, sketchCells, tableParts, type Box } from './layout';
+import {
+  ROW,
+  SCHOOL_ROW,
+  entryParts,
+  layout,
+  maxScroll,
+  rowParts,
+  sketchCells,
+  tableParts,
+  type Box,
+} from './layout';
 
 /**
  * Key It Out held upright, on the upright screens, the short captioned phone the browser play uses (390 × 625), and two
@@ -146,6 +156,19 @@ describe.each(Object.entries(views))('Key It Out level 5 (school) on %s', (name,
       expect(l.page.x + l.page.w / 2).toBeLessThanOrEqual(v.w - 10);
       expect(l.sketches.y + l.sketches.h / 2).toBeLessThanOrEqual(band.y);
     }
+  });
+
+  it("fits level 6's entry view in the same three rows: the back arrow and both name ends at least 100 units, in view", () => {
+    const x0 = l.page.x - l.page.w / 2,
+      y0 = l.page.y - l.page.h / 2;
+    const ends = [0, 1, 2].map((i) => {
+      const b = entryParts(l, i).end;
+      expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
+      expect(entryParts(l, i).words.x - entryParts(l, i).words.w / 2).toBeGreaterThan(b.x + b.w / 2);
+      return target(['entry back', 'entry one', 'entry other'][i], { ...b, x: b.x + x0, y: b.y + y0 });
+    });
+    const page = l.upright ? ends : [...cells(v, 4, false, true), ...ends];
+    expect(uprightProblems(v, [...chrome(v, false, true), ...page], 100), `${name}`).toEqual([]);
   });
 
   it('chooses from the sketch grid sideways instead of the arrows, and keeps the arrows upright', () => {

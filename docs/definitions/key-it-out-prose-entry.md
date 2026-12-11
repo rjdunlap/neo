@@ -1,6 +1,6 @@
 # Key It Out, level 6: Read the entry (definition)
 
-**Status:** defined 2026-12-10 (READY line 4920, docs only, branch `claude/define-key-it-out-prose-entry`, [PR #3151](https://github.com/rjdunlap/neo/pull/3151)) from the [Key It Out definition](key-it-out.md#build-batches)'s later proposal "a guide entry in prose ('the smaller of the two crested creatures') beside the key, for a harder second reading". Not built.
+**Status:** defined 2026-12-10 (READY line 4920, docs only, branch `claude/define-key-it-out-prose-entry`, [PR #3151](https://github.com/rjdunlap/neo/pull/3151)) from the [Key It Out definition](key-it-out.md#build-batches)'s later proposal "a guide entry in prose ('the smaller of the two crested creatures') beside the key, for a harder second reading". **Built 2026-12-11** on `claude/nightly-key-it-out-6-read-entry` ([game page](../games/key-it-out.md)); one deviation: the 26 voice lines use the unrendered prefix `keyentry.*` (not `keyentry.*`) so their clips can come in a later voice pass; until then they play on device speech.
 
 **Fun action and purpose:** the school form again: four sketches, a short key and two stampings. This time the key stops one question early. Its last branch opens a written entry for the two creatures that are still together: "Both have fanned tails. Dabbin: the one with a crest. Fennow: the other one." The player reads the entry against the chosen sketch and gives the name. The learning is a second kind of reading in the same document. A key puts the choice in a fork. An entry puts it in a sentence, and "the other one" has to be worked out from what the sentence says about its partner.
 
@@ -54,10 +54,10 @@ Everything is as at level 5: choosing, reading, following branches, giving, movi
 
 Every line is closed, with no slots, in `voice.ts`. A row with a name speaks two clips in turn, the name clip and then the words, as the margin notes already speak one after another.
 
-- **Leads:** 12, `key.entry.both.<part>.<value>`: "Both have crests." "Both have horns." "Both have long ears." "Both have plain coats." "Both have spots." "Both have stripes." "Both have fanned tails." "Both have curled tails." "Both have tufted tails." "Both have webbed feet." "Both have claws." "Both have hooves."
-- **The one:** 12, `key.entry.one.<part>.<value>`: "The one with a crest." through "The one with hooves.", using the game's existing shown words for each part value.
-- **The other:** 1, `key.entry.other`: "The other one."
-- **The branch end:** 1, `key.entry.open`: "Read the entry."
+- **Leads:** 12, `keyentry.both.<part>.<value>`: "Both have crests." "Both have horns." "Both have long ears." "Both have plain coats." "Both have spots." "Both have stripes." "Both have fanned tails." "Both have curled tails." "Both have tufted tails." "Both have webbed feet." "Both have claws." "Both have hooves."
+- **The one:** 12, `keyentry.one.<part>.<value>`: "The one with a crest." through "The one with hooves.", using the game's existing shown words for each part value.
+- **The other:** 1, `keyentry.other`: "The other one."
+- **The branch end:** 1, `keyentry.open`: "Read the entry."
 
 That is 26 new lines. Fault and hint speech reuse existing clips. Render the clips in a voice pass after the build, as level 5's were; device speech is the fallback until then. `voice.test.ts` extends its coverage check to every lead and "one" line a kept level-6 board can produce.
 
