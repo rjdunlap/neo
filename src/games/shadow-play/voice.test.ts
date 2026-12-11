@@ -16,7 +16,7 @@ import {
 } from './logic';
 import { VOICE } from './voice';
 
-it('covers the detailed size, miss and mark lines for levels 1–2 and the school levels 6–7 that reuse them', () => {
+it('covers the detailed size, miss and mark lines for levels 1–2 the school levels 6–7 that reuse them, and level 10’s two picture lines', () => {
   const ids = new Set<string>([
     'game.shadow-play',
     'shadow.start.lit',
@@ -29,6 +29,8 @@ it('covers the detailed size, miss and mark lines for levels 1–2 and the schoo
     'shadowtwo.done',
     'shadowhop.start',
     'shadowhop.done',
+    'shadowpicschool.start',
+    'shadowpicschool.next',
   ]);
   for (const cutout of CUTOUTS) ids.add(sizeLine(cutout));
   // A miss or a hint is about one rail's cut-out, where it stands and where the outline wants it: gather each such

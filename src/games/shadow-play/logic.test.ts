@@ -208,7 +208,7 @@ describe('Shadow Play pools', () => {
 
   it('has a ladder and a description for each level', () => {
     expect(LEVELS.grownup).toEqual({ min: 1, max: 9, order: [1, 2, 3, 9, 4, 8, 5] });
-    expect(LEVELS.school).toEqual({ min: 6, max: 7 });
+    expect(LEVELS.school).toEqual({ min: 6, max: 10, order: [6, 7, 10] });
     expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(describeLevel)).size).toBe(8);
     expect(describeLevel(8)).toMatch(/take turns/i);
     expect(describeLevel(5)).toMatch(/second lamp/i);

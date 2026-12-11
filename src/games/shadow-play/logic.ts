@@ -6,7 +6,8 @@ import type { BandLevels } from '../../progress/difficulty';
  * Pixi-free; the pools are never stored, a board is sampled by rejection and the tests re-derive the pool counts.
  */
 export const LEVELS: BandLevels = {
-  school: { min: 6, max: 7 },
+  // Level 10 (shadow pictures, lit and face-on) plays after 7, the top of the school rung.
+  school: { min: 6, max: 10, order: [6, 7, 10] },
   // Level 8 (lamps that take turns) plays between 4 and 5: two lamps one at a time before both together.
   // Level 9 (shadow pictures) plays between 3 and 4: level 3's marks and turns, no swap.
   grownup: { min: 1, max: 9, order: [1, 2, 3, 9, 4, 8, 5] },
@@ -17,15 +18,20 @@ export const LEVELS: BandLevels = {
  * level 2's, face-on only. Every rule that reads a level number reads it through here.
  */
 export const rulesOf = (level: number) =>
-  level === 6 ? 1 : level === 7 ? 2 : level === 8 ? 5 : level === 9 ? 3 : level;
-/** Level 9 plays level 3's rules on a picture's own three pieces (shadow-play-pictures.md). */
-export const picturesAt = (level: number) => level === 9;
+  level === 6 ? 1 : level === 7 || level === 10 ? 2 : level === 8 ? 5 : level === 9 ? 3 : level;
+/**
+ * Level 9 plays level 3's rules on a picture's own three pieces (shadow-play-pictures.md); level 10 plays level 2's
+ * rules on them, lit and face-on (shadow-play-school-pictures.md).
+ */
+export const picturesAt = (level: number) => level === 9 || level === 10;
 /** Level 8 plays level 5's rules, but its two lamps light one at a time (shadow-play-switching-lamps.md). */
 export const takingTurnsAt = (level: number) => level === 8;
-/** The lamp stays lit, so the shadow follows every slide and a board finishes by itself: levels 1, 6 and 7. */
-export const litAt = (level: number) => level === 1 || level === 6 || level === 7;
+/** The lamp stays lit, so the shadow follows every slide and a board finishes by itself: levels 1, 6, 7 and 10. */
+export const litAt = (level: number) => level === 1 || steppingAt(level);
 /** The school levels: a tap on the handle steps it one mark nearer the lamp. */
-export const steppingAt = (level: number) => level === 6 || level === 7;
+export function steppingAt(level: number) {
+  return level === 6 || level === 7 || level === 10;
+}
 
 const descriptions = [
   'Near and far: the lamp is lit; slide three cut-outs along their rails until the shadow fills the outline',
@@ -37,6 +43,7 @@ const descriptions = [
   'Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch',
   'Lamps that take turns: two lamps light one at a time, so each cut-out’s shadow hops; set the marks and turns so each lamp’s shadow fills its outline',
   'Shadow pictures: set each piece’s mark and turn until the shadow fills a picture of an animal or a boat, then watch it come alive',
+  'Shadow pictures (school): the lamp is lit; slide each piece until the shadow fills a picture of an animal or a boat, then watch it come alive',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1] ?? descriptions[0];
@@ -345,7 +352,7 @@ const board = (level: number, rows: [Cutout, Mark, Mark, boolean?][], swapStart 
  * shadow. Level 2: a dome 2 wide and 1 tall, a tent and a block 2 by 2, whose outline parts are 4, 6 and 6 tall.
  */
 export function demoBoard(at: number): Board {
-  if (picturesAt(at)) return pictureDemoBoard();
+  if (picturesAt(at)) return pictureDemoBoard(at);
   const level = rulesOf(at);
   if (level === 3) {
     return board(3, [
@@ -386,7 +393,7 @@ export function demoBoard(at: number): Board {
       ]);
 }
 
-/** Boards a round: the lit levels (1, 6 and 7) play two, the dark levels one. */
+/** Boards a round: the lit levels (1, 6, 7 and 10) play two, the dark levels one. */
 export const boardsPerRound = (level: number) => (litAt(level) ? 2 : 1);
 
 /** An arrangement is accepted when its shadow is the outline, whichever arrangement made it. */
@@ -610,7 +617,10 @@ export function pictureOfKey(key: string): PictureName | undefined {
   return PICTURES.find((name) => PICTURE_PIECES[name].every((p, i) => sizeCode(p.cutout) === codes[i]));
 }
 
-/** Level 9: a picture other than the last round's, then a board from its pool by rejection. */
+/**
+ * Levels 9–10: a picture other than the last board's, then a board from its pool by rejection. Level 10 has no turns,
+ * so it deals only the pool's face-on boards.
+ */
 function pictureBoardFor(level: number, rng: Picker, avoid?: PictureName): Board {
   const choices = PICTURES.filter((name) => name !== avoid);
   const picture = choices[rng.int(0, choices.length - 1)];
@@ -619,18 +629,18 @@ function pictureBoardFor(level: number, rng: Picker, avoid?: PictureName): Board
     const solution: Placed[] = pieces.map(({ cutout }) => ({
       cutout,
       mark: MARKS[rng.int(0, MARKS.length - 1)],
-      turned: rng.int(0, 1) === 1,
+      turned: rulesOf(level) >= 3 && rng.int(0, 1) === 1,
     }));
     if (!inPicturePool(picture, solution)) continue;
     return { level, solution, start: startFor(solution, rng, level), picture };
   }
 }
 
-/** Level 9's how-to board: the boat face-on at mark 3, the sail starting at mark 6. */
-export function pictureDemoBoard(): Board {
+/** Levels 9–10's how-to board: the boat face-on at mark 3, the sail starting at mark 6. */
+export function pictureDemoBoard(level = 9): Board {
   const [stern, sail, bow] = PICTURE_PIECES.boat.map((p) => p.cutout);
   const solution = [stern, sail, bow].map((cutout) => ({ cutout, mark: 3, turned: false }));
-  return { level: 9, solution, start: slide(solution, 1, 6), picture: 'boat' };
+  return { level, solution, start: slide(solution, 1, 6), picture: 'boat' };
 }
 
 /** A picture piece's name on a rail, e.g. `sail`. */

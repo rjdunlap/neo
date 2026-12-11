@@ -114,6 +114,11 @@ export const VOICE = {
   ],
   'shadowhop.done': ['The nearer a cut-out is to the lamps, the further its shadow hops.'],
   'shadowpic.start': ['Tonight the shadow makes a picture. Set each piece’s mark and turn, then tap Light.'],
+  // Level 10's two lines keep their own prefix, on device speech until their clips are rendered with the shadowpic ones.
+  'shadowpicschool.start': [
+    'Tonight the shadow makes a picture. Slide each piece, or tap it to move it one mark nearer the lamp, until the shadow fills the picture.',
+  ],
+  'shadowpicschool.next': ['One more picture. Nearer the lamp is bigger.'],
   ...pictures,
   ...sizes,
   ...misses,

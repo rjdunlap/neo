@@ -33,8 +33,8 @@ export const game: GameModule = {
     'how turning a cut-out changes its shadow’s width',
   ],
   bands: ['school', 'grownup'],
-  // Levels 6–7 are the school opening; a 6 or 7 carried into grown-up starts that band at level 1.
-  entryLevels: [6, 7],
+  // Levels 6, 7 and 10 are the school rung; one carried into grown-up starts that band at level 1.
+  entryLevels: [6, 7, 10],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
