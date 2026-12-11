@@ -46,12 +46,16 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     /** Make the board right for the clues shown, sweeping a row's runs as the ghost finger does. */
     const solveClue = async () => {
       for (let i = 0; i < 40; i++) {
-        const run = await page.evaluate(async () => {
+        const { run, tab } = await page.evaluate(async () => {
           const logic = await import('/src/games/jar-clues/logic.ts');
           const g = neo.scene.game;
-          return logic.sweepRun(g.board, g.shown, g.marks);
+          const run = logic.sweepRun(g.board, g.shown, g.marks);
+          // Level 7's paged board: turn to the half the run is on first.
+          const half = run && run[0] > 50 ? 1 : 0;
+          return { run, tab: run && g.state.paged && half !== g.page ? half : null };
         });
         if (!run) return;
+        if (tab !== null) await tapNode(`neo.scene.game.tabs[${tab}]`);
         if (run.length === 1) await tapNumber(run[0]);
         else await sweep(run);
       }
@@ -141,6 +145,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     // JAR_LEVELS=6 plays only level 6, Half full? (a comma list; levels 1–4 always run together).
     const only = process.env.JAR_LEVELS?.split(',').map(Number);
     if (only?.includes(6)) await halfFull(before);
+    if (only?.includes(7)) await boardTo100(await stickers());
     if (only && !only.some((l) => l <= 4)) return;
 
     // The capture strip: the jar at the upright strip's size, at pairs of counts nine apart (the smallest gap the
@@ -409,6 +414,91 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await back(sixthPage);
     log(
       "Jar Clues level 6, Half full?: from Lantern Lake at 390×625 with captions; one picture clue and no range clue, the count clear of the half mark; the half it rules out left standing counted one miss and explained by the jar; Help counted once with the jar's reading and followed; rotation kept the marks; one sticker and return passed",
+    );
+  }
+
+  /**
+   * Level 7, Board to 100, on the short captioned phone: the paged board. Flip a page by its tab, one wrong check, one
+   * Help whose row is on the other half (the board turns to it by itself), rotate, finish with one sticker.
+   */
+  async function boardTo100(before) {
+    const id = 'jar-clues';
+    const {
+      landOpen,
+      tapNumber,
+      tapNode,
+      next,
+      state,
+      solveClue,
+      throughClues,
+      finished,
+      lastRound,
+      back,
+      stickers,
+    } = helpers;
+    const at = await landOpen(7);
+    let s = await state();
+    assert.equal(s.level, 7);
+    assert.equal(s.paged, true, 'the short captioned phone shows the paged board');
+    assert.equal(s.page, 0);
+    await tapNumber(50);
+    await tapNode('neo.scene.game.tabs[1]');
+    assert.equal((await state()).page, 1);
+    await screenshot('jar-clues-level-7-paged-51-100-portrait');
+    await tapNode('neo.scene.game.tabs[0]');
+    assert.equal((await state()).page, 0);
+    await next();
+    s = await state();
+    assert.equal(s.clues.length, 5);
+    assert.ok(s.count >= 6 && s.count <= 99);
+    // A wrong check: the first clue left undone.
+    await next();
+    s = await state();
+    assert.equal(s.misses, 1, 'a board that does not hold is one miss');
+    assert.match(s.note, /(still standing|is crossed off)\./);
+    await solveClue();
+    await next();
+    // Find a clue that rules out numbers on both halves; put the low half right, show it, and ask for Help.
+    let helped = false;
+    for (s = await state(); s.phase === 'clues' && !helped; s = await state()) {
+      if (s.wrong.some((n) => n <= 50) && s.wrong.some((n) => n > 50)) {
+        for (let i = 0; i < 60; i++) {
+          const low = (await state()).wrong.filter((n) => n <= 50);
+          if (!low.length) break;
+          if ((await state()).page !== 0) await tapNode('neo.scene.game.tabs[0]');
+          await tapNumber(low[0]);
+        }
+        if ((await state()).page !== 0) await tapNode('neo.scene.game.tabs[0]');
+        await tapNode('neo.scene.game.help');
+        s = await state();
+        assert.equal(s.hints, 1, JSON.stringify(s));
+        assert.equal(s.page, 1, `Help on the other half turns the board to it: ${JSON.stringify(s)}`);
+        assert.match(s.note, /^On 51 to 100: /);
+        await page.waitForTimeout(300);
+        await screenshot('jar-clues-level-7-help-other-half-portrait');
+        helped = true;
+      }
+      await solveClue();
+      if ((await state()).shown < s.clues.length) await next();
+      else break;
+    }
+    assert.ok(helped, 'some clue rules out numbers on both halves');
+    const crossed = (await state()).crossed;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(400);
+    assert.deepEqual((await state()).crossed, crossed);
+    await page.setViewportSize({ width: 390, height: 625 });
+    await page.waitForTimeout(400);
+    s = await state();
+    await throughClues(s.shown, 'jar-clues-level-7-last-look-portrait');
+    s = await state();
+    await tapNode(`neo.scene.game.cards[${s.last.indexOf(s.count)}]`);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
+    assert.equal(await stickers(), before + 1);
+    await back(at);
+    log(
+      'Jar Clues level 7, Board to 100: from Lantern Lake at 390×625 with captions, the paged board; tabs turned the page both ways; a wrong check counted one miss; Help on a row of the other half turned the board to it with "On 51 to 100"; rotation kept the marks; one sticker and return passed',
     );
   }
 
