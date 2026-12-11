@@ -82,4 +82,4 @@ The how-to card gains a step `{ from: 10 }`: "Each lantern has three steps, dark
 
 ## Left for later
 
-A 5 by 5 three-step level 11; a pond that mixes lily pads with three steps (the solver takes the mask the same way, but the lily-pad level's brute force would need redoing); a "how many presses for this one?" counter on a lantern. None is queued.
+A 5 by 5 three-step level 11 (now [defined](lantern-lights-five-three.md)); a pond that mixes lily pads with three steps (the solver takes the mask the same way, but the lily-pad level's brute force would need redoing); a "how many presses for this one?" counter on a lantern. Only level 11 is queued.
