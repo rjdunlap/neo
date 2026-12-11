@@ -165,14 +165,17 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     // Level 10 alone under LANTERN_ONLY=10: half-lit lanterns on a 390 by 844 phone. A press steps five lanterns on,
     // Undo steps them back, a hint (its kind worked out from the pond), a phone screenshot mid-pond, hints to the lit
     // pond, Show me a short way (with repeats) counting nothing, then to the sticker.
-    if (process.env.LANTERN_ONLY === '10') {
-      await launch('lantern-lights', 10);
+    // Level 11 (LANTERN_ONLY=11) runs the same play on its 5 by 5 three-step pond.
+    if (process.env.LANTERN_ONLY === '10' || process.env.LANTERN_ONLY === '11') {
+      const level = Number(process.env.LANTERN_ONLY),
+        side = level === 11 ? 5 : 4;
+      await launch('lantern-lights', level);
       await idle();
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(500);
       const before = await page.evaluate(() => kit.store.data.stickers.length);
       const start = await page.evaluate(() => neo.scene.game.steps.slice());
-      assert.equal(start.length, 16);
+      assert.equal(start.length, side * side);
       assert.ok(
         start.some((s) => s !== 2),
         'a pond that is not lit',
@@ -185,7 +188,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       });
       await page.waitForTimeout(400);
       const pressed = await page.evaluate(() => neo.scene.game.steps.slice());
-      const want = start.map((s, i) => ([0, 1, 4].includes(i) ? (s + 1) % 3 : s));
+      const want = start.map((s, i) => ([0, 1, side].includes(i) ? (s + 1) % 3 : s));
       assert.deepEqual(pressed, want, 'a press steps the lantern and its neighbours on');
       assert.equal((await state()).presses, 1);
       assert.deepEqual(
@@ -216,7 +219,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         return { left: a.x, right: b.x, cell: g.cell, vw: innerWidth };
       });
       assert.ok(layout.left >= 0 && layout.right <= layout.vw && layout.cell >= 64, JSON.stringify(layout));
-      await screenshot('lantern-lights-10-phone');
+      await screenshot(`lantern-lights-${level}-phone`);
       // Light the first pond by hints, then watch the short way.
       for (let guard = 0; guard < 60; guard++) {
         await idle();
@@ -239,11 +242,11 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       assert.equal(
         await page.evaluate(() => kit.store.data.stickers.length),
         before + 1,
-        'one sticker at level 10',
+        `one sticker at level ${level}`,
       );
       assert.deepEqual(errors, []);
       log(
-        `Lantern Lights level 10: a press steps three lanterns on, Undo steps them back, a ${hint.named.kind} hint, the first pond lit in ${presses} (fewest ${par}), the short way counting nothing, one sticker passed`,
+        `Lantern Lights level ${level}: a press steps three lanterns on, Undo steps them back, a ${hint.named.kind} hint, the first pond lit in ${presses} (fewest ${par}), the short way counting nothing, one sticker passed`,
       );
       await page.setViewportSize({ width: 1024, height: 768 });
       return;
