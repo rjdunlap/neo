@@ -1,0 +1,1 @@
+**`garden-grow` level 16, *Plant it again*** (school; [definition](../../definitions/garden-grow-plant-it-again.md)): five pots of each row grow one pair at a time from the same seeds, a star marks the taller pot of each pair, and she says whether the difference (sun, water) made them taller or (pot colour) made no real difference; levels 1–15 unchanged.
