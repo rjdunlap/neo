@@ -111,7 +111,7 @@ Reviewed by the assistant on the same delegation as level 16, in the same terms.
 
 ## Left for later
 
-A mirrored case where the bee is right (level 16's other *Left for later* item), more than two visitors, and any case where a claim that fits is still a miss are separate proposals; each would join `FIELD_CASES` and the level-17 draw rather than take a new level, unless it needs a new interaction.
+A mirrored case where the bee is right (level 16's other *Left for later* item; now [defined](photo-safari-field-notes-3.md) as a third case in this level's draw), more than two visitors, and any case where a claim that fits is still a miss are separate proposals; each would join `FIELD_CASES` and the level-17 draw rather than take a new level, unless it needs a new interaction.
 
 ## Build checks
 
