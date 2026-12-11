@@ -559,11 +559,11 @@ class LostLayers implements Game {
     };
     sign('Gull Cliff', L.gullX + COL_W / 2);
     sign('Shell Cove', L.coveX + COL_W / 2);
-    const older = new Text({ text: 'older', style: { fontFamily: FONT, fontSize: 18, fill: ink } });
+    const older = new Text({ text: 'older', style: { fontFamily: FONT, fontSize: 22, fill: ink } });
     older.alpha = 0.6;
     older.anchor.set(0.5);
     older.rotation = -Math.PI / 2;
-    older.position.set(ax - 16, ay + 30);
+    older.position.set(ax - 18, ay + 30);
     this.labels.addChild(older);
     this.older = older;
     const cs = this.cardSlots.clear();

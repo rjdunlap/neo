@@ -374,7 +374,9 @@ class TrackwayTales implements Game {
         text: cant ? "Can't tell" : id === 'walk' && this.lanes === 2 ? 'walked straight on' : SHORT[id],
         style: {
           fontFamily: FONT,
-          fontSize: 18,
+          // 21 with a tight line keeps two lines above the Play button and over 10 px on a sideways phone.
+          fontSize: 21,
+          lineHeight: 22,
           fontWeight: '700',
           fill: ink,
           align: 'center',
