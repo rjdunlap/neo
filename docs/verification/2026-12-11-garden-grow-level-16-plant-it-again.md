@@ -1,0 +1,7 @@
+# 2026-12-11 — Garden Grow level 16, Plant it again (PR #3173)
+
+**Changed:** `garden-grow` gains level 16 (school only; order 12, 13, 15, 16): two rows of five pots from one seed packet, one pair grown per tap with a star on the taller pot or an "=" for a tie, three questions (sun, water, red pot; never the pot first), then *It made them taller* or *No real difference*. Rules and rejection draws in `logic.ts` (`makeAgain`, `againOrder`, `againTally`), the scene in `again.ts`, 14 `growagain` lines on device speech, how-to step, note and finish lines. Sources for the content check are on the [game page](../games/garden-grow.md).
+
+**Ran:** `tsc --noEmit`; `vitest run` on `src/games/garden-grow`, `src/content`, `src/audio`, `src/games/registry.test.ts` and `src/ui/caption-layout.test.ts` (55 files, 547 passed, including six new level 16 rule tests over seeds 0–999); Prettier check; ESLint on the game folder (the repository-wide `npm run lint` ran out of memory on this Mac); `BROWSER_SUITE=woods WOODS_ONLY=grow FROM_LEVEL=16` at 390×844 (five pairs per question, a row count replayed, two wrong cards then the glowing hint, score 2 misses 1 hint, sticker); `BROWSER_SUITE=fingerdemo FINGER_ONLY=garden-grow FINGER_LEVELS=16 FINGER_BAND=school` (41.1 s).
+
+**Not run:** the full `npm test` (left to PR CI), `npm run build` (no shared files or assets changed), levels 1–15 of the woods `grow` case (unchanged code), a landscape screenshot.

@@ -2683,6 +2683,57 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
+    // Garden Grow 16 (plant it again): five pairs per question, a wrong card twice (the second lights the right one), then
+    // the right card; the pot question is never first. Upright phone viewport like 12–15.
+    if ((!only || only === 'grow') && fromLevel <= 16) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('garden-grow', 16, 'Mia', 'school');
+      const settle = async () => {
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
+          timeout: 30000,
+        });
+      };
+      const game = 'neo.scene.game';
+      const asks = [];
+      for (let n = 0; n < 3; n++) {
+        await settle();
+        if (n === 0) await screenshot('garden-grow-16');
+        const { ask, answer } = await page.evaluate(() => ({
+          ask: neo.scene.game.cur.ask,
+          answer: neo.scene.game.cur.ask === 'pot' ? 'none' : 'taller',
+        }));
+        asks.push(ask);
+        // Tapping the answer cards before the five pairs have grown does nothing; tapping a row replays its count.
+        for (let p = 0; p < 5; p++) {
+          await tap(`${game}.token`);
+          await settle();
+          if (p === 1) {
+            await tap(`${game}.rows[1].root`);
+            await settle();
+          }
+        }
+        assert.equal(await page.evaluate(() => neo.scene.game.step), 'answer');
+        if (n === 0) {
+          await screenshot('garden-grow-16-grown');
+          const wrong = answer === 'taller' ? 'none' : 'taller';
+          await tap(`${game}.cards.${wrong}`);
+          await settle();
+          await tap(`${game}.cards.${wrong}`);
+          await settle();
+          assert.equal(await page.evaluate(() => neo.scene.game.hintOn), true);
+        }
+        await tap(`${game}.cards.${answer}`);
+      }
+      assert.notEqual(asks[0], 'pot');
+      assert.deepEqual([...asks].sort(), ['light', 'pot', 'water']);
+      await finished('garden-grow');
+      assert.deepEqual(await score('garden-grow'), [2, 1]);
+      log(
+        'Garden Grow 16 (plant it again): five pairs per question with stars, a row count replayed, two wrong cards and the glowing hint, the right answers, saved score and sticker passed',
+      );
+    }
+
     if (!only || only === 'clock')
       for (const level of process.env.CLOCK_LEVELS
         ? process.env.CLOCK_LEVELS.split(',').map(Number)

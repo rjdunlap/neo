@@ -7,6 +7,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { AgainGarden } from './again';
 import { Bloom } from './bloom';
 import { ConditionsGarden } from './conditions';
 import { UnderGarden } from './cutaway';
@@ -795,6 +796,7 @@ class GardenGrow implements Game {
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) => {
   const mode = planFor(ctx.level).mode;
+  if (mode === 'again') return new AgainGarden(ctx);
   if (mode === 'look' || mode === 'under') return new UnderGarden(ctx);
   return mode === 'compare' || mode === 'fair' ? new ConditionsGarden(ctx) : new GardenGrow(ctx);
 };

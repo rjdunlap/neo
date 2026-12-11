@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import {
+  AGAIN_ASKS,
+  againAnswer,
+  againMarks,
+  againOrder,
+  againTally,
+  makeAgain,
+  potHeight,
+  RED_POT,
+  POT_COLORS,
   judgeGrid,
   BEDS,
   BIG_FLOWERS,
@@ -50,7 +59,9 @@ describe('a book request (RW11 slice 2)', () => {
 
 describe('Garden Grow', () => {
   it('asks for things that fit the beds, offers the packets needed, and never repeats a request back to back', () => {
-    for (const plan of PLANS.filter((p) => !['big', 'compare', 'fair', 'look', 'under'].includes(p.mode))) {
+    for (const plan of PLANS.filter(
+      (p) => !['big', 'compare', 'fair', 'look', 'under', 'again'].includes(p.mode),
+    )) {
       for (let seed = 1; seed <= 300; seed++) {
         const rng = new Rng(seed);
         const rs = makeRequests(plan, rng);
@@ -184,7 +195,7 @@ describe('Garden Grow', () => {
   });
 
   it('maps every level of every band to its own plan, level 8 being the big bed', () => {
-    expect(PLANS.map((p) => p.mode)).toHaveLength(15);
+    expect(PLANS.map((p) => p.mode)).toHaveLength(16);
     expect(planFor(8).mode).toBe('big');
     for (const l of [1, 2, 3, 4, 5, 6, 7]) expect(planFor(l).mode).not.toBe('big');
     expect(makeRequests(planFor(8), new Rng(1))).toHaveLength(0);
@@ -394,7 +405,7 @@ describe('Growing Conditions (levels 12–13)', () => {
 
   it('has the ladder windows: pre-K reads a comparison, school plays both', () => {
     expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 6, max: 14, order: [6, 7, 9, 10, 11, 12, 14] });
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 12, max: 15, order: [12, 13, 15] });
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 12, max: 16, order: [12, 13, 15, 16] });
     expect(planFor(12).mode).toBe('compare');
     expect(planFor(13).mode).toBe('fair');
     expect(makeRequests(planFor(12), new Rng(1))).toEqual([]);
@@ -462,5 +473,81 @@ describe('Growing Conditions (levels 12–13)', () => {
     expect(seen).toEqual([0, 1, 2]);
     expect(i).toBe(0);
     expect(JSON.stringify(LEAF_STEPS)).not.toMatch(/day|week|\d/);
+  });
+});
+
+describe('level 16: plant it again', () => {
+  const rounds = (ask: (typeof AGAIN_ASKS)[number]) =>
+    Array.from({ length: 1000 }, (_, seed) => makeAgain(new Rng(seed), ask));
+
+  it('keeps one table: a pot is the conditions height plus a wobble of one step at most, on the five-mark ruler', () => {
+    for (const ask of AGAIN_ASKS)
+      for (const r of rounds(ask)) {
+        for (const w of [...r.wobblesA, ...r.wobblesB]) expect([-1, 0, 1]).toContain(w);
+        r.wobblesA.forEach((w, i) => {
+          expect(potHeight(r.a, w)).toBe(growthHeight(r.a) + w);
+          for (const h of [potHeight(r.a, w), potHeight(r.b, r.wobblesB[i])]) {
+            expect(h).toBeGreaterThanOrEqual(1);
+            expect(h).toBeLessThanOrEqual(5);
+          }
+        });
+      }
+  });
+
+  it('draws stars that read clearly: a yes row wins at least four of five, a no round is a mix after a first pair that differs', () => {
+    for (const ask of ['light', 'water'] as const)
+      for (const r of rounds(ask)) {
+        const t = againTally(r);
+        expect(t.b).toBeGreaterThanOrEqual(4);
+        expect(t.a).toBeLessThanOrEqual(1);
+        if (ask === 'light') expect(t.a).toBe(0);
+      }
+    for (const r of rounds('pot')) {
+      const t = againTally(r);
+      expect(againMarks(r)[0]).not.toBe('same');
+      expect(t.a).toBeLessThanOrEqual(2);
+      expect(t.b).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('follows the cause, never the draw: the pot rows have identical cards and only the pot colour differs', () => {
+    for (const ask of AGAIN_ASKS)
+      for (const r of rounds(ask)) {
+        expect(againAnswer(r)).toBe(ask === 'pot' ? 'none' : 'taller');
+        if (ask === 'pot') {
+          expect(differing(r.a, r.b)).toEqual([]);
+          expect(r.potColors[1]).toBe(RED_POT);
+          expect(POT_COLORS).toContain(r.potColors[0]);
+          expect(['red', 'pink', 'orange']).not.toContain(r.potColors[0]);
+        } else {
+          expect(differing(r.a, r.b)).toEqual([ask]);
+          expect(r.potColors[0]).toBe(r.potColors[1]);
+          expect(growthHeight(r.b)).toBeGreaterThan(growthHeight(r.a));
+        }
+      }
+  });
+
+  it('sometimes fools you first: a quarter or more of water rounds start with a tie or the other pot taller, never by fallback', () => {
+    const water = rounds('water');
+    const fooled = water.filter((r) => againMarks(r)[0] !== 'b');
+    expect(fooled.length).toBeGreaterThanOrEqual(water.length / 4);
+    expect(water.every((r) => !r.fellBack)).toBe(true);
+    for (const r of water.filter((r) => r.misleadingFirst)) expect(againMarks(r)[0]).not.toBe('b');
+  });
+
+  it('asks each question once and never starts with the pot question', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      const order = againOrder(new Rng(seed));
+      expect([...order].sort()).toEqual([...AGAIN_ASKS].sort());
+      expect(order[0]).not.toBe('pot');
+    }
+  });
+
+  it('is a school level appended at 16, with no requests of its own', () => {
+    expect(planFor(16).mode).toBe('again');
+    expect(planFor(16).requests).toBe(3);
+    expect(makeRequests(planFor(16), new Rng(1))).toEqual([]);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(rangeFor(LEVELS, band).max).toBeLessThan(16);
   });
 });

@@ -70,8 +70,17 @@ export const HOW_TO: GameHowTo = {
       to: 15,
       text: 'The question asks for the longer roots or the taller shoot. Tap the arrow button under each bed to lift its soil, tap the sun and cloud to grow both beds, count the steps on the rulers, then tap the bed that wins.',
     },
+    {
+      from: 16,
+      to: 16,
+      text: 'Grow five of each: every tap of the sun and cloud grows the next pair, and a star marks the taller pot. Count the stars. Did the difference win almost every time? Then tap "It made them taller" or "No real difference". Tap a row to hear its count of stars.',
+    },
   ],
   note: [
+    {
+      from: 16,
+      text: 'Real seedlings vary too; that is why scientists plant more than one. This is a toy garden: sun wins almost every pair, water most pairs, and the pot color is a mix. Ask: "If you only planted one, would you have known?" Away from the screen, plant three seeds in each of two cups on the same windowsill and see that even one cup\'s seedlings differ.',
+    },
     {
       from: 14,
       text: 'This is a toy garden: it shows one made-up plant, not every plant. Ask: "What do you think is under your feet?" Away from the screen, with a grown-up, dig a small hole in a safe spot or a pot and look at the soil and the roots of a weed or seedling, then put it back and wash hands.',
@@ -83,6 +92,11 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   finish: [
+    {
+      from: 16,
+      to: 16,
+      text: 'The round ends when three questions have each grown five pairs and been answered.',
+    },
     {
       from: 14,
       to: 14,
