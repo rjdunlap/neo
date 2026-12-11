@@ -8,7 +8,14 @@ import {
   NAMES,
   PLANKS,
   POOL_IDS,
+  QUESTION_IDS,
   boardFor,
+  hintLine,
+  questionHintFor,
+  reply,
+  splits,
+  splitters,
+  type Asked,
   boardKey,
   check,
   countsAsMiss,
@@ -42,8 +49,8 @@ const markStates = (seats: number): Domain[][] =>
     [[]],
   );
 
-/** Levels 1–4's pools, with two kinds; level 5's `either` pool has its own block below. */
-const TWO_POOLS = POOL_IDS.filter((id) => id !== 'either');
+/** Levels 1–4's pools, with two kinds; level 5's `either` and level 6's `question` pools have their own blocks below. */
+const TWO_POOLS = POOL_IDS.filter((id) => id !== 'either' && id !== 'question');
 
 const boardOf = (id: PoolId, i: number): Board => {
   const pattern = pool(id)[i];
@@ -84,7 +91,7 @@ describe('Truth Bridge pools', () => {
   });
 
   it('plays a flat board and then a chained one at level 1, and one board at each later level', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 6 } });
     expect(roundPools(1)).toEqual(['gate-flat', 'gate-chained']);
     expect(roundPools(2)).toEqual(['bridge']);
     expect(roundPools(3)).toEqual(['suppose']);
@@ -276,7 +283,7 @@ describe('Truth Bridge level 5, Either way', () => {
   };
 
   it('is a grown-up level only, with its own pool', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 6 } });
     expect(roundPools(5)).toEqual(['either']);
   });
 
@@ -381,3 +388,140 @@ function markStates3(): Domain[][] {
     [[]],
   );
 }
+
+describe('Truth Bridge level 6, Ask a question', () => {
+  const question = pool('question');
+  /** Both ways of a board, each as the true one. */
+  const boardsAt = (i: number): Board[] => {
+    const pattern = question[i];
+    const [a, b] = solutions(pattern);
+    return [
+      { seats: [...NAMES], pattern, solution: a, other: b },
+      { seats: [...NAMES], pattern, solution: b, other: a },
+    ];
+  };
+  const asksFor = (board: Board): Asked[] =>
+    splitters(board.solution.kinds, board.other!.kinds).map(({ q, seat }) => ({
+      q,
+      seat,
+      answer: reply(q, seat, board.solution.kinds),
+    }));
+
+  it('is a grown-up level only, with its own pool', () => {
+    expect(roundPools(6)).toEqual(['question']);
+  });
+
+  it('answers Yes when the question is so for a straight speaker, or not so for a Topsy one', () => {
+    expect(reply('all-straight', 0, [S, S, S])).toBe(true);
+    expect(reply('all-straight', 0, [T, S, S])).toBe(true);
+    expect(reply('all-straight', 1, [T, S, S])).toBe(false);
+    expect(reply('others-same', 0, [T, S, S])).toBe(false);
+    expect(reply('others-same', 1, [T, S, S])).toBe(false);
+    expect(reply('one-straight', 2, [T, T, S])).toBe(true);
+    expect(reply('one-straight', 0, [T, T, S])).toBe(false);
+  });
+
+  it('builds the pool the definition counts: 411 two-way boards, each with 4 to 6 splitting questions', () => {
+    expect(question).toHaveLength(411);
+    const splitting = question.map((p) => {
+      const [a, b] = solutions(p);
+      return splitters(a.kinds, b.kinds);
+    });
+    for (const s of splitting) {
+      expect(s.length).toBeGreaterThanOrEqual(4);
+      expect(s.length).toBeLessThanOrEqual(6);
+      // Some question and islander always gets the same answer both ways, a trap that costs no turn.
+      expect(s.length).toBeLessThan(QUESTION_IDS.length * 3);
+    }
+    expect(splitting.filter((s) => s.some(({ q }) => q === 'others-same'))).toHaveLength(294);
+    expect(splitting.every((s) => s.some(({ q }) => q === 'one-straight'))).toBe(true);
+    expect(splitting.every((s) => s.some(({ q }) => q === 'all-straight'))).toBe(true);
+  });
+
+  it('settles a board by direct reading once any splitting question is answered, either way true', () => {
+    for (let i = 0; i < question.length; i++)
+      for (const board of boardsAt(i)) {
+        expect(solutions(board.pattern)).toHaveLength(2);
+        for (const asked of asksFor(board)) {
+          expect(splits(board, asked.q, asked.seat)).toBe(true);
+          expect(suppositionCount(board.pattern, false, asked)).toBe(0);
+        }
+      }
+  });
+
+  it('Help before asking names a question and islander whose answer splits the two ways', () => {
+    for (let i = 0; i < question.length; i++)
+      for (const board of boardsAt(i)) {
+        const next = questionHintFor(board)!;
+        expect(splits(board, next.q, next.seat)).toBe(true);
+      }
+  });
+
+  it('Cross names a broken sentence first, then an answer the other way could not give', () => {
+    for (let i = 0; i < question.length; i += 7)
+      for (const board of boardsAt(i))
+        for (const asked of asksFor(board)) {
+          expect(check(board, board.solution.kinds, null, asked)).toEqual({ kind: 'cross' });
+          // The other way fits every sentence; only the answer rules it out.
+          expect(check(board, board.other!.kinds, null, asked)).toEqual({
+            kind: 'wrong-answer',
+            speaker: asked.seat,
+          });
+          for (const marks of markStates(3)) {
+            const verdict = check(board, marks, null, asked);
+            if (marks.includes(null)) expect(verdict.kind).toBe('blank');
+            else if (verdict.kind === 'cross') expect(marks).toEqual(board.solution.kinds);
+          }
+        }
+  });
+
+  it('walks hints from every partial marking to the answer, with a spoken line for each', () => {
+    let fromAnswer = 0;
+    for (let i = 0; i < question.length; i++)
+      for (const board of boardsAt(i))
+        for (const asked of asksFor(board))
+          for (const start of markStates(3)) {
+            const marks = [...start];
+            let steps = 0;
+            for (
+              let hint = hintFor(board, marks, null, asked);
+              hint;
+              hint = hintFor(board, marks, null, asked)
+            ) {
+              if (!('seat' in hint)) throw new Error('no planks at level 6');
+              expect(hint.suppose).toBeUndefined();
+              expect(hint.kind).toBe(board.solution.kinds[hint.seat]);
+              if (hint.asked) {
+                fromAnswer++;
+                expect(hint.speaker).toBe(asked.seat);
+                expect(hintLine(board, hint, asked)).toMatch(/^bridgeask\.ahint\./);
+              }
+              marks[hint.seat] = hint.kind;
+              expect(++steps).toBeLessThanOrEqual(3);
+            }
+            expect(marks).toEqual(board.solution.kinds);
+            expect(check(board, marks, null, asked).kind).toBe('cross');
+          }
+    expect(fromAnswer).toBeGreaterThan(0);
+  });
+
+  it('deals seeded boards where either way may be the true one', () => {
+    const truths = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const board = boardFor('question', new Rng(seed));
+      expect(board).toEqual(boardFor('question', new Rng(seed)));
+      expect(question).toContain(board.pattern);
+      const sols = solutions(board.pattern);
+      expect([board.solution, board.other]).toEqual(expect.arrayContaining(sols));
+      truths.add(
+        String(
+          sols.findIndex((s) => s === board.solution || JSON.stringify(s) === JSON.stringify(board.solution)),
+        ),
+      );
+      const key = boardKey(board.seats, board.pattern);
+      const next = boardFor('question', new Rng(seed), key);
+      expect(boardKey(next.seats, next.pattern)).not.toBe(key);
+    }
+    expect(truths).toEqual(new Set(['0', '1']));
+  });
+});

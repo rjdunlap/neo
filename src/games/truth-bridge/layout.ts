@@ -28,7 +28,12 @@ export function bridgeLayout(
         ? [220, 435, 650].map((x) => box(x + (w - 768) / 2, 202 + drop * 0.7, 204, 104))
         : [],
       statusSize: withPlanks ? 23 : 26,
-      status: { x: w / 2 + 58, y: (withPlanks ? 284 : 180) + drop * 0.8, wrap: withPlanks ? 740 : 610 },
+      // The status sits right of centre, clear of Home, so its wrap keeps it inside the right edge.
+      status: {
+        x: w / 2 + 58,
+        y: (withPlanks ? 284 : 180) + drop * 0.8,
+        wrap: withPlanks ? Math.min(740, w - 150) : 610,
+      },
       bubbles: xs.map((x) => box(x, (withPlanks ? 390 : 300) + drop, colW - 10, withPlanks ? 142 : 168)),
       seats: xs.map((x) => box(x, (withPlanks ? 568 : 518) + drop, colW - 10, withPlanks ? 208 : 256)),
       help: box(w / 2 - 150, (withPlanks ? 728 : 726) + drop * 1.2, 250, 104),

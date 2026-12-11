@@ -6,7 +6,12 @@ import {
   NAMES,
   PLANKS,
   POOL_IDS,
+  QUESTION_IDS,
   check,
+  questionHintFor,
+  reply,
+  splits,
+  type Asked,
   hintFor,
   hintLine,
   missLine,
@@ -35,6 +40,10 @@ function produced() {
   const ids = new Set<string>();
   for (const id of POOL_IDS)
     for (const pattern of pool(id)) {
+      if (id === 'question') {
+        askedLines(pattern, ids);
+        continue;
+      }
       const oneEach = id === 'either';
       const solution = solutions(pattern, oneEach)[0];
       const states = pattern.reduce<Domain[][]>(
@@ -60,6 +69,52 @@ function produced() {
   return ids;
 }
 
+const yn = (answer: boolean) => (answer ? 'yes' : 'no');
+
+/** Level 6: each way as the true one, every question asked of every islander, then every mark state once answered. */
+function askedLines(pattern: Board['pattern'], ids: Set<string>) {
+  const [a, b] = solutions(pattern);
+  const states = pattern.reduce<Domain[][]>(
+    (all) => all.flatMap((m) => [null, ...TWO_KINDS].map((d) => [...m, d])),
+    [[]],
+  );
+  for (const [solution, other] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const base: Board = { seats: [...NAMES], pattern, solution, other };
+    // Worked out by seat once, then named for every seating.
+    const found: ((board: Board) => string)[] = [];
+    const ask = questionHintFor(base)!;
+    found.push((board) => `bridgeask.qhint.${board.seats[ask.seat]}.${ask.q}`);
+    for (const q of QUESTION_IDS)
+      for (const seat of [0, 1, 2]) {
+        const answer = reply(q, seat, solution.kinds);
+        if (!splits(base, q, seat)) {
+          found.push((board) => `bridgeask.qmiss.${board.seats[seat]}.${yn(answer)}`);
+          continue;
+        }
+        const asked: Asked = { q, seat, answer };
+        found.push(() => `bridgeask.reply.${yn(answer)}`);
+        for (const marks of states) {
+          const verdict = check(base, marks, null, asked);
+          if (verdict.kind === 'blank') found.push((board) => `bridge.blank.${board.seats[verdict.seat]}`);
+          if (verdict.kind === 'wrong')
+            found.push((board) => missLine(board, verdict.speaker, marks[verdict.speaker] as Kind));
+          if (verdict.kind === 'wrong-answer')
+            found.push((board) => `bridgeask.amiss.${board.seats[seat]}.${marks[seat]}.${yn(answer)}`);
+          const hint = hintFor(base, marks, null, asked);
+          if (hint) found.push((board) => hintLine(board, hint, asked));
+        }
+      }
+    for (const seats of seatings(3)) {
+      const board = { ...base, seats };
+      pattern.forEach((_, seat) => ids.add(sentenceLine(board, seat)));
+      for (const make of found) ids.add(make(board));
+    }
+  }
+}
+
 it('has a spoken line for every sentence, miss and hint the pools can produce, and no unused lines', () => {
   const fixed = [
     'game.truth-bridge',
@@ -71,6 +126,9 @@ it('has a spoken line for every sentence, miss and hint the pools can produce, a
     'bridge.next',
     'bridge.hint.done',
     'bridge.done',
+    'bridgeask.start',
+    'bridgeask.blank.question',
+    'bridgeask.blank.asker',
   ];
   const want = new Set([...produced(), ...fixed]);
   const have = Object.keys(VOICE);
