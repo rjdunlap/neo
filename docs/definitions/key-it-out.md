@@ -165,7 +165,7 @@ The ghost finger follows the chain on the seeded board: it chooses each sketch, 
    **Checks:** typecheck and unit tests (the note fit rule, the generator and filters at levels 3–4, step 1 alone solving every kept level-4 board, the hint walk with note steps, voice coverage), one filtered play at level 4 with one full wrong page and one hint, one upright screenshot of the Table page, `fingerdemo` at level 4, and a build. The batch runs after batch 1.
 
 Later proposals, not in these batches:
-- a guide entry in prose ("the smaller of the two crested creatures") beside the key, for a harder second reading;
+- a guide entry in prose ("the smaller of the two crested creatures") beside the key, for a harder second reading: [defined](key-it-out-prose-entry.md) 2026-12-10 as school level 6, *Read the entry*;
 - a sketch that shows two creatures together, with a note about which stood where;
 - the player writing a key for someone else to follow, from the off-screen activity.
 
