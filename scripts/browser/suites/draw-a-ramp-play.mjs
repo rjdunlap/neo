@@ -128,6 +128,42 @@ export function createSuite({ page, launch, finished, screenshot }) {
       await press('go');
       await page.waitForFunction(() => neo.scene.game.index > 0, null, { timeout: 25000 });
       await idle(1);
+      // A stray third ramp that blocks both dashed ones: Help and the ghost finger point at Clear, never at Go.
+      const stray = await page.evaluate(async () => {
+        const L = await import('/src/games/draw-a-ramp/logic.ts');
+        const p = neo.scene.game.puzzle,
+          ref = L.referenceStrokes(p);
+        for (let y = 60; y < L.BOARD_H; y += 40)
+          for (let x = 40; x < L.BOARD_W - 200; x += 40) {
+            const s = L.sampleStroke(
+              [
+                { x, y },
+                { x: x + 200, y: y + 80 },
+              ],
+              p,
+            );
+            const all = s && [...ref, s];
+            if (all && !L.nextHintStroke(p, all) && !L.solves(p, all))
+              return [
+                [x, y],
+                [x + 200, y + 80],
+              ];
+          }
+        return null;
+      });
+      assert.ok(stray, 'some stray ramp blocks the dashed ones');
+      for (const s of await reference()) await draw(s);
+      await draw(stray);
+      const blocked = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { strokes: g.strokes.length, clear: g.autotouch()?.tap?.on === g.buttons.clear };
+      });
+      assert.deepEqual(
+        blocked,
+        { strokes: 3, clear: true },
+        'the ghost finger taps Clear when a stray ramp blocks',
+      );
+      await press('clear');
       for (const s of await reference()) await draw(s);
       await press('go');
       await page.waitForFunction(() => neo.scene.game.done, null, { timeout: 25000 });

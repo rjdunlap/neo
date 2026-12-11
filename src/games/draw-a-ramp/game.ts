@@ -399,9 +399,16 @@ class Round implements Game {
       return;
     }
     const h = nextHintStroke(this.puzzle, this.strokes);
-    if (!h) {
+    if (!h && solves(this.puzzle, this.strokes)) {
       void this.ctx.say('draw-a-ramp.ready-go');
       this.pulse(this.buttons.go);
+      return;
+    }
+    if (!h) {
+      // Every dashed ramp is drawn, but an extra ramp of hers is in the way: point at Undo and Clear, not at Go.
+      void this.ctx.say('draw-a-ramp.blocked');
+      this.pulse(this.buttons.undo);
+      this.pulse(this.buttons.clear);
       return;
     }
     this.showHint(h);
@@ -687,7 +694,12 @@ class Round implements Game {
       return { drag: { on: this.handle, x: 0, y: 0 }, to: spot(tipEnd(p.tip, p.tip.ref)), lift: 0 };
     }
     const next = nextHintStroke(p, this.strokes);
-    if (!next) return this.strokes.length ? { tap: { on: this.buttons.go, x: 0, y: 0 } } : null;
+    if (!next) {
+      if (!this.strokes.length) return null;
+      // An extra ramp blocks the dashed ones: clear the board instead of pressing Go again and again.
+      const on = solves(p, this.strokes) ? this.buttons.go : this.buttons.clear;
+      return { tap: { on, x: 0, y: 0 } };
+    }
     if (this.strokes.length >= this.plan.maxStrokes) return { tap: { on: this.buttons.clear, x: 0, y: 0 } };
     return {
       trace: spot(next[0]),
