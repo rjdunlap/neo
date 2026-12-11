@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 // Box Balance levels 1–2 on Lantern Lake, upright at 390 × 625 with captions: level 1 played by its shortest moves,
 // level 2 taken into a dead end, Help lighting Back, then Help followed to the finish through a rotation; level 4's three
 // seesaws; level 5 played to a Double by its shortest moves, then Help to the finish; level 6's four seesaws on the
-// sliding board, dragged by a finger to bring a lit tray into view. BOXBALANCE_ONLY=6 runs just one level.
+// sliding board, dragged by a finger to bring a lit tray into view; level 7's Same on both, a row of numbers opened and
+// cancelled, then a put through it. BOXBALANCE_ONLY=6 runs just one level.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'box-balance';
   const portrait = { width: 390, height: 625 };
@@ -77,6 +78,12 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   async function play(move) {
     if (move.kind === 'share') return tapAt(`${game}.shares[${move.seesaw}].node`);
     if (move.kind === 'double') return tapAt(`${game}.doubles[${move.seesaw}].node`);
+    if (move.kind === 'put') {
+      if ((await page.evaluate(() => neo.scene.game.row)) !== move.seesaw)
+        await tapAt(`${game}.puts[${move.seesaw}].node`);
+      assert.equal(await page.evaluate(() => neo.scene.game.row), move.seesaw, 'the row of numbers opens');
+      return tapAt(`${game}.tiles[${move.n - 1}].node`);
+    }
     if (move.kind === 'same') {
       const i = await page.evaluate(
         async ({ s, pile }) => {
@@ -202,6 +209,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     if (runs(4)) await levelFour(before);
     if (runs(5)) await levelFive(before);
     if (runs(6)) await levelSix();
+    if (runs(7)) await levelSeven();
   }
 
   async function levelOne(before) {
@@ -409,6 +417,67 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(round6.misses, 0);
     assert.ok(round6.hints >= 1);
     assert.equal(round6.level, 6);
+    assert.equal(await stickers(), before + 1);
+    await leave();
+  }
+  // Level 7: Same on both on the 390 × 625 captioned phone. A row of numbers opened and cancelled (free), then the shortest
+  // finish's moves through its put, a screenshot with the row open, one Help, and Help to the finish.
+  async function levelSeven() {
+    const before = await stickers();
+    await open(7);
+    const start7 = await state();
+    assert.equal(start7.pos.seesaws.length, 2);
+    assert.ok(start7.best >= 6 && start7.best <= 9, `level 7 fewest ${start7.best}`);
+    assert.deepEqual(
+      await page.evaluate(() => [neo.scene.game.puts.length, neo.scene.game.doubles.length]),
+      [2, 0],
+    );
+    // Open the first seesaw's row and close it by tapping outside the tiles: no move, nothing counted.
+    await tapAt(`${game}.puts[0].node`);
+    assert.equal(await page.evaluate(() => neo.scene.game.row), 0);
+    const outside = await page.evaluate(() => {
+      const g = neo.scene.game;
+      const s = g.L.seesaws[1].share;
+      return g.root.toGlobal({ x: s.x, y: s.y });
+    });
+    await page.touchscreen.tap(outside.x, outside.y);
+    await page.waitForTimeout(160);
+    const cancelled = await state();
+    assert.equal(await page.evaluate(() => neo.scene.game.row), null, 'a tap outside closes the row');
+    assert.equal(cancelled.moves, 0);
+    assert.deepEqual(cancelled.pos, start7.pos);
+    let put = null;
+    for (let i = 0; i < 9 && !put; i++) {
+      const move = await page.evaluate(async () => {
+        const { hintFor, optionsFor } = await import('/src/games/box-balance/logic.ts');
+        return hintFor(neo.scene.game.pos, optionsFor(7));
+      });
+      const before7 = (await state()).pos;
+      if (move.kind === 'put') {
+        await tapAt(`${game}.puts[${move.seesaw}].node`);
+        await page.waitForTimeout(200);
+        await screenshot('box-balance-same-on-both-row');
+        await tapAt(`${game}.tiles[${move.n - 1}].node`);
+        put = { move, before7 };
+      } else await play(move);
+    }
+    assert.ok(put, 'the shortest finish uses a put');
+    const after7 = (await state()).pos;
+    put.before7.seesaws[put.move.seesaw].forEach((t, side) => {
+      const now = after7.seesaws[put.move.seesaw][side];
+      assert.equal(now.blocks, t.blocks + put.move.n);
+      assert.deepEqual(now.boxes, t.boxes);
+    });
+    log(`level 7: put ${put.move.n} on seesaw ${put.move.seesaw + 1}`);
+    await page.waitForTimeout(500);
+    for (let i = 0; i < 12 && !(await state()).done; i++) await followHelp();
+    const end = await state();
+    assert.ok(end.done, 'Help finishes level 7');
+    await finished(id);
+    const round7 = await lastRound();
+    assert.equal(round7.misses, 0);
+    assert.ok(round7.hints >= 1);
+    assert.equal(round7.level, 7);
     assert.equal(await stickers(), before + 1);
     await leave();
   }

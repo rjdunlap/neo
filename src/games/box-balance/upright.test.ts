@@ -97,3 +97,31 @@ describe.each(Object.entries(views))('Box Balance with four seesaws on %s', (nam
     expect(places.tags[3] + 52).toBeLessThanOrEqual(l.bar.w / 2);
   });
 });
+
+describe.each(Object.entries(views))('Box Balance level 7 on %s', (_, view) => {
+  const l = layout(view, 2);
+
+  it('keeps Same on both and Share at least 64 units and apart, with the other targets', () => {
+    expect(uprightProblems(view, all(l), 64)).toEqual([]);
+  });
+
+  it('fits nine number tiles in one row over each seesaw, clear of the chrome and the caption', () => {
+    for (const [i, s] of l.seesaws.entries()) {
+      expect(s.tiles).toHaveLength(9);
+      // The row over a seesaw lies over its own piles; it must clear everything else on the screen.
+      const rest = [
+        ...targets(l.buttons, 'button '),
+        ...targets([l.note], 'note'),
+        ...targets([l.bar], 'bar'),
+        ...l.seesaws.flatMap((o, j) => targets([o.share, o.double], `middle ${j} `)),
+        ...l.seesaws
+          .filter((_, j) => j !== i)
+          .flatMap((o, j) => o.trays.flatMap((t, k) => targets([...t.piles, t.strip], `other ${j} ${k} `))),
+      ];
+      expect(uprightProblems(view, [...targets(s.tiles, 'tile '), ...rest], 64)).toEqual([]);
+      const caption = captionPlace(view, true);
+      if (view.upright && caption.mode === 'bubble')
+        expect(Math.max(...s.tiles.map((b) => b.y + b.h / 2))).toBeLessThanOrEqual(caption.band!.y);
+    }
+  });
+});

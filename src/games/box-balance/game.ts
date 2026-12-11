@@ -26,6 +26,7 @@ import {
   pileCount,
   piles,
   positionKey,
+  putMoves,
   shareBy,
   start,
   swapTargets,
@@ -42,6 +43,39 @@ import {
 } from './logic';
 
 // The gameplay: a chunk of its own, loaded when a round opens. Never import ./index from here.
+
+/** Same on both's mark: a little block on each end of a plank, each with a plus. */
+function putArt(color: number): Graphics {
+  const g = new Graphics().moveTo(-34, 8).lineTo(34, 8).stroke({ width: 4, color, cap: 'round' });
+  g.moveTo(0, 8).lineTo(-6, 16).lineTo(6, 16).closePath().fill(color);
+  for (const x of [-24, 24]) {
+    g.rect(x - 7, -6, 14, 14)
+      .fill(swatch.orange.light)
+      .stroke({ width: 2, color });
+    g.moveTo(x - 4, -14)
+      .lineTo(x + 4, -14)
+      .moveTo(x, -18)
+      .lineTo(x, -10)
+      .stroke({ width: 3, color, cap: 'round' });
+  }
+  return g;
+}
+
+/** A tile's little blocks: `n` small squares in rows of up to five under its numeral. */
+function tileDots(n: number, b: Box, color: number): Graphics {
+  const g = new Graphics();
+  const size = Math.min(9, (b.w - 16) / 5 - 2);
+  const rows = n > 5 ? 2 : 1;
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 5);
+    const inRow = row === 0 ? Math.min(n, 5) : n - 5;
+    const col = i % 5;
+    const x = (col - (inRow - 1) / 2) * (size + 2);
+    const y = b.h * 0.2 + (row - (rows - 1) / 2) * (size + 2);
+    g.rect(x - size / 2, y - size / 2, size, size).fill(color);
+  }
+  return g;
+}
 
 type Control = { node: Container; face: Container };
 const BUTTONS = ['Back', 'Start over', 'Help'] as const;
@@ -128,8 +162,16 @@ class Round implements Game {
   } | null = null;
   private readonly trays: TrayControls[][];
   private readonly shares: Control[];
-  /** Level 5's Double buttons, one per seesaw; empty at levels 1–4. */
+  /** Level 5's Double buttons, one per seesaw; empty at the other levels. */
   private readonly doubles: Control[];
+  /** Level 7's Same on both buttons, one per seesaw, in Double's place; empty at the other levels. */
+  private readonly puts: Control[];
+  /** Level 7's row of number tiles and the cover under it that closes the row; above the board, below the buttons. */
+  private readonly rowLayer = new Container();
+  private readonly rowCover: Control;
+  private readonly tiles: Control[];
+  /** The seesaw whose row of number tiles is open, or null. Read by the browser suite. */
+  private row: number | null = null;
   private readonly opts: MoveOptions;
   private readonly buttons: Control[];
   private readonly score = newTally();
@@ -175,6 +217,13 @@ class Round implements Game {
     this.doubles = this.opts.double
       ? Array.from({ length: n }, (_, s) => control(this.board, () => this.double(s), defer))
       : [];
+    this.puts = this.opts.put
+      ? Array.from({ length: n }, (_, s) => control(this.board, () => this.tapPut(s), defer))
+      : [];
+    this.root.addChild(this.rowLayer);
+    this.rowCover = control(this.rowLayer, () => this.closeRow(true));
+    this.tiles = Array.from({ length: 9 }, (_, i) => control(this.rowLayer, () => this.tapTile(i + 1)));
+    this.rowLayer.visible = false;
     this.edges = [-1, 1].map((way) => control(this.root, () => this.slideTo(this.slid + way * 170, true)));
     // A finger on the sliding board: past SLIDE_START it slides the board and drops what it touched.
     this.board.on('globalpointermove', (e: FederatedPointerEvent) => this.moveFinger(e));
@@ -204,6 +253,8 @@ class Round implements Game {
     if (this.ctx.level === 2) return 'Find A on the top seesaw, then swap it in to find B.';
     if (this.ctx.level === 3) return 'Neither seesaw solves alone. Tap a tray edge to swap a group.';
     if (this.ctx.level === 5) return 'No group fits yet. Double a seesaw so one does, then swap and share.';
+    if (this.ctx.level === 7)
+      return 'No group fits yet. Put the same blocks on both trays so one does, then swap and share.';
     if (this.ctx.level >= 6)
       return 'One seesaw solves alone. Find it, then pass each tag to the seesaw that waits on it.';
     return 'One seesaw solves alone. Find it, pass its tag, and swap groups.';
@@ -256,6 +307,7 @@ class Round implements Game {
     if (glide && to !== this.slid) sfx.whoosh();
     this.slid = to;
     this.board.y = -to;
+    this.rowLayer.y = -to;
     this.drawEdges();
   }
 
@@ -347,6 +399,48 @@ class Round implements Game {
     this.draw();
   }
 
+  /** Same on both: open this seesaw's row of number tiles, or close it if open; dimmed (no put fits) wobbles, free. */
+  private tapPut(s: number) {
+    if (this.done) return;
+    this.armed = null;
+    if (this.row === s) return this.closeRow(true);
+    if (!putMoves(this.pos, s, this.opts).length) {
+      sfx.tick();
+      const face = this.puts[s].face;
+      squash(face);
+      spring(face, 0.05);
+      this.draw();
+      return;
+    }
+    sfx.pluck(4, 0.15);
+    this.row = s;
+    this.noteText = 'Tap a number: that many blocks go on both trays.';
+    this.draw();
+  }
+
+  /** Close the row of number tiles, free. */
+  private closeRow(tick = false) {
+    if (this.row === null) return;
+    if (tick) sfx.tick();
+    this.row = null;
+    this.noteText = this.hint ? hintWords(this.pos, this.hint).text : this.idleNote();
+    this.draw();
+  }
+
+  private tapTile(n: number) {
+    if (this.done || this.row === null) return;
+    const move = putMoves(this.pos, this.row, this.opts).find((m) => m.kind === 'put' && m.n === n);
+    if (move) {
+      this.row = null;
+      return this.play(move);
+    }
+    // That many would pass 24 blocks: a free wobble, and the row stays open.
+    sfx.tick();
+    const face = this.tiles[n - 1].face;
+    squash(face);
+    spring(face, 0.05);
+  }
+
   private play(move: Move) {
     const before = this.pos;
     this.history.push(before);
@@ -355,6 +449,31 @@ class Round implements Game {
     this.hint = null;
     this.noteText = this.idleNote();
     sfx.seesaw(true);
+    if (move.kind === 'put') {
+      sfx.pluck(Math.min(move.n, 7), 0.2);
+      // A little stack drops onto each tray's blocks, then the pile pops.
+      this.afterDraw = () =>
+        this.trays[move.seesaw].forEach((t, side) => {
+          const i = piles(this.pos.seesaws[move.seesaw][side]).indexOf('blocks');
+          const b = this.L.seesaws[move.seesaw].trays[side].piles[i];
+          const c = t.piles[i];
+          if (!b || !c) return;
+          const drop = blockArt();
+          drop.scale.set(Math.min((b.h - 16) / 60, 0.5));
+          drop.position.set(b.x, b.y - b.h - this.slid);
+          drop.alpha = 0.9;
+          this.root.addChild(drop);
+          void this.ctx.tw
+            .to(drop, { y: b.y - this.slid, alpha: 0 }, { duration: 0.4, ease: ease.outQuad })
+            .then(() => {
+              if (!drop.destroyed) drop.destroy();
+              if (!c.face.destroyed) {
+                squash(c.face);
+                spring(c.face, 0.08);
+              }
+            });
+        });
+    }
     if (move.kind === 'double') {
       sfx.pluck(7, 0.2);
       // Each pile on the doubled seesaw gets a second copy sliding in beside it, then pops.
@@ -399,7 +518,7 @@ class Round implements Game {
     if (this.done) return;
     const last = this.history.pop();
     sfx.tick();
-    if (!last) return;
+    if (!last) return this.closeRow();
     this.pos = last;
     this.reset();
   }
@@ -414,6 +533,7 @@ class Round implements Game {
 
   private reset() {
     this.armed = null;
+    this.row = null;
     this.hint = null;
     this.noteText = this.idleNote();
     this.draw();
@@ -460,6 +580,8 @@ class Round implements Game {
       return w && span > w.bottom - w.top ? [from] : [from, into];
     }
     if (hint.kind === 'same') return S[hint.seesaw].trays.flatMap((t) => t.piles);
+    if (hint.kind === 'put') return [S[hint.seesaw].double];
+    if (hint.kind === 'double') return [S[hint.seesaw].double];
     return [S[hint.seesaw].share];
   }
 
@@ -607,6 +729,26 @@ class Round implements Game {
         text,
         ...(mark ? [ring(place.share)] : []),
       );
+      if (this.puts[s]) {
+        const ready = putMoves(this.pos, s, this.opts).length > 0;
+        const d = place.double;
+        const small = d.w < 120;
+        const color = ready ? ink : swatch.white.line;
+        const icon = putArt(color);
+        icon.scale.set(small ? 0.8 : 1);
+        icon.y = -d.h * 0.19;
+        const word = label('Same on both', small ? 17 : 20, color);
+        word.y = d.h * 0.22;
+        const lit = (this.hint?.kind === 'put' && this.hint.seesaw === s) || this.row === s;
+        position(
+          this.puts[s],
+          d,
+          finish({ w: d.w, h: d.h, corner: 16 }, ready ? swatch.orange : swatch.white),
+          icon,
+          word,
+          ...(lit ? [ring(d)] : []),
+        );
+      }
       if (this.doubles[s]) {
         const ready = doubleMove(this.pos, s, this.opts) !== null;
         const d = place.double;
@@ -627,6 +769,7 @@ class Round implements Game {
       }
     });
     replace(this.frames, ...frames);
+    this.drawRow();
     this.drawEdges();
     const after = this.afterDraw;
     this.afterDraw = null;
@@ -642,6 +785,47 @@ class Round implements Game {
         finish({ w: b.w, h: b.h, corner: 17 }, [swatch.brown, swatch.white, swatch.yellow][i]),
         label(BUTTONS[i], 25),
         ...(mark ? [ring(b)] : []),
+      );
+    });
+  }
+
+  /** Level 7's row of number tiles over the open seesaw, on a paper strip, with a clear cover that closes it. */
+  private drawRow() {
+    const s = this.row;
+    this.rowLayer.visible = s !== null;
+    if (s === null) return;
+    const view = this.ctx.view;
+    const cover: Box = { x: view.w / 2, y: view.h / 2 + this.slid, w: view.w, h: view.h };
+    position(
+      this.rowCover,
+      cover,
+      new Graphics().rect(-cover.w / 2, -cover.h / 2, cover.w, cover.h).fill({ color: ink, alpha: 0.12 }),
+    );
+    const tiles = this.L.seesaws[s].tiles;
+    const room = putMoves(this.pos, s, this.opts).length;
+    const lit = this.hint?.kind === 'put' && this.hint.seesaw === s ? this.hint.n : 0;
+    const x0 = tiles[0].x - tiles[0].w / 2 - 8;
+    const x1 = tiles[8].x + tiles[8].w / 2 + 8;
+    const t0 = tiles[0];
+    // The paper strip under the tiles, in the cover's own units (the cover is centered on the view).
+    const strip = new Graphics()
+      .roundRect(x0 - cover.x, t0.y - t0.h / 2 - 8 - cover.y, x1 - x0, t0.h + 16, 18)
+      .fill(swatch.white.light)
+      .stroke({ width: 3, color: wood.line });
+    this.rowCover.face.addChild(strip);
+    this.tiles.forEach((c, i) => {
+      const b = tiles[i];
+      const n = i + 1;
+      const ready = n <= room;
+      const numeral = label(String(n), b.h < 70 ? 26 : 30, ready ? ink : swatch.white.line);
+      numeral.y = -b.h * 0.14;
+      position(
+        c,
+        b,
+        slab(b, ready ? cream : swatch.white.light, ready ? wood.line : swatch.white.line),
+        numeral,
+        tileDots(n, b, ready ? swatch.orange.line : swatch.white.line),
+        ...(n === lit ? [ring(b)] : []),
       );
     });
   }
@@ -705,8 +889,21 @@ class Round implements Game {
     const hint = this.hintHere();
     if (!hint) return null;
     if (hint.kind === 'back') return this.tap(this.buttons[0].node);
+    // An open row the hint does not use closes first.
+    if (this.row !== null && !(hint.kind === 'put' && hint.seesaw === this.row))
+      return {
+        tap: { on: this.rowCover.node, x: this.ctx.view.w - 60, y: this.ctx.view.h / 2 },
+        pause: 0.35,
+      };
     if (hint.kind === 'share') return this.tap(this.shares[hint.seesaw].node);
     if (hint.kind === 'double') return this.tap(this.doubles[hint.seesaw].node);
+    if (hint.kind === 'put') {
+      if (this.row === hint.seesaw) {
+        const t = this.tiles[hint.n - 1].node;
+        return { tap: { on: t, x: t.x, y: t.y + this.rowLayer.y }, pause: 0.35 };
+      }
+      return this.tap(this.puts[hint.seesaw].node);
+    }
     if (hint.kind === 'same') {
       const i = piles(this.pos.seesaws[hint.seesaw][0]).indexOf(hint.pile);
       return this.tap(this.trays[hint.seesaw][0].piles[i].node);

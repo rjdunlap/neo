@@ -1,13 +1,14 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
-import { LEVEL_4_POOL, LEVEL_5_POOL, LEVEL_6_POOL } from './pool';
+import { LEVEL_4_POOL, LEVEL_5_POOL, LEVEL_6_POOL, LEVEL_7_POOL } from './pool';
 
 // Box Balance's rules (docs/definitions/box-balance.md): lettered boxes and blocks on level seesaws, the three moves that
 // keep every seesaw level, found letters, the fewest moves by breadth-first search, hints, the seeded generator and
 // the level 4, 5 and 6 pools. Level 5 adds Double (docs/definitions/box-balance-double.md); level 6 adds a fourth letter
-// (docs/definitions/box-balance-6.md).
+// (docs/definitions/box-balance-6.md); level 7 adds Put, the same blocks on both trays
+// (docs/definitions/box-balance-same-on-both.md).
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 6 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 7 } };
 const DESCRIPTIONS = [
   'One box: take the same off both trays and share until the lettered box stands alone.',
   'Pass the tag: find one letter, then swap it into the second seesaw to find the other.',
@@ -15,8 +16,9 @@ const DESCRIPTIONS = [
   'Three boxes: three seesaws and three letters—find one, pass its tag, and swap groups.',
   'Double: put the same again on both trays so a group fits, then swap and share.',
   'A fourth letter: four seesaws and four letters—find one, then pass each tag along.',
+  'Same on both: put the same blocks on both trays so a group fits, then swap and share.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 6) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 7) - 1];
 
 export const LETTERS = ['A', 'B', 'C', 'D'] as const;
 export const MAX_BLOCKS = 24;
@@ -47,17 +49,19 @@ export type Move =
   | { kind: 'same'; seesaw: number; pile: Pile; count: number }
   | { kind: 'share'; seesaw: number; by: number }
   | { kind: 'double'; seesaw: number }
+  | { kind: 'put'; seesaw: number; n: number }
   | { kind: 'swap'; from: number; side: Side; into: number; intoSide: Side; times: number };
 
 /**
- * Which moves a level offers. `double` is on at level 5 only. `unlimited` lifts the 24-block and 5-box limits; only the
+ * Which moves a level offers. `double` is on at level 5 only, `put` at level 7 only. `unlimited` lifts the 24-block and 5-box limits; only the
  * pool check uses it (with a depth bound), to show a case needs Double because groups do not fit, not because of limits.
  */
 export interface MoveOptions {
   double?: boolean;
+  put?: boolean;
   unlimited?: boolean;
 }
-export const optionsFor = (level: number): MoveOptions => ({ double: level === 5 });
+export const optionsFor = (level: number): MoveOptions => ({ double: level === 5, put: level === 7 });
 
 /** A hint: the first move of a shortest finish, or Back from a position with no finish. */
 export type Hint = Move | { kind: 'back' };
@@ -179,6 +183,8 @@ export function apply(pos: Position, move: Move): Position {
       t.blocks *= 2;
       t.boxes = t.boxes.map((n) => n * 2);
     }
+  } else if (move.kind === 'put') {
+    for (const t of next.seesaws[move.seesaw]) t.blocks += move.n;
   } else {
     const group = pos.seesaws[move.from][move.side];
     const swapIn = pos.seesaws[move.from][1 - move.side];
@@ -203,7 +209,21 @@ export function doubleMove(pos: Position, seesaw: number, opts: MoveOptions = { 
   return fits ? { kind: 'double', seesaw } : null;
 }
 
-/** Every move the position offers; Double only when `opts.double` is on (level 5). */
+/** The most blocks a put offers (the row of number tiles runs 1 to this). */
+export const MAX_PUT = 9;
+
+/**
+ * Every put on a seesaw: 1 to 9 blocks on both trays, while both stay within 24 blocks (always 1 to 9 when the limits are
+ * lifted). Empty unless `opts.put` is on (level 7).
+ */
+export function putMoves(pos: Position, seesaw: number, opts: MoveOptions = { put: true }): Move[] {
+  if (!opts.put) return [];
+  const most = Math.max(...pos.seesaws[seesaw].map((t) => t.blocks));
+  const room = opts.unlimited ? MAX_PUT : Math.min(MAX_PUT, MAX_BLOCKS - most);
+  return Array.from({ length: Math.max(room, 0) }, (_, i) => ({ kind: 'put', seesaw, n: i + 1 }) as const);
+}
+
+/** Every move the position offers; Double only when `opts.double` is on (level 5), Put only when `opts.put` is (level 7). */
 export function moves(pos: Position, opts: MoveOptions = {}): Move[] {
   const out: Move[] = [];
   pos.seesaws.forEach((s, i) => {
@@ -216,6 +236,7 @@ export function moves(pos: Position, opts: MoveOptions = {}): Move[] {
     if (by) out.push({ kind: 'share', seesaw: i, by });
     const double = doubleMove(pos, i, opts);
     if (double) out.push(double);
+    out.push(...putMoves(pos, i, opts));
     for (const side of [0, 1] as const) out.push(...swapTargets(pos, i, side, opts));
   });
   return out;
@@ -311,6 +332,12 @@ export function hintWords(
       };
     case 'double':
       return { text: 'Double this seesaw.', line: 'box-balance.hint.double', slots: {} };
+    case 'put':
+      return {
+        text: `Put ${plural(hint.n, 'block', 'blocks')} on both trays.`,
+        line: 'box-balance.hint.put',
+        slots: { n: String(hint.n) },
+      };
     case 'swap': {
       const what = trayWords(pos.seesaws[hint.from][1 - hint.side]);
       return {
@@ -337,6 +364,7 @@ export const ROWS: Record<number, { min: number; max: number }> = {
   4: { min: 6, max: 8 },
   5: { min: 6, max: 9 },
   6: { min: 8, max: 10 },
+  7: { min: 6, max: 9 },
 };
 
 const emptyTray = (letters: number): Tray => ({ blocks: 0, boxes: Array<number>(letters).fill(0) });
@@ -521,14 +549,40 @@ export function needsDouble(c: Case): number | null {
   return without === null ? withDouble : null;
 }
 
+/**
+ * Whether a level-3-shaped case belongs in level 7's pool: no finish without Put (Double offered, limits lifted, depth
+ * 14, no search stop), and a finish with Put in level 7's row. Returns that fewest, or null. The pool script also bounds
+ * the reachable graph with Put.
+ */
+export function needsPut(c: Case): number | null {
+  if (shapeProblems(3, c).length) return null;
+  const row = ROWS[7];
+  const withPut = fewest(c, row.max, optionsFor(7));
+  if (withPut === null || withPut < row.min) return null;
+  const stops = searchStops.count;
+  const without = solve(start(c), 14, { double: true, unlimited: true });
+  if (searchStops.count !== stops) {
+    searchStops.count = stops;
+    return null;
+  }
+  return without === null ? withPut : null;
+}
+
 /** Level 6's bound on a case's reachable graph, so a hint's search from any position stays small. */
 export const LEVEL_6_GRAPH = 20_000;
 
-/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Levels 4–6 use their pools. */
+const POOLS: Record<number, readonly Case[]> = {
+  4: LEVEL_4_POOL,
+  5: LEVEL_5_POOL,
+  6: LEVEL_6_POOL,
+  7: LEVEL_7_POOL,
+};
+
+/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Levels 4–7 use their pools. */
 export function generate(level: number, rng: Rng, stats?: { draws: number }): Case {
   if (level >= 4) {
     if (stats) stats.draws = 1;
-    return rng.pick(level === 4 ? LEVEL_4_POOL : level === 5 ? LEVEL_5_POOL : LEVEL_6_POOL);
+    return rng.pick(POOLS[Math.min(level, 7)]);
   }
   const lvl = level <= 1 ? 1 : level === 2 ? 2 : 3;
   const row = ROWS[lvl];
