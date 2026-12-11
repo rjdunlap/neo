@@ -33,6 +33,9 @@ export const VOICE = {
   'fence.hint.leave-two': [
     'Take all but the last two, then lay the far rail. The pet must take two and open the next run for you.',
   ],
+  // Level 8, Play it out: the whole game crosses the horizon, and the pet sometimes forgets to leave two.
+  'fence.countNow': ['Now the field is small enough to count.'],
+  'fence.slip': ['I took them all, so now I have to open the next run for you.'],
   'fence.your-turn': ['Your turn.'],
   'fence.again': ['My turn again.'],
   'fence.down': ['That rail is down already.'],

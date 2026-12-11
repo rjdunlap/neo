@@ -48,7 +48,8 @@ function fenced(rng, open, noneReady) {
 }
 
 const pools = {};
-for (const plan of PLANS) {
+// Level 8 (Play it out) starts on the empty field and has no pool.
+for (const plan of PLANS.filter((p) => !p.whole)) {
   const rng = new Rng(2300 + plan.level);
   const classes = [];
   const seen = new Set();

@@ -17,8 +17,16 @@ describe('Fence the Field voice', () => {
   });
 
   it('has a line for everything the pools and a hinted play-out produce', () => {
-    const used = new Set<string>(['fence.start', 'fence.your-turn', 'fence.again', 'fence.down']);
-    for (const plan of PLANS) {
+    const used = new Set<string>([
+      'fence.start',
+      'fence.your-turn',
+      'fence.again',
+      'fence.down',
+      // Level 8, Play it out: the horizon and the pet's slip.
+      'fence.countNow',
+      'fence.slip',
+    ]);
+    for (const plan of PLANS.filter((p) => !p.whole)) {
       const {
         FULL,
         best,
