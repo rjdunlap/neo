@@ -74,4 +74,4 @@ Level tier on a built game: typecheck, the Trackway Tales rule and upright tests
 Each has a default the build uses; none blocks it.
 
 1. **Landmark set.** Default shell, stick, fern, rock (shore things the island already draws). Alternative: numbered pebbles, rejected because counting columns is not the skill here.
-2. **Two creatures** (the study's other later case) stays a separate definition; level 4 keeps one walker.
+2. **Two creatures** (the study's other later case) stays a separate definition, now [level 5](trackway-tales-5.md); level 4 keeps one walker.
