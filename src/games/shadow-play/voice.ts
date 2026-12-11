@@ -1,11 +1,17 @@
 import {
   CUTOUTS,
   MARKS,
+  PICTURE_PIECES,
+  PICTURES,
   RAILS,
   SHAPES,
   hintWords,
   hopWords,
   missWords,
+  pictureHintLine,
+  pictureHintWords,
+  pictureSizeLine,
+  pictureSizeWords,
   scaleAt,
   sizeLine,
   sizeWords,
@@ -35,6 +41,25 @@ for (const rail of RAILS)
 // Level 8's mark hints read the hop between the two lamps' outlines.
 for (const rail of RAILS)
   for (const mark of MARKS) hints[`shadowhop.mark.${rail}.${mark}`] = [hopWords(rail, mark)];
+
+// Level 9's pictures: a size line per piece and a mark hint per piece and mark, naming the piece.
+const pictures: Lines = {};
+const PICTURE_SAY = {
+  boat: ['a boat', 'The boat sails away!'],
+  duck: ['a duck', 'The duck says hello!'],
+  whale: ['a whale', 'The whale blows a spout!'],
+  snail: ['a snail', 'The snail is off for a slow walk!'],
+  camel: ['a camel', 'The camel sets off across the sand!'],
+} as const;
+for (const picture of PICTURES) {
+  pictures[`shadowpic.${picture}`] = [`Tonight's picture is ${PICTURE_SAY[picture][0]}.`];
+  pictures[`shadowpic.${picture}.done`] = [PICTURE_SAY[picture][1]];
+  PICTURE_PIECES[picture].forEach((_, rail) => {
+    pictures[pictureSizeLine(picture, rail)] = [pictureSizeWords(picture, rail)];
+    for (const mark of MARKS)
+      pictures[pictureHintLine(picture, rail, mark)] = [pictureHintWords(picture, rail, mark)];
+  });
+}
 
 const checks: Lines = {};
 const faults = {
@@ -88,6 +113,8 @@ export const VOICE = {
     'Two lamps that take turns. Watch each shadow hop. Set the marks and turns, then tap Light.',
   ],
   'shadowhop.done': ['The nearer a cut-out is to the lamps, the further its shadow hops.'],
+  'shadowpic.start': ['Tonight the shadow makes a picture. Set each piece’s mark and turn, then tap Light.'],
+  ...pictures,
   ...sizes,
   ...misses,
   ...checks,

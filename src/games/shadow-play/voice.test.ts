@@ -51,7 +51,8 @@ it('covers the detailed size, miss and mark lines for levels 1–2 and the schoo
   expect(
     Object.keys(VOICE).filter(
       (id) =>
-        !/^shadowhop\.mark\.|^shadow\.(check|start\.(turn|swap)|hint\.(swap|turn))/.test(id) && !ids.has(id),
+        !/^shadowpic\.|^shadowhop\.mark\.|^shadow\.(check|start\.(turn|swap)|hint\.(swap|turn))/.test(id) &&
+        !ids.has(id),
     ),
   ).toEqual([]);
   for (const id of ids) expect(SCRIPT[id as keyof typeof SCRIPT]).toBeDefined();

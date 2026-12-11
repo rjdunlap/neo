@@ -8,14 +8,18 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = {
   school: { min: 6, max: 7 },
   // Level 8 (lamps that take turns) plays between 4 and 5: two lamps one at a time before both together.
-  grownup: { min: 1, max: 8, order: [1, 2, 3, 4, 8, 5] },
+  // Level 9 (shadow pictures) plays between 3 and 4: level 3's marks and turns, no swap.
+  grownup: { min: 1, max: 9, order: [1, 2, 3, 9, 4, 8, 5] },
 };
 
 /**
  * The school levels play an earlier level's rules with the lamp lit (shadow-play-school.md): 6 is level 1's pool, 7 is
  * level 2's, face-on only. Every rule that reads a level number reads it through here.
  */
-export const rulesOf = (level: number) => (level === 6 ? 1 : level === 7 ? 2 : level === 8 ? 5 : level);
+export const rulesOf = (level: number) =>
+  level === 6 ? 1 : level === 7 ? 2 : level === 8 ? 5 : level === 9 ? 3 : level;
+/** Level 9 plays level 3's rules on a picture's own three pieces (shadow-play-pictures.md). */
+export const picturesAt = (level: number) => level === 9;
 /** Level 8 plays level 5's rules, but its two lamps light one at a time (shadow-play-switching-lamps.md). */
 export const takingTurnsAt = (level: number) => level === 8;
 /** The lamp stays lit, so the shadow follows every slide and a board finishes by itself: levels 1, 6 and 7. */
@@ -32,12 +36,14 @@ const descriptions = [
   'Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps',
   'Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch',
   'Lamps that take turns: two lamps light one at a time, so each cut-out’s shadow hops; set the marks and turns so each lamp’s shadow fills its outline',
+  'Shadow pictures: set each piece’s mark and turn until the shadow fills a picture of an animal or a boat, then watch it come alive',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1] ?? descriptions[0];
 
 export const SHAPES = ['block', 'tent', 'dome'] as const;
-export type Shape = (typeof SHAPES)[number];
+/** The skyline shapes, plus level 9's one-sided picture pieces: a ramp rises to its right edge, a slope falls to it. */
+export type Shape = (typeof SHAPES)[number] | 'ramp' | 'slope';
 
 export interface Cutout {
   shape: Shape;
@@ -98,8 +104,11 @@ export const partCentre = (placed: Placed, rail: number, side = 0) =>
 /** A part's height at `x` squares from the screen's left edge, from the lamp on `side` (0: the single lamp). */
 export function partHeight(placed: Placed, rail: number, x: number, side = 0): number {
   const { shape, w, h } = part(placed);
-  const t = Math.abs(x - partCentre(placed, rail, side)) / (w / 2);
+  const s = (x - partCentre(placed, rail, side)) / (w / 2);
+  const t = Math.abs(s);
   if (t >= 1) return 0;
+  if (shape === 'ramp') return (h * (1 + s)) / 2;
+  if (shape === 'slope') return (h * (1 - s)) / 2;
   return shape === 'block' ? h : shape === 'tent' ? h * (1 - t) : h * Math.sqrt(1 - t * t);
 }
 
@@ -281,6 +290,8 @@ export interface Board {
   solution: Arrangement;
   /** Where the cut-outs stand when the board opens: each at a mark that is not its solution's. */
   start: Arrangement;
+  /** Level 9: the picture the three pieces make. */
+  picture?: PictureName;
 }
 
 interface Picker {
@@ -305,6 +316,7 @@ export function startFor(solution: Arrangement, rng: Picker, level = 2): Arrange
 
 /** A board sampled evenly from the level's pool (by rejection), never the one named by `avoid`. */
 export function boardFor(level: number, rng: Picker, avoid?: string): Board {
+  if (picturesAt(level)) return pictureBoardFor(level, rng, avoid ? pictureOfKey(avoid) : undefined);
   for (;;) {
     const solution: Placed[] = RAILS.map(() => ({
       cutout: CUTOUTS[rng.int(0, CUTOUTS.length - 1)],
@@ -333,6 +345,7 @@ const board = (level: number, rows: [Cutout, Mark, Mark, boolean?][], swapStart 
  * shadow. Level 2: a dome 2 wide and 1 tall, a tent and a block 2 by 2, whose outline parts are 4, 6 and 6 tall.
  */
 export function demoBoard(at: number): Board {
+  if (picturesAt(at)) return pictureDemoBoard();
   const level = rulesOf(at);
   if (level === 3) {
     return board(3, [
@@ -494,6 +507,7 @@ export const missLine = ({ rail, fault, placed, want }: Wrong, level: number) =>
 export const hintLine = (b: Board, step: Step) => {
   const { cutout, mark, turned } = b.solution[step.rail];
   if (step.kind === 'swap') return `shadow.hint.swap.${RAILS[step.rail]}.${sizeCode(cutout)}`;
+  if (step.kind === 'mark' && b.picture) return pictureHintLine(b.picture, step.rail, step.mark);
   if (step.kind === 'mark' && takingTurnsAt(b.level))
     return `shadowhop.mark.${RAILS[step.rail]}.${step.mark}`;
   if (step.kind === 'turn')
@@ -520,4 +534,131 @@ export const hintWords = (rail: RailName, shape: Shape, h: number, mark: Mark) =
 export const hopWords = (rail: RailName, mark: Mark) => {
   const hop = hopAt(mark);
   return `The ${rail} outline hops ${hop} squares between the lamps. ${hop} and 2 make ${hop + 2}, and 24 divided by ${hop + 2} is ${mark}. Slide it to mark ${mark}.`;
+};
+
+/** Level 9's pictures (shadow-play-pictures.md): each an authored set of three named pieces, one per rail. */
+export const PICTURES = ['boat', 'duck', 'whale', 'snail', 'camel'] as const;
+export type PictureName = (typeof PICTURES)[number];
+
+export interface Piece {
+  name: string;
+  cutout: Cutout;
+}
+
+const piece = (name: string, shape: Shape, w: number, h: number): Piece => ({
+  name,
+  cutout: { shape, w, h },
+});
+
+/** Each picture's pieces, left rail to right, every one facing right. */
+export const PICTURE_PIECES: Record<PictureName, readonly [Piece, Piece, Piece]> = {
+  boat: [piece('stern', 'block', 2, 1), piece('sail', 'tent', 2, 2), piece('bow', 'slope', 2, 1)],
+  duck: [piece('tail', 'slope', 2, 1), piece('body', 'dome', 2, 1), piece('head', 'dome', 1, 2)],
+  whale: [piece('tail', 'slope', 2, 2), piece('body', 'dome', 2, 2), piece('head', 'slope', 2, 1)],
+  snail: [piece('foot', 'ramp', 2, 1), piece('shell', 'dome', 2, 2), piece('head', 'block', 1, 2)],
+  camel: [piece('back hump', 'dome', 2, 1), piece('front hump', 'dome', 2, 1), piece('neck', 'block', 1, 2)],
+};
+
+type Size = { w: number; h: number };
+/** When the three parts' sizes on the screen read as the picture. */
+const READS: Record<PictureName, (a: Size, b: Size, c: Size) => boolean> = {
+  boat: (stern, sail, bow) => sail.h > stern.h && sail.h > bow.h && stern.h === bow.h,
+  duck: (tail, body, head) => body.w >= tail.w && body.w > head.w && head.h > body.h && tail.h <= body.h,
+  whale: (tail, body, head) => body.h > tail.h && body.h > head.h && body.w >= tail.w && body.w >= head.w,
+  snail: (foot, shell, head) => shell.w >= foot.w && shell.w > head.w && shell.h > foot.h && head.h > foot.h,
+  camel: (back, front, neck) => neck.h > back.h && neck.h > front.h,
+};
+
+/** The parts read as the picture: the table's condition on their widths and heights. */
+export const readsAs = (picture: PictureName, arr: Arrangement) => {
+  const [a, b, c] = arr.map(part);
+  return READS[picture](a, b, c);
+};
+
+/** Columns (of `COLUMNS`) where a piece must be strictly the tallest part: 2 squares of the bottom line. */
+export const SHOW_COLUMNS = 8;
+
+/** Every piece shows: each is strictly the tallest part in at least 8 columns, so none hides behind another. */
+export function everyPieceShows(arr: Arrangement): boolean {
+  const parts = arr.map((p, rail) => partProfile(p, rail));
+  return parts.every((mine, rail) => {
+    let shown = 0;
+    for (let i = 0; i < COLUMNS; i++)
+      if (parts.every((other, j) => j === rail || mine[i] > other[i])) shown++;
+    return shown >= SHOW_COLUMNS;
+  });
+}
+
+/** A picture's pool, before the one-answer check: whole squares, joined, reads as the picture, every piece shows. */
+export const pictureCandidate = (picture: PictureName, arr: Arrangement) =>
+  wholeSquares(arr) && joined(arr) && readsAs(picture, arr) && everyPieceShows(arr);
+
+export const inPicturePool = (picture: PictureName, arr: Arrangement) =>
+  pictureCandidate(picture, arr) && oneAnswer(arr, 9);
+
+/** All 512 arrangements of a picture's pieces: each at one of the 4 marks, face-on or turned. */
+export function* pictureArrangements(picture: PictureName): Generator<Arrangement> {
+  yield* openArrangements(
+    PICTURE_PIECES[picture].map((p) => p.cutout),
+    9,
+  );
+}
+
+/** The picture a board key was dealt from (its pieces' sizes in rail order tell the pictures apart). */
+export function pictureOfKey(key: string): PictureName | undefined {
+  const codes = key.split(' ').map((k) => k.split('@')[0]);
+  return PICTURES.find((name) => PICTURE_PIECES[name].every((p, i) => sizeCode(p.cutout) === codes[i]));
+}
+
+/** Level 9: a picture other than the last round's, then a board from its pool by rejection. */
+function pictureBoardFor(level: number, rng: Picker, avoid?: PictureName): Board {
+  const choices = PICTURES.filter((name) => name !== avoid);
+  const picture = choices[rng.int(0, choices.length - 1)];
+  const pieces = PICTURE_PIECES[picture];
+  for (;;) {
+    const solution: Placed[] = pieces.map(({ cutout }) => ({
+      cutout,
+      mark: MARKS[rng.int(0, MARKS.length - 1)],
+      turned: rng.int(0, 1) === 1,
+    }));
+    if (!inPicturePool(picture, solution)) continue;
+    return { level, solution, start: startFor(solution, rng, level), picture };
+  }
+}
+
+/** Level 9's how-to board: the boat face-on at mark 3, the sail starting at mark 6. */
+export function pictureDemoBoard(): Board {
+  const [stern, sail, bow] = PICTURE_PIECES.boat.map((p) => p.cutout);
+  const solution = [stern, sail, bow].map((cutout) => ({ cutout, mark: 3, turned: false }));
+  return { level: 9, solution, start: slide(solution, 1, 6), picture: 'boat' };
+}
+
+/** A picture piece's name on a rail, e.g. `sail`. */
+export const pieceName = (b: Board, rail: number) => (b.picture ? PICTURE_PIECES[b.picture][rail].name : '');
+const pieceId = (name: string) => name.replace(' ', '');
+
+/** Level 9's size line, said when a handle is first touched: `shadowpic.size.boat.sail`. */
+export const pictureSizeLine = (picture: PictureName, rail: number) =>
+  `shadowpic.size.${picture}.${pieceId(PICTURE_PIECES[picture][rail].name)}`;
+/** Level 9's mark hint: `shadowpic.hint.boat.sail.3`. */
+export const pictureHintLine = (picture: PictureName, rail: number, mark: Mark) =>
+  `shadowpic.hint.${picture}.${pieceId(PICTURE_PIECES[picture][rail].name)}.${mark}`;
+
+const SHAPE_WORDS: Record<Shape, string> = {
+  block: 'a block',
+  tent: 'a tent',
+  dome: 'a dome',
+  ramp: 'a ramp',
+  slope: 'a slope',
+};
+export const pictureSizeWords = (picture: PictureName, rail: number) => {
+  const { name, cutout } = PICTURE_PIECES[picture][rail];
+  return `The ${picture}'s ${name}: ${SHAPE_WORDS[cutout.shape]}, ${cutout.w} wide and ${cutout.h} tall.`;
+};
+export const pictureHintWords = (picture: PictureName, rail: number, mark: Mark) => {
+  const { name, cutout } = PICTURE_PIECES[picture][rail];
+  const k = scaleAt(mark);
+  const h = cutout.h;
+  const edge = cutout.shape === 'ramp' || cutout.shape === 'slope' ? ' at its tall edge' : '';
+  return `The ${name}'s outline is ${h * k} tall${edge}. The ${name} is ${h} tall. ${h * k} is ${k} times ${h}, and 12 divided by ${k} is ${mark}. Slide it to mark ${mark}.`;
 };
