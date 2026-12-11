@@ -15,9 +15,10 @@ import { VOICE } from './voice';
 import clips from '../../content/voice-clips.json';
 
 describe('Harbor Orders voice', () => {
-  it('names every supported kind of fault or hint', () => {
-    const outcomes: Record<Hint['kind'] | Exclude<Send['kind'], 'ready'>, true> = {
+  it('names every supported kind of fault or hint, plus the fewer-mornings question', () => {
+    const outcomes: Record<Hint['kind'] | Exclude<Send['kind'], 'ready'> | 'fewer', true> = {
       short: true,
+      fewer: true,
       spare: true,
       add: true,
       remove: true,

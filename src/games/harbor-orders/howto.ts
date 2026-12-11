@@ -10,7 +10,11 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'Tap a square again to step it through crates, boats and lanterns. Watch the order card fill.',
     },
-    { from: 2, to: 2, text: 'Add or take away mornings. Being best at both does not mean doing both.' },
+    {
+      from: 2,
+      to: 2,
+      text: 'Add or take away mornings. Being best at both does not mean doing both. Filled it? Ask whether it could take fewer mornings.',
+    },
     { from: 3, to: 4, text: 'Add or take away mornings. A workshop can split its mornings between goods.' },
     { to: 3, text: 'Tap Send it when both goods are ready.' },
     { from: 4, to: 4, text: 'Tap Send it when every line of the order is ready.' },
@@ -44,7 +48,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 2,
       to: 4,
-      text: 'Trying ideas is free. A full order sent with extra mornings counts once per plan. Help shows a step.',
+      text: 'Trying ideas is free. After one free check, extra-morning sends count once per plan. Help shows a step.',
     },
     {
       from: 5,
@@ -54,7 +58,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 6,
       to: 6,
-      text: 'Trying ideas is free. A full plan sent with extra mornings counts once per plan. Help shows a step.',
+      text: 'Trying ideas is free. After one free check, extra-morning sends count once per plan. Help shows a step.',
     },
     {
       from: 7,
