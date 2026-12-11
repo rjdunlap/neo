@@ -294,7 +294,7 @@ describe('Harbor Orders rules', () => {
     ).toEqual({ kind: 'ready' });
   });
 
-  it('counts only distinct filling plans sent with spare mornings', () => {
+  it('asks once for the first distinct spare plan, then counts later distinct spare plans', () => {
     const solution = fewest(betterAtBoth)!;
     const credit = new RoundCredit();
     const sendPlan = (plan: Plan) => credit.miss(plan, send(betterAtBoth, solution, plan));
@@ -306,30 +306,60 @@ describe('Harbor Orders rules', () => {
       [1, 1, 0, 1],
       [0, 0, 0, 0],
     ];
-    const changed: Plan = [
+    const second: Plan = [
       [1, 1, 1, 1],
       [0, 0, 0, 0],
     ];
+    const third: Plan = [
+      [1, 1, 1, 1],
+      [0, 0, 0, 1],
+    ];
     expect(planKey(original)).toBe(planKey(rearranged));
-    expect(planKey(original)).not.toBe(planKey(changed));
+    expect(planKey(original)).not.toBe(planKey(second));
+    expect(planKey(second)).not.toBe(planKey(third));
     expect(planKey(original.map((row) => [...row, null]))).not.toBe(planKey(original));
 
-    expect(sendPlan(emptyPlan(2, 4))).toBe(false);
-    expect(sendPlan(original)).toBe(false);
-    expect(sendPlan(rearranged)).toBe(false);
-    expect(credit.score.misses).toBe(1);
-    expect(sendPlan(changed)).toBe(true);
-    expect(sendPlan(original)).toBe(false);
+    expect(sendPlan(emptyPlan(2, 4))).toEqual({ kind: 'none', ask: false, hint: false });
+    expect(sendPlan(original)).toEqual({ kind: 'ask', ask: true, hint: false });
+    expect(credit.score).toEqual({ misses: 0, hints: 0 });
+    expect(sendPlan(rearranged)).toEqual({ kind: 'again', ask: true, hint: false });
+    expect(credit.score).toEqual({ misses: 0, hints: 0 });
+    expect(sendPlan(second)).toEqual({ kind: 'miss', ask: false, hint: false });
+    expect(credit.score).toEqual({ misses: 1, hints: 0 });
+    expect(sendPlan(original)).toEqual({ kind: 'again', ask: true, hint: false });
+    expect(credit.score).toEqual({ misses: 1, hints: 0 });
+    expect(sendPlan(second)).toEqual({ kind: 'again', ask: false, hint: false });
+    expect(sendPlan(third)).toEqual({ kind: 'miss', ask: false, hint: true });
     expect(credit.score).toEqual({ misses: 2, hints: 0 });
   });
 
-  it('never counts a miss on the fixed-morning level, even with an underfilled send', () => {
+  it('asks without giving away the fewest number on levels 2, 3, 4 and 7', () => {
+    for (const level of [2, 3, 4, 7]) {
+      const order = fallback(level);
+      const solution = fewest(order)!;
+      const sparePlan = solution.plans[0].map((counts) => [...arrangement(counts, solution.mornings), 0]);
+      const result = send(order, solution, sparePlan);
+      expect(result.kind).toBe('spare');
+      const credit = new RoundCredit(shape(level).goods);
+      expect(credit.miss(sparePlan, result)).toEqual({ kind: 'ask', ask: true, hint: false });
+      expect(credit.score).toEqual({ misses: 0, hints: 0 });
+      const note = sendWorking(result, true);
+      expect(note).toMatch(new RegExp(`^This plan fills the order in ${solution.mornings + 1} mornings\\.`));
+      expect(note).toMatch(/Could it take fewer mornings\?$/);
+      expect(note).not.toMatch(new RegExp(`\\b${solution.mornings} mornings\\b`));
+      expect(note).not.toMatch(/square|row|Oar|Anchor|Bell|Wheel/i);
+    }
+  });
+
+  it('never counts a miss or asks on the fixed-morning level 1, even with an underfilled send', () => {
     const solution = fewest(twoSpecialists)!;
     const credit = new RoundCredit();
     const blank = emptyPlan(2, solution.mornings);
     const valid = solution.plans[0].map((row) => arrangement(row, solution.mornings));
     for (const plan of [blank, valid]) {
-      expect(credit.miss(plan, send(twoSpecialists, solution, plan))).toBe(false);
+      const result = send(twoSpecialists, solution, plan);
+      expect(result.kind).not.toBe('spare');
+      expect(credit.miss(plan, result)).toEqual({ kind: 'none', ask: false, hint: false });
     }
     expect(credit.score.misses).toBe(0);
   });
@@ -471,7 +501,7 @@ describe('Harbor Orders level 5, Three mornings', () => {
         const filled = fills(order, totals(order, planCounts(order, plan)));
         expect(result.kind).toBe(filled ? 'ready' : 'short');
         expect(['add', 'remove']).not.toContain(nextHint(order, solution, plan).kind);
-        expect(new RoundCredit().miss(plan, result)).toBe(false);
+        expect(new RoundCredit().miss(plan, result)).toEqual({ kind: 'none', ask: false, hint: false });
       }
       for (const counts of solution.plans) {
         const plan = counts.map((row) => arrangement(row, 3));
