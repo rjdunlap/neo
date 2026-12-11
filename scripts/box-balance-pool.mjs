@@ -1,6 +1,7 @@
 // Writes src/games/box-balance/pool.ts: Box Balance's prebuilt pools, level 4 (48 three-seesaw cases) and level 5
 // (48 two-seesaw cases that need Double; docs/definitions/box-balance-double.md) and level 6 (48 four-seesaw cases;
-// docs/definitions/box-balance-6.md).
+// docs/definitions/box-balance-6.md) and level 7 (the cases in 8,000 draws that need Put;
+// docs/definitions/box-balance-same-on-both.md).
 // Reproducible: node scripts/box-balance-pool.mjs
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,7 @@ try {
     LEVEL_6_GRAPH,
     maxReachablePiles,
     needsDouble,
+    needsPut,
     optionsFor,
     positionKey,
     ROWS,
@@ -92,6 +94,22 @@ try {
   }
   const stops6 = searchStops.count - stops6Before;
 
+  const SEED_7 = 20261211;
+  const DRAWS_7 = 8000;
+  const rng7 = new Rng(SEED_7);
+  const seen7 = new Set();
+  const cases7 = [];
+  for (let i = 0; i < DRAWS_7; i++) {
+    const c = drawCase(3, rng7);
+    if (needsPut(c) === null) continue;
+    const most = maxReachablePiles(c, LEVEL_6_GRAPH, optionsFor(7));
+    if (most === null || most > 3) continue;
+    const key = `${c.weights.join(',')}:${positionKey(start(c))}`;
+    if (seen7.has(key)) continue;
+    seen7.add(key);
+    cases7.push(c);
+  }
+
   const list = (cs) => cs.map((c) => `  ${JSON.stringify(c)},`).join('\n');
   writeFileSync(
     new URL('../src/games/box-balance/pool.ts', import.meta.url),
@@ -116,10 +134,18 @@ ${list(cases5)}
 export const LEVEL_6_POOL: readonly Case[] = [
 ${list(cases6)}
 ];
+
+// Written by scripts/box-balance-pool.mjs (seed ${SEED_7}, every passing case in ${DRAWS_7} draws); do not edit by hand.
+// Every case passes shapeProblems(3), has no finish without Put (Double offered, limits lifted, depth 14), has fewest with
+// Put in 6–9, and has a reachable graph with Put of at most ${LEVEL_6_GRAPH} positions that never puts more than three
+// piles on a tray.
+export const LEVEL_7_POOL: readonly Case[] = [
+${list(cases7)}
+];
 `,
   );
   console.log(
-    `Wrote ${cases.length} level 4 cases from ${draws} draws, ${cases5.length} level 5 cases from ${draws5} draws and ${cases6.length} level 6 cases from ${draws6} draws.`,
+    `Wrote ${cases.length} level 4 cases from ${draws} draws, ${cases5.length} level 5 cases from ${draws5} draws, ${cases6.length} level 6 cases from ${draws6} draws and ${cases7.length} level 7 cases from ${DRAWS_7} draws.`,
   );
 } finally {
   await server.close();

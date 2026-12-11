@@ -7,6 +7,10 @@ export const HOW_TO: GameHowTo = {
     'Tap Share when every pile on a seesaw splits evenly.',
     { from: 2, text: 'Tap a tray’s edge, then a lit tray on another seesaw, to swap in what balances.' },
     { from: 5, to: 5, text: 'Tap Double to put the same again on both trays, so a group fits inside.' },
+    {
+      from: 7,
+      text: 'Tap Same on both, then a number: that many blocks go on both trays, so a group fits inside.',
+    },
   ],
   finish: 'A box alone across from blocks shows its weight. Find every letter.',
   note: [
@@ -36,7 +40,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 6,
+      to: 6,
       text: 'Each tag you find can be swapped into more than one seesaw.',
+    },
+    {
+      from: 7,
+      text: 'Adding the same to both sides keeps the seesaw balanced.',
     },
   ],
 };

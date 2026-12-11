@@ -23,8 +23,10 @@ export interface SeesawPlace {
   pivot: { x: number; y: number };
   arm: number;
   share: Box;
-  /** Double (level 5 only): in the middle column above Share, as wide as it and a pile tall. */
+  /** Double (level 5) or Same on both (level 7): in the middle column above Share, as wide as it and a pile tall. */
   double: Box;
+  /** Level 7's row of nine number tiles, 1 to 9, left to right across the board over the seesaw's upper piles. */
+  tiles: Box[];
 }
 export interface Layout {
   /** The top bar: the move count and the letters' tags. */
@@ -68,6 +70,9 @@ function tray(cx: number, top: number, cellW: number, cellH: number, stripH: num
   };
 }
 
+/** The gap between level 7's number tiles. */
+const TILE_GAP = 8;
+
 /** Room under a seesaw's tray edge for its plank. */
 const PLANK = 30;
 
@@ -79,22 +84,31 @@ function seesaw(
   stripH: number,
   middle: number,
   rows: 1 | 2,
+  /** How far the row of number tiles may reach either side of the seesaw's middle. */
+  reach: number,
 ): SeesawPlace {
   const trayW = rows === 1 ? 3 * cellW + 2 * GAP : 2 * cellW + GAP;
   const arm = trayW / 2 + middle / 2;
   const stripY = y0 + rows * cellH + rows * GAP + stripH / 2;
   const doubleH = cellH;
+  const tile = Math.min(72, Math.floor((2 * reach - 8 * TILE_GAP) / 9));
+  // As tall as a pile at most, top-aligned with the upper piles, so the row clears Same on both below it.
+  const tileH = Math.min(tile, cellH);
   return {
     trays: [tray(cx - arm, y0, cellW, cellH, stripH, rows), tray(cx + arm, y0, cellW, cellH, stripH, rows)],
     pivot: { x: cx, y: stripY + stripH / 2 + (rows === 1 ? 12 : 14) },
     arm,
     share: box(cx, stripY, middle - 16, stripH),
     double: box(cx, stripY - stripH / 2 - GAP - doubleH / 2, middle - 16, doubleH),
+    tiles: Array.from({ length: 9 }, (_, i) =>
+      box(cx + (i - 4) * (tile + TILE_GAP), y0 + tileH / 2, tile, tileH),
+    ),
   };
 }
 
 /**
- * The board for one to four seesaws, each with Share (and at level 5 Double above it) between its trays. Upright: the bar and the note to the right of
+ * The board for one to four seesaws, each with Share (and at level 5 Double, at level 7 Same on both, above it) between
+ * its trays, and at level 7 a row of number tiles over its upper piles. Upright: the bar and the note to the right of
  * Home, the seesaws stacked, the buttons in a row above the caption; piles, tray edges and Share grow from the grown-up
  * minimum of 64 units to 88 (a comfortable thumb on a 390 × 844 phone) as the height allows. When three seesaws would
  * shrink a 2 × 2 tray below 64 units on a short captioned phone or tablet, trays lay up to three piles in a single row.
@@ -125,7 +139,7 @@ export function layout(view: View, seesaws: number): Layout {
         bar: box((130 + right) / 2, 45, right - 130, 70),
         note: box((130 + right) / 2, 130, right - 130, 80),
         seesaws: Array.from({ length: seesaws }, (_, i) =>
-          seesaw(cx, y0 + i * (height + gap), cellW, size, size, middle, 2),
+          seesaw(cx, y0 + i * (height + gap), cellW, size, size, middle, 2, (w - 24) / 2),
         ),
         buttons: [0, 1, 2].map((i) => box(cx + 80 + (i - 1) * 206, buttonsY, 196, buttonH)),
       };
@@ -153,7 +167,7 @@ export function layout(view: View, seesaws: number): Layout {
       return {
         ...base,
         seesaws: Array.from({ length: seesaws }, (_, i) =>
-          seesaw(cx, top + 4 + i * (height + slideGap), cCellW, 64, 64, cMiddle, 1),
+          seesaw(cx, top + 4 + i * (height + slideGap), cCellW, 64, 64, cMiddle, 1, (w - 24) / 2),
         ),
         slide: { top, bottom: bottomY, maxY: Math.ceil(content + 8 - (bottomY - top)) },
       };
@@ -164,7 +178,7 @@ export function layout(view: View, seesaws: number): Layout {
     return {
       ...base,
       seesaws: Array.from({ length: seesaws }, (_, i) =>
-        seesaw(cx, y0 + i * (height + gap), cCellW, compactSize, compactSize, cMiddle, 1),
+        seesaw(cx, y0 + i * (height + gap), cCellW, compactSize, compactSize, cMiddle, 1, (w - 24) / 2),
       ),
     };
   }
@@ -181,6 +195,8 @@ export function layout(view: View, seesaws: number): Layout {
   const cx = x0 + seesawW / 2;
   const top = 112;
   const colX = x0 + seesawW + 24 + columnW / 2;
+  // Level 7's number tiles may reach past the trays: from the left margin to just short of the column.
+  const reach = Math.min(cx - (rows === 1 ? 156 : 160), x0 + seesawW + 24 - 8 - cx);
   const base = {
     bar: box((135 + x0 + seesawW) / 2, 52, x0 + seesawW - 135, 76),
     note: box(colX, 232, columnW, 240),
@@ -193,7 +209,7 @@ export function layout(view: View, seesaws: number): Layout {
     return {
       ...base,
       seesaws: Array.from({ length: seesaws }, (_, i) =>
-        seesaw(cx, top + 4 + i * (height + minGap), cellW, cellH, 64, middle, rows),
+        seesaw(cx, top + 4 + i * (height + minGap), cellW, cellH, 64, middle, rows, reach),
       ),
       slide: { top, bottom: h - 4, maxY: Math.ceil(content + 8 - (h - 4 - top)) },
     };
@@ -202,7 +218,7 @@ export function layout(view: View, seesaws: number): Layout {
   return {
     ...base,
     seesaws: Array.from({ length: seesaws }, (_, i) =>
-      seesaw(cx, top + i * (height + gap), cellW, cellH, 64, middle, rows),
+      seesaw(cx, top + i * (height + gap), cellW, cellH, 64, middle, rows, reach),
     ),
   };
 }

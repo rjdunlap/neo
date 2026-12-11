@@ -1,5 +1,7 @@
 # Box Balance level 7, *Same on both* (definition)
 
+**Built:** level 7 (PR #3162); nothing further is defined here. The build's departures are noted in [the Box Balance page](../games/box-balance.md).
+
 Documentation packet, 2026-12-10, branch `claude/define-box-balance-same-off-every-tray`, [PR #3159](https://github.com/rjdunlap/neo/pull/3159). From the [Box Balance definition](box-balance.md#build-batches)'s later proposals: "the universal operation the study names (one control that takes the same number of blocks off every tray of a seesaw) at depth". The [algebra-balance study](../deep-dives/subjects/algebra-balance.md) takes it from PhET's Equality Explorer, where one control does the same thing to both sides at once. This packet is a search check of that control and the level it leads to. Build batch: `box-balance 5`, one level.
 
 The check splits the control in two. **Taking** a chosen number of blocks off both trays adds almost nothing: the game's first move already takes as many as both trays share, and taking fewer lowers 2 fewest counts in the 594 cases checked and removes no dead ends. **Putting** the same blocks on both trays, the same operation run the other way, does add something. It finishes cases that no built move can finish, even with Double offered and the tray limits lifted. So the level is built on the put. Taking stays the tap it is today.
