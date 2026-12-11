@@ -1,6 +1,6 @@
 # Shadow Play, Shadow pictures: level 9 (definition)
 
-**Built:** level 9 (PR #3161); nothing left to build here (the school-band pictures are a separate later definition).
+**Built:** level 9 (PR #3161); nothing left to build here (the school-band pictures are [their own definition](shadow-play-school-pictures.md), level 10).
 
 **Status:** defined 2026-12-10 (docs only, branch `claude/define-shadow-play-silhouettes`, [PR #3158](https://github.com/rjdunlap/neo/pull/3158)) from [Shadow Play's](shadow-play.md#build-batches) later proposal "picture silhouettes (an animal or a boat that comes alive), which need authored cut-out sets and their own one-answer check". Built 2026-12-11 ([PR #3161](https://github.com/rjdunlap/neo/pull/3161)), grown-up only, order 1, 2, 3, 9, 4, 8, 5. As built: 5 pictures and a 189-board pool whose counts match this definition; `rulesOf(9)` is 3; the ramp and slope pieces are tallest at one edge; on a resize during the coming-alive animation the figure is hidden and the still shadow returns; 86 slot-free spoken lines (`shadowpic`) play on device speech until a voice pass renders them.
 
@@ -126,4 +126,4 @@ Nothing new was opened: the model is [level 3's](shadow-play.md#the-light-model)
 
 ## Open decisions
 
-None blocking. Later, not here: a school form with the lamp lit and face-on pieces only (the face-on boards above, 78 of them, finish by themselves as at levels 6–7); pictures at level 4's swap rung, which would need pieces that look alike; a free "make your own creature" stage with no outline, judged by nothing.
+None blocking. Later, not here: a school form with the lamp lit and face-on pieces only (the face-on boards above, 78 of them, finish by themselves as at levels 6–7), **defined** 2026-12-11 as school level 10, [school *Shadow pictures*](shadow-play-school-pictures.md); pictures at level 4's swap rung, which would need pieces that look alike; a free "make your own creature" stage with no outline, judged by nothing.
