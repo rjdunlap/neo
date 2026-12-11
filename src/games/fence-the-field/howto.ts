@@ -32,9 +32,28 @@ export const HOW_TO: GameHowTo = {
       text: 'Some safe rails are left. Count ahead: who runs out first?',
     },
     { from: 7, to: 7, text: 'Pick the safe rail that makes the pet open the long run.' },
+    {
+      from: 8,
+      to: 8,
+      text: 'A whole game. Lay safe rails until the field is small enough to count.',
+    },
+    { from: 8, to: 8, text: 'Then count who runs out first, and leave two at the end of a long run.' },
     { text: 'Tap between two posts to lay a rail; a tap inside a plot lays its nearest open rail.' },
   ],
-  finish:
-    'The round ends on the last rail, when you hold the number of plots the strip says you can get; one sticker.',
-  note: "A rail that costs a plot is answered by the pet's best reply, then the field steps back to before it; that reply is the lesson. Each different costly rail is a miss; the second brings a glowing rail (one hint), and Help glows one at any time. At school (about 11 and up): a smaller field of six plots.",
+  finish: [
+    { from: 8, to: 8, text: 'The round ends on the last rail, whoever holds more plots; one sticker.' },
+    {
+      text: 'The round ends on the last rail, when you hold the number of plots the strip says you can get; one sticker.',
+    },
+  ],
+  note: [
+    {
+      from: 8,
+      to: 8,
+      text: 'The pet lays first. Once the field is small enough to count, a rail that costs a plot stays: the rail you could have laid glows with its line, and the strip shows the new count. Each different costly rail is a miss; the second brings a glowing rail (one hint). The pet sometimes forgets to leave two.',
+    },
+    {
+      text: "A rail that costs a plot is answered by the pet's best reply, then the field steps back to before it; that reply is the lesson. Each different costly rail is a miss; the second brings a glowing rail (one hint), and Help glows one at any time. At school (about 11 and up): a smaller field of six plots.",
+    },
+  ],
 };

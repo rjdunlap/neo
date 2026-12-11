@@ -111,11 +111,13 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     const before = await stickers();
-    // `FENCE_FROM=4` plays levels 4 and 7; `FENCE_FROM=7` plays level 7 alone.
+    // `FENCE_FROM=4` plays levels 4 and 7; `FENCE_FROM=7` plays level 7 alone; `FENCE_FROM=8` level 8 alone.
     const from = Number(process.env.FENCE_FROM || 1);
     if (from <= 2) await levelsOneTwo();
     if (from <= 4) await levelFour(from <= 2 ? 2 : 0);
-    await levelSeven();
+    if (from <= 7) await levelSeven();
+    await levelEight();
+    if (from > 7) return;
     log(
       'Fence the Field: ' +
         (from <= 2
@@ -187,6 +189,105 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
       assert.equal(await stickers(), had + 1);
       await back(page7);
+    }
+
+    /**
+     * Level 8, Play it out: the pet lays first on the empty field, Help above the horizon, the crossing, one unsound rail
+     * (it stays; the better rail glows with its line), Help once, then sound rails to the last one.
+     */
+    async function levelEight() {
+      const had = await stickers();
+      const page8 = await landOpen(8);
+      // Every caption the round shows, so lines said back to back are all seen.
+      await page.evaluate(() => {
+        window.fenceSeen = new Set();
+        window.fenceWatch = setInterval(() => window.fenceSeen.add(neo.scene.caption.text), 30);
+      });
+      const said = (start) =>
+        page.waitForFunction((start) => [...window.fenceSeen].some((t) => t.startsWith(start)), start, {
+          timeout: 15000,
+        });
+      await turn();
+      let s = await state();
+      assert.equal(s.level, 8);
+      assert.equal(s.open, 23, 'the field starts empty and the pet lays the first rail');
+      assert.equal(s.target, null, 'no target above the horizon');
+      await screenshot('fence-the-field-level-8-opening-portrait');
+      // Help above the horizon: a claim or a safe rail, with a line true of it, and no solve.
+      await tapNode('neo.scene.game.help');
+      s = await state();
+      assert.equal(s.hints, 1);
+      const kind = await page.evaluate(async (e) => {
+        const logic = await import('/src/games/fence-the-field/logic.ts');
+        return logic.kindOf(neo.scene.game.state.mask, e);
+      }, s.hint);
+      assert.ok(['safe', 'claim'].includes(kind), `Help above the horizon glows a ${kind} rail`);
+      await said(kind === 'safe' ? 'This rail makes no plot ready' : 'Close this plot');
+      // Claims, then safe rails, until the field crosses the horizon.
+      for (let i = 0; s.target === null; i++) {
+        assert.ok(i < 20, 'the field crosses the horizon');
+        const e =
+          s.hint ??
+          (await page.evaluate(async () => {
+            const logic = await import('/src/games/fence-the-field/logic.ts');
+            const { mask } = neo.scene.game.state;
+            const open = logic.openRails(mask);
+            const claims = open.filter((e) => logic.completes(mask, e).length);
+            const safe = open.filter((e) => logic.kindOf(mask, e) === 'safe');
+            return claims[0] ?? safe[0] ?? open[0];
+          }));
+        await tapRail(e);
+        await turn();
+        s = await state();
+        if (s.phase === 'done') break;
+      }
+      assert.ok(s.open <= 15, 'the target appears at or below 15 open rails');
+      await said('Now the field is small enough to count');
+      log(
+        `Fence the Field level 8: crossed the horizon at ${s.open} open rails; slowest solve ${s.solveMs} ms (desktop)`,
+      );
+      // One unsound rail: it stays, a boing, the better rail glows with its line, and the count is said again.
+      let r = await rules();
+      for (let i = 0; !r.unsound.length && s.phase !== 'done'; i++) {
+        assert.ok(i < 10);
+        await tapRail(r.sound);
+        await turn();
+        s = await state();
+        r = await rules();
+      }
+      assert.ok(r.unsound.length, 'a rail that costs a plot comes up');
+      const before = await state();
+      const better = await page.evaluate(async () => {
+        const logic = await import('/src/games/fence-the-field/logic.ts');
+        const { VOICE } = await import('/src/games/fence-the-field/voice.ts');
+        const h = logic.hint(neo.scene.game.state.mask, 8);
+        return { ...h, text: VOICE[`fence.hint.${h.kind}`][0] };
+      });
+      await tapRail(r.unsound[0]);
+      s = await state();
+      assert.equal(s.misses, 1);
+      assert.ok(s.mask & (1 << r.unsound[0]), 'the unsound rail stays');
+      await said(better.text.slice(0, 20));
+      await screenshot('fence-the-field-level-8-portrait');
+      await turn();
+      s = await state();
+      log(`Fence the Field level 8: an unsound rail moved the count from ${before.target} to ${s.target}`);
+      if (s.phase !== 'done') {
+        await tapNode('neo.scene.game.help');
+        s = await state();
+        assert.equal(s.hints, 2);
+        assert.equal(s.hint, (await rules()).sound);
+        await tapRail(s.hint);
+        await playOut();
+      }
+      await finished(id);
+      const end = await state();
+      assert.equal(end.her + end.pet, 9);
+      await page.evaluate(() => clearInterval(window.fenceWatch));
+      log(`Fence the Field level 8: finished ${end.her}–${end.pet} with ${end.slips} slip(s)`);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: s.hints, level: 8 });
+      assert.equal(await stickers(), had + 1);
+      await back(page8);
     }
 
     async function levelsOneTwo() {
