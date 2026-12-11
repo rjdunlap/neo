@@ -1,0 +1,5 @@
+# 2026-12-11 — Define Shadow Play school Shadow pictures (PR #3170)
+
+**Changed:** defined `shadow-play` school level 10, *Shadow pictures* (`docs/definitions/shadow-play-school-pictures.md`, new; school order 6, 7, 10): level 9's five pictures with the lamp lit, the school layout and stepping handle, and only the face-on boards (boat 10, duck 14, whale 18, snail 17, camel 19; 78), two pictures a round, each coming alive by itself; Help gives level 9's piece hints; two new `shadowpic` lines. A throwaway vitest file over the built `logic.ts` (not committed) re-derived the counts, showed every face-on board is alone among its picture's 64 face-on arrangements, and that the hint walk from every start needs at most 3 hints. Linked from the main definition's later proposals, level 9's "Later, not here", docs/README.md and the ROADMAP theatre row; READY define line 5025 replaced by build line 5075.
+**Ran:** `node scripts/check-links.mjs`, `git diff --check`, `npx vitest run scripts/ready.test.mjs`.
+**Not run:** code checks (docs only).
