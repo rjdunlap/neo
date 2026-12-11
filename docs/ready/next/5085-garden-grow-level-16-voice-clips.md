@@ -1,1 +1,0 @@
-**`garden-grow` level 16 voice clips** (claimed: `claude/garden-grow-16-voice-clips`, 2026-12-11) (voice pass; needs a Mac): add the `growagain` prefix to `scripts/voice-clips/clips.mjs` and render its slot-free lines (`src/games/garden-grow/voice.ts`: the three questions, the grow prompt and the tie line); they play on device speech today.

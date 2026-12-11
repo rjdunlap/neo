@@ -71,6 +71,7 @@ export const PREFIXES = [
   'meltfreeze',
   'opp',
   'grow',
+  'growagain',
   'moonwindow',
   'moonwindow5',
   'moonwindow6',
