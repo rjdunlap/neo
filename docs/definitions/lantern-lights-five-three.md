@@ -1,6 +1,6 @@
 # Lantern Lights level 11, *Five by five, three steps* (definition)
 
-**Built:** level 11 (branch `claude/nightly-lantern-lights-11-five-three`); nothing left to build here.
+**Built:** level 11 ([PR #3182](https://github.com/rjdunlap/neo/pull/3182)); nothing left to build here.
 
 Defined 2026-12-11, docs only, branch `claude/define-lantern-lights-five-three`. This is the first item of [Half-lit lanterns](lantern-lights-half-lit.md#left-for-later)' *Left for later* ("a 5 by 5 three-step level 11") and slice 6 of the [Lantern Lights dive](../deep-dives/lantern-lights.md#build-slices-in-order). **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S8: the definition's leans are adopted). The rule is a game rule and every number below was measured with the game's own `solveSteps`, `makeStepPond` and `namedStepHint` in a throwaway test (not committed), so no fact needs a source or a reviewer.
 
