@@ -332,12 +332,10 @@ export function hintWords(
       };
     case 'double':
       return { text: 'Double this seesaw.', line: 'box-balance.hint.double', slots: {} };
-    case 'put':
-      return {
-        text: `Put ${plural(hint.n, 'block', 'blocks')} on both trays.`,
-        line: 'box-balance.hint.put',
-        slots: { n: String(hint.n) },
-      };
+    case 'put': {
+      const thing = plural(hint.n, 'block', 'blocks');
+      return { text: `Put ${thing} on both trays.`, line: 'box-balance.hint.put', slots: { thing } };
+    }
     case 'swap': {
       const what = trayWords(pos.seesaws[hint.from][1 - hint.side]);
       return {

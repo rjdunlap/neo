@@ -265,14 +265,16 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
           say = g.ctx.say.bind(g.ctx);
         window.paintR4 = [];
         g.ctx.say = (id, vars) => {
-          const line = say(id, vars);
-          if (id === 'pm.one-way') {
-            const t = performance.now(),
-              o = { id };
-            paintR4.push(o);
-            void line.then(() => (o.ends = performance.now() - t));
-            void kit.until(() => g.finished || !g.busy, 8000).then(() => (o.opens = performance.now() - t));
-          }
+          const said = say(id, vars);
+          if (id !== 'pm.one-way') return said;
+          // The test browser mutes speech, so every line ends at once; hold this one for a spoken length (1.5 s) so the
+          // check can tell "the bucket opens with the line" from "the bucket waits for its end".
+          const line = said.then(() => new Promise((r) => setTimeout(r, 1500)));
+          const t = performance.now(),
+            o = { id };
+          paintR4.push(o);
+          void line.then(() => (o.ends = performance.now() - t));
+          void kit.until(() => g.finished || !g.busy, 8000).then(() => (o.opens = performance.now() - t));
           return line;
         };
       });

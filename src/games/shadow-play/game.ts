@@ -642,7 +642,7 @@ class Round implements Game {
       return [Math.min(...hs), Math.max(...hs)] as const;
     };
     if (this.lit && this.taking) this.drawHopShadows(g, now, px, py);
-    if (this.lit && !two && !this.actor)
+    if (this.lit && !two && !this.taking && !this.actor)
       now.forEach((p, rail) => {
         const { shape, w, h } = part(p);
         drawCutout(g, { shape, w, h }, px(SPOTS[rail]), y0, sq, SHADE);

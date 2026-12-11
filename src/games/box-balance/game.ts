@@ -229,9 +229,10 @@ class Round implements Game {
     this.board.on('globalpointermove', (e: FederatedPointerEvent) => this.moveFinger(e));
     this.board.on('pointerup', (e: FederatedPointerEvent) => this.lift(e));
     this.board.on('pointerupoutside', (e: FederatedPointerEvent) => this.lift(e));
-    this.board.on('pointercancel', (e: FederatedPointerEvent) => {
-      if (e.pointerId === this.finger?.id) this.finger = null;
-    });
+    // Pixi does not forward a native pointercancel (an iOS system swipe), so the window's own clears a cancelled finger;
+    // without it the held finger stays set and every later tap on the board is dropped as a "second finger".
+    this.ctx.listen(window, 'pointercancel', this.cancelFinger, true);
+    this.ctx.listen(window, 'blur', this.dropFinger);
     this.backdrop.on('globalpointermove', (e: FederatedPointerEvent) => this.moveFinger(e));
     this.backdrop.on('pointerup', (e: FederatedPointerEvent) => this.lift(e));
     this.backdrop.on('pointerupoutside', (e: FederatedPointerEvent) => this.lift(e));
@@ -926,6 +927,13 @@ class Round implements Game {
     }
     return { tap: { on: node, x: node.x, y: node.y + this.board.y }, pause: 0.35 };
   }
+
+  private readonly cancelFinger = (e: PointerEvent) => {
+    if (e.pointerId === this.finger?.id) this.finger = null;
+  };
+  private readonly dropFinger = () => {
+    this.finger = null;
+  };
 
   destroy() {
     this.root.destroy({ children: true });

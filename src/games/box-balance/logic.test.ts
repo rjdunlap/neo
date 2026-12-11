@@ -633,10 +633,14 @@ describe('level 7, Same on both', () => {
     expect(w).toEqual({
       text: 'Put 2 blocks on both trays.',
       line: 'box-balance.hint.put',
-      slots: { n: '2' },
+      slots: { thing: '2 blocks' },
     });
-    expect(hintWords(at(PUT_2), { kind: 'put', seesaw: 1, n: 1 }).text).toBe('Put 1 block on both trays.');
-    expect(VOICE['box-balance.hint.put']).toEqual(['Put {n} blocks on both trays.']);
+    // The spoken line carries the whole noun, so one block is never read aloud as "1 blocks".
+    expect(hintWords(at(PUT_2), { kind: 'put', seesaw: 1, n: 1 })).toMatchObject({
+      text: 'Put 1 block on both trays.',
+      slots: { thing: '1 block' },
+    });
+    expect(VOICE['box-balance.hint.put']).toEqual(['Put {thing} on both trays.']);
   });
 
   describe('the pool', () => {

@@ -1063,7 +1063,7 @@ class SpeciesComeback implements Game {
         rr: rel.toB,
         rh: rel.toA,
       });
-    this.broods[i].set('normal');
+    this.broods[i].set(this.glowing.brood === i ? 'lit' : 'normal');
     this.broodLifted = -1;
     void this.ctx.tw.wait(2).then(() => {
       if (this.finished) return;
