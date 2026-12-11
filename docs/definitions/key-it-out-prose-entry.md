@@ -1,6 +1,6 @@
 # Key It Out, level 6: Read the entry (definition)
 
-**Status:** defined 2026-12-10 (READY line 4920, docs only, branch `claude/define-key-it-out-prose-entry`, [PR #3151](https://github.com/rjdunlap/neo/pull/3151)) from the [Key It Out definition](key-it-out.md#build-batches)'s later proposal "a guide entry in prose ('the smaller of the two crested creatures') beside the key, for a harder second reading". Not built.
+**Status:** defined 2026-12-10 (READY line 4920, docs only, branch `claude/define-key-it-out-prose-entry`, [PR #3151](https://github.com/rjdunlap/neo/pull/3151)) from the [Key It Out definition](key-it-out.md#build-batches)'s later proposal "a guide entry in prose ('the smaller of the two crested creatures') beside the key, for a harder second reading". Build claimed: branch `claude/nightly-key-it-out-6-read-entry` (levels run 2026-12-11). Not built.
 
 **Fun action and purpose:** the school form again: four sketches, a short key and two stampings. This time the key stops one question early. Its last branch opens a written entry for the two creatures that are still together: "Both have fanned tails. Dabbin: the one with a crest. Fennow: the other one." The player reads the entry against the chosen sketch and gives the name. The learning is a second kind of reading in the same document. A key puts the choice in a fork. An entry puts it in a sentence, and "the other one" has to be worked out from what the sentence says about its partner.
 
