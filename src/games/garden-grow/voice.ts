@@ -62,4 +62,26 @@ export const VOICE = {
     '{what} and a taller shoot. In this toy garden a bigger plant has longer roots too. The bed with {more} grew more.',
   ],
   'grow.under.count': ['Count the steps {where} the soil: this one is {a} and that one is {b}.'],
+  // Level 16 (docs/definitions/garden-grow-plant-it-again.md), under the unrendered `growagain` prefix: device speech until its clip pass.
+  'growagain.ask.light': ["Does sun make it taller? One pot each is not enough. Let's plant five of each."],
+  'growagain.ask.water': ["Does water make it taller? One pot each is not enough. Let's plant five of each."],
+  'growagain.ask.pot': [
+    "Does a red pot make it taller? One pot each is not enough. Let's plant five of each.",
+  ],
+  'growagain.grow': ['Tap the sun and cloud to grow the next pair.'],
+  'growagain.first.taller': ['This time the {what} pot is taller. Is that always so? Plant again.'],
+  'growagain.first.same': ['Huh, same height this time. Plant again.'],
+  'growagain.first.other': ['Huh, this time the {what} pot is taller. Plant again.'],
+  'growagain.answer': ['Count the stars. Did the {what} make them taller, or no real difference?'],
+  'growagain.result.light': ['Sun pots were taller {n} times out of 5. Sun made them taller.'],
+  'growagain.result.water': [
+    'Water pots were taller {n} times out of 5. Water made them a little taller, most of the time.',
+  ],
+  'growagain.result.pot': [
+    'Red pots were taller {n} times and {color} pots {m} times. The pot color made no real difference: plants just grow a little different.',
+  ],
+  'growagain.wrong': [
+    "Let's count the stars. The {a} pots were taller {n} times and the {b} pots {m} times. Did the {what} make them taller?",
+  ],
+  'growagain.count': ['The {what} pots were taller {n} times.'],
 } satisfies Record<string, string[]>;

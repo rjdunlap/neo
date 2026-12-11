@@ -10,7 +10,8 @@ import type { BandLevels } from '../../progress/difficulty';
  * rows of colors (9), columns of colors (10) and the same number in every row (11). Levels 12–13 grow two beds from the same
  * packet in a toy garden: she reads which one thing differs and which bed grew taller (12), then sets the second bed so only
  * the asked thing differs (13, a fair test). Levels 14–15 lift the soil: roots and shoot grow together and a leaf crumbles (14),
- * then the matched beds are read above and below the ground (15).
+ * then the matched beds are read above and below the ground (15). Level 16 plants five pots of each row from the same seeds,
+ * one pair at a time, and reads whether a difference made them taller or they only vary the way any two plantings do.
  */
 export type GardenMode =
   | 'plant'
@@ -27,7 +28,8 @@ export type GardenMode =
   | 'compare'
   | 'fair'
   | 'look'
-  | 'under';
+  | 'under'
+  | 'again';
 
 export interface GardenPlan {
   mode: GardenMode;
@@ -64,6 +66,11 @@ export const PLANS: GardenPlan[] = [
     requests: 2,
     name: 'Above and below: lift both beds and find the longer roots or the taller shoot',
   },
+  {
+    mode: 'again',
+    requests: 3,
+    name: 'Plant it again: five pots of each, then say if the difference made them taller',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -71,7 +78,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 2, max: 14, order: [2, 3, 4, 14] },
   preschool: { min: 3, max: 14, order: [3, 4, 5, 14] },
   prek: { min: 6, max: 14, order: [6, 7, 9, 10, 11, 12, 14] },
-  school: { min: 12, max: 15, order: [12, 13, 15] },
+  school: { min: 12, max: 16, order: [12, 13, 15, 16] },
 };
 
 /** Levels 2–3 beds are a 2×3 grid: beds 0–2 are the top row, 3–5 the bottom, and a column is a bed's index mod 3. */
@@ -146,8 +153,8 @@ export function kindsFor(n: number, rng: Rng): FlowerKind[] {
 
 export function makeRequests(plan: GardenPlan, rng: Rng): Request[] {
   const out: Request[] = [];
-  // The conditions levels (12–15) make their own rounds with `makeCompare`, `makeFair` and `makeUnder`.
-  if (['compare', 'fair', 'look', 'under'].includes(plan.mode)) return out;
+  // The conditions levels (12–16) make their own rounds with `makeCompare`, `makeFair`, `makeUnder` and `makeAgain`.
+  if (['compare', 'fair', 'look', 'under', 'again'].includes(plan.mode)) return out;
   const key = requestKey;
   const kinds = kindsFor(plan.requests, rng);
   while (out.length < plan.requests) {
@@ -439,6 +446,114 @@ export function makeUnder(rng: Rng, avoid?: UnderAvoid, lastKind?: FlowerKind): 
 
 /** The bed with the longer roots, which is also the taller shoot in this toy garden. */
 export const answerUnder = (r: CompareRound): 'a' | 'b' => (rootDepth(r.a) > rootDepth(r.b) ? 'a' : 'b');
+
+// ---- Level 16: plant it again (a toy garden; see docs/definitions/garden-grow-plant-it-again.md) ----
+
+export type AgainAsk = 'light' | 'water' | 'pot';
+export const AGAIN_ASKS: AgainAsk[] = ['light', 'water', 'pot'];
+/** Pots in each row: five pairs grow, one pair per tap. */
+export const AGAIN_PAIRS = 5;
+/** Each row's two cards for a question; `pot` rows share one setup, drawn per round from these three. */
+export const AGAIN_ROWS: Record<Exclude<AgainAsk, 'pot'>, { a: Setup; b: Setup }> = {
+  light: { a: { light: 'shade', water: 'less' }, b: { light: 'sun', water: 'less' } },
+  water: { a: { light: 'shade', water: 'less' }, b: { light: 'shade', water: 'more' } },
+};
+const POT_SETUPS: Setup[] = [
+  { light: 'shade', water: 'less' },
+  { light: 'shade', water: 'more' },
+  { light: 'sun', water: 'less' },
+];
+/** Row A's pot colour at the pot question (never a red-like one), and both rows' plain colour otherwise. */
+export const POT_COLORS: ColorName[] = ['blue', 'yellow', 'green', 'purple'];
+/** The pots of the `pot` question's row B: the question names the red ones. */
+export const RED_POT: ColorName = 'red';
+
+/** A pot's height: the one conditions table plus the pot's own small wobble of -1, 0 or +1 ruler step. */
+export const potHeight = (s: Setup, wobble: number) => growthHeight(s) + wobble;
+/** Which pot of a pair is taller, or the same. */
+export const pairMark = (a: number, b: number): 'a' | 'b' | 'same' => (a > b ? 'a' : b > a ? 'b' : 'same');
+
+export interface AgainRound {
+  kind: FlowerKind;
+  color: ColorName;
+  ask: AgainAsk;
+  a: Setup;
+  b: Setup;
+  /** Row A's and row B's pot colours. */
+  potColors: [ColorName, ColorName];
+  wobblesA: number[];
+  wobblesB: number[];
+  /** A water round drawn so the first pair is a tie or the other way round: one pot each can fool you. */
+  misleadingFirst: boolean;
+  /** Set only when the rejection draw ran out of tries and the plain rule was used (the rule test shows it never does). */
+  fellBack?: boolean;
+}
+
+/** Each pair's two heights, top row first. */
+export const againHeights = (r: AgainRound) =>
+  r.wobblesA.map((w, i) => [potHeight(r.a, w), potHeight(r.b, r.wobblesB[i])] as const);
+/** Each pair's mark, in growing order. */
+export const againMarks = (r: AgainRound) => againHeights(r).map(([a, b]) => pairMark(a, b));
+/** How many pairs each row won, and how many were the same, over the first `upTo` pairs. */
+export function againTally(r: AgainRound, upTo = AGAIN_PAIRS) {
+  const t = { a: 0, b: 0, same: 0 };
+  for (const m of againMarks(r).slice(0, upTo)) t[m]++;
+  return t;
+}
+
+/** Whether a draw's stars read clearly for its question (see the definition's rejection rules). */
+export function againReadable(
+  r: Pick<AgainRound, 'ask' | 'a' | 'b' | 'wobblesA' | 'wobblesB'>,
+  misleadingFirst = false,
+) {
+  const marks = againMarks(r as AgainRound);
+  const t = { a: 0, b: 0, same: 0 };
+  for (const m of marks) t[m]++;
+  if (r.ask === 'pot') return marks[0] !== 'same' && t.a <= 2 && t.b <= 2;
+  if (t.b < 4 || t.a > 1) return false;
+  return !misleadingFirst || marks[0] !== 'b';
+}
+
+/** The answer follows the cause, never the draw: sun and water make the plants taller, the pot's colour does not. */
+export const againAnswer = (r: Pick<AgainRound, 'ask'>): 'taller' | 'none' =>
+  r.ask === 'pot' ? 'none' : 'taller';
+
+/** A level 16 round for one question. The wobbles are drawn when the round is made; nothing she does changes them. */
+export function makeAgain(rng: Rng, ask: AgainAsk, lastKind?: FlowerKind): AgainRound {
+  const kind = rng.pick(KINDS.filter((k) => k !== lastKind));
+  const color = rng.pick(SEEDS);
+  let a: Setup, b: Setup, potColors: [ColorName, ColorName];
+  if (ask === 'pot') {
+    a = rng.pick(POT_SETUPS);
+    b = { ...a };
+    potColors = [rng.pick(POT_COLORS), RED_POT];
+  } else {
+    ({ a, b } = AGAIN_ROWS[ask]);
+    const plain = rng.pick(POT_COLORS);
+    potColors = [plain, plain];
+  }
+  const misleadingFirst = ask === 'water' && rng.chance(0.5);
+  const wob = () => Array.from({ length: AGAIN_PAIRS }, () => rng.int(-1, 1));
+  for (let tries = 0; ; tries++) {
+    const plain = tries >= 200;
+    const draw = { ask, a, b, wobblesA: wob(), wobblesB: wob() };
+    if (againReadable(draw, misleadingFirst && !plain))
+      return {
+        kind,
+        color,
+        potColors,
+        ...draw,
+        misleadingFirst: misleadingFirst && !plain,
+        ...(plain && misleadingFirst ? { fellBack: true } : {}),
+      };
+  }
+}
+
+/** The three questions in a seeded order; the pot question is never first, so a yes comes before the no. */
+export function againOrder(rng: Rng): AgainAsk[] {
+  const first = rng.pick<AgainAsk>(['light', 'water']);
+  return [first, ...rng.shuffle(AGAIN_ASKS.filter((a) => a !== first))];
+}
 
 /* Layout ------------------------------------------------------------------------------------------- */
 
