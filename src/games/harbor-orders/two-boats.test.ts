@@ -125,16 +125,29 @@ describe('Harbor Orders level 6, Two boats', () => {
     const solution = fewest(order)!;
     const spare = send(order, solution, plan);
     expect(spare.kind).toBe('spare');
-    credit.miss(plan, spare);
-    credit.miss(
-      plan.map((row) => [row[0], row[2], row[1], row[3]]),
-      spare,
-    );
+    expect(credit.miss(plan, spare)).toEqual({ kind: 'ask', ask: true, hint: false });
+    expect(sendWorking(spare, true)).toMatch(/Could it take fewer mornings\?$/);
+    expect(sendWorking(spare, true)).not.toMatch(new RegExp(`\\b${solution.mornings} mornings\\b`));
+    expect(
+      credit.miss(
+        plan.map((row) => [row[0], row[2], row[1], row[3]]),
+        spare,
+      ),
+    ).toEqual({ kind: 'again', ask: true, hint: false });
+    expect(credit.score).toEqual({ misses: 0, hints: 0 });
+    expect(
+      credit.miss(
+        plan.map((row) => [row[1], row[0], row[2], row[3]]),
+        spare,
+      ),
+    ).toEqual({ kind: 'miss', ask: false, hint: false });
     expect(credit.score).toEqual({ misses: 1, hints: 0 });
-    credit.miss(
-      plan.map((row) => [row[1], row[0], row[2], row[3]]),
-      spare,
-    );
+    expect(
+      credit.miss(
+        plan.map((row) => [row[1], row[0], row[2], 1]),
+        spare,
+      ),
+    ).toEqual({ kind: 'miss', ask: false, hint: true });
     expect(credit.score).toEqual({ misses: 2, hints: 0 });
   });
 

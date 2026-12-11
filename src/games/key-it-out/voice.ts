@@ -9,12 +9,19 @@ import {
   NAMES,
   PARTS,
   VALUES,
+  OPEN_LINE,
+  OTHER_LINE,
+  OTHER_WORDS,
   barredWords,
+  bothLine,
+  bothWords,
   cellLine,
   cellWords,
   habitWords,
   noteLine,
   noteWords,
+  oneLine,
+  oneWords,
   questionWords,
   shownWords,
 } from './logic.ts';
@@ -59,6 +66,15 @@ HABITS.forEach((habit, h) =>
     });
   }),
 );
+// Level 6 *Read the entry*: an unrendered prefix (device speech until a voice pass renders them).
+PARTS.forEach((part, p) =>
+  VALUES[part].forEach((_, v) => {
+    lines[bothLine(p, v)] = [bothWords(p, v)];
+    lines[oneLine(p, v)] = [oneWords(p, v)];
+  }),
+);
+lines[OTHER_LINE] = [OTHER_WORDS];
+lines[OPEN_LINE] = ['Read the entry.'];
 for (const name of NAMES) lines[`key.name.${name.toLowerCase()}`] = [`${name}.`];
 
 export const VOICE = { ...fixed, ...lines };

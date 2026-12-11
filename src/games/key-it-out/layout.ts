@@ -205,6 +205,16 @@ export function rowParts(l: Layout, i: number): { question: Box; yes: Box; no: B
   return { question: box(qw / 2, y, qw - 4, E.h), yes, no };
 }
 
+/** The entry view's rows, in the panel's coordinates: the lead with its back arrow, then the two names with their words. */
+export function entryParts(l: Layout, i: number): { end: Box; words: Box } {
+  const W = l.page.w;
+  const y = i * l.row + l.row / 2;
+  const ew = i === 0 ? 100 : 120;
+  const end = { x: 6 + ew / 2, y, w: ew, h: l.end.h };
+  const x0 = 6 + ew + 8;
+  return { end, words: { x: (x0 + W - 6) / 2, y, w: W - 6 - x0, h: l.end.h } };
+}
+
 /** A table row's parts, in the panel's coordinates before scrolling: the name, then the call, time and food cells. */
 export function tableParts(l: Layout, i: number): { name: Box; cells: Box[] } {
   const W = l.page.w;

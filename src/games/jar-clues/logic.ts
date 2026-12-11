@@ -10,12 +10,13 @@ import type { BandLevels } from '../../progress/difficulty';
  */
 
 /**
- * Levels 1–4 and 6 are the grown-ups'; level 5, *Thirty pebbles*, is the school form (docs/definitions/jar-clues-school.md),
+ * Levels 1–4, 6 and 7 are the grown-ups'; level 5, *Thirty pebbles*, is the school form (docs/definitions/jar-clues-school.md),
  * which grown-ups skip. Level 6, *Half full?*, reads one clue off the jar (docs/definitions/jar-clues-picture-clue.md).
+ * Level 7, *Board to 100*, is the hundred chart with a jar of brim 100 (docs/definitions/jar-clues-board-to-100.md).
  */
 export const LEVELS: BandLevels = {
   school: { min: 5, max: 5 },
-  grownup: { min: 1, max: 6, order: [1, 2, 3, 4, 6] },
+  grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 6, 7] },
 };
 
 /**
@@ -30,12 +31,17 @@ export const ROWS = 6;
 export const rowOf = (n: number, across = 10) => Math.floor((n - 1) / across);
 export const colOf = (n: number, across = 10) => (n - 1) % across;
 
-/** A one-digit number has tens digit 0, so 7 is "0 and 7". */
-export const tens = (n: number) => Math.floor(n / 10);
+/**
+ * A one-digit number has tens digit 0, so 7 is "0 and 7". 100's digits are 1, 0 and 0: its tens and ones digits are
+ * both 0 (so neither digit-order clue holds) and they add to 1.
+ */
+export const tens = (n: number) => (n === 100 ? 0 : Math.floor(n / 10));
 export const ones = (n: number) => n % 10;
-export const digitSum = (n: number) => tens(n) + ones(n);
+export const digitSum = (n: number) => (n === 100 ? 1 : tens(n) + ones(n));
+/** A number's digits as spoken: "0 and 7", "4 and 3", "1, 0 and 0". */
+const digitWords = (n: number) => (n === 100 ? '1, 0 and 0' : `${tens(n)} and ${ones(n)}`);
 /** "Its digits are 0 and 7": said whenever an explanation leans on the one-digit convention. */
-const digits = (n: number) => `its digits are ${tens(n)} and ${ones(n)}`;
+const digits = (n: number) => `its digits are ${digitWords(n)}`;
 
 // ---- clues ----
 
@@ -82,30 +88,42 @@ const leastFactor = (n: number) => {
 export const isPrime = (n: number) => n > 1 && leastFactor(n) === n;
 export const isSquare = (n: number) => Number.isInteger(Math.sqrt(n));
 
+const rangeClues = (a: number): Clue[] => [
+  {
+    id: `more-${a}`,
+    kind: 'range',
+    side: 'more',
+    words: `More than ${a}`,
+    test: (n) => n > a,
+    fits: () => `it is more than ${a}`,
+    fails: (n) => (n === a ? `${n} is ${a} itself, not more` : `${n} is less than ${a}`),
+    failsAll: (list) => `${list} are not more than ${a}`,
+  },
+  {
+    id: `fewer-${a}`,
+    kind: 'range',
+    side: 'fewer',
+    words: `Fewer than ${a}`,
+    test: (n) => n < a,
+    fits: () => `it is fewer than ${a}`,
+    fails: (n) => (n === a ? `${n} is ${a} itself, not fewer` : `${n} is more than ${a}`),
+    failsAll: (list) => `${list} are not fewer than ${a}`,
+  },
+];
+
+const sumClue = (s: number): Clue => ({
+  id: `sum-${s}`,
+  kind: 'sum',
+  words: `The digits add to ${s}`,
+  test: (n) => digitSum(n) === s,
+  fits: (n) => (n < 10 ? `${digits(n)}, which add to ${s}` : `its digits add to ${s}`),
+  fails: (n) => `${n}'s digits are ${digitWords(n)}, which add to ${digitSum(n)}`,
+  failsAll: (list) => `the digits of ${list} do not add to ${s}`,
+});
+
 function makeClues(): Clue[] {
   const out: Clue[] = [];
-  for (let a = 5; a <= 55; a += 5) {
-    out.push({
-      id: `more-${a}`,
-      kind: 'range',
-      side: 'more',
-      words: `More than ${a}`,
-      test: (n) => n > a,
-      fits: () => `it is more than ${a}`,
-      fails: (n) => (n === a ? `${n} is ${a} itself, not more` : `${n} is less than ${a}`),
-      failsAll: (list) => `${list} are not more than ${a}`,
-    });
-    out.push({
-      id: `fewer-${a}`,
-      kind: 'range',
-      side: 'fewer',
-      words: `Fewer than ${a}`,
-      test: (n) => n < a,
-      fits: () => `it is fewer than ${a}`,
-      fails: (n) => (n === a ? `${n} is ${a} itself, not fewer` : `${n} is more than ${a}`),
-      failsAll: (list) => `${list} are not fewer than ${a}`,
-    });
-  }
+  for (let a = 5; a <= 55; a += 5) out.push(...rangeClues(a));
   out.push({
     id: 'odd',
     kind: 'parity',
@@ -144,23 +162,14 @@ function makeClues(): Clue[] {
       fails: (n) => `${n} ends in ${ones(n)}`,
       failsAll: (list) => `${list} do not end in ${d}`,
     });
-  for (let s = 3; s <= 12; s++)
-    out.push({
-      id: `sum-${s}`,
-      kind: 'sum',
-      words: `The digits add to ${s}`,
-      test: (n) => digitSum(n) === s,
-      fits: (n) => (n < 10 ? `${digits(n)}, which add to ${s}` : `its digits add to ${s}`),
-      fails: (n) => `${n}'s digits are ${tens(n)} and ${ones(n)}, which add to ${digitSum(n)}`,
-      failsAll: (list) => `the digits of ${list} do not add to ${s}`,
-    });
+  for (let s = 3; s <= 12; s++) out.push(sumClue(s));
   out.push({
     id: 'ones-bigger',
     kind: 'order',
     words: 'The ones digit is bigger than the tens digit',
     test: (n) => ones(n) > tens(n),
     fits: (n) => (n < 10 ? `${digits(n)}, so the ones digit is bigger` : 'its ones digit is the bigger one'),
-    fails: (n) => `${n}'s digits are ${tens(n)} and ${ones(n)}, so the ones digit is not the bigger one`,
+    fails: (n) => `${n}'s digits are ${digitWords(n)}, so the ones digit is not the bigger one`,
     failsAll: (list) => `in ${list} the ones digit is not the bigger one`,
   });
   out.push({
@@ -169,7 +178,7 @@ function makeClues(): Clue[] {
     words: 'The tens digit is bigger than the ones digit',
     test: (n) => tens(n) > ones(n),
     fits: () => 'its tens digit is the bigger one',
-    fails: (n) => `${n}'s digits are ${tens(n)} and ${ones(n)}, so the tens digit is not the bigger one`,
+    fails: (n) => `${n}'s digits are ${digitWords(n)}, so the tens digit is not the bigger one`,
     failsAll: (list) => `in ${list} the tens digit is not the bigger one`,
   });
   for (const m of [3, 4, 6, 7, 8, 9])
@@ -216,6 +225,17 @@ function makeClues(): Clue[] {
 
 /** The 59 plain clues; each has its own spoken line. */
 export const CLUES: readonly Clue[] = makeClues();
+
+/**
+ * Level 7's 22 clues for the board to 100: "More than" and "Fewer than" 60 to 95 and digit sums 13 to 18. Only a plan
+ * whose `top` is 100 draws them, so levels 1–6 keep their boards for fixed seeds. Their lines are under `jarclues7.*`,
+ * which stays on device speech until its clips are rendered.
+ */
+export const HUNDRED_CLUES: readonly Clue[] = [
+  ...[60, 65, 70, 75, 80, 85, 90, 95].flatMap(rangeClues),
+  ...[13, 14, 15, 16, 17, 18].map(sumClue),
+];
+const HUNDRED_IDS = new Set(HUNDRED_CLUES.map((c) => c.id));
 
 /** Joins "it is …" clauses into one ("it is fewer than 40 and even"); the rest follow, joined by `sep`. */
 function merged(parts: readonly string[], sep: string): string {
@@ -289,7 +309,7 @@ export const PICTURES: readonly Clue[] = [picture(true), picture(false)];
 /** The sentence a picture clue's reading gives: "The jar is more than half full." */
 export const readingOf = (c: Clue) => `The jar is ${c.id === 'jar-more' ? 'more' : 'less'} than half full.`;
 
-const BY_ID = new Map([...CLUES, ...EITHERS, ...PICTURES].map((c) => [c.id, c]));
+const BY_ID = new Map([...CLUES, ...HUNDRED_CLUES, ...EITHERS, ...PICTURES].map((c) => [c.id, c]));
 export const clueById = (id: string): Clue => {
   const c = BY_ID.get(id);
   if (!c) throw new Error(`no clue ${id}`);
@@ -299,7 +319,12 @@ export const clueById = (id: string): Clue => {
 export const printed = (c: Clue) => (c.words.endsWith('?') ? c.words : `${c.words}.`);
 
 /** A clue's own spoken line; the picture clue's two forms share one (`jarclues.clue.jar`), so speech never tells them apart. */
-export const clueLine = (c: Clue) => (c.kind === 'picture' ? 'jarclues.clue.jar' : `jarclues.clue.${c.id}`);
+export const clueLine = (c: Clue) =>
+  c.kind === 'picture'
+    ? 'jarclues.clue.jar'
+    : HUNDRED_IDS.has(c.id)
+      ? `jarclues7.clue.${c.id}`
+      : `jarclues.clue.${c.id}`;
 /** The lines a clue speaks in turn: its own, or the one-of-two lead line and then its two clues. */
 export const clueLines = (c: Clue): string[] =>
   c.pair ? ['jarclues.clue.either', ...c.pair.map(clueLine)] : [clueLine(c)];
@@ -320,7 +345,7 @@ export interface Plan {
   needs: readonly Kind[];
   /** A ten line on the jar's glass. */
   tenLine: boolean;
-  /** The board's top number, which is also the jar's brim: 60, or 30 at level 5. */
+  /** The board's top number, which is also the jar's brim: 60, 30 at level 5 and 100 at level 7. */
   top: number;
   /** Numbers in a row of the board: 10, or 5 at level 5. */
   across: number;
@@ -328,6 +353,8 @@ export interface Plan {
   halfMark: boolean;
   /** The counts a board may hold; every count from 6 to `top` when absent. */
   counts?: readonly number[];
+  /** "Close from the start": the first guess within this many of the count (5, or 8 on the board to 100). */
+  close: number;
 }
 
 /** Levels 1–2 came in batch `jar-clues 1`; 3–4 (batch 2) add multiples, primes, the plain jar and one-of-two clues. */
@@ -344,6 +371,7 @@ export const PLANS: readonly Plan[] = [
     top: 60,
     across: 10,
     halfMark: false,
+    close: 5,
   },
   {
     level: 2,
@@ -357,6 +385,7 @@ export const PLANS: readonly Plan[] = [
     top: 60,
     across: 10,
     halfMark: false,
+    close: 5,
   },
   {
     level: 3,
@@ -370,6 +399,7 @@ export const PLANS: readonly Plan[] = [
     top: 60,
     across: 10,
     halfMark: false,
+    close: 5,
   },
   {
     level: 4,
@@ -384,6 +414,7 @@ export const PLANS: readonly Plan[] = [
     top: 60,
     across: 10,
     halfMark: false,
+    close: 5,
   },
   {
     // The school form: a 1–30 board in rows of five, two plain clues, a ten line a third of the way up the jar.
@@ -398,6 +429,7 @@ export const PLANS: readonly Plan[] = [
     top: 30,
     across: 5,
     halfMark: false,
+    close: 5,
   },
   {
     // Half full?: level 3's clues without the range ones, plus exactly one picture clue read off a half mark. The count
@@ -415,6 +447,24 @@ export const PLANS: readonly Plan[] = [
     across: 10,
     halfMark: true,
     counts: numbersTo(60).filter((n) => n >= 6 && Math.abs(n - HALF) >= 8),
+    close: 5,
+  },
+  {
+    // Board to 100: level 3's kinds on the hundred chart, with ranges to 95 and digit sums to 18 (HUNDRED_CLUES). The
+    // half mark is only a benchmark for 50 here; no clue reads it. The count is 6 to 99: a jar full to the brim needs no clues.
+    level: 7,
+    name: 'Board to 100',
+    clues: 5,
+    kinds: ['range', 'parity', 'by', 'sum', 'order', 'multiple', 'notmultiple', 'special'],
+    cut: 6,
+    gap: 15,
+    needs: [],
+    tenLine: false,
+    top: 100,
+    across: 10,
+    halfMark: true,
+    counts: numbersTo(99).filter((n) => n >= 6),
+    close: 8,
   },
 ];
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -426,6 +476,7 @@ const DESCRIBE = [
   'One of two: five clues, one of them two statements of which exactly one is true',
   'Thirty pebbles: a board of 1 to 30, two clues about more or fewer, odd and even, counting by fives or tens and last digits, and a ten line on the jar',
   'Half full?: four clues, one of them read from the jar itself, more or less than half full, with no more-than or fewer-than clues',
+  'Board to 100: a board of 1 to 100 and a jar that holds 100, five clues with ranges up to 95 and digit sums up to 18',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -489,7 +540,7 @@ export function valid(b: Board): boolean {
 export function drawBoard(level: number, rng: Rng): Board | null {
   const plan = planFor(level);
   const count = plan.counts ? rng.pick([...plan.counts]) : rng.int(6, plan.top);
-  const pool = [...CLUES, ...EITHERS, ...PICTURES].filter(
+  const pool = [...CLUES, ...(plan.top === 100 ? HUNDRED_CLUES : []), ...EITHERS, ...PICTURES].filter(
     (c) => plan.kinds.includes(c.kind) && c.test(count),
   );
   const picture = plan.kinds.includes('picture');
@@ -756,7 +807,7 @@ export const nearestByEye = (b: Board) =>
 /**
  * The ghost finger's next stroke: in the lowest row with a wrong number, the longest run of neighbouring numbers from
  * the first wrong one whose right state is the state that number's stroke gives, so the sweep never passes a number it
- * would make wrong. Null when the board holds.
+ * would make wrong (at level 7, a winding stroke instead: `snake`). Null when the board holds.
  */
 export function sweepRun(b: Board, shown: number, m: Marks): number[] | null {
   const wrong = wrongNumbers(b, shown, m);
@@ -771,6 +822,63 @@ export function sweepRun(b: Board, shown: number, m: Marks): number[] | null {
     run.push(n);
   }
   // End the stroke on the last number that was wrong, so it never sweeps further than it needs to.
-  while (run.length > 1 && !wrong.includes(run.at(-1)!)) run.pop();
-  return run;
+  const trim = (r: number[]) => {
+    while (r.length > 1 && !wrong.includes(r.at(-1)!)) r.pop();
+    return r;
+  };
+  trim(run);
+  if (top !== 100) return run;
+  return trim(snake(first, crossed, wrong, allowed, top, across));
+}
+
+/**
+ * The board to 100: one stroke that winds from cell to neighbouring cell (left, right, up or down, within its half, as a
+ * paged board shows rows 1–5 or 6–10) through numbers whose right state is the stroke's, reaching every wrong number it
+ * can, so "an odd number" or a clue applied over numbers already crossed off takes a few strokes rather than dozens of taps.
+ */
+function snake(
+  first: number,
+  crossed: boolean,
+  wrong: readonly number[],
+  allowed: (n: number) => boolean,
+  top: number,
+  across: number,
+): number[] {
+  const half = (n: number) => Math.floor(rowOf(n, across) / 5);
+  const ok = (n: number) => n >= 1 && n <= top && half(n) === half(first) && allowed(n) !== crossed;
+  const near = (n: number) =>
+    [
+      colOf(n, across) < across - 1 ? n + 1 : 0,
+      colOf(n, across) > 0 ? n - 1 : 0,
+      n + across,
+      n - across,
+    ].filter(ok);
+  const todo = new Set(wrong.filter(ok));
+  const path = [first];
+  todo.delete(first);
+  // A walk to the nearest wrong number through passable cells, by breadth-first search, until none is reachable.
+  while (todo.size && path.length < 60) {
+    const from = path.at(-1)!;
+    const back = new Map<number, number>([[from, 0]]);
+    const queue = [from];
+    let found = 0;
+    while (queue.length && !found) {
+      const n = queue.shift()!;
+      for (const m of near(n)) {
+        if (back.has(m)) continue;
+        back.set(m, n);
+        if (todo.has(m)) {
+          found = m;
+          break;
+        }
+        queue.push(m);
+      }
+    }
+    if (!found) break;
+    const leg: number[] = [];
+    for (let n = found; n !== from; n = back.get(n)!) leg.unshift(n);
+    path.push(...leg);
+    for (const n of leg) todo.delete(n);
+  }
+  return path;
 }

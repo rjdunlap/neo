@@ -30,12 +30,23 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Tap an islander to cycle Straight, Topsy, Either and clear. One speaks straight, one is Topsy, and one goes either way.',
     },
     {
       from: 5,
+      to: 5,
       text: 'An Either islander’s words can be so or not so. Use Straight and Topsy first, then settle the last mark.',
     },
+    {
+      from: 6,
+      text: 'Two ways still fit what they say. Tap a question and tap an islander, then tap Ask.',
+    },
+    {
+      from: 6,
+      text: 'Pick a question whose Yes or No answer would differ between the two ways. An answer stays pinned above.',
+    },
+    { from: 6, text: 'Tap an islander to mark Straight or Topsy, just as before.' },
   ],
   finish: [
     {
@@ -44,8 +55,10 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Mark one Straight, one Topsy and one Either, then tap Cross. If every sentence fits, they all walk over the bridge.',
     },
+    { from: 6, text: 'Ask one question that settles the split, mark every islander, then tap Cross.' },
   ],
   note: [
     {
@@ -54,7 +67,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 5,
       text: 'Marks are free to change. A wrong crossing shows the first sentence that does not fit; Help shows what settles next.',
+    },
+    {
+      from: 6,
+      text: 'A question that gets the same answer both ways does not spend your turn. Help shows what to ask or mark next.',
     },
   ],
 };

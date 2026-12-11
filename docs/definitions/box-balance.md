@@ -137,7 +137,7 @@ The ghost finger plays the first shortest finish from the start.
 Later proposals, not in these batches:
 - **Same case again** after the finish, so a player who went over the fewest can try for it; it needs a shell choice about replaying one round.
 - A **double** move (put the same again on both trays), the inverse of Share: **built** as level 5, [*Double*](box-balance-double.md) (PR #2867). Its search check found Double lowers no fewest count at levels 1–4 and removes about half their dead ends, so it is offered only at level 5, whose cases cannot finish without it.
-- The universal operation the study names (one control that takes the same number of blocks off every tray of a seesaw) at depth.
+- The universal operation the study names (one control that takes the same number of blocks off every tray of a seesaw) at depth. [Defined](box-balance-same-on-both.md) 2026-12-10 as level 7, *Same on both*: its search check found taking a chosen number off adds almost nothing, while putting the same blocks on both trays finishes cases no built move can, so the level is built on the put.
 - A fourth letter, which needs its own layout check. [Defined](box-balance-6.md) 2026-12-10 and built (PR #3140) as level 6, *A fourth letter*, with that check and a search check.
 
 ## Source check

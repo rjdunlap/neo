@@ -99,6 +99,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     if (process.env.TRUTH_BRIDGE_BATCH === '2') return advancedLevels();
     if (process.env.TRUTH_BRIDGE_BATCH === 'school') return schoolLevels();
     if (process.env.TRUTH_BRIDGE_BATCH === 'either') return eitherLevel();
+    if (process.env.TRUTH_BRIDGE_BATCH === 'ask') return askLevel();
     const before = await stickers();
     const firstPage = await landOpen(1);
     // Cross on blank marks names the first islander, free.
@@ -332,6 +333,114 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       await back(fifthPage);
       log(
         'Truth Bridge level 5: cycle with Either, one-of-each miss, wrong marking, Help, rotate, one sticker passed',
+      );
+    }
+
+    /** Level 6, Ask a question: two ways fit; one question that splits them, then marks. */
+    async function askLevel() {
+      const g = 'neo.scene.game';
+      const before = await stickers();
+      const sixthPage = await landOpen(6);
+      const ask = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            counts: { ...g.counts },
+            question: g.question,
+            asker: g.asker,
+            asked: g.asked,
+            askHint: g.askHint,
+            other: [...g.board.other.kinds],
+            solution: [...g.board.solution.kinds],
+            marks: [...g.marks],
+            wrongAnswer: g.wrongAnswer,
+            hint: g.hint,
+            status: g.status.text,
+            button: g.crossButton.text.text,
+          };
+        });
+      const ids = ['others-same', 'one-straight', 'all-straight'];
+      const question = (q) => tap(`${g}.questions[${ids.indexOf(q)}].node`);
+      // The same reply rule as logic.ts: Yes when the question is so for a straight speaker, or not so for a Topsy one.
+      const reply = (q, seat, kinds) => {
+        const others = kinds.filter((_, i) => i !== seat);
+        const so =
+          q === 'others-same'
+            ? others[0] === others[1]
+            : q === 'one-straight'
+              ? kinds.filter((k) => k === 'straight').length === 1
+              : kinds.every((k) => k === 'straight');
+        return so === (kinds[seat] === 'straight');
+      };
+      let s = await ask();
+      assert.equal(s.button, 'Ask');
+      // Ask with nothing chosen names what is missing, free.
+      await cross();
+      s = await ask();
+      assert.equal(s.status, 'Choose a question first.');
+      assert.deepEqual(s.counts, { misses: 0, hints: 0 });
+      // A question that gets the same answer both ways is not spent: one miss, free to repeat.
+      const trap = ids
+        .flatMap((q) => [0, 1, 2].map((seat) => ({ q, seat })))
+        .find(({ q, seat }) => reply(q, seat, s.solution) === reply(q, seat, s.other));
+      await question(trap.q);
+      await seat(trap.seat);
+      await cross();
+      s = await ask();
+      assert.equal(s.asked, null);
+      assert.match(s.status, /^Both ways still fit\. \w+ would say “(Yes|No)” either way\.$/);
+      assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+      await cross();
+      assert.deepEqual((await ask()).counts, { misses: 1, hints: 0 });
+      // Help names a question and islander that split the two ways.
+      await help();
+      s = await ask();
+      assert.ok(s.askHint);
+      assert.notEqual(
+        reply(s.askHint.q, s.askHint.seat, s.solution),
+        reply(s.askHint.q, s.askHint.seat, s.other),
+      );
+      assert.match(s.status, /^Ask \w+: “.+\?”$/);
+      assert.deepEqual(s.counts, { misses: 1, hints: 1 });
+      const { q, seat: asker } = s.askHint;
+      if (s.question !== q) await question(q);
+      if ((await ask()).asker !== asker) await seat(asker);
+      await cross();
+      s = await ask();
+      assert.deepEqual(s.asked, { q, seat: asker, answer: reply(q, asker, s.solution) });
+      assert.match(s.status, /answered “(Yes|No)\.” Now mark who is who\.$/);
+      assert.equal(s.button, 'Cross');
+      // The other way fits every sentence; only the answer rules it out.
+      for (const [i, kind] of s.other.entries()) await mark(i, kind);
+      await cross();
+      s = await ask();
+      assert.equal(s.wrongAnswer, true);
+      assert.match(
+        s.status,
+        /is marked (Straight|Topsy) and answered “(Yes|No)\.” With these marks, \w+ would say/,
+      );
+      assert.equal(s.counts.misses, 2);
+      await screenshot('truth-bridge-level-6-portrait');
+      await page.setViewportSize(landscape);
+      await page.waitForFunction(() => !neo.view.upright);
+      await screenshot('truth-bridge-level-6-sideways');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      for (let n = 0; n < 4; n++) {
+        await help();
+        const { hint } = await ask();
+        if (!hint) break;
+        await mark(hint.seat, hint.kind);
+      }
+      assert.deepEqual((await ask()).marks, s.solution);
+      await cross();
+      await finished(id);
+      assert.equal(await stickers(), before + 1);
+      assert.equal((await lastRound()).level, 6);
+      assert.equal((await lastRound()).misses, 2);
+      await back(sixthPage);
+      log(
+        'Truth Bridge level 6: blank Ask, a same-both-ways question counted once and not spent, Help before asking, a split question answered and pinned, the other way refused by the answer, rotate, one sticker passed',
       );
     }
   }

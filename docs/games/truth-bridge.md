@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–2 |
-| grown-up | 1–5 |
+| grown-up | 1–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,12 +18,13 @@
 | 3 | Try it both ways: rule out a possible mark by seeing which sentence stops fitting |
 | 4 | Which plank? Mark three islanders and work out which plank is sound from what they say |
 | 5 | Either way: one speaks straight, one is Topsy, and one goes either way; mark who is who |
+| 6 | Ask a question: two ways fit what they say; ask one islander one question, then mark who is who |
 
 <!-- end generated -->
 
 **Starts as:** (school, about 10 and up) two islanders at the gate each say one sentence; tap each to mark them Straight or Topsy until both sentences fit, then tap Cross.
 
-**Grows into:** three islanders on the bridge (`school` stops here), then (grown-up) trying a mark to see what it would contradict, using what the islanders say to choose the sound plank, and finally one islander who goes either way (level 5, Either).
+**Grows into:** three islanders on the bridge (`school` stops here), then (grown-up) trying a mark to see what it would contradict, using what the islanders say to choose the sound plank, one islander who goes either way (level 5, Either), and finally boards where two ways fit until one islander answers one yes/no question (level 6, Ask a question).
 
 ## Design notes
 
@@ -35,4 +36,6 @@ Level 3 adds supposition hints: Help names a mark to try, the sentence that woul
 
 Level 5 adds a third kind, Either (Smullyan's normal): an Either islander's words always fit, true or false. The rule is one of each, so a board has one Straight, one Topsy and one Either islander. Each seat has 15 possible sentences (is / is not / I am, over the three kinds), and the pool is the 1,086 boards with exactly one solution and no supposition needed (3,375 patterns, 1,182 unique solutions, 96 needing one supposition, none flat). Tapping cycles blank, Straight, Topsy, Either, blank at level 5 only; levels 1–4 keep the two marks. Cross on a complete marking that is not one of each is a `need-one-each` miss: counted once per distinct marking, with a boing and the rule spoken. The Either lantern hangs sideways. Help walks every board in at most three steps (a 64-state walk over all 1,086 boards passes).
 
-Every sentence, miss explanation and hint is a whole spoken line with a rendered clip. The script enumerates the lines the pools can ask for, including the current cast order. [Definition](../definitions/truth-bridge.md)
+Level 6, *Ask a question* ([definition](../definitions/truth-bridge-ask-a-question.md)), deals three-islander Straight/Topsy boards where exactly two markings fit every sentence: the 411 of 729 such boards where any question that splits the two ways, answered either way, leaves a board settled by direct reading. Either way may be the true one. Three question buttons take the planks' row (*Others same kind?*, *Just one Straight?*, *All speak straight?*); an islander answers Yes when the question is so and they speak straight, or not so and they are Topsy. Tap a question and an islander, then Ask. A question and islander whose answer would be the same both ways is not spent: a boing, the answer they would give either way, and one miss per distinct pair. One that splits the ways is answered, pinned on its button with the other two dimmed, and the islanders switch to Straight/Topsy marking. Cross on the other way (every sentence fits it) is a `wrong-answer` miss that shows the answer those marks could not give, on a coral question button. Help before asking names a splitting question and islander, preferring *Others same kind?* (it splits 294 boards; *Just one Straight?* splits every board, so Help never needs *All speak straight?*). After asking, Help treats the answer as a fourth sentence and can say "Bear answered Yes. That settles Cat: Topsy." Every board offers 4–6 splitting choices and 3–5 that do not.
+
+Every sentence, miss explanation and hint is a whole spoken line with a rendered clip, except level 6's 113 lines, kept under their own `bridgeask.*` prefix so they use device speech until a voice pass renders them. The script enumerates the lines the pools can ask for, including the current cast order. [Definition](../definitions/truth-bridge.md)

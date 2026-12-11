@@ -19,7 +19,17 @@ import {
   tenBadgeScale,
   tenLabelAt,
 } from './art';
-import { boardBox, cardBoxes, cellBox, gridFor, layout, numberAt, type Box, type Layout } from './layout';
+import {
+  boardBox,
+  cardBoxes,
+  cellBox,
+  gridFor,
+  layout,
+  numberAt,
+  pageOf,
+  type Box,
+  type Layout,
+} from './layout';
 import {
   Misses,
   botGuess,
@@ -96,6 +106,8 @@ class JarClues implements Game {
   hintNow: (Hint & { at: string }) | null = null;
   /** The pebbles poured into the tray so far, in the reveal. */
   poured = 0;
+  /** Level 7 on a paged board: the half showing, 0 for 1–50 and 1 for 51–100. */
+  page = 0;
   private readonly score = newTally();
   private readonly counted = new Misses();
   /** The boards a hint has been counted on: a hint on the same board again is free, however it was asked for. */
@@ -129,6 +141,8 @@ class JarClues implements Game {
   readonly help = new Container();
   readonly next = new Container();
   readonly cards: Container[] = [0, 1, 2].map(() => new Container());
+  /** A paged board's two tabs: "1–50" and "51–100". */
+  readonly tabs: Container[] = [0, 1].map(() => new Container());
 
   constructor(private readonly ctx: GameContext) {
     this.level = planFor(ctx.level).level;
@@ -183,6 +197,7 @@ class JarClues implements Game {
     onTap(this.help, () => this.askForHint());
     onTap(this.next, () => this.pressNext());
     this.cards.forEach((c, i) => onTap(c, () => this.choose(i)));
+    this.tabs.forEach((c, i) => onTap(c, () => this.showPage(i)));
     ctx.stage.addChild(
       this.backdrop,
       this.chrome,
@@ -199,6 +214,7 @@ class JarClues implements Game {
       this.clueCard,
       this.help,
       this.next,
+      ...this.tabs,
       ...this.cards,
     );
     this.resize(ctx.view);
@@ -222,6 +238,8 @@ class JarClues implements Game {
       hint: this.hintNow ? { row: this.hintNow.row, lit: this.hintNow.lit.slice() } : null,
       fault: this.faultN,
       note: this.noteNow(),
+      paged: this.L.paged,
+      page: this.page,
       finished: this.finished,
     };
   }
@@ -248,7 +266,7 @@ class JarClues implements Game {
     }
     const p = this.pad.toLocal(e.global);
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
-    const n = numberAt(this.L, p.x, p.y);
+    const n = numberAt(this.L, p.x, p.y, this.page);
     if (n === null) return;
     this.touch = { id: e.pointerId, n };
     if (this.phase === 'guess') this.plant(n);
@@ -263,7 +281,7 @@ class JarClues implements Game {
   private onMove = (e: FederatedPointerEvent) => {
     if (this.touch && e.pointerId === this.touch.id) {
       const q = this.pad.toLocal(e.global);
-      const m = Number.isFinite(q.x) && Number.isFinite(q.y) ? numberAt(this.L, q.x, q.y) : null;
+      const m = Number.isFinite(q.x) && Number.isFinite(q.y) ? numberAt(this.L, q.x, q.y, this.page) : null;
       if (m !== null) this.touch.n = m;
     }
     const s = this.stroke;
@@ -276,7 +294,7 @@ class JarClues implements Game {
       dy = p.y - s.last.y;
     const k = Math.max(1, Math.ceil(Math.hypot(dx, dy) / step));
     for (let i = 1; i <= k; i++) {
-      const n = numberAt(this.L, s.last.x + (dx * i) / k, s.last.y + (dy * i) / k);
+      const n = numberAt(this.L, s.last.x + (dx * i) / k, s.last.y + (dy * i) / k, this.page);
       if (n !== null) this.mark(n, s.crossed);
     }
     s.last = { x: p.x, y: p.y };
@@ -318,6 +336,30 @@ class JarClues implements Game {
         .stroke({ width: 8, color: swatch.red.line, cap: 'round' });
   }
 
+  /** A tab tapped: that half of the board shows. A stroke in progress ends, so a sweep stays on its own half. */
+  showPage(p: number) {
+    if (this.finished || this.phase === 'reveal' || !this.L.paged || p === this.page) return;
+    sfx.pop(5);
+    this.page = p;
+    this.stroke = null;
+    this.lift(null);
+    this.draw();
+  }
+
+  /**
+   * Before an explanation or a hint about `n`: on a paged board, the half holding `n` shows. Returns the caption's lead
+   * ("On 51 to 100: ", only when the page turned) and the lines to say first when the page turned by itself.
+   */
+  private turnTo(n: number): { lead: string; lines: string[] } {
+    const p = pageOf(n);
+    if (!this.L.paged || p === this.page) return { lead: '', lines: [] };
+    const lead = p ? 'On 51 to 100: ' : 'On 1 to 50: ';
+    this.page = p;
+    this.stroke = null;
+    this.lift(null);
+    return { lead, lines: ['jarclues7.page'] };
+  }
+
   private plant(n: number) {
     sfx.pop(4);
     this.guess = n;
@@ -343,6 +385,16 @@ class JarClues implements Game {
   private say(id: string) {
     this.voice++;
     return this.ctx.say(line(id));
+  }
+
+  /** Several lines in turn, as one: anything said after stops the rest. */
+  private async sayLines(ids: readonly string[]) {
+    const v = ++this.voice;
+    const g = this.gen;
+    for (const id of ids) {
+      if (v !== this.voice || g !== this.gen) return;
+      await this.ctx.say(line(id));
+    }
   }
 
   /** A clue's lines in turn: a one-of-two clue says its lead line and then its two clues, unless something else is said. */
@@ -399,13 +451,14 @@ class JarClues implements Game {
     const f = fault(this.board, this.shown, this.marks)!;
     const due = this.counted.count(this.shown, this.marks) && missEvery(this.score);
     sfx.boing();
+    const turn = this.turnTo(f.n);
     this.faultN = f.n;
     this.hintNow = null;
-    this.noteText = f.words;
+    this.noteText = turn.lead + f.words;
     this.draw();
     const g = this.gen;
     const at = this.boardKey();
-    const said = this.say(faultLine(f));
+    const said = this.sayLines([...turn.lines, faultLine(f)]);
     // The clue follows only if nothing else has been said since; the earned hint still comes for this board.
     const v = this.voice;
     void said
@@ -439,13 +492,14 @@ class JarClues implements Game {
       hinted(this.score);
       this.hintedOn.add(at);
     }
+    const turn = this.turnTo(h.lit[0]);
     this.hintNow = { ...h, at };
     this.faultN = null;
-    this.noteText = this.hintNow.words;
+    this.noteText = turn.lead + this.hintNow.words;
     this.draw();
     // The hint's line, then the clue's own while the numbers are lit.
     const g = this.gen;
-    const said = this.say(hintLine(this.hintNow));
+    const said = this.sayLines([...turn.lines, hintLine(this.hintNow)]);
     const v = this.voice;
     void said.then(() =>
       g === this.gen && v === this.voice && this.phase === 'clues' ? this.sayClue(this.current) : undefined,
@@ -483,6 +537,8 @@ class JarClues implements Game {
 
   private async reveal(g: number) {
     this.phase = 'reveal';
+    // The pour fills 1–50 first, then turns to 51–100 and goes on.
+    this.page = 0;
     this.draw();
     await this.ctx.tw.wait(0.5);
     const count = this.board.count;
@@ -490,6 +546,7 @@ class JarClues implements Game {
     while (this.poured + 10 <= count) {
       if (g !== this.gen) return;
       this.poured += 10;
+      if (this.poured > 50 && this.L.paged) this.page = 1;
       sfx.bell(1 + this.poured / 10, 0.3);
       this.noteText = `${this.poured}`;
       this.draw();
@@ -498,13 +555,14 @@ class JarClues implements Game {
     while (this.poured < count) {
       if (g !== this.gen) return;
       this.poured++;
+      if (this.poured > 50 && this.L.paged) this.page = 1;
       sfx.pop(4 + (this.poured % 5));
       this.noteText = `${this.poured}`;
       this.draw();
       await this.ctx.tw.wait(ONE_PACE);
     }
     if (g !== this.gen) return;
-    const close = this.guess !== null && Math.abs(this.guess - count) <= 5;
+    const close = this.guess !== null && Math.abs(this.guess - count) <= this.plan.close;
     this.noteText = `Your first guess was ${this.guess}. You chose ${this.chosen}. The jar holds ${count}.${
       close ? ' Close from the start.' : ''
     }`;
@@ -635,6 +693,9 @@ class JarClues implements Game {
         : [],
     );
     for (const n of numbersOf(this.board)) {
+      const t = this.numbers[n - 1];
+      t.visible = !L.paged || pageOf(n) === this.page;
+      if (!t.visible) continue;
       const x = cellBox(L, n);
       const crossed = this.marks[n - 1];
       const inTray = this.poured >= n;
@@ -642,7 +703,6 @@ class JarClues implements Game {
       b.roundRect(x.x - cell / 2 + 2, x.y - cell / 2 + 2, cell - 4, cell - 4, 8).fill(
         inTray ? 0xf3e9d6 : faded ? 0xeee9e0 : rowOf(n, this.plan.across) % 2 ? 0xffffff : 0xfbf8f1,
       );
-      const t = this.numbers[n - 1];
       t.position.set(x.x, x.y);
       t.alpha = inTray ? 0.25 : faded ? 0.35 : 1;
       if (inTray) {
@@ -656,6 +716,23 @@ class JarClues implements Game {
         m.circle(x.x, x.y, cell * 0.44).stroke({ width: 5, color: swatch.yellow.line });
       if (this.guess === n) drawFlag(m, x.x, x.y, cell);
     }
+
+    // A paged board's tabs in its sixth row: the half showing is raised and outlined, and each says how many stand on it.
+    this.tabs.forEach((node, i) => {
+      const tb = L.tabs?.[i];
+      node.visible = !!tb;
+      if (!tb) return;
+      node.hitArea = new Rectangle(tb.x - tb.w / 2, tb.y - tb.h / 2, tb.w, tb.h);
+      const on = i === this.page;
+      const lift = on ? 3 : 0;
+      b.roundRect(tb.x - tb.w / 2 + 4, tb.y - tb.h / 2 + 4 - lift, tb.w - 8, tb.h - 8, 14)
+        .fill(on ? 0xffffff : 0xeee9e0)
+        .stroke({ width: on ? 5 : 2, color: on ? swatch.purple.line : wood.light });
+      const left = numbersOf(this.board).filter((n) => pageOf(n) === i && !this.marks[n - 1]).length;
+      const size = Math.round(tb.h * 0.3);
+      text(i ? '51–100' : '1–50', size, tb.x, tb.y - tb.h * 0.17 - lift, on ? ink : 0x6b6b78, tb.w - 24);
+      text(`${left} left`, Math.round(size * 0.8), tb.x, tb.y + tb.h * 0.2 - lift, 0x6b6b78, tb.w - 24);
+    });
 
     // The last look's cards, beside the jar.
     const ns = lastStanding(this.board);
@@ -744,8 +821,13 @@ class JarClues implements Game {
   autotouch(): TouchIntent | null {
     if (this.finished || this.stroke) return null;
     const at = (b: Box) => ({ x: b.x, y: b.y });
+    // On a paged board the finger turns to the half its next number is on first.
+    const tab = (n: number) =>
+      this.L.paged && pageOf(n) !== this.page && this.L.tabs
+        ? { tap: { on: this.tabs[pageOf(n)], ...at(this.L.tabs[pageOf(n)]) } }
+        : null;
     if (this.phase === 'guess') {
-      if (this.guess === null) return { tap: this.spotOf(botGuess(this.level)) };
+      if (this.guess === null) return tab(botGuess(this.level)) ?? { tap: this.spotOf(botGuess(this.level)) };
       return { tap: { on: this.next, ...at(this.L.next) } };
     }
     if (this.phase === 'last') {
@@ -755,8 +837,16 @@ class JarClues implements Game {
     if (this.phase !== 'clues') return null;
     const run = sweepRun(this.board, this.shown, this.marks);
     if (!run) return { tap: { on: this.next, ...at(this.L.next) } };
+    const turn = tab(run[0]);
+    if (turn) return { ...turn, pause: 0.3 };
     if (run.length === 1) return { tap: this.spotOf(run[0]), pause: 0.3 };
-    return { trace: this.spotOf(run[0]), via: run.slice(1).map((n) => this.spotOf(n)), pause: 0.3 };
+    // Only the corners of a winding stroke: the finger takes each straight leg in one movement and the board marks every
+    // cell it passes, so a long stroke on the board to 100 is not paced cell by cell.
+    const corners = run.filter((n, i) => {
+      if (i === 0 || i === run.length - 1) return i > 0;
+      return n - run[i - 1] !== run[i + 1] - n;
+    });
+    return { trace: this.spotOf(run[0]), via: corners.map((n) => this.spotOf(n)), pause: 0.3 };
   }
 }
 

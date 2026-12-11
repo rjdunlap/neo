@@ -4,6 +4,7 @@ import { keepFlat } from '../../art/paperize';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
 import { draggable, type DragHandle } from '../../engine/drag';
+import { ease } from '../../engine/tween';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
@@ -28,6 +29,7 @@ import {
   boardKey,
   boardsPerRound,
   countsAsMiss,
+  pictureSizeLine,
   demoBoard,
   firstWrong,
   hintFor,
@@ -53,6 +55,7 @@ import {
   type Cutout,
   type Mark,
   type Placed,
+  type PictureName,
   type Step,
   type Wrong,
 } from './logic';
@@ -73,6 +76,8 @@ function drawCutout(g: Graphics, { shape, w, h }: Cutout, x: number, baseY: numb
   const hw = (w * u) / 2;
   const top = baseY - h * u;
   if (shape === 'block') g.rect(x - hw, top, hw * 2, h * u);
+  else if (shape === 'ramp') g.poly([x - hw, baseY, x + hw, top, x + hw, baseY]);
+  else if (shape === 'slope') g.poly([x - hw, baseY, x - hw, top, x + hw, baseY]);
   else if (shape === 'tent') g.poly([x - hw, baseY, x, top, x + hw, baseY]);
   else {
     const pts: number[] = [];
@@ -172,6 +177,9 @@ class Round implements Game {
   private ignoreDrag = false;
   private view: View;
   private layout: ShadowLayout;
+  /** Level 9's picture while it comes alive: the shadow's three parts lifted off the screen, one node each. */
+  private actor: Container | null = null;
+  private waves: Graphics | null = null;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -289,7 +297,7 @@ class Round implements Game {
             sfx.marimba(this.arr[rail].turned ? 4 : 6);
           } else if (mark !== this.arr[rail].mark) this.move(rail, mark);
           else {
-            if (drag.tapped && !spoke) void this.ctx.say(line(sizeLine(this.arr[rail].cutout)));
+            if (drag.tapped && !spoke) void this.ctx.say(this.sizeId(rail));
             this.render();
           }
           return true;
@@ -320,21 +328,35 @@ class Round implements Game {
           ? 'shadow.start.dark'
           : level === 3
             ? 'shadow.start.turn'
-            : level === 4
-              ? 'shadow.start.swap'
-              : this.taking
-                ? 'shadowhop.start'
-                : 'shadowtwo.start';
-    void this.ctx.instruct(instruction);
+            : this.board.picture
+              ? 'shadowpic.start'
+              : level === 4
+                ? 'shadow.start.swap'
+                : this.taking
+                  ? 'shadowhop.start'
+                  : 'shadowtwo.start';
+    const { picture } = this.board;
+    const turn = this.speechTurn;
+    void this.ctx.instruct(instruction).then(() => {
+      // Level 9 names tonight's picture after the instruction, unless she has already started.
+      if (picture && this.ctx.alive && turn === this.speechTurn)
+        void this.ctx.say(line(`shadowpic.${picture}`));
+    });
+  }
+
+  /** A cut-out's size line; at level 9 it names the picture's piece. */
+  private sizeId(rail: number) {
+    const { picture } = this.board;
+    return line(picture ? pictureSizeLine(picture, rail) : sizeLine(this.arr[rail].cutout));
   }
 
   /** The first touch of a rail's cut-out on a board says its size. */
   private touch(rail: number) {
     this.speechTurn++;
-    const key = `${this.at}:${rail}:${sizeLine(this.arr[rail].cutout)}`;
+    const key = `${this.at}:${rail}:${this.sizeId(rail)}`;
     if (this.heard.has(key)) return false;
     this.heard.add(key);
-    void this.ctx.say(line(sizeLine(this.arr[rail].cutout)));
+    void this.ctx.say(this.sizeId(rail));
     return true;
   }
 
@@ -352,7 +374,7 @@ class Round implements Game {
       return;
     }
     this.selectedChip = selected === rail ? null : rail;
-    if (!spoke) void this.ctx.say(line(sizeLine(this.arr[rail].cutout)));
+    if (!spoke) void this.ctx.say(this.sizeId(rail));
     sfx.pop(5);
     this.render();
   }
@@ -450,6 +472,15 @@ class Round implements Game {
     this.hint = null;
     this.wrong = null;
     this.render();
+    const { picture } = this.board;
+    if (picture) {
+      // Level 9: no skyline windows; the picture comes alive, then its done line.
+      await this.comeAlive(picture);
+      if (!ctx.alive) return;
+      await ctx.say(line(`shadowpic.${picture}.done`));
+      if (ctx.alive) ctx.finish(tally(this.counts));
+      return;
+    }
     for (let rail = 0; rail < 3; rail++) {
       await ctx.tw.wait(0.3);
       if (!ctx.alive) return;
@@ -472,6 +503,106 @@ class Round implements Game {
     }
     await ctx.say(this.taking ? 'shadowhop.done' : ctx.level === 5 ? 'shadowtwo.done' : 'shadow.done');
     if (ctx.alive) ctx.finish(tally(this.counts));
+  }
+
+  /**
+   * Level 9's reward (shadow-play-pictures.md): the shadow's parts lift off as one figure and move for about three
+   * seconds, the boat rocking over waves, the duck bobbing, the whale spouting, the snail creeping, the camel walking.
+   * Acceptance never waits on it being seen; it only runs on the scene's own clock.
+   */
+  private async comeAlive(picture: PictureName) {
+    const { ctx } = this;
+    const { screen, sq } = this.layout;
+    const x0 = screen.x - screen.w / 2;
+    const y0 = screen.y + screen.h / 2;
+    const mid = GRID_W / 2;
+    const figure = new Container();
+    figure.eventMode = 'none';
+    figure.position.set(x0 + mid * sq, y0);
+    const pieces = this.board.solution.map((p, rail) => {
+      const g = new Graphics();
+      const shown = part(p);
+      const cx = (SPOTS[rail] - mid) * sq;
+      // Each piece turns about its own foot, so a head can nod.
+      g.position.set(cx, 0);
+      drawCutout(g, shown, 0, 0, sq, SHADE);
+      figure.addChild(g);
+      return { g, shown };
+    });
+    if (picture !== 'boat') {
+      // An eye on the head, near its front (a slope's tall edge is at its back).
+      const { g, shown } = pieces[2];
+      const back = this.board.solution[2].cutout.shape === 'slope';
+      const ex = (back ? -0.25 : 0.2) * shown.w * sq;
+      const ey = -(back ? 0.5 : 0.68) * shown.h * sq;
+      g.circle(ex, ey, Math.max(4, 0.22 * sq)).fill(CLOTH);
+    }
+    const waves = new Graphics();
+    waves.eventMode = 'none';
+    if (picture === 'boat')
+      for (let k = 0; k < 3; k++) {
+        const y = y0 - (0.2 + k * 0.35) * sq;
+        waves.moveTo(x0 + sq, y);
+        for (let x = 1; x <= GRID_W - 1; x += 0.5)
+          waves.lineTo(x0 + x * sq, y + Math.sin(x * 2 + k) * 0.12 * sq);
+        waves.stroke({ color: swatch.blue.line, width: 3, alpha: 0.8 - k * 0.2 });
+      }
+    this.actor = figure;
+    this.waves = waves;
+    this.drawScreen();
+    this.root.addChild(waves, figure);
+    const tw = ctx.tw;
+    const move = (props: { x?: number; y?: number; rotation?: number }, duration: number) =>
+      tw.to(figure, props, { duration, ease: ease.inOutSine });
+    const home = { x: figure.x, y: figure.y };
+    if (picture === 'boat') {
+      sfx.whoosh();
+      void tw
+        .to(figure, { x: home.x + 2 * sq }, { duration: 1.5, ease: ease.inOutSine })
+        .then(() => tw.to(figure, { x: home.x }, { duration: 1.5, ease: ease.inOutSine }));
+      for (const r of [0.07, -0.07, 0.07, -0.07, 0]) await move({ rotation: r }, 0.6);
+    } else if (picture === 'duck') {
+      for (let k = 0; k < 2; k++) {
+        await move({ y: home.y - 0.8 * sq }, 0.4);
+        await move({ y: home.y }, 0.4);
+      }
+      sfx.pluck(7);
+      await tw.wait(0.25);
+      sfx.pluck(5);
+      await tw.wait(0.8);
+    } else if (picture === 'whale') {
+      await move({ y: home.y - 1 * sq }, 0.8);
+      const head = pieces[2];
+      const top = figure.toGlobal({ x: head.g.x - 0.25 * head.shown.w * sq, y: -head.shown.h * sq });
+      const at = ctx.stage.toLocal(top);
+      ctx.particles.burst(at.x, at.y, {
+        kind: 'dot',
+        colors: [swatch.blue.fill, 0xffffff],
+        count: 18,
+        speed: [120, 260],
+        gravity: 500,
+        life: [0.5, 0.9],
+      });
+      sfx.splash();
+      await tw.wait(1);
+      await move({ y: home.y }, 1);
+    } else if (picture === 'snail') {
+      const head = pieces[2].g;
+      void (async () => {
+        for (let k = 0; k < 3 && ctx.alive; k++) {
+          await tw.to(head, { rotation: 0.12 }, { duration: 0.5, ease: ease.inOutSine });
+          await tw.to(head, { rotation: 0 }, { duration: 0.5, ease: ease.inOutSine });
+        }
+      })();
+      await move({ x: home.x + 2 * sq }, 1.5);
+      await move({ x: home.x }, 1.5);
+    } else {
+      for (let k = 0; k < 4; k++) {
+        sfx.pop(4 + (k % 2) * 2);
+        await move({ y: home.y - 0.4 * sq, rotation: k % 2 ? 0.03 : -0.03 }, 0.35);
+        await move({ y: home.y, rotation: 0 }, 0.35);
+      }
+    }
   }
 
   /** What stands on each rail right now, a handle in the finger at its true distance. */
@@ -511,7 +642,7 @@ class Round implements Game {
       return [Math.min(...hs), Math.max(...hs)] as const;
     };
     if (this.lit && this.taking) this.drawHopShadows(g, now, px, py);
-    if (this.lit && !two)
+    if (this.lit && !two && !this.actor)
       now.forEach((p, rail) => {
         const { shape, w, h } = part(p);
         drawCutout(g, { shape, w, h }, px(SPOTS[rail]), y0, sq, SHADE);
@@ -913,6 +1044,12 @@ class Round implements Game {
       this.sliding = null;
     }
     this.view = view;
+    if (this.actor) {
+      // A turn of the phone mid-show: the figure was laid out for the old screen, so put the still shadow back.
+      this.actor.visible = false;
+      if (this.waves) this.waves.visible = false;
+      this.actor = null;
+    }
     this.render();
   }
 

@@ -173,6 +173,39 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal(await stickers(), had + 1);
       await back(eighthPage);
     };
+    // Level 9: a picture made of its own three pieces. One wrong Light, Help, then the set picture comes alive.
+    const levelNine = async () => {
+      const had = await stickers();
+      const ninthPage = await landOpen(9);
+      let st = await state();
+      const picture = await page.evaluate(() => neo.scene.game.board.picture);
+      assert.ok(['boat', 'duck', 'whale', 'snail', 'camel'].includes(picture));
+      assert.equal(await page.evaluate(() => neo.scene.game.chips.some((c) => c.visible)), false);
+      await light();
+      st = await state();
+      assert.ok(st.wrong, 'a wrong picture names a rail');
+      await help();
+      await help();
+      st = await state();
+      assert.deepEqual(st.counts, { misses: 1, hints: 1 });
+      assert.ok(st.hint);
+      await placeMarksAndTurns();
+      await light();
+      await page.waitForFunction(() => neo.scene.game.actor !== null);
+      await page.waitForTimeout(900);
+      await screenshot(`shadow-play-level-9-${picture}-alive-portrait`);
+      await finished(id);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 9 });
+      assert.equal(await stickers(), had + 1);
+      await back(ninthPage);
+    };
+    if (process.env.SHADOWPLAY_ONLY === '9') {
+      await levelNine();
+      log(
+        'Shadow Play level 9: a picture, wrong Light and Help counted once, comes alive, one sticker, return passed',
+      );
+      return;
+    }
     if (process.env.SHADOWPLAY_ONLY === '8') {
       await levelEight();
       log(
@@ -414,8 +447,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(await stickers(), before + 7);
     await back(seventhPage);
     await levelEight();
+    await levelNine();
     log(
-      'Shadow Play: levels 1–5 and 8 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
+      'Shadow Play: levels 1–5, 8 and 9 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed; school levels 6–7 lit, with handle taps stepping, Help counted once, rotation and one sticker each',
     );
   }
 

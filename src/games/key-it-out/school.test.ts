@@ -4,10 +4,10 @@ import { rangeFor } from '../../progress/difficulty';
 import { GAMES } from '../registry';
 import { LEVELS } from './logic';
 
-/** Level 5 is the school form: where a school-age player finds the game, and what it plays there. */
+/** Levels 5 and 6 are the school form: where a school-age player finds the game, and what it plays there. */
 describe('Key It Out for school age', () => {
-  it('plays level 5 alone at school age and levels 1–4 for grown-ups', () => {
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 5, max: 5 });
+  it('plays levels 5–6 at school age and levels 1–4 for grown-ups', () => {
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 5, max: 6 });
     expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 4 });
   });
 

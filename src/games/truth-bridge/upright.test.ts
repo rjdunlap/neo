@@ -40,6 +40,8 @@ describe('Truth Bridge upright', () => {
       }
       // The scene and the status line stay out of the Home and help corner.
       expect(layout.scene.x - layout.scene.w / 2).toBeGreaterThanOrEqual(view.upright ? 115 : 0);
+      // A long status line wraps inside the screen.
+      expect(layout.status.x + layout.status.wrap / 2).toBeLessThanOrEqual(view.w);
     },
   );
 

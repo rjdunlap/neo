@@ -46,10 +46,10 @@ const play = (board: Board, page: Page, i: number, name: number) => {
 };
 
 describe('Key It Out ladder', () => {
-  it('registers levels 1–4 for grown-ups and level 5 alone for school', () => {
-    expect(LEVELS).toEqual({ school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } });
-    expect(planFor(9).level).toBe(5);
-    expect(PLANS.filter((p) => p.school).map((p) => p.level)).toEqual([5]);
+  it('registers levels 1–4 for grown-ups and levels 5–6 for school', () => {
+    expect(LEVELS).toEqual({ school: { min: 5, max: 6 }, grownup: { min: 1, max: 4 } });
+    expect(planFor(9).level).toBe(6);
+    expect(PLANS.filter((p) => p.school).map((p) => p.level)).toEqual([5, 6]);
     expect(new Set(NAMES.map((n) => n[0])).size).toBe(12);
   });
 });

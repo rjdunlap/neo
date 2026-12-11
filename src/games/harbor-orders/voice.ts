@@ -5,6 +5,7 @@ export const VOICE = {
   ],
   'harbor-orders.order': ['Send the order when every line is full.'],
   'harbor-orders.short': ['The order is not full yet.'],
+  'harbor-orders.fewer': ['This plan fills the order. Could it take fewer mornings?'],
   'harbor-orders.spare': ['This plan fills the order, and fewer mornings are enough.'],
   'harbor-orders.add': ['Add a morning.'],
   'harbor-orders.remove': ['Take a morning away.'],

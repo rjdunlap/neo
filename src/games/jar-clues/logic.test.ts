@@ -380,11 +380,11 @@ describe('Jar Clues guess and last choice', () => {
 });
 
 describe('Jar Clues levels', () => {
-  it('has levels 1–6, the ten line at 1–2 and 5, a plain jar at 3–4 and the half mark at 6', () => {
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true, false]);
-    expect(PLANS.map((p) => p.halfMark)).toEqual([false, false, false, false, false, true]);
-    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2, 4]);
+  it('has levels 1–7, the ten line at 1–2 and 5, a plain jar at 3–4 and the half mark at 6–7', () => {
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true, false, false]);
+    expect(PLANS.map((p) => p.halfMark)).toEqual([false, false, false, false, false, true, true]);
+    expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2, 4, 5]);
     expect(PLANS.map((p) => [p.top, p.across])).toEqual([
       [60, 10],
       [60, 10],
@@ -392,6 +392,7 @@ describe('Jar Clues levels', () => {
       [60, 10],
       [30, 5],
       [60, 10],
+      [100, 10],
     ]);
   });
 });
@@ -436,7 +437,7 @@ describe('Jar Clues ghost finger', () => {
             const ok = new Set(allowedBy(b.clues.slice(0, k), planFor(level).top));
             for (const n of run) expect(!ok.has(n)).toBe(crossed);
             for (const n of run) m = toggled(m, n, crossed);
-            expect(++strokes).toBeLessThan(40);
+            expect(++strokes).toBeLessThan((40 * planFor(level).top) / 60);
           }
           expect(holds(b, k, m)).toBe(true);
         }

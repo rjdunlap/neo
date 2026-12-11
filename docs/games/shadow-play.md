@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 6–7 |
-| grown-up | 1, 2, 3, 4, 8, 5 |
+| grown-up | 1, 2, 3, 9, 4, 8, 5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,12 +21,13 @@
 | 6 | Near and far (school): the lamp is lit; slide three cut-outs until their shadows fill a skyline with gaps |
 | 7 | Joined skyline (school): the lamp is lit; slide the cut-outs until the shadow fills a skyline whose parts touch |
 | 8 | Lamps that take turns: two lamps light one at a time, so each cut-out’s shadow hops; set the marks and turns so each lamp’s shadow fills its outline |
+| 9 | Shadow pictures: set each piece’s mark and turn until the shadow fills a picture of an animal or a boat, then watch it come alive |
 
 <!-- end generated -->
 
 **Starts as:** a lit lamp, a cloth screen and three flat cut-outs on rails; slide each cut-out nearer the lamp or the screen until its shadow fills the outline of tonight's skyline.
 
-**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow. Level 8, *Lamps that take turns*, played between levels 4 and 5, lights the two lamps one at a time so each shadow hops sideways. At school, levels 6–7 keep the lamp lit and step a cut-out one mark nearer the lamp with a tap.
+**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow. Level 8, *Lamps that take turns*, played between levels 4 and 5, lights the two lamps one at a time so each shadow hops sideways. A level 9, *Shadow pictures*, played between levels 3 and 4, is [defined](../definitions/shadow-play-pictures.md) but not built: the outline is a boat or an animal made of its own three pieces, which comes alive when the shadow fills it. At school, levels 6–7 keep the lamp lit and step a cut-out one mark nearer the lamp with a tap.
 
 ## Design notes
 
@@ -43,3 +44,5 @@ Level 5, *A second lamp*, puts two lamps one square each side of centre, so each
 Level 8, *Lamps that take turns* (grown-up order 1, 2, 3, 4, 8, 5), uses level 3's boards, marks and turns with two lamps that light one at a time: each glows 1.6 s, then a 0.4 s cross-fade hands over to the other, run from the round's `update(dt)`. Each lamp throws one plain shadow, and the shadow hops sideways at each changeover by 24 ÷ mark − 2 squares (10, 6, 4 and 2 at marks 2, 3, 4 and 6). The outline is dashed teal for the left lamp and dotted purple for the right, each with a small lamp marker at its top; the lit lamp's outline is strong and the other faint. A wrong Light is marked against the lit lamp's outline. The hint is hop-based (`shadowhop.mark.{rail}.{mark}`). Its opening, hop explanation and mark hints play rendered `shadowhop.*` clips. A wrong Light uses the existing rendered rail comparisons. Screenshots: [start](../screenshots/shadow-play-8/level-8-start-phone.png), [left lamp](../screenshots/shadow-play-8/level-8-left-lamp-phone.png), [right lamp](../screenshots/shadow-play-8/level-8-right-lamp-phone.png). [Definition](../definitions/shadow-play-switching-lamps.md)
 
 Levels 6–7 open the game to the top of `school` (about 11 and up) with the lamp lit and every cut-out face-on: level 6 *Near and far* plays level 1's 44,496 apart boards and level 7 *Joined skyline* level 2's 30,516 joined boards, two boards a round, each finishing by itself when the shadow fills the outline. Nothing can be a miss; Help gives level 1–2's worked mark hint and counts once. `rulesOf` maps 6 and 7 to levels 1 and 2's rules and `litAt` keeps the lamp lit, so no turn, swap or Light reaches them. A school layout widens every handle to 100 units (sideways the chip becomes a 52-unit label with the lamp right after it), and a tap anywhere on a handle steps its cut-out one mark nearer the lamp (6 → 4 → 3 → 2, then back to 6), so every mark is reachable through a 100-unit target; a row tap outside the handle still goes to the nearest mark. A 6 or 7 carried into `grownup` starts that band at level 1 (`entryLevels`). Its opening line `shadow.start.school` plays a rendered Kokoro clip. [Definition](../definitions/shadow-play-school.md)
+
+Level 9, *Shadow pictures* (grown-up order 1, 2, 3, 9, 4, 8, 5), keeps level 3's screen, rails, marks, turn, Light and accounting (`rulesOf(9)` is 3) and changes the cut-outs and the reward. The outline is one of five pictures, a boat, duck, whale, snail or camel, and each rail holds that picture's own piece; two of the pieces, the ramp and the slope, are tallest at one edge, so the mark is read off the tall edge. The pool is 189 boards with one answer each, the same counts as the definition. A correct Light plays the picture coming alive (the boat rocks, the duck bobs, the whale spouts), and a resize mid-animation hides the figure and returns the still shadow. A wrong Light and Help count once, as at level 3. The 86 `shadowpic` lines in `voice.ts` have no rendered clips yet and play on device speech. [Definition](../definitions/shadow-play-pictures.md); screenshots in `docs/screenshots/shadow-play-9/`.

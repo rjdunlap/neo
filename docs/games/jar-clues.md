@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 5 |
-| grown-up | 1, 2, 3, 4, 6 |
+| grown-up | 1, 2, 3, 4, 6, 7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +19,13 @@
 | 4 | One of two: five clues, one of them two statements of which exactly one is true |
 | 5 | Thirty pebbles: a board of 1 to 30, two clues about more or fewer, odd and even, counting by fives or tens and last digits, and a ten line on the jar |
 | 6 | Half full?: four clues, one of them read from the jar itself, more or less than half full, with no more-than or fewer-than clues |
+| 7 | Board to 100: a board of 1 to 100 and a jar that holds 100, five clues with ranges up to 95 and digit sums up to 18 |
 
 <!-- end generated -->
 
 **Starts as:** a jar of lake pebbles nobody has counted and a board of the numbers 1 to 60. Tap a number to plant a first guess, then the clues arrive one at a time ("fewer than 35", "an even number", "it ends in 2"): cross off every number each one rules out, by tapping or sweeping along a row, and press Next clue. At level 1 (*First clues*) three clues about ranges, odd and even, counting by fives or tens and last digits leave two or three numbers at least ten apart; choose the one the jar holds by eye, with a ten line etched on the glass, and the jar pours out into rows of ten and is counted. The school band starts at level 5 (*Thirty pebbles*): the same play on a board of 1 to 30 in rows of five and a jar that holds thirty, with a ten line a third of the way up.
 
-**Grows into:** level 2 (*Digit clues*), four clues with at least one about what the digits add to or which digit is bigger (a one-digit number has tens digit 0), leaving numbers at least nine apart. Level 3 (*Multiples and primes*) takes the ten line off the glass and adds "a multiple of *m*", "not a multiple of *m*", "a prime number" and "a square number" ("ends in" leaves the pool). Level 4 (*One of two*) has five clues, one of them "Exactly one of these is true:" with two clues of different kinds (a range, odd or even, counting by, or a multiple), so a number where both are true or neither is gets crossed off. Level 5 (*Thirty pebbles*, school only) has two clues of the level 1 kinds and leaves two or three numbers ten apart. Level 6 (*Half full?*, grown-up) is level 3's plain clues plus one picture clue, "Is the jar more or less than half full?", read against a half mark etched at 30, with no more-than or fewer-than clues.
+**Grows into:** level 2 (*Digit clues*), four clues with at least one about what the digits add to or which digit is bigger (a one-digit number has tens digit 0), leaving numbers at least nine apart. Level 3 (*Multiples and primes*) takes the ten line off the glass and adds "a multiple of *m*", "not a multiple of *m*", "a prime number" and "a square number" ("ends in" leaves the pool). Level 4 (*One of two*) has five clues, one of them "Exactly one of these is true:" with two clues of different kinds (a range, odd or even, counting by, or a multiple), so a number where both are true or neither is gets crossed off. Level 5 (*Thirty pebbles*, school only) has two clues of the level 1 kinds and leaves two or three numbers ten apart. Level 6 (*Half full?*, grown-up) is level 3's plain clues plus one picture clue, "Is the jar more or less than half full?", read against a half mark etched at 30, with no more-than or fewer-than clues. Level 7 (*Board to 100*, grown-up) runs the board to 1–100 with a jar that holds 100, five clues with ranges up to 95 and digit sums up to 18, leaving numbers at least 15 apart; the full ten-row board shows on tall upright phones, and elsewhere one half at a time with 1–50 and 51–100 tabs.
 
 ## Design notes
 
