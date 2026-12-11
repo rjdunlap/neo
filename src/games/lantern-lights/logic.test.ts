@@ -191,7 +191,7 @@ describe('lantern ponds', () => {
   });
 
   it('climbs: bigger or harder ponds as the levels rise', () => {
-    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5, 4]);
+    expect(PLANS.map((p) => p.size)).toEqual([3, 3, 4, 4, 5, 5, 6, 6, 5, 4, 5]);
     for (const size of [3, 4, 5, 6] as const) {
       const rungs = PLANS.filter((p) => p.size === size && !p.shapes && !p.steps);
       expect(rungs[1].scramble).toBeGreaterThan(rungs[0].scramble);
@@ -478,14 +478,11 @@ describe('half-lit lanterns (level 10)', () => {
       .map((ch) => ({ o: 2, h: 1, '.': 0 })[ch as 'o' | 'h' | '.']);
 
   it('is the grown-up level 10 with a three-step 4 by 4 plan', () => {
-    expect(LEVELS.grownup?.max).toBe(10);
     expect(LEVELS.school?.max).toBe(2);
-    expect(PLANS).toHaveLength(10);
     expect(L10.steps).toBe(3);
     expect(L10.size).toBe(4);
     expect(L10.name).toMatch(/^Half-lit lanterns/);
-    expect(planFor(11)).toBe(L10);
-    expect(PLANS.filter((p) => p.steps)).toEqual([L10]);
+    expect(planFor(9).steps).toBeUndefined();
   });
 
   it('matches brute force on every 3 by 3 board made by pressing (3^9 vectors)', () => {
@@ -649,5 +646,82 @@ describe('half-lit lanterns (level 10)', () => {
     for (const way of s.best) expect(stepsLit(pressSteps(board, 4, way))).toBe(true);
     // The hint calls it "one of a few short ways", or says twice when the nearest lantern is a twice one.
     expect(namedStepHint(board, 4, 5)!.kind).not.toBe('one');
+  });
+});
+
+describe('five by five, three steps (level 11)', () => {
+  const L11 = planFor(11);
+  const stepsFrom = (rows: readonly string[]) =>
+    rows
+      .join('')
+      .split('')
+      .map((ch) => ({ o: 2, h: 1, '.': 0 })[ch as 'o' | 'h' | '.']);
+
+  it('is the grown-up level 11 with a three-step 5 by 5 plan, after level 10', () => {
+    expect(L11).toMatchObject({ size: 5, steps: 3, scramble: 6, atLeast: 8, boards: 2 });
+    expect(L11.name).toBe('Five by five, three steps: half-lit lanterns on a 5 by 5 pond');
+    expect(LEVELS.grownup?.max).toBe(11);
+    expect(LEVELS.school?.max).toBe(2);
+    expect(PLANS).toHaveLength(11);
+    expect(planFor(99)).toBe(L11);
+    expect(PLANS.filter((p) => p.steps)).toEqual([planFor(10), planFor(11)]);
+  });
+
+  it("solves the definition's worked example in its one fewest way", () => {
+    // Top-left twice, row 2 col 2 once, centre twice, row 4 col 4 once, bottom-right once.
+    const board = pressSteps(fullSteps(5), 5, [0, 0, 6, 12, 12, 18, 24]);
+    expect(board).toEqual(stepsFrom(['hoooo', 'o.ooo', 'oohoo', 'ooo.h', 'oooh.']));
+    const s = solveSteps(board, 5)!;
+    expect(s.ways).toBe(27);
+    expect(s.weight).toBe(8);
+    expect(s.best).toEqual([[0, 6, 6, 12, 18, 18, 24, 24]]);
+    expect(stepsLit(pressSteps(board, 5, s.best[0]))).toBe(true);
+    expect(namedStepHint(board, 5, 12)).toEqual({ cell: 12, kind: 'one' });
+  });
+
+  it('makes 200 seeded level-11 ponds that are playable, with hints and a short way that finish in par', () => {
+    let count = 0;
+    for (let seed = 1; seed <= 100; seed++)
+      for (const pond of makePonds(L11, new Rng(seed * 7919 + 11))) {
+        count++;
+        const { steps, par, size } = pond;
+        expect(size).toBe(5);
+        expect(steps).toHaveLength(25);
+        expect(steps!.every((v) => v >= 0 && v <= 2)).toBe(true);
+        expect(stepsLit(steps!)).toBe(false);
+        expect(pond.board).toEqual(litOf(steps!));
+        expect(allLit(pond.board)).toBe(false);
+        expect(par).toBeGreaterThanOrEqual(8);
+        expect(par).toBeLessThanOrEqual(12);
+        const first = solveSteps(steps!, 5)!;
+        expect(first.ways).toBe(27);
+        expect(first.weight).toBe(par);
+
+        // Hint walk from mid-pond, following each glow.
+        let board = steps!.slice(),
+          presses = 0,
+          cursor = 12;
+        while (!stepsLit(board)) {
+          const hint = namedStepHint(board, 5, cursor)!;
+          expect(hint).not.toBeNull();
+          const before = solveSteps(board, 5)!.weight;
+          board = pressStep(board, 5, hint.cell);
+          cursor = hint.cell;
+          presses++;
+          expect(solveSteps(board, 5)!.weight).toBe(before - 1);
+          expect(presses).toBeLessThanOrEqual(par);
+        }
+        expect(presses).toBe(par);
+
+        const way = shortStepWay(steps!, 5)!;
+        expect(way).toHaveLength(par);
+        expect(stepsLit(pressSteps(steps!, 5, way))).toBe(true);
+      }
+    expect(count).toBe(200);
+  });
+
+  it('gives the same ponds for the same seed', () => {
+    for (const seed of [1, 9, 77, 2026])
+      expect(makePonds(L11, new Rng(seed))).toEqual(makePonds(L11, new Rng(seed)));
   });
 });
