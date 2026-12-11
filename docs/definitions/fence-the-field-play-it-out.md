@@ -1,6 +1,6 @@
 # Fence the Field, level 8: Play it out (definition)
 
-**Status:** defined 2026-12-10 (READY line 4890, docs only, branch `claude/define-fence-the-field-play-it-out`, [PR #3149](https://github.com/rjdunlap/neo/pull/3149)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a *Play it out* level from an empty field against a pet that sometimes misses a leave-two, completing on any finish". Not built.
+**Status:** built 2026-12-10 (PR #3154); defined 2026-12-10 (READY line 4890, docs only, branch `claude/define-fence-the-field-play-it-out`, [PR #3149](https://github.com/rjdunlap/neo/pull/3149)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a *Play it out* level from an empty field against a pet that sometimes misses a leave-two, completing on any finish".
 
 **Fun action and purpose:** one whole game of dots and boxes against the pet on the grown-ups' three by three field. It starts from an empty field and runs to the last rail. Levels 1–7 each hand her one decision from a prepared position. Here she meets them in the order a real game brings them: quiet safe rails, then the count of who runs out of them first (level 7), then the short runs (level 3) and the leave-two (level 4). The pet plays its endgame well but sometimes forgets to leave two. When it slips, it says so and opens the next run for her, so she sees from the other side why the leave-two matters. The round counts on any finish: there is no target to reach and no step back.
 

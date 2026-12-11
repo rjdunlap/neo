@@ -3,6 +3,7 @@ import { Rng } from '../../engine/random';
 import { landing, nextLevel } from '../../progress/difficulty';
 import {
   FULL,
+  HORIZON,
   LEVELS,
   LITTLE,
   fieldFor,
@@ -13,6 +14,7 @@ import {
   SYMMETRIES,
   best,
   canonical,
+  clearSolver,
   completes,
   countOpen,
   describeLevel,
@@ -24,11 +26,15 @@ import {
   kindOf,
   openPlots,
   openRails,
+  openingHint,
   petChoices,
+  petOpening,
+  petTurn,
   petReply,
   pickStart,
   ranOut,
   readyPlots,
+  takeAll,
   runOf,
   runs,
   shortGive,
@@ -43,7 +49,7 @@ import {
 import pools from './pools.json';
 
 const POOLS = pools as Pools;
-const BIG_PLANS = PLANS.filter((p) => p.field === 'big');
+const BIG_PLANS = PLANS.filter((p) => p.field === 'big' && !p.whole);
 const every = BIG_PLANS.flatMap((plan) => POOLS[plan.level].map((mask) => [plan.level, mask] as const));
 
 /** The solver's answer the slow way: plain minimax with no memory, counting plots for the mover. */
@@ -126,13 +132,15 @@ describe('Fence the Field: the pools', () => {
   it('registers and describes every level', () => {
     expect(LEVELS).toEqual({
       school: { min: 5, max: 6 },
-      grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 7] },
+      grownup: { min: 1, max: 8, order: [1, 2, 3, 4, 7, 8] },
     });
-    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(7);
+    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(8);
   });
 
-  it('holds 60 distinct classes a level, each its own representative', () => {
-    for (const plan of PLANS) {
+  it('holds 60 distinct classes a level, each its own representative, and none for the whole game', () => {
+    expect(POOLS['8']).toBeUndefined();
+    expect(Object.keys(POOLS).sort()).toEqual(['1', '2', '3', '4', '5', '6', '7']);
+    for (const plan of PLANS.filter((p) => !p.whole)) {
       const pool = POOLS[plan.level];
       expect(pool).toHaveLength(60);
       expect(new Set(pool).size).toBe(60);
@@ -368,11 +376,10 @@ describe('Fence the Field: level 7, Count the runs (grown-up)', () => {
     seconds: 60,
   });
 
-  it('climbs 1, 2, 3, 4, 7 for grown-ups; school never reaches 7; 5 and 6 carried up land on 1', () => {
+  it('climbs 1, 2, 3, 4, 7 for grown-ups (then 8); school never reaches 7; 5 and 6 carried up land on 1', () => {
     const grown = LEVELS.grownup!;
     expect(nextLevel(4, [round(4, smooth), round(4, smooth)], grown)).toBe(7);
     expect(nextLevel(7, [round(7, struggle), round(7, struggle)], grown)).toBe(4);
-    expect(nextLevel(7, [round(7, smooth), round(7, smooth)], grown)).toBe(7);
     expect(nextLevel(6, [round(6, smooth), round(6, smooth)], LEVELS.school!)).toBe(6);
     for (const carried of [5, 6]) expect(landing(carried, grown, [5, 6])).toBe(1);
   });
@@ -467,4 +474,143 @@ describe('Fence the Field: level 7, Count the runs (grown-up)', () => {
       for (const e of openRails(mask).filter((x) => kindOf(mask, x) === 'give'))
         expect(ranOut(mask, e)).toBe(false);
   });
+});
+
+describe('Fence the Field: level 8, Play it out (grown-up)', () => {
+  const smooth = { misses: 0, hints: 0 };
+  const struggle = { misses: 4, hints: 0 };
+  const round = (level: number, r: { misses: number; hints: number }) => ({
+    level,
+    ...r,
+    at: 0,
+    seconds: 60,
+  });
+
+  it('climbs 7 to 8 for grown-ups and steps back to 7; school never reaches 8; 5 and 6 carried up land on 1', () => {
+    const grown = LEVELS.grownup!;
+    expect(nextLevel(7, [round(7, smooth), round(7, smooth)], grown)).toBe(8);
+    expect(nextLevel(8, [round(8, struggle), round(8, struggle)], grown)).toBe(7);
+    expect(nextLevel(8, [round(8, smooth), round(8, smooth)], grown)).toBe(8);
+    expect(nextLevel(6, [round(6, smooth), round(6, smooth)], LEVELS.school!)).toBe(6);
+    for (const carried of [5, 6]) expect(landing(carried, grown, [5, 6])).toBe(1);
+  });
+
+  it('above the horizon the pet claims, else lays a safe rail, and Help glows a claim or a safe rail', () => {
+    const rng = new Rng(81);
+    for (let game = 0; game < 200; game++) {
+      let mask = 0;
+      while (countOpen(mask) > HORIZON) {
+        const claims = openRails(mask).filter((e) => completes(mask, e).length);
+        const safe = openRails(mask).filter((e) => kindOf(mask, e) === 'safe');
+        const e = petOpening(mask, rng);
+        if (claims.length) expect(claims).toContain(e);
+        else if (safe.length) expect(kindOf(mask, e)).toBe('safe');
+        const h = openingHint(mask, rng);
+        expect(h.kind).toBe(claims.length ? 'claim' : safe.length ? 'safe' : 'give');
+        expect(kindOf(mask, h.rail)).toBe(h.kind);
+        // Her loose play: any rail at all.
+        mask |= 1 << (game % 3 ? e : rng.pick(openRails(mask)));
+      }
+    }
+  });
+
+  /**
+   * The least she ends with from `mask` (`hers` to move) when she lays the hinted rail and the pet lays any rail its rules
+   * allow: any of `petChoices`, or a slip (every ready plot taken, then any of `petChoices` of what is left).
+   */
+  function hintedFloor(start: number, hers: boolean): number {
+    const seen = new Map<number, number>();
+    const walk = (m: number, h: boolean): number => {
+      if (m === FULL) return 0;
+      const key = m * 2 + (h ? 1 : 0);
+      const known = seen.get(key);
+      if (known !== undefined) return known;
+      let out: number;
+      if (h) {
+        const e = hint(m, 8).rail;
+        const k = completes(m, e).length;
+        out = k + walk(m | (1 << e), k > 0);
+      } else {
+        out = Infinity;
+        for (const e of petChoices(m))
+          out = Math.min(out, walk(m | (1 << e), completes(m, e).length > 0 ? false : true));
+        if (readyPlots(m).length && turnEndsOnLeaveTwo(m)) {
+          const after = takeAll(m).reduce((x, e) => x | (1 << e), m);
+          if (after === FULL) out = Math.min(out, 0);
+          else for (const e of petChoices(after)) out = Math.min(out, walk(after | (1 << e), true));
+        }
+      }
+      seen.set(key, out);
+      return out;
+    };
+    return walk(start, hers);
+  }
+
+  it('plays 60 seeded whole games: sound pet below the horizon, true slip lines, hinted play keeps the count', () => {
+    let slips = 0,
+      slipLines = 0,
+      herFive = 0;
+    for (let game = 0; game < 60; game++) {
+      clearSolver();
+      const rng = new Rng(8000 + game);
+      // Even games: she plays the hinted rail from the horizon on. Odd games: claims, then random safe rails.
+      const careful = game % 2 === 0;
+      let mask = 0,
+        her = 0,
+        pet = 0,
+        hers = false,
+        crossed = false;
+      const crossing = () => {
+        if (crossed || countOpen(mask) > HORIZON) return;
+        crossed = true;
+        // The strip's n at the crossing, from whoever moves next; hinted play from here keeps at least that.
+        const n = her + (hers ? best(mask) : openPlots(mask) - best(mask));
+        expect(her + hintedFloor(mask, hers)).toBeGreaterThanOrEqual(n);
+      };
+      while (mask !== FULL) {
+        if (hers) {
+          let e: number;
+          if (careful && countOpen(mask) <= HORIZON) e = hint(mask, 8).rail;
+          else {
+            const claims = openRails(mask).filter((x) => completes(mask, x).length);
+            const safe = openRails(mask).filter((x) => kindOf(mask, x) === 'safe');
+            e = rng.pick(claims.length ? claims : safe.length ? safe : openRails(mask));
+          }
+          const k = completes(mask, e).length;
+          mask |= 1 << e;
+          her += k;
+          if (!k) hers = false;
+          crossing();
+          continue;
+        }
+        const turn = petTurn(mask, rng);
+        if (turn.slipped) slips++;
+        let m = mask;
+        turn.rails.forEach((e, i) => {
+          if (countOpen(m) > HORIZON) {
+            // Above the horizon: never a give while a safe rail or a claim exists.
+            const safe = openRails(m).some((x) => kindOf(m, x) === 'safe');
+            if (safe || readyPlots(m).length) expect(['safe', 'claim']).toContain(kindOf(m, e));
+          } else if (!turn.slipped) expect(sound(m, e)).toBe(true);
+          if (turn.slipped && i === turn.rails.length - 1 && !completes(m, e).length) {
+            // After a slip, every rail the pet could lay next is a give, so its line is true whichever it picks.
+            expect(petChoices(m).every((x) => kindOf(m, x) === 'give')).toBe(true);
+            if (turn.slipGive !== null) slipLines++;
+          }
+          const k = completes(m, e).length;
+          m |= 1 << e;
+          pet += k;
+          mask = m;
+          crossing();
+        });
+        hers = true;
+      }
+      expect(her + pet).toBe(PLOTS);
+      expect(crossed).toBe(true);
+      if (her >= 5) herFive++;
+    }
+    // Recorded for the verification entry: slips, slip lines said, and games she ended with five or more.
+    console.log(`level 8: ${slips} slips, ${slipLines} slip lines, ${herFive}/60 games with five or more`);
+    expect(slips).toBeGreaterThan(0);
+  }, 120_000);
 });

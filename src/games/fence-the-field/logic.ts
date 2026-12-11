@@ -14,8 +14,28 @@ import type { BandLevels } from '../../progress/difficulty';
 
 export const LEVELS: BandLevels = {
   school: { min: 5, max: 6 },
-  grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 7] },
+  grownup: { min: 1, max: 8, order: [1, 2, 3, 4, 7, 8] },
 };
+
+/**
+ * Level 8 (fence-the-field-play-it-out.md) plays a whole game from an empty field. Above this many open rails nothing is
+ * judged: the solver is too slow there for a phone. At or below it, every rail is judged as at levels 1–7.
+ */
+export const HORIZON = 15;
+
+/** The random numbers the pet's whole-game rules draw (`ctx.rng` in play, a seeded `Rng` in tests). */
+export interface Draw {
+  next(): number;
+  pick<T>(items: readonly T[]): T;
+}
+
+/** The pet's turn in a whole game: the rails it lays in order, and whether it slipped (took every plot of a leave-two). */
+export interface PetTurn {
+  rails: number[];
+  slipped: boolean;
+  /** The index in `rails` of the give a slip opens for her, said before it is laid; null when there is none. */
+  slipGive: number | null;
+}
 
 export type FieldName = 'big' | 'little';
 
@@ -27,6 +47,8 @@ export interface Plan {
   /** Which of the five level tests (and hint preferences) the level uses: 5 uses level 1's, 6 level 2's, 7 its own. */
   test: 1 | 2 | 3 | 4 | 5;
   field: FieldName;
+  /** Level 8: a whole game from an empty field, with no pool, no target until the horizon and no step back. */
+  whole?: true;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -37,6 +59,7 @@ export const PLANS: readonly Plan[] = [
   { level: 5, name: 'Little field: close it', open: [5, 7], test: 1, field: 'little' },
   { level: 6, name: "Little field: don't hand it over", open: [8, 10], test: 2, field: 'little' },
   { level: 7, name: 'Count the runs', open: [12, 15], test: 5, field: 'big' },
+  { level: 8, name: 'Play it out', open: [24, 24], test: 5, field: 'big', whole: true },
 ];
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
@@ -48,6 +71,7 @@ const DESCRIBE = [
   'Little field: claim the plots that are ready, then play out six plots',
   'Little field: find the rail that makes no plot ready',
   'Count the runs: pick the safe rail that leaves the pet to open the long run',
+  'Play it out: a whole game from an empty field; the pet sometimes forgets to leave two',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -399,6 +423,78 @@ function makeField(cols: number, rows: number) {
     return false;
   }
 
+  // ---- a whole game (level 8) ----
+
+  /** The open rail of a ready plot: the rail that claims it. */
+  const claimRails = (mask: number): number[] => openRails(mask).filter((e) => completes(mask, e).length > 0);
+
+  /**
+   * The pet's rail above the horizon, without the solver: a claim when a plot is ready, else a random safe rail, else (the
+   * probe never saw it) a give into the shortest run.
+   */
+  function petOpening(mask: number, rng: Draw): number {
+    const claims = claimRails(mask);
+    if (claims.length) return rng.pick(claims);
+    const rails = openRails(mask);
+    const safe = rails.filter((e) => kindOf(mask, e) === 'safe');
+    if (safe.length) return rng.pick(safe);
+    const short = rails.filter((e) => shortGive(mask, e));
+    return rng.pick(short.length ? short : rails);
+  }
+
+  /** Help above the horizon: a claim, else a random safe rail, each line literally true of its rail. */
+  function openingHint(mask: number, rng: Draw): Hint {
+    const claims = claimRails(mask);
+    if (claims.length) return { rail: rng.pick(claims), kind: 'claim' };
+    const rails = openRails(mask);
+    const safe = rails.filter((e) => kindOf(mask, e) === 'safe');
+    if (safe.length) return { rail: rng.pick(safe), kind: 'safe' };
+    const short = rails.filter((e) => shortGive(mask, e));
+    return { rail: rng.pick(short.length ? short : rails), kind: 'give' };
+  }
+
+  /** Lay every claim there is, again and again, until no plot is ready: a slip's first part. */
+  function takeAll(mask: number): number[] {
+    const out: number[] = [];
+    let m = mask;
+    for (let claims = claimRails(m); claims.length; claims = claimRails(m)) {
+      out.push(claims[0]);
+      m |= 1 << claims[0];
+    }
+    return out;
+  }
+
+  /**
+   * The pet's whole turn in a level-8 game, from `mask` with the pet to move: above the horizon `petOpening`, at or below
+   * it `petChoices`, except the slip. Once a turn, where a plot is ready and every sound way to play the turn ends on a
+   * leave-two, the pet slips with chance ½: it takes every ready plot, then lays its best rail from what is left.
+   */
+  function petTurn(mask: number, rng: Draw): PetTurn {
+    const rails: number[] = [];
+    let m = mask;
+    let rolled = false;
+    for (;;) {
+      if (countOpen(m) <= HORIZON && !rolled && readyPlots(m).length && turnEndsOnLeaveTwo(m)) {
+        rolled = true;
+        if (rng.next() < 0.5) {
+          for (const e of takeAll(m)) {
+            rails.push(e);
+            m |= 1 << e;
+          }
+          if (m === FULL) return { rails, slipped: true, slipGive: null };
+          const e = rng.pick(petChoices(m));
+          rails.push(e);
+          return { rails, slipped: true, slipGive: kindOf(m, e) === 'give' ? rails.length - 1 : null };
+        }
+      }
+      const e = countOpen(m) > HORIZON ? petOpening(m, rng) : rng.pick(petChoices(m));
+      rails.push(e);
+      const k = completes(m, e).length;
+      m |= 1 << e;
+      if (m === FULL || !k) return { rails, slipped: false, slipGive: null };
+    }
+  }
+
   // ---- symmetry ----
 
   function railBetween(a: [number, number], b: [number, number]): number {
@@ -609,6 +705,11 @@ function makeField(cols: number, rows: number) {
     turnEndsOnLeaveTwo,
     fits,
     pickStart,
+    claimRails,
+    petOpening,
+    openingHint,
+    takeAll,
+    petTurn,
   };
 }
 
@@ -660,6 +761,10 @@ export const {
   turnEndsOnLeaveTwo,
   fits,
   pickStart,
+  petOpening,
+  openingHint,
+  takeAll,
+  petTurn,
 } = BIG;
 
 // ---- misses ----

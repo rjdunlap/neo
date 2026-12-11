@@ -81,7 +81,7 @@ A unit test checks that every line the pools and the play-out can produce has a 
    **Checks:** typecheck and unit tests (pools for levels 3–4, the leave-two test, the hint walk, voice coverage), one filtered play at level 4 taking the whole run once (the replay shows the pet's leave-two answer) and following one hint, one upright screenshot mid-run, `fingerdemo` at level 4, build.
 
 Later proposals, not in these batches:
-- a *Play it out* level from an empty field against a pet that sometimes misses a leave-two, completing on any finish: [defined 2026-12-10](fence-the-field-play-it-out.md) as grown-up level 8, a whole game with the pet laying first, judged only from 15 open rails;
+- a *Play it out* level from an empty field against a pet that sometimes misses a leave-two, completing on any finish: [defined 2026-12-10 and built](fence-the-field-play-it-out.md) as grown-up level 8 (PR #3154), a whole game with the pet laying first, judged only from 15 open rails;
 - a *Count the runs* level on the long-run parity rule, with the middle-game safe rails: [defined and built 2026-12-08](fence-the-field-count-the-runs.md) as grown-up level 7 (PR #2979), where only some safe rails win control of the long runs;
 - a four by four field, whose rail targets (80 units at `s` 160) fit the grown-up minimum but whose positions no longer solve quickly in a test;
 - a school opening for the study's M audience, with its own wording check: [defined 2026-12-06](fence-the-field-school.md) as levels 5–6 on a three by two field, because the three by three field's rail targets fall under 100 units on short and sideways screens.
