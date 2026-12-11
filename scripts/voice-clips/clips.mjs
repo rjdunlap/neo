@@ -279,6 +279,7 @@ export const PREFIXES = [
   'bridgeask',
   'shadow',
   'shadowhop',
+  'shadowpic',
   'draw-a-ramp',
   'key',
   'keyentry',

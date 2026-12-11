@@ -1,0 +1,1 @@
+**`day-by-day` levels 7–8 voice clips** (voice pass; needs a Mac): add the `month` and `daylight` prefixes to `scripts/voice-clips/clips.mjs` and render their 9 slot-free lines (`src/games/day-by-day/voice.ts`); the slotted ones stay on device speech, and all play on device speech today.
