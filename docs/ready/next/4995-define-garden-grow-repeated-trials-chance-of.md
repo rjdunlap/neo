@@ -1,0 +1,1 @@
+**Define `garden-grow` repeated-trials *chance of variation* mode** (docs only; named in [Growing Conditions](../../definitions/growing-conditions.md)'s "Later, not here" list): plant the same two beds several times and read how much of a difference is the stated condition and how much is ordinary variation between plantings; levels 1–14 unchanged.
