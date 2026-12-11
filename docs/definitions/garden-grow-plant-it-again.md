@@ -1,6 +1,6 @@
 # Garden Grow level 16: Plant it again (definition)
 
-**Status:** defined 2026-12-11 (docs only, branch `claude/nightly-define-garden-grow-chance`, [PR #3164](https://github.com/rjdunlap/neo/pull/3164)) from the last item of [Growing Conditions](growing-conditions.md)' "Later, not here" list: "a repeated-trials *chance of variation* mode". Not built. Its build line is in READY's Next ten.
+**Status:** building 2026-12-11 on `claude/garden-grow-plant-it-again` (expected files below). Defined 2026-12-11 (docs only, branch `claude/nightly-define-garden-grow-chance`, [PR #3164](https://github.com/rjdunlap/neo/pull/3164)) from the last item of [Growing Conditions](growing-conditions.md)' "Later, not here" list: "a repeated-trials *chance of variation* mode". Not built. Its build line is in READY's Next ten.
 
 **What it adds:** one appended level of `garden-grow` (`src/games/garden-grow/`), school only. Level 12 grew **one** pot in each bed and read the difference. Level 16 grows **five pots in each row**, one pair at a time, from the same seed packet, and shows that plants from the same seeds in the same conditions still come up **a little different** every time. Her question each round is whether the stated difference *made* the plants taller, or whether the rows only differ the way any two plantings do. She answers after all five pairs have grown, by reading which pot was taller in each pair.
 
