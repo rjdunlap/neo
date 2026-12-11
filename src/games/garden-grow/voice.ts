@@ -62,7 +62,7 @@ export const VOICE = {
     '{what} and a taller shoot. In this toy garden a bigger plant has longer roots too. The bed with {more} grew more.',
   ],
   'grow.under.count': ['Count the steps {where} the soil: this one is {a} and that one is {b}.'],
-  // Level 16 (docs/definitions/garden-grow-plant-it-again.md), under the unrendered `growagain` prefix: device speech until its clip pass.
+  // Level 16 (docs/definitions/garden-grow-plant-it-again.md), `growagain`: the slot-free lines are rendered clips; the slotted ones use device speech.
   'growagain.ask.light': ["Does sun make it taller? One pot each is not enough. Let's plant five of each."],
   'growagain.ask.water': ["Does water make it taller? One pot each is not enough. Let's plant five of each."],
   'growagain.ask.pot': [
