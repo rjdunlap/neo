@@ -142,6 +142,8 @@ export const PREFIXES = [
   'window',
   'week',
   'skies',
+  'month',
+  'daylight',
   'domino-pond',
   'domino-run',
   'drift',
