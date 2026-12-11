@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–4 |
-| grown-up | 2–4 |
+| school | 1–5 |
+| grown-up | 2–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,6 +17,7 @@
 | 2 | Which way? Three replays, two that differ only by the way the toes point |
 | 3 | Can we tell? A puddle hides the middle; one card fits, or two leave the same marks and Can't tell is right |
 | 4 | A turn: it walked out and came back; where did it turn round? A puddle can hide the turn |
+| 5 | Two creatures: big and little prints mixed in the same mud; sort them by size, then say what each did |
 
 <!-- end generated -->
 

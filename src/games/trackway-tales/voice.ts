@@ -51,4 +51,22 @@ export const VOICE = {
   'trackway-tales.fits-cant-tell-turn': [
     "It turned somewhere under the puddle. We can't tell where, and that's a real answer.",
   ],
+  // Level 5 (two creatures): an unrendered prefix on device speech until the voice pass renames it.
+  'tracktwo.instruct-two': [
+    'Two walkers crossed this mud, a big one and a little one. Look at the sizes. What did each one do? Tap Play on each card.',
+  ],
+  'tracktwo.big-feet': ["Big feet. Every big print is the gray walker's."],
+  'tracktwo.little-feet': ["Little feet. Every little print is the little walker's."],
+  'tracktwo.look-big': ['Look at the big feet.'],
+  'tracktwo.look-little': ['Look at the little feet.'],
+  'tracktwo.fits-two': ['Big feet one way, little feet the other. Every mark fits!'],
+  'tracktwo.both-fit-two': [
+    'This one fits. But look, this one fits too. The puddle hides what the little one did. Can we tell which?',
+  ],
+  'tracktwo.cant-tell-wrong-two': [
+    'Look at each size on its own. Only one card leaves these marks, so the marks can tell.',
+  ],
+  'tracktwo.fits-cant-tell-two': [
+    "The little one went into the puddle walking. What it did under the water, we can't tell, and that's a real answer.",
+  ],
 } satisfies Record<string, string[]>;

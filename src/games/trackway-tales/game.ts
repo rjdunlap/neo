@@ -26,6 +26,10 @@ import {
   landmarkOf,
   LANE_PAD,
   lanesFor,
+  littleOf,
+  LITTLE_PAD,
+  makerOf,
+  makersFor,
   LENS_R,
   makeRound,
   markY,
@@ -48,6 +52,7 @@ import {
   type CardId,
   type Contact,
   type Heading,
+  type Maker,
   type Mark,
   type Mismatch,
   type MoveId,
@@ -58,7 +63,17 @@ import {
   type Spot,
   type TrackLayout,
 } from './logic';
-import { MUD, MUD_DARK, MUD_LINE, GHOST, drawLandmark, drawPad, drawWalker } from './common';
+import {
+  MUD,
+  MUD_DARK,
+  MUD_LINE,
+  GHOST,
+  LITTLE_LINE,
+  drawLandmark,
+  drawLittlePad,
+  drawPad,
+  drawWalker,
+} from './common';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
@@ -80,11 +95,39 @@ const SHORT: Record<MoveId, string> = {
   'turn-stick': 'turned at the stick',
   'turn-fern': 'turned at the fern',
   'turn-rock': 'turned at the rock',
+  'walk+walk-back': 'this way, back',
+  'walk-back+walk': 'back, this way',
+  'walk+hop-back': 'walked, hopped back',
+  'hop+walk-then-hop': 'hopped, walked then hopped',
+  'hop+walk': 'hopped, walked',
+  'walk+walk-then-hop': 'walked, walked then hopped',
 };
-const spotKey = (s: Spot) => `${s.lane}:${s.col}`;
+const spotKey = (s: Spot) => `${makerOf(s)}:${s.lane}:${s.col}`;
+/** Seconds per contact in a level 5 replay, where both walkers' contacts share one replay. */
+const PAIR_STEP = 0.16;
+
+/** A pair card's picture (level 5): the big walker's prints on top, the little walker's smaller prints below. */
+function miniPair(id: MoveId): Graphics {
+  const g = new Graphics();
+  const m = MOVEMENTS[id];
+  const big = bigOfCard(id),
+    little = littleOf(m)!;
+  const cols = 8,
+    cw = 120 / cols;
+  g.roundRect(-64, -40, 128, 80, 10).fill(MUD);
+  g.moveTo(-58, 0).lineTo(58, 0).stroke({ width: 2, color: MUD_LINE, alpha: 0.8 });
+  for (const mk of stamp(big, cols))
+    drawPad(g, -60 + (mk.col + 0.5) * cw, mk.row === 0 ? -29 : -13, mk.heading, MUD_DARK, 1, 0.26);
+  for (const mk of stamp(little, cols))
+    drawLittlePad(g, -60 + (mk.col + 0.5) * cw, mk.row === 0 ? 12 : 26, mk.heading, 1, 0.2);
+  return g;
+}
+const bigOfCard = (id: MoveId) => MOVEMENTS[id.split('+')[0] as MoveId];
 
 /** A card's little picture: the movement's prints on a short strip, with an arrow the way it went. */
 function miniPrints(id: MoveId): Graphics {
+  const little = littleOf(MOVEMENTS[id]);
+  if (little) return miniPair(id);
   const lm = landmarkOf(id);
   if (lm) return miniTurn(lm);
   const g = new Graphics();
@@ -191,6 +234,12 @@ const MOVE_LINE: Record<MoveId, LineId> = {
   'turn-stick': 'trackway-tales.fits-turn',
   'turn-fern': 'trackway-tales.fits-turn',
   'turn-rock': 'trackway-tales.fits-turn',
+  'walk+walk-back': 'tracktwo.fits-two',
+  'walk-back+walk': 'tracktwo.fits-two',
+  'walk+hop-back': 'tracktwo.fits-two',
+  'hop+walk-then-hop': 'tracktwo.fits-two',
+  'hop+walk': 'tracktwo.fits-two',
+  'walk+walk-then-hop': 'tracktwo.fits-two',
 };
 const MISMATCH_LINE: Record<Mismatch, LineId> = {
   extra: 'trackway-tales.extra-mark',
@@ -221,6 +270,8 @@ class TrackwayTales implements Game {
   ring: Spot | null = null;
   /** Level 4's strips hold two lanes: the way out above, the way back below. */
   readonly lanes: 1 | 2;
+  /** Level 5: two walkers' prints share the one lane. */
+  readonly makers: 1 | 2;
   private stampText = '';
   private readonly bow = { v: 0 };
 
@@ -234,6 +285,7 @@ class TrackwayTales implements Game {
   private readonly puddles = new Graphics();
   private readonly landmarks = new Graphics();
   private readonly walker = new Graphics();
+  private readonly littleWalker = new Graphics();
   readonly scrubArea = new Container();
   readonly mudArea = new Container();
   private readonly cardLayer = new Container();
@@ -256,6 +308,10 @@ class TrackwayTales implements Game {
   private readonly glow = new Graphics();
   private readonly lens = new Container();
   private readonly lensArt = new Graphics();
+  private readonly lensLabel = new Text({
+    text: '',
+    style: { fontFamily: FONT, fontSize: 26, fontWeight: '700', fill: ink },
+  });
   private scrubId: number | null = null;
   private t = 0;
   private destroyed = false;
@@ -273,6 +329,7 @@ class TrackwayTales implements Game {
     this.state = roundState(this.round);
     this.L = trackLayout(ctx.view, level);
     this.lanes = lanesFor(level);
+    this.makers = makersFor(level);
 
     const s = ctx.stage;
     this.bg.eventMode = 'static';
@@ -285,11 +342,15 @@ class TrackwayTales implements Game {
       this.puddles,
       this.landmarks,
       this.walker,
+      this.littleWalker,
       this.glow,
     ])
       g.eventMode = 'none';
     this.lens.eventMode = 'none';
-    this.lens.addChild(this.lensArt);
+    this.lensLabel.anchor.set(0.5);
+    this.lensLabel.y = -LENS_R + 34;
+    this.lensLabel.visible = false;
+    this.lens.addChild(this.lensArt, this.lensLabel);
     this.lens.visible = false;
 
     this.scrubArea.eventMode = 'static';
@@ -309,6 +370,7 @@ class TrackwayTales implements Game {
       this.puddles,
       this.landmarks,
       this.walker,
+      this.littleWalker,
       this.scrubArea,
       this.mudArea,
       this.cardLayer,
@@ -334,6 +396,14 @@ class TrackwayTales implements Game {
   }
 
   start() {
+    if (this.makers === 2) {
+      // The magnifier starts on a little walker's mark: say once that the little prints are the little one's.
+      void this.ctx.instruct('tracktwo.instruct-two').then(() => {
+        if (!this.destroyed && this.open) void this.ctx.say('tracktwo.little-feet');
+      });
+      this.busy = false;
+      return;
+    }
     if (this.lanes === 2) {
       // The magnifier starts on a way-back mark: say once that those toes point home.
       void this.ctx.instruct('trackway-tales.instruct-turn').then(() => {
@@ -512,8 +582,16 @@ class TrackwayTales implements Game {
           g.moveTo(x, r.y + r.h / 2)
             .lineTo(Math.min(x + 12, r.x + r.w - 6), r.y + r.h / 2)
             .stroke({ width: 2.5, color, alpha: 0.8, cap: 'round' });
-    for (const m of this.o.marks)
-      drawPad(g, colX(L, m.col), markY(L.mud, m, this.lanes), m.heading, MUD_DARK, 1, this.padScale);
+    // Level 5's sorting look: with the lens open, the open print's walker is outlined and the other walker dims.
+    const sortBy = this.makers === 2 && this.open ? makerOf(this.open) : null;
+    for (const m of this.o.marks) {
+      const x = colX(L, m.col),
+        y = this.markY(L.mud, m);
+      const mine = sortBy === null || makerOf(m) === sortBy;
+      if (sortBy !== null && mine) drawPad(g, x, y, m.heading, 0xfff8e6, 1, this.padScale(m) * 1.3);
+      if (makerOf(m) === 1) drawLittlePad(g, x, y, m.heading, mine ? 1 : 0.5, this.padScale(m));
+      else drawPad(g, x, y, m.heading, MUD_DARK, mine ? 1 : 0.5, this.padScale(m));
+    }
     const p = this.puddles.clear();
     if (c.puddle) {
       const x0 = L.mud.x + c.puddle.from * L.colW,
@@ -532,9 +610,15 @@ class TrackwayTales implements Game {
         for (const r of [L.practice, L.mud]) drawLandmark(lg, lm.id, colX(L, lm.col), r.y + 6);
   }
 
-  /** A print's scale: smaller at level 4, where four rows share the strip. */
-  private get padScale() {
+  /** A print's scale: smaller at level 4, where four rows share the strip, and for level 5's little walker. */
+  private padScale(m?: { maker?: Maker }) {
+    if (m && makerOf(m) === 1) return LITTLE_PAD;
     return this.lanes === 2 ? LANE_PAD : 1;
+  }
+
+  /** The y of a print on a strip at this level. */
+  private markY(strip: Rect, m: Mark): number {
+    return markY(strip, m, this.lanes, this.makers);
   }
 
   /** The contacts of the shown movement, each with its place in the movement's own order. */
@@ -542,6 +626,18 @@ class TrackwayTales implements Game {
     if (!this.shown) return [];
     const m = MOVEMENTS[this.shown],
       cols = this.round.c.cols;
+    const little = littleOf(m);
+    if (little) {
+      // Both walkers set off together: each contact sits at its own walker's place along its own path, so the
+      // replay (sorted by place) presses both walkers' prints side by side.
+      const big = bigOfCard(m.id);
+      const one = (mv: typeof m, maker: Maker) =>
+        contacts(mv, cols).map((c) => ({
+          k: pathK(mv, cols, { lane: 0, col: c.col }),
+          c: { ...c, marks: c.marks.map((x) => ({ ...x, maker })) },
+        }));
+      return [...one(big, 0), ...one(little, 1)].sort((a, b) => a.k - b.k);
+    }
     return contacts(m, cols).map((c) => ({
       k: pathK(m, cols, { lane: c.marks[0]?.lane ?? 0, col: c.col }),
       c,
@@ -549,15 +645,7 @@ class TrackwayTales implements Game {
   }
 
   private ghostPad(g: Graphics, m: Mark) {
-    drawPad(
-      g,
-      colX(this.L, m.col),
-      markY(this.L.practice, m, this.lanes),
-      m.heading,
-      GHOST,
-      0.75,
-      this.padScale,
-    );
+    drawPad(g, colX(this.L, m.col), this.markY(this.L.practice, m), m.heading, GHOST, 0.75, this.padScale(m));
   }
 
   private drawGhost() {
@@ -585,16 +673,31 @@ class TrackwayTales implements Game {
         ? L.practice.y + (L.practice.h / 2) * (1 + at.lane) - 10
         : L.practice.y + L.practice.h - 14;
     const heading: Heading = at.heading;
-    drawWalker(this.walker, heading, lift);
-    this.walker.position.set(
-      Math.max(L.practice.x + 20, Math.min(L.practice.x + L.practice.w - 20, x)),
-      feet,
-    );
+    const nowBig = this.makers === 2 ? (now?.marks[0]?.maker ?? 0) === 0 : true;
+    drawWalker(this.walker, heading, nowBig ? lift : 0);
+    const clampX = (x: number) => Math.max(L.practice.x + 20, Math.min(L.practice.x + L.practice.w - 20, x));
+    this.walker.position.set(clampX(x), feet);
     this.walker.rotation = this.bow.v > 0 ? Math.sin(this.bow.v * Math.PI) * 0.35 * heading : 0;
+    // Level 5: the little walker, half the gray one's height, walks its own path nearer the centre line.
+    const little = this.shown ? littleOf(MOVEMENTS[this.shown]) : null;
+    this.littleWalker.visible = this.makers === 2;
+    if (this.makers === 2) {
+      const lw = little ?? MOVEMENTS.walk;
+      const la = pathPoint(lw, cols, k);
+      drawWalker(this.littleWalker, la.heading, nowBig ? 0 : lift * 2);
+      this.littleWalker.scale.set(0.5);
+      this.littleWalker.tint = 0xffe3b0;
+      this.littleWalker.position.set(
+        clampX(L.mud.x + (la.col + 0.5) * L.colW),
+        L.practice.y + L.practice.h / 2 + 6,
+      );
+      this.littleWalker.rotation = this.bow.v > 0 ? Math.sin(this.bow.v * Math.PI) * 0.35 * la.heading : 0;
+    }
   }
 
   private get step() {
-    return this.replay?.slow ? STEP * 2.2 : STEP;
+    const base = this.makers === 2 ? PAIR_STEP : STEP;
+    return this.replay?.slow ? base * 2.2 : base;
   }
 
   private drawLit() {
@@ -622,6 +725,8 @@ class TrackwayTales implements Game {
 
   /** The band of a strip a spot covers: the whole height with one lane, its half with two. */
   private spotBand(r: Rect, s: Spot, inset: number): { y: number; h: number } {
+    // Level 5: a little walker's spot is the inner band round the centre line, the big walker's the whole column.
+    if (this.makers === 2 && makerOf(s) === 1) return { y: r.y + r.h / 2 - 32, h: 64 };
     if (this.lanes === 1) return { y: r.y + inset, h: r.h - 2 * inset };
     const h = r.h / 2;
     return { y: r.y + s.lane * h + inset / 2, h: h - inset };
@@ -768,15 +873,7 @@ class TrackwayTales implements Game {
     const g = this.overlay.clear();
     for (const m of stamp(MOVEMENTS[id], this.round.c.cols))
       if (!inPuddle(m.col, this.round.c.puddle))
-        drawPad(
-          g,
-          colX(L, m.col),
-          markY(L.practice, m, this.lanes),
-          m.heading,
-          0xffffff,
-          0.75,
-          this.padScale,
-        );
+        drawPad(g, colX(L, m.col), this.markY(L.practice, m), m.heading, 0xffffff, 0.75, this.padScale(m));
     this.overlay.y = 0;
     await this.ctx.tw.to(
       this.overlay,
@@ -838,6 +935,9 @@ class TrackwayTales implements Game {
       await this.sweep(r.card);
       if (this.destroyed) return;
       sfx.boing();
+      // Level 5: first whose feet to look at, then what differs there.
+      if (this.makers === 2) await this.say(r.maker === 1 ? 'tracktwo.look-little' : 'tracktwo.look-big');
+      if (this.destroyed) return;
       await this.say(MISMATCH_LINE[r.mismatch]);
       if (this.destroyed) return;
       this.slot = null;
@@ -848,7 +948,13 @@ class TrackwayTales implements Game {
       await this.sweep(card as MoveId);
       if (this.destroyed) return;
       this.startReplay(r.other);
-      await this.say(this.lanes === 2 ? 'trackway-tales.both-fit-turn' : 'trackway-tales.both-fit');
+      await this.say(
+        this.makers === 2
+          ? 'tracktwo.both-fit-two'
+          : this.lanes === 2
+            ? 'trackway-tales.both-fit-turn'
+            : 'trackway-tales.both-fit',
+      );
       if (this.destroyed) return;
       this.clearSweep();
       this.slot = null;
@@ -861,7 +967,11 @@ class TrackwayTales implements Game {
     } else {
       sfx.boing();
       await this.say(
-        this.lanes === 2 ? 'trackway-tales.cant-tell-wrong-turn' : 'trackway-tales.cant-tell-wrong',
+        this.makers === 2
+          ? 'tracktwo.cant-tell-wrong-two'
+          : this.lanes === 2
+            ? 'trackway-tales.cant-tell-wrong-turn'
+            : 'trackway-tales.cant-tell-wrong',
       );
       if (this.destroyed) return;
       // The clue: each card that does not fit shows where it differs.
@@ -909,9 +1019,11 @@ class TrackwayTales implements Game {
     await this.say(
       card !== 'cant-tell'
         ? MOVE_LINE[card]
-        : this.lanes === 2
-          ? 'trackway-tales.fits-cant-tell-turn'
-          : 'trackway-tales.fits-cant-tell',
+        : this.makers === 2
+          ? 'tracktwo.fits-cant-tell-two'
+          : this.lanes === 2
+            ? 'trackway-tales.fits-cant-tell-turn'
+            : 'trackway-tales.fits-cant-tell',
     );
     if (this.destroyed) return;
     await this.say('trackway-tales.done');
@@ -939,8 +1051,20 @@ class TrackwayTales implements Game {
     const col = nearestCol(L, p.x, this.round.c.cols);
     const marks = this.o.marks;
     if (!marks.length) return;
+    if (this.makers === 2) {
+      // Level 5: the tap target is a column half. The first tap shows its big print, the next its little one.
+      const row = p.y < L.mud.y + L.mud.h / 2 ? 0 : 1;
+      const here = marks
+        .filter((m) => m.col === col && m.row === row)
+        .sort((a, b) => makerOf(a) - makerOf(b));
+      if (here.length) {
+        const i = this.open ? here.indexOf(this.open) : -1;
+        this.openLens(here[(i + 1) % here.length], true);
+        return;
+      }
+    }
     // The nearest mark in both lanes: a column away counts more than a lane, a lane more than a row.
-    const dist = (m: Mark) => Math.abs(m.col - col) * 6 + Math.abs(markY(L.mud, m, this.lanes) - p.y) / 40;
+    const dist = (m: Mark) => Math.abs(m.col - col) * 6 + Math.abs(this.markY(L.mud, m) - p.y) / 40;
     const best = marks.reduce((a, b) => (dist(b) < dist(a) ? b : a));
     this.openLens(best, true);
   }
@@ -953,7 +1077,10 @@ class TrackwayTales implements Game {
       .fill(wood.light)
       .stroke({ width: 8, color: wood.line });
     g.circle(0, 0, R).fill(MUD);
-    drawPad(g, 0, -10, m.heading, MUD_DARK, 1, 2.6);
+    const little = makerOf(m) === 1;
+    // Level 5: the little print stays smaller under the lens too, so the size is what tells them apart.
+    if (little) drawLittlePad(g, 0, -10, m.heading, 1, 1.6);
+    else drawPad(g, 0, -10, m.heading, MUD_DARK, 1, 2.6);
     const ay = 74,
       h = m.heading;
     g.moveTo(-40 * h, ay)
@@ -961,17 +1088,25 @@ class TrackwayTales implements Game {
       .stroke({ width: 8, color: ink, alpha: 0.6, cap: 'round' });
     g.poly([34 * h, ay - 14, 54 * h, ay, 34 * h, ay + 14]).fill({ color: ink, alpha: 0.6 });
     g.circle(0, 0, R).stroke({ width: 6, color: 0xffffff, alpha: 0.5 });
+    this.lensLabel.visible = this.makers === 2;
+    this.lensLabel.text = little ? 'little foot' : 'big foot';
+    this.lensLabel.style.fill = little ? LITTLE_LINE : ink;
     this.lens.visible = true;
+    if (this.makers === 2) this.drawStrips();
     if (speak) {
       sfx.bell(14, 0.15);
       this.lens.scale.set(0.4);
       void this.ctx.tw.to(this.lens.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
       void this.say(
-        this.lanes === 2 && m.lane === 1
-          ? 'trackway-tales.back-row'
-          : m.heading === 1
-            ? 'trackway-tales.toe-right'
-            : 'trackway-tales.toe-left',
+        this.makers === 2
+          ? little
+            ? 'tracktwo.little-feet'
+            : 'tracktwo.big-feet'
+          : this.lanes === 2 && m.lane === 1
+            ? 'trackway-tales.back-row'
+            : m.heading === 1
+              ? 'trackway-tales.toe-right'
+              : 'trackway-tales.toe-left',
       );
     }
   }
@@ -980,6 +1115,7 @@ class TrackwayTales implements Game {
     if (!this.open) return;
     this.open = null;
     this.lens.visible = false;
+    if (this.makers === 2) this.drawStrips();
   }
 
   /* Help ------------------------------------------------------------------------------------------- */
